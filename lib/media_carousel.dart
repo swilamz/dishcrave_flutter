@@ -1,0 +1,153 @@
+import 'package:flutter/material.dart';
+
+import 'data.dart';
+import 'social_models.dart';
+import 'widgets.dart';
+
+/// One carousel for composing, previewing and reading a multi-media post.
+class MediaCarousel extends StatefulWidget {
+  const MediaCarousel({
+    super.key,
+    required this.items,
+    this.active = true,
+    this.playVideos = true,
+    this.onOpenVideo,
+    this.onRemove,
+    this.initialPage = 0,
+  });
+  final List<PostMedia> items;
+  final bool active, playVideos;
+  final int initialPage;
+  final ValueChanged<int>? onOpenVideo;
+  final ValueChanged<int>? onRemove;
+  @override
+  State<MediaCarousel> createState() => _MediaCarouselState();
+}
+
+class _MediaCarouselState extends State<MediaCarousel> {
+  late final controller = PageController(initialPage: widget.initialPage);
+  late int page = widget.initialPage;
+  @override
+  void didUpdateWidget(covariant MediaCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (page >= widget.items.length) {
+      page = widget.items.isEmpty ? 0 : widget.items.length - 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && controller.hasClients) controller.jumpToPage(page);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.items.isEmpty) return const SizedBox.shrink();
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        PageView.builder(
+          controller: controller,
+          itemCount: widget.items.length,
+          onPageChanged: (i) => setState(() => page = i),
+          itemBuilder: (context, i) {
+            final item = widget.items[i];
+            return Semantics(
+              label:
+                  '${item.video ? 'Video' : 'Photo'} ${i + 1} of ${widget.items.length}',
+              child: !item.video
+                  ? FoodImage(item.path)
+                  : widget.playVideos && i == page && widget.active
+                  ? VideoMedia(item.path, key: ValueKey(item.path))
+                  : ColoredBox(
+                      color: teal,
+                      child: Center(
+                        child: IconButton(
+                          tooltip: 'Open video',
+                          onPressed: widget.onOpenVideo == null
+                              ? null
+                              : () => widget.onOpenVideo!(i),
+                          icon: const Icon(
+                            Icons.play_circle_outline,
+                            color: cream,
+                            size: 64,
+                          ),
+                        ),
+                      ),
+                    ),
+            );
+          },
+        ),
+        if (widget.items.length > 1)
+          Positioned(
+            right: 12,
+            top: 12,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: ink.withValues(alpha: .72),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${page + 1}/${widget.items.length}',
+                  style: const TextStyle(
+                    color: cream,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (widget.onRemove != null)
+          Positioned(
+            left: 8,
+            top: 6,
+            child: IconButton.filled(
+              tooltip: 'Remove media ${page + 1}',
+              onPressed: () => widget.onRemove!(page),
+              style: IconButton.styleFrom(
+                backgroundColor: cream,
+                foregroundColor: teal,
+              ),
+              icon: const Icon(Icons.close, size: 20),
+            ),
+          ),
+        if (widget.items.length > 1)
+          Positioned(
+            bottom: widget.items[page].video && widget.playVideos ? 36 : 12,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  widget.items.length,
+                  (i) => Container(
+                    width: i == page ? 18 : 6,
+                    height: 6,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      color: i == page ? cream : cream.withValues(alpha: .5),
+                      borderRadius: BorderRadius.circular(5),
+                      boxShadow: const [
+                        BoxShadow(color: Colors.black26, blurRadius: 2),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+
+import 'auth.dart';
+import 'data.dart';
+import 'entry.dart';
+import 'social_store.dart';
+import 'social_screens.dart';
+import 'widgets.dart';
+
+void main() => runApp(const DishcraveApp());
+
+class DishcraveApp extends StatefulWidget {
+  const DishcraveApp({super.key, this.store, this.auth});
+  final SocialStore? store;
+  final AuthRepository? auth;
+  @override
+  State<DishcraveApp> createState() => _DishcraveAppState();
+}
+
+class _DishcraveAppState extends State<DishcraveApp> {
+  late final store = widget.store ?? SocialStore();
+  late final auth = widget.auth ?? UnconfiguredAuthRepository();
+  bool splash = true, authLoaded = false;
+  AuthSession? session;
+  String? authError;
+  @override
+  void initState() {
+    super.initState();
+    if (!store.loaded) store.load();
+    restore();
+  }
+
+  Future<void> restore() async {
+    try {
+      session = await auth.restore();
+    } catch (_) {
+      authError = 'Your session could not be restored. Please log in again.';
+    }
+    if (mounted) setState(() => authLoaded = true);
+  }
+
+  @override
+  void dispose() {
+    if (widget.store == null) store.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SocialScope(
+    store: store,
+    child: MaterialApp(
+      title: 'Dishcrave',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: cream,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: teal,
+          primary: teal,
+          onPrimary: cream,
+          surface: cream,
+          onSurface: ink,
+        ),
+        textTheme: ThemeData.light().textTheme.apply(
+          bodyColor: ink,
+          displayColor: ink,
+        ),
+        dividerColor: teal.withValues(alpha: .12),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: cream,
+          foregroundColor: ink,
+          surfaceTintColor: Colors.transparent,
+          centerTitle: false,
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 17),
+            textStyle: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            side: BorderSide(color: teal.withValues(alpha: .3)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: soft,
+          hintStyle: const TextStyle(color: teal),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+          contentPadding: const EdgeInsets.all(18),
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: teal,
+          contentTextStyle: TextStyle(color: cream),
+        ),
+      ),
+      home: ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          Widget destination() {
+            if (splash) {
+              return BrandSplash(
+                onComplete: () {
+                  if (mounted) setState(() => splash = false);
+                },
+              );
+            }
+            if (!store.loaded || !authLoaded) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (session != null || store.previewSession) {
+              return SocialShell(
+                onSignOut: () async {
+                  await auth.signOut();
+                  if (mounted) setState(() => session = null);
+                  await store.signOut();
+                },
+              );
+            }
+            if (!store.onboardingDone) return const OnboardingScreen();
+            return Column(
+              children: [
+                if (authError != null)
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(authError!),
+                    ),
+                  ),
+                Expanded(
+                  child: AuthScreen(
+                    repository: auth,
+                    onAuthenticated: (value) => setState(() => session = value),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 500),
+            transitionBuilder: (child, animation) =>
+                FadeTransition(opacity: animation, child: child),
+            switchInCurve: Curves.easeInOut,
+            switchOutCurve: Curves.easeIn,
+            child: destination(),
+          );
+        },
+      ),
+    ),
+  );
+}
