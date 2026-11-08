@@ -90,22 +90,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool busy = false;
   final pages = const [
     (
-      'pasta',
+      'onboard_discover',
       'A world worth\ntasting.',
       'Discover extraordinary food, little neighborhood gems, and the stories behind every plate.',
     ),
     (
-      'pizza',
+      'onboard_share',
       'Every plate\nhas a story.',
-      'Capture the first bite. Share your photos, videos, and the places you can’t stop talking about.',
+      'Capture the first bite. Share your photos, videos, and the places you can\u2019t stop talking about.',
     ),
     (
-      'sushi',
+      'onboard_community',
       'Find your\nkind of people.',
-      'Follow curious eaters and passionate creators. There’s always room for one more at this table.',
+      'Follow curious eaters and passionate creators. There\u2019s always room for one more at this table.',
     ),
     (
-      'dessert',
+      'onboard_cravings',
       'Follow your\ncravings.',
       'Save the dishes you love. Explore new cuisines. Let a little curiosity lead you somewhere delicious.',
     ),
@@ -154,18 +154,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 22),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.only(
-                              topLeft: const Radius.circular(18),
-                              topRight: Radius.circular(i == 3 ? 120 : 18),
-                              bottomLeft: Radius.circular(i == 3 ? 18 : 100),
-                              bottomRight: const Radius.circular(18),
-                            ),
+                            borderRadius: BorderRadius.circular(24),
                             child: SizedBox(
                               height: (box.maxHeight * .56).clamp(160, 430),
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
                                   FoodImage('assets/food/${item.$1}.jpg'),
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    height: 100,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.transparent,
+                                            Colors.black.withValues(alpha: .3),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                   Positioned(
                                     left: 18,
                                     bottom: 18,

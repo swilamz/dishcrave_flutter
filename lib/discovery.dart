@@ -5,6 +5,7 @@ import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 import 'post_widgets.dart';
+import 'menu_scanner.dart';
 
 void openRestaurant(BuildContext context, Restaurant place) => Navigator.push(
   context,
@@ -151,11 +152,33 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
           ),
           if (section == 'Stories') PhotoGrid(posts),
           if (section == 'Menu') ...[
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                'Sample menu · Prices in EGP',
-                style: TextStyle(color: muted, fontSize: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Menu items · Prices in EGP',
+                      style: TextStyle(color: muted, fontSize: 12),
+                    ),
+                  ),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => MenuScannerScreen(restaurantId: r.id),
+                        ),
+                      );
+                      if (mounted) setState(() {});
+                    },
+                    icon: const Icon(Icons.auto_awesome, size: 16),
+                    label: const Text('Scan menu'),
+                  ),
+                ],
               ),
             ),
             ...menuFor(r.id).map(

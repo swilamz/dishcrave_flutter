@@ -164,7 +164,15 @@ final seedPosts = [
     likes: 294,
   ),
 ];
-String restaurantPhoto(int id) =>
-    'assets/food/${['pasta', 'burger', 'sushi', 'dessert', 'coffee'][id]}.jpg';
+String restaurantPhoto(int id) {
+  const list = [
+    'restaurant_pasta_lab',
+    'restaurant_grill_house',
+    'restaurant_sushi_yuki',
+    'restaurant_golden_crumb',
+    'restaurant_daily_ritual',
+  ];
+  return 'assets/food/${list[id.clamp(0, list.length - 1)]}.jpg';
+}
 Restaurant? placeFor(FoodPost post) =>
     restaurants.where((r) => r.id == post.restaurantId).firstOrNull;

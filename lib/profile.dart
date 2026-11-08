@@ -7,6 +7,7 @@ import 'social_store.dart';
 import 'widgets.dart';
 import 'post_widgets.dart';
 import 'discovery.dart';
+import 'menu_scanner.dart';
 import 'composer.dart';
 import 'ios_refresh.dart';
 
@@ -141,6 +142,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     await widget.onSignOut();
                   } else if (v == 'onboarding') {
                     await s.resetOnboarding();
+                  } else if (v == 'scanner') {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MenuScannerScreen(),
+                      ),
+                    );
                   } else {
                     showDialog<void>(
                       context: context,
@@ -160,6 +168,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   }
                 },
                 itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: 'scanner',
+                    child: Row(
+                      children: [
+                        Icon(Icons.auto_awesome, size: 18, color: teal),
+                        SizedBox(width: 10),
+                        Text('AI Menu Scanner'),
+                      ],
+                    ),
+                  ),
                   const PopupMenuItem(
                     value: 'about',
                     child: Text('About this preview'),
@@ -230,6 +248,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   child: const Text('Edit profile'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: soft,
+                    foregroundColor: teal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const MenuScannerScreen(),
+                    ),
+                  ),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.auto_awesome, size: 18),
+                        SizedBox(width: 8),
+                        Text(
+                          'Scan Menu with AI · For Owners',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 20),

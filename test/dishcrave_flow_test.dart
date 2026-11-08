@@ -23,6 +23,11 @@ class FakeAuth implements AuthRepository {
   @override
   Future<void> resetPassword(String email) async {}
   @override
+  Future<void> sendPhoneCode(String phone) async {}
+  @override
+  Future<AuthSession> verifyPhoneCode(String phone, String code) async =>
+      session = const AuthSession('test-phone', 'Phone food lover');
+  @override
   Future<void> signOut() async {
     session = null;
   }

@@ -14,6 +14,8 @@ abstract class AuthRepository {
   Future<AuthSession> login(String email, String password);
   Future<AuthSession> register(String name, String email, String password);
   Future<void> resetPassword(String email);
+  Future<void> sendPhoneCode(String phone);
+  Future<AuthSession> verifyPhoneCode(String phone, String code);
   Future<void> signOut();
 }
 
@@ -35,6 +37,13 @@ class UnconfiguredAuthRepository implements AuthRepository {
   Future<void> resetPassword(String email) async => throw StateError(
     'Password recovery needs the account service. No reset email has been sent.',
   );
+  @override
+  Future<void> sendPhoneCode(String phone) async => throw StateError(
+    'Phone verification needs an SMS service. Not connected yet.',
+  );
+  @override
+  Future<AuthSession> verifyPhoneCode(String phone, String code) async =>
+      throw StateError(message);
   @override
   Future<void> signOut() async {}
 }
@@ -58,12 +67,18 @@ class _AuthScreenState extends State<AuthScreen> {
   final form = GlobalKey<FormState>();
   final name = TextEditingController(),
       email = TextEditingController(),
-      password = TextEditingController();
+      password = TextEditingController(),
+      phone = TextEditingController(),
+      otp = TextEditingController();
+  String countryCode = '+20';
+
   @override
   void dispose() {
     name.dispose();
     email.dispose();
     password.dispose();
+    phone.dispose();
+    otp.dispose();
     super.dispose();
   }
 
@@ -72,6 +87,7 @@ class _AuthScreenState extends State<AuthScreen> {
       mode = value;
       error = null;
       password.clear();
+      if (value != 'otp') otp.clear();
     });
   }
 
@@ -111,6 +127,63 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> sendCode() async {
+    if (!form.currentState!.validate()) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await widget.repository
+          .sendPhoneCode('$countryCode${phone.text.trim()}');
+      if (mounted) change('otp');
+    } catch (e) {
+      if (mounted) {
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Demo verification'),
+            content: const Text(
+              'Phone verification needs an SMS service. In this demo, enter any 6 digits to continue.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('Continue demo'),
+              ),
+            ],
+          ),
+        );
+        if (proceed == true && mounted) change('otp');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> verifyCode() async {
+    if (!form.currentState!.validate()) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final session = await widget.repository.verifyPhoneCode(
+        '$countryCode${phone.text.trim()}',
+        otp.text.trim(),
+      );
+      if (mounted) widget.onAuthenticated(session);
+    } catch (_) {
+      if (mounted) await SocialScope.of(context).startPreview();
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
@@ -124,19 +197,24 @@ class _AuthScreenState extends State<AuthScreen> {
                 children: [
                   if (mode != 'welcome')
                     IconButton(
-                      onPressed: busy ? null : () => change('welcome'),
+                      onPressed: busy
+                          ? null
+                          : () =>
+                              change(mode == 'otp' ? 'phone' : 'welcome'),
                       icon: const Icon(Icons.arrow_back),
                     ),
                   const BrandLogo(width: 145),
                 ],
               ),
               const SizedBox(height: 26),
+
+              // ── Welcome ──────────────────────────────────────
               if (mode == 'welcome') ...[
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(100),
+                  borderRadius: BorderRadius.circular(24),
                   child: const SizedBox(
                     height: 260,
-                    child: FoodImage('assets/food/pasta.jpg'),
+                    child: FoodImage('assets/food/coffee.jpg'),
                   ),
                 ),
                 const SizedBox(height: 30),
@@ -151,7 +229,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  'Find your people. Share your table.\nThere’s a whole world to taste.',
+                  'Find your people. Share your table.\nThere\u2019s a whole world to taste.',
                   style: TextStyle(color: muted, fontSize: 16, height: 1.5),
                 ),
                 const SizedBox(height: 28),
@@ -164,6 +242,174 @@ class _AuthScreenState extends State<AuthScreen> {
                   onPressed: () => change('login'),
                   child: const Text('Log in'),
                 ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.phone_outlined),
+                  label: const Text('Continue with phone'),
+                  onPressed: () => change('phone'),
+                ),
+
+              // ── Phone ────────────────────────────────────────
+              ] else if (mode == 'phone') ...[
+                Text('Sign in with\nyour number.', style: heading),
+                const SizedBox(height: 10),
+                const Text(
+                  'We\u2019ll send you a verification code.',
+                  style: TextStyle(color: muted),
+                ),
+                const SizedBox(height: 26),
+                Form(
+                  key: form,
+                  child: Column(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 120,
+                            child: DropdownButtonFormField<String>(
+                              initialValue: countryCode,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 18,
+                                ),
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: '+20',
+                                  child: Text('\u{1F1EA}\u{1F1EC} +20'),
+                                ),
+                                DropdownMenuItem(
+                                  value: '+966',
+                                  child: Text('\u{1F1F8}\u{1F1E6} +966'),
+                                ),
+                                DropdownMenuItem(
+                                  value: '+971',
+                                  child: Text('\u{1F1E6}\u{1F1EA} +971'),
+                                ),
+                                DropdownMenuItem(
+                                  value: '+1',
+                                  child: Text('\u{1F1FA}\u{1F1F8} +1'),
+                                ),
+                                DropdownMenuItem(
+                                  value: '+44',
+                                  child: Text('\u{1F1EC}\u{1F1E7} +44'),
+                                ),
+                                DropdownMenuItem(
+                                  value: '+91',
+                                  child: Text('\u{1F1EE}\u{1F1F3} +91'),
+                                ),
+                              ],
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setState(() => countryCode = v);
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: phone,
+                              keyboardType: TextInputType.phone,
+                              autofillHints: const [
+                                AutofillHints.telephoneNumber,
+                              ],
+                              decoration: const InputDecoration(
+                                labelText: 'Phone number',
+                              ),
+                              validator: (v) {
+                                final digits =
+                                    v?.replaceAll(RegExp(r'\D'), '') ?? '';
+                                return digits.length < 8
+                                    ? 'Enter a valid phone number.'
+                                    : null;
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: busy ? null : sendCode,
+                          child: busy
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Send verification code'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // ── OTP ──────────────────────────────────────────
+              ] else if (mode == 'otp') ...[
+                Text('Verify your\nnumber.', style: heading),
+                const SizedBox(height: 10),
+                Text(
+                  'Enter the 6-digit code sent to\n$countryCode ${phone.text}',
+                  style: const TextStyle(color: muted),
+                ),
+                const SizedBox(height: 26),
+                Form(
+                  key: form,
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        controller: otp,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 28,
+                          letterSpacing: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        decoration: const InputDecoration(
+                          counterText: '',
+                          hintText: '\u2022\u2022\u2022\u2022\u2022\u2022',
+                          hintStyle: TextStyle(letterSpacing: 16, fontSize: 28),
+                        ),
+                        validator: (v) =>
+                            (v?.replaceAll(RegExp(r'\D'), '').length ?? 0) != 6
+                                ? 'Enter the 6-digit code.'
+                                : null,
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: busy ? null : sendCode,
+                        child: const Text('Resend code'),
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: busy ? null : verifyCode,
+                          child: busy
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Verify'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // ── Email forms (login / register / reset) ──────
               ] else ...[
                 Text(
                   mode == 'register'
@@ -191,10 +437,12 @@ class _AuthScreenState extends State<AuthScreen> {
                         TextFormField(
                           controller: name,
                           textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(labelText: 'Name'),
-                          validator: (v) => v == null || v.trim().length < 2
-                              ? 'Enter your name.'
-                              : null,
+                          decoration:
+                              const InputDecoration(labelText: 'Name'),
+                          validator: (v) =>
+                              v == null || v.trim().length < 2
+                                  ? 'Enter your name.'
+                                  : null,
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -202,12 +450,13 @@ class _AuthScreenState extends State<AuthScreen> {
                         controller: email,
                         keyboardType: TextInputType.emailAddress,
                         autofillHints: const [AutofillHints.email],
-                        decoration: const InputDecoration(labelText: 'Email'),
+                        decoration:
+                            const InputDecoration(labelText: 'Email'),
                         validator: (v) =>
                             RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                .hasMatch(v?.trim() ?? '')
-                            ? null
-                            : 'Enter a valid email address.',
+                                    .hasMatch(v?.trim() ?? '')
+                                ? null
+                                : 'Enter a valid email address.',
                       ),
                       if (mode != 'reset') ...[
                         const SizedBox(height: 16),
@@ -240,7 +489,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: busy ? null : () => change('reset'),
+                            onPressed:
+                                busy ? null : () => change('reset'),
                             child: const Text('Forgot password?'),
                           ),
                         ),
@@ -270,7 +520,11 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ),
               ],
-              if (mode != 'reset') ...[
+
+              // ── Demo sign-in buttons ─────────────────────────
+              if (mode != 'reset' &&
+                  mode != 'phone' &&
+                  mode != 'otp') ...[
                 const SizedBox(height: 12),
                 const Text(
                   'Or try a demo sign-in',
@@ -287,31 +541,38 @@ class _AuthScreenState extends State<AuthScreen> {
                             ? Icons.apple
                             : Icons.account_circle_outlined,
                       ),
-                      label: Text('Continue with $provider · Demo'),
+                      label: Text('Continue with $provider \u00b7 Demo'),
                       onPressed: busy
                           ? null
                           : () async {
-                              final accepted = await showDialog<bool>(
+                              final accepted =
+                                  await showDialog<bool>(
                                 context: context,
                                 builder: (c) => AlertDialog(
-                                  title: Text('$provider demo sign-in'),
+                                  title:
+                                      Text('$provider demo sign-in'),
                                   content: const Text(
                                     'This opens a local demo session. No Google or Apple account is connected.',
                                   ),
                                   actions: [
                                     TextButton(
-                                      onPressed: () => Navigator.pop(c, false),
+                                      onPressed: () =>
+                                          Navigator.pop(c, false),
                                       child: const Text('Cancel'),
                                     ),
                                     FilledButton(
-                                      onPressed: () => Navigator.pop(c, true),
-                                      child: const Text('Continue demo'),
+                                      onPressed: () =>
+                                          Navigator.pop(c, true),
+                                      child:
+                                          const Text('Continue demo'),
                                     ),
                                   ],
                                 ),
                               );
-                              if (accepted == true && context.mounted) {
-                                await SocialScope.of(context).startPreview();
+                              if (accepted == true &&
+                                  context.mounted) {
+                                await SocialScope.of(context)
+                                    .startPreview();
                               }
                             },
                     ),
@@ -320,13 +581,15 @@ class _AuthScreenState extends State<AuthScreen> {
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(error!, style: const TextStyle(color: rust)),
+                  child:
+                      Text(error!, style: const TextStyle(color: rust)),
                 ),
               const SizedBox(height: 18),
               const Text(
                 'This build is a local preview. Accounts and online sharing will be available when the service is connected.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: muted, fontSize: 12, height: 1.5),
+                style:
+                    TextStyle(color: muted, fontSize: 12, height: 1.5),
               ),
               TextButton(
                 onPressed: busy

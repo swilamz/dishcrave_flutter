@@ -1,0 +1,580 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import 'data.dart';
+import 'widgets.dart';
+
+class _ScannedMenuItem {
+  _ScannedMenuItem({
+    required this.name,
+    required this.category,
+    required this.price,
+    this.selected = true,
+  });
+  String name;
+  String category;
+  double price;
+  bool selected;
+}
+
+class MenuScannerScreen extends StatefulWidget {
+  const MenuScannerScreen({super.key, this.restaurantId});
+  final int? restaurantId;
+  @override
+  State<MenuScannerScreen> createState() => _MenuScannerScreenState();
+}
+
+class _MenuScannerScreenState extends State<MenuScannerScreen>
+    with SingleTickerProviderStateMixin {
+  String phase = 'capture'; // capture · processing · results
+  String? imagePath;
+  final items = <_ScannedMenuItem>[];
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  // ── Image capture ──────────────────────────────────────────
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1200,
+        imageQuality: 85,
+        requestFullMetadata: false,
+      );
+      if (file != null && mounted) {
+        setState(() {
+          imagePath = file.path;
+          phase = 'processing';
+        });
+        _pulse.repeat(reverse: true);
+        _analyzeMenu();
+      }
+    } catch (_) {
+      if (mounted) {
+        notice(
+          context,
+          'Could not access camera or photos. Check permissions in Settings.',
+        );
+      }
+    }
+  }
+
+  // ── Simulated AI analysis ──────────────────────────────────
+
+  Future<void> _analyzeMenu() async {
+    await Future<void>.delayed(const Duration(seconds: 3));
+    if (!mounted) return;
+    _pulse.stop();
+    setState(() {
+      items
+        ..clear()
+        ..addAll([
+          _ScannedMenuItem(
+            name: 'Grilled Chicken Plate',
+            category: 'Main Course',
+            price: 85,
+          ),
+          _ScannedMenuItem(
+            name: 'Beef Kofta Wrap',
+            category: 'Sandwiches',
+            price: 65,
+          ),
+          _ScannedMenuItem(
+            name: 'Fattoush Salad',
+            category: 'Appetizers',
+            price: 45,
+          ),
+          _ScannedMenuItem(
+            name: 'Molokhia with Rice',
+            category: 'Main Course',
+            price: 70,
+          ),
+          _ScannedMenuItem(
+            name: 'Kunafa',
+            category: 'Desserts',
+            price: 40,
+          ),
+          _ScannedMenuItem(
+            name: 'Fresh Mango Juice',
+            category: 'Beverages',
+            price: 30,
+          ),
+          _ScannedMenuItem(
+            name: 'Mixed Grill Platter',
+            category: 'Main Course',
+            price: 120,
+          ),
+          _ScannedMenuItem(
+            name: 'Hummus with Pita',
+            category: 'Appetizers',
+            price: 35,
+          ),
+        ]);
+      phase = 'results';
+    });
+  }
+
+  // ── Edit / add items ───────────────────────────────────────
+
+  void _editItem(int index) {
+    final item = items[index];
+    final nameC = TextEditingController(text: item.name);
+    final priceC =
+        TextEditingController(text: item.price.toStringAsFixed(0));
+    final catC = TextEditingController(text: item.category);
+
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Edit item'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameC,
+              decoration: const InputDecoration(labelText: 'Name'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: catC,
+              decoration: const InputDecoration(labelText: 'Category'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: priceC,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Price (EGP)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              setState(() {
+                items[index] = _ScannedMenuItem(
+                  name: nameC.text.trim(),
+                  category: catC.text.trim().isEmpty
+                      ? 'Other'
+                      : catC.text.trim(),
+                  price: double.tryParse(priceC.text) ?? item.price,
+                  selected: item.selected,
+                );
+              });
+              Navigator.pop(c);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _addManualItem() {
+    final nameC = TextEditingController();
+    final priceC = TextEditingController();
+    final catC = TextEditingController(text: 'Main Course');
+
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Add item'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameC,
+              decoration: const InputDecoration(labelText: 'Name'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: catC,
+              decoration: const InputDecoration(labelText: 'Category'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: priceC,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Price (EGP)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (nameC.text.trim().isNotEmpty) {
+                setState(() {
+                  items.add(_ScannedMenuItem(
+                    name: nameC.text.trim(),
+                    category: catC.text.trim().isEmpty
+                        ? 'Other'
+                        : catC.text.trim(),
+                    price: double.tryParse(priceC.text) ?? 0,
+                  ));
+                });
+              }
+              Navigator.pop(c);
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _addItems() {
+    final selected = items.where((i) => i.selected).toList();
+    if (selected.isEmpty) {
+      notice(context, 'Select at least one item to add.');
+      return;
+    }
+    final targetRestaurantId = widget.restaurantId ?? 0;
+    for (final item in selected) {
+      restaurantMenu.add(MenuMeal(
+        DateTime.now().microsecondsSinceEpoch % 10000000,
+        targetRestaurantId,
+        item.name,
+        item.price,
+      ));
+    }
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.check_circle, color: olive, size: 48),
+        title: const Text('Menu updated!'),
+        content: Text(
+          '${selected.length} item${selected.length == 1 ? '' : 's'} '
+          'added to your restaurant menu.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(c);
+              Navigator.pop(context);
+            },
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Build ──────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('AI Menu Scanner'),
+      actions: [
+        if (phase == 'results')
+          TextButton(
+            onPressed: () => setState(() {
+              phase = 'capture';
+              imagePath = null;
+              items.clear();
+            }),
+            child: const Text('Scan again'),
+          ),
+      ],
+    ),
+    body: switch (phase) {
+      'capture' => _captureView(),
+      'processing' => _processingView(),
+      'results' => _resultsView(),
+      _ => const SizedBox.shrink(),
+    },
+  );
+
+  // ── Capture ────────────────────────────────────────────────
+
+  Widget _captureView() => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      children: [
+        const Spacer(),
+        Container(
+          padding: const EdgeInsets.all(32),
+          decoration: BoxDecoration(
+            color: soft,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: teal.withValues(alpha: .1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.auto_awesome,
+                  color: teal,
+                  size: 36,
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'Scan your menu',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.5,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Take a photo of your restaurant menu and our AI will extract all items with prices automatically.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: muted, height: 1.5),
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _pickImage(ImageSource.camera),
+                  icon: const Icon(Icons.camera_alt_outlined),
+                  label: const Text('Take a photo'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _pickImage(ImageSource.gallery),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Choose from gallery'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Spacer(),
+        const Text(
+          'Supports printed menus, handwritten menus,\nand digital menu boards.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: muted, fontSize: 12, height: 1.5),
+        ),
+        const SizedBox(height: 16),
+      ],
+    ),
+  );
+
+  // ── Processing ─────────────────────────────────────────────
+
+  Widget _processingView() => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (imagePath != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: 200,
+                width: double.infinity,
+                child: FoodImage(imagePath!),
+              ),
+            ),
+          const SizedBox(height: 32),
+          FadeTransition(
+            opacity: _pulse.drive(Tween(begin: 0.4, end: 1.0)),
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: teal.withValues(alpha: .08),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.auto_awesome,
+                color: teal,
+                size: 32,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Analyzing your menu\u2026',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Our AI is reading items, categories,\nand prices from your menu.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted, height: 1.5),
+          ),
+          const SizedBox(height: 24),
+          const SizedBox(
+            width: 180,
+            child: LinearProgressIndicator(
+              borderRadius: BorderRadius.all(Radius.circular(4)),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  // ── Results ────────────────────────────────────────────────
+
+  Widget _resultsView() {
+    final selectedCount = items.where((i) => i.selected).length;
+    return Column(
+      children: [
+        if (imagePath != null)
+          SizedBox(
+            height: 140,
+            width: double.infinity,
+            child: FoodImage(imagePath!),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: olive.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child:
+                    const Icon(Icons.check_circle, color: olive, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${items.length} items found',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                      ),
+                    ),
+                    Text(
+                      '$selectedCount selected \u00b7 Tap to edit',
+                      style:
+                          const TextStyle(color: muted, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  final allSelected =
+                      items.every((i) => i.selected);
+                  setState(() {
+                    for (final i in items) {
+                      i.selected = !allSelected;
+                    }
+                  });
+                },
+                child: Text(
+                  items.every((i) => i.selected)
+                      ? 'Deselect all'
+                      : 'Select all',
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: items.length + 1,
+            separatorBuilder: (_, _) => const Divider(
+              height: 1,
+              indent: 20,
+              endIndent: 20,
+            ),
+            itemBuilder: (context, index) {
+              if (index == items.length) {
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: soft,
+                    child: const Icon(Icons.add, color: teal),
+                  ),
+                  title: const Text('Add item manually'),
+                  subtitle: const Text(
+                    'Type in an item the scanner missed',
+                    style: TextStyle(color: muted, fontSize: 13),
+                  ),
+                  onTap: _addManualItem,
+                );
+              }
+              final item = items[index];
+              final priceLabel = item.price ==
+                      item.price.roundToDouble()
+                  ? item.price.toStringAsFixed(0)
+                  : item.price.toStringAsFixed(2);
+              return ListTile(
+                leading: Checkbox(
+                  value: item.selected,
+                  activeColor: teal,
+                  onChanged: (v) =>
+                      setState(() => item.selected = v ?? false),
+                ),
+                title: Text(
+                  item.name,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    decoration: item.selected
+                        ? null
+                        : TextDecoration.lineThrough,
+                    color: item.selected ? null : muted,
+                  ),
+                ),
+                subtitle: Text(
+                  '${item.category} \u00b7 EGP $priceLabel',
+                  style: const TextStyle(color: muted, fontSize: 13),
+                ),
+                trailing: IconButton(
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                  onPressed: () => _editItem(index),
+                ),
+                onTap: () => _editItem(index),
+              );
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: selectedCount > 0 ? _addItems : null,
+                icon: const Icon(Icons.add_business),
+                label: Text(
+                  'Add $selectedCount item${selectedCount == 1 ? '' : 's'} to menu',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
