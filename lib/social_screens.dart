@@ -22,8 +22,13 @@ class SocialShell extends StatefulWidget {
 class _SocialShellState extends State<SocialShell> {
   late int tab = widget.initialTab.clamp(0, 4);
   late final pages = PageController(initialPage: tab);
+  final homeKey = GlobalKey<HomeFeedState>();
   void selectTab(int value) {
     FocusScope.of(context).unfocus();
+    if (value == 0 && tab == 0) {
+      homeKey.currentState?.returnToTop();
+      return;
+    }
     setState(() => tab = value);
     pages.jumpToPage(value);
   }
@@ -50,9 +55,16 @@ class _SocialShellState extends State<SocialShell> {
                     content: Text(s.error!),
                     actions: [
                       TextButton(
-                        onPressed: () {
+                        onPressed: () async {
                           s.dismissError();
-                          s.persist();
+                          final id = s.profileUserId;
+                          if (id != null) {
+                            await s.beginProfile(
+                              userId: id,
+                              suggestedName: s.name,
+                              provider: s.draft.provider,
+                            );
+                          }
                         },
                         child: const Text('Retry'),
                       ),
@@ -63,7 +75,10 @@ class _SocialShellState extends State<SocialShell> {
                     controller: pages,
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
-                      HomeFeed(onExplore: () => selectTab(1)),
+                      HomeFeed(
+                        key: homeKey,
+                        onExplore: () => selectTab(1),
+                      ),
                       const ExploreScreen(),
                       CreateScreen(
                         active: tab == 2,
@@ -168,10 +183,10 @@ class HomeFeed extends StatefulWidget {
   const HomeFeed({super.key, required this.onExplore});
   final VoidCallback onExplore;
   @override
-  State<HomeFeed> createState() => _HomeFeedState();
+  State<HomeFeed> createState() => HomeFeedState();
 }
 
-class _HomeFeedState extends State<HomeFeed> {
+class HomeFeedState extends State<HomeFeed> {
   bool following = false, refreshing = false;
   double overscroll = 0;
   final scroll = ScrollController();
@@ -183,16 +198,23 @@ class _HomeFeedState extends State<HomeFeed> {
 
   Future<void> refresh() async {
     if (refreshing) return;
-    refreshing = true;
+    setState(() => refreshing = true);
     await SocialScope.of(context).refreshFeed();
-    if (mounted && scroll.hasClients) {
+    if (mounted) setState(() => refreshing = false);
+  }
+
+  Future<void> returnToTop() async {
+    if (!scroll.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      scroll.jumpTo(0);
+    } else {
       await scroll.animateTo(
         0,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
       );
     }
-    refreshing = false;
+    if (mounted) await refresh();
   }
 
   @override
@@ -235,6 +257,15 @@ class _HomeFeedState extends State<HomeFeed> {
                   child: Row(
                     children: [
                       const BrandLogo(width: 140),
+                      if (refreshing)
+                        const Padding(
+                          padding: EdgeInsets.only(left: 8),
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
                       const Spacer(),
                       IconButton(
                         tooltip: 'Discover food',
@@ -244,6 +275,14 @@ class _HomeFeedState extends State<HomeFeed> {
                     ],
                   ),
                 ),
+                if (!s.feedOnline)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(22, 0, 22, 8),
+                    child: Text(
+                      'Community posts are not online yet. Stories you publish stay on this phone.',
+                      style: TextStyle(color: muted, height: 1.35),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 22),
                   child: Wrap(
@@ -625,7 +664,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               child: Icon(Icons.check, color: cream),
             ),
             title: Text(a['text']),
-            subtitle: const Text('Local preview'),
+            subtitle: const Text('On this phone'),
             trailing: a['read'] == true
                 ? null
                 : const Icon(Icons.circle, color: rust, size: 8),

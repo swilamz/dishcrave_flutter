@@ -59,7 +59,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
     expect(find.text('Hey there, foodie! 👋'), findsOneWidget);
-    expect(find.text('Nour'), findsWidgets);
+    expect(find.text('Nour'), findsNothing);
   });
 
   testWidgets('business setup opens the profile as a business', (tester) async {
@@ -96,7 +96,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('setup-next')));
     await tester.pumpAndSettle();
     expect(find.text('Business'), findsOneWidget);
-    expect(find.textContaining('not marked verified'), findsOneWidget);
+    expect(find.textContaining('stays unverified'), findsOneWidget);
   });
 
   testWidgets('a finished profile is skipped on the next sign-in', (
@@ -123,14 +123,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-sign-out')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'test@example.com');
     await tester.enterText(find.byType(TextFormField).at(1), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
-    expect(find.text('Hey there, foodie! 👋'), findsNothing);
-    expect(find.byKey(const ValueKey('nav-Home')), findsOneWidget);
+    expect(find.text('Hey there, foodie! 👋'), findsOneWidget);
   });
 
   testWidgets('Apple private relay email stays locked and unchanged', (

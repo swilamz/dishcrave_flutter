@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import 'data.dart';
 import 'widgets.dart';
-import 'social_store.dart';
 
 class AuthSession {
   const AuthSession(
@@ -678,16 +677,10 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
               const SizedBox(height: 18),
               if (widget.repository is UnconfiguredAuthRepository)
                 const Text(
-                  'This build is a local preview. Accounts and online sharing will be available when the service is connected.',
+                  'This build is not connected to Firebase yet, so sign-in cannot create an account.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: muted, fontSize: 12, height: 1.5),
                 ),
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () => SocialScope.of(context).startPreview(),
-                child: const Text('Continue as guest'),
-              ),
             ],
           ),
         ),

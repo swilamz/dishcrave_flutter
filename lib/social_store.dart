@@ -18,7 +18,8 @@ class SocialStore extends ChangeNotifier {
       onboardingDone = false,
       previewSession = false,
       permissionsIntroSeen = false;
-  bool profileComplete = false, profilePending = false;
+  bool profileComplete = false, profilePending = false, replayIntro = false;
+  bool feedOnline = false;
   String? profileUserId;
   String accountKind = '';
   ProfileDraft draft = ProfileDraft();
@@ -58,9 +59,39 @@ class SocialStore extends ChangeNotifier {
     return result;
   }
 
-  Future<void> refreshFeed() async {
-    feedEdition++;
+  Future<void>? _refreshingFeed;
+
+  /// The community feed has no live endpoint yet, so this does not reshuffle
+  /// the on-device sample stories or present them as newly fetched posts.
+  Future<void> refreshFeed() {
+    return _refreshingFeed ??= _refreshFeedBody().whenComplete(
+      () => _refreshingFeed = null,
+    );
+  }
+
+  Future<void> _refreshFeedBody() async {
+    feedOnline = false;
     notifyListeners();
+  }
+
+  void clearAccount() {
+    profileUserId = null;
+    profileComplete = false;
+    profilePending = false;
+    accountKind = '';
+    draft = ProfileDraft();
+    name = 'Food lover';
+    handle = 'your.table';
+    bio = 'A little curiosity. A lot of good food.';
+    avatar = '';
+    ownPosts.clear();
+    liked.clear();
+    savedPosts.clear();
+    following.clear();
+    comments.clear();
+    reviews.clear();
+    activity.clear();
+    interests.clear();
   }
 
   Future<void> refreshLocal() async {
@@ -225,25 +256,21 @@ class SocialStore extends ChangeNotifier {
 
   Future<void> finishOnboarding() async {
     onboardingDone = true;
-    await persist();
-    notifyListeners();
-  }
-
-  Future<void> startPreview() async {
-    previewSession = true;
+    replayIntro = false;
     await persist();
     notifyListeners();
   }
 
   Future<void> signOut() async {
     previewSession = false;
+    clearAccount();
     await persist();
     notifyListeners();
   }
 
   Future<void> resetOnboarding() async {
     onboardingDone = false;
-    previewSession = false;
+    replayIntro = true;
     await persist();
     notifyListeners();
   }
@@ -273,7 +300,7 @@ class SocialStore extends ChangeNotifier {
     ownPosts.insert(0, post);
     activity.insert(0, {
       'type': 'published',
-      'text': 'Your food story is saved on this device.',
+      'text': 'Your food story is saved on this phone. It is not on the community feed yet.',
       'post': post.id,
       'read': false,
     });
@@ -312,6 +339,8 @@ class SocialStore extends ChangeNotifier {
     String? email,
     String provider = 'email',
   }) async {
+    final switching = profileUserId != null && profileUserId != userId;
+    if (switching) clearAccount();
     if (directory != null && _cloudId(userId)) {
       try {
         final remote = await directory!.load(userId);
@@ -327,16 +356,22 @@ class SocialStore extends ChangeNotifier {
             bio = draft.bio.trim().isEmpty ? bio : draft.bio.trim();
             avatar = draft.avatar;
           }
+          error = null;
           await persist();
           notifyListeners();
           return;
         }
       } catch (_) {
         error =
-            'Your saved profile could not be loaded. You can continue, and it will sync when the connection is back.';
+            'Looks like we\'ve lost the connection. Your cravings aren\'t going anywhere! 🍔';
+        profileUserId = userId;
+        profileComplete = false;
+        profilePending = true;
+        notifyListeners();
+        return;
       }
     }
-    if (profileComplete && profileUserId == userId) {
+    if (directory == null && profileComplete && profileUserId == userId) {
       profilePending = false;
       notifyListeners();
       return;
@@ -360,7 +395,6 @@ class SocialStore extends ChangeNotifier {
   }
 
   Future<void> enterProviderDemo(String provider) async {
-    previewSession = true;
     final normalized = provider.toLowerCase();
     if (!profileComplete) {
       profilePending = true;

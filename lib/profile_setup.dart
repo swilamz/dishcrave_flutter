@@ -1192,7 +1192,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         if (business) ...[
           const SizedBox(height: 18),
           const Text(
-            'Your business page lives on this device for now. It is not marked verified.',
+            'Your business details save with your Dishcrave profile. The page stays unverified until Dishcrave confirms it.',
             textAlign: TextAlign.center,
             style: TextStyle(color: muted, fontSize: 13, height: 1.4),
           ),

@@ -207,7 +207,7 @@ class _CreateScreenState extends State<CreateScreen> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'This post will be saved in your local preview. It is not shared online.',
+                  'This story stays on this phone until community posts are connected.',
                   style: TextStyle(color: muted, fontSize: 12),
                 ),
                 const SizedBox(height: 20),
@@ -215,7 +215,7 @@ class _CreateScreenState extends State<CreateScreen> {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Publish to preview'),
+                    child: const Text('Save on this phone'),
                   ),
                 ),
               ],
@@ -261,7 +261,7 @@ class _CreateScreenState extends State<CreateScreen> {
       location.clear();
       restaurantId = null;
     });
-    notice(context, s.error ?? 'Your story is published in this preview.');
+    notice(context, s.error ?? 'Your story is saved on this phone.');
     widget.onPublished();
   }
 

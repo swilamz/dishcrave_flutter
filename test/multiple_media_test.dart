@@ -161,8 +161,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('One last look'), findsOneWidget);
       expect(find.text('1/6'), findsWidgets);
-      await tester.ensureVisible(find.text('Publish to preview'));
-      await tester.tap(find.text('Publish to preview'));
+      await tester.ensureVisible(find.text('Save on this phone'));
+      await tester.tap(find.text('Save on this phone'));
       await tester.pumpAndSettle();
       expect(published, true);
       expect(store.ownPosts.single.attachments.length, 6);

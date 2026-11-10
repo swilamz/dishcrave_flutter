@@ -123,7 +123,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'Sample place · Community preview',
+                  'Sample place',
                   style: TextStyle(color: muted, fontSize: 11),
                 ),
                 const SizedBox(height: 20),
@@ -225,7 +225,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
             if (reviews.isEmpty)
               const EmptyState(
                 'Your recommendation matters',
-                'Be the first to add a review in this local preview.',
+                'Be the first to add a review. Reviews stay on this phone until places are connected.',
               ),
             ...reviews.map(
               (review) => ListTile(
