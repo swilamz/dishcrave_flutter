@@ -4,12 +4,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'profile_draft.dart';
 import 'social_models.dart';
 import 'data.dart';
 
 class SocialStore extends ChangeNotifier {
   SharedPreferences? _prefs;
   bool loaded = false, onboardingDone = false, previewSession = false;
+  bool profileComplete = false, profilePending = false;
+  String? profileUserId;
+  String accountKind = '';
+  ProfileDraft draft = ProfileDraft();
   String name = 'Food lover',
       handle = 'your.table',
       bio = 'A little curiosity. A lot of good food.',
@@ -66,6 +71,11 @@ class SocialStore extends ChangeNotifier {
     handle = fresh.handle;
     bio = fresh.bio;
     avatar = fresh.avatar;
+    profileComplete = fresh.profileComplete;
+    profilePending = fresh.profilePending;
+    profileUserId = fresh.profileUserId;
+    accountKind = fresh.accountKind;
+    draft = ProfileDraft.fromJson(fresh.draft.toJson());
     for (final pair in [
       (liked, fresh.liked),
       (savedPosts, fresh.savedPosts),
@@ -112,6 +122,13 @@ class SocialStore extends ChangeNotifier {
         handle = j['handle'] ?? handle;
         bio = j['bio'] ?? bio;
         avatar = j['avatar'] ?? '';
+        profileComplete = j['profileComplete'] == true;
+        profilePending = j['profilePending'] == true;
+        profileUserId = j['profileUserId'] as String?;
+        accountKind = j['accountKind'] as String? ?? '';
+        if (j['draft'] is Map) {
+          draft = ProfileDraft.fromJson(Map<String, dynamic>.from(j['draft']));
+        }
         for (final pair in [
           (liked, 'liked'),
           (savedPosts, 'saved'),
@@ -154,6 +171,11 @@ class SocialStore extends ChangeNotifier {
       'handle': handle,
       'bio': bio,
       'avatar': avatar,
+      'profileComplete': profileComplete,
+      'profilePending': profilePending,
+      'profileUserId': profileUserId,
+      'accountKind': accountKind,
+      'draft': draft.toJson(),
       'liked': liked.toList(),
       'saved': savedPosts.toList(),
       'following': following.toList(),
@@ -267,11 +289,125 @@ class SocialStore extends ChangeNotifier {
     persist();
   }
 
+  bool handleTaken(String value, {String? ignore}) =>
+      isHandleTaken(value, ignore: ignore);
+
+  Future<void> beginProfile({
+    required String userId,
+    required String suggestedName,
+    String? email,
+    String provider = 'email',
+  }) async {
+    if (profileComplete && profileUserId == userId) {
+      profilePending = false;
+      notifyListeners();
+      return;
+    }
+    final resume = profilePending && profileUserId == userId;
+    profileUserId = userId;
+    profilePending = true;
+    if (!resume) draft = ProfileDraft();
+    draft.provider = provider;
+    if ((email ?? '').isNotEmpty) draft.email = email!.trim();
+    if (draft.displayName.isEmpty && suggestedName.trim().isNotEmpty) {
+      draft.displayName = suggestedName.trim();
+    }
+    if (draft.handle.isEmpty) {
+      final ideas = suggestHandles(draft.displayName, taken: handleTaken);
+      if (ideas.isNotEmpty) draft.handle = ideas.first;
+    }
+    await persist();
+    notifyListeners();
+  }
+
+  Future<void> enterProviderDemo(String provider) async {
+    previewSession = true;
+    final normalized = provider.toLowerCase();
+    if (!profileComplete) {
+      profilePending = true;
+      profileUserId ??= 'preview-$normalized';
+      if (draft.provider != normalized && draft.displayName.isEmpty) {
+        draft = ProfileDraft();
+      }
+      draft.provider = normalized;
+      draft.email = '';
+    }
+    await persist();
+    notifyListeners();
+  }
+
+  Future<bool> saveDraft() => persist();
+
+  Future<bool> finishProfile() async {
+    final kind = draft.kind == 'business' ? 'business' : 'reviewer';
+    accountKind = kind;
+    if (kind == 'business') {
+      name = _or(draft.businessName, draft.displayName, name);
+      handle = _or(draft.businessHandle, draft.handle, handle);
+      bio = draft.businessBio.trim().isEmpty ? draft.bio.trim() : draft.businessBio.trim();
+      avatar = draft.logo.isNotEmpty ? draft.logo : draft.avatar;
+    } else {
+      name = draft.displayName.trim().isEmpty ? name : draft.displayName.trim();
+      handle = draft.handle.trim().isEmpty ? handle : draft.handle.trim();
+      bio = draft.bio.trim();
+      avatar = draft.avatar;
+      interests
+        ..clear()
+        ..addAll(draft.cuisines);
+    }
+    profileComplete = true;
+    profilePending = false;
+    final saved = await persist();
+    if (!saved) {
+      profileComplete = false;
+      profilePending = true;
+      accountKind = '';
+    }
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> saveProfileDetails() async {
+    if (profileComplete) {
+      if (accountKind == 'business') {
+        if (draft.businessName.trim().isNotEmpty) {
+          name = draft.businessName.trim();
+        }
+        if (draft.businessHandle.trim().isNotEmpty) {
+          handle = draft.businessHandle.trim();
+        }
+        bio = draft.businessBio.trim();
+        if (draft.logo.isNotEmpty) avatar = draft.logo;
+      } else {
+        if (draft.displayName.trim().isNotEmpty) name = draft.displayName.trim();
+        if (draft.handle.trim().isNotEmpty) handle = draft.handle.trim();
+        bio = draft.bio.trim();
+        avatar = draft.avatar;
+        interests
+          ..clear()
+          ..addAll(draft.cuisines);
+      }
+    }
+    await persist();
+    notifyListeners();
+  }
+
   void updateProfile(String n, String h, String b, String photo) {
     name = n.trim();
     handle = h.trim();
     bio = b.trim();
     avatar = photo;
+    if (accountKind == 'business') {
+      draft.businessName = name;
+      draft.businessHandle = handle;
+      draft.businessBio = bio;
+      draft.logo = photo;
+    } else {
+      draft.displayName = name;
+      draft.handle = handle;
+      draft.bio = bio;
+      draft.avatar = photo;
+    }
     notifyListeners();
     persist();
   }
@@ -289,6 +425,12 @@ class SocialStore extends ChangeNotifier {
     error = null;
     notifyListeners();
   }
+}
+
+String _or(String first, String second, String fallback) {
+  if (first.trim().isNotEmpty) return first.trim();
+  if (second.trim().isNotEmpty) return second.trim();
+  return fallback;
 }
 
 class SocialScope extends InheritedNotifier<SocialStore> {

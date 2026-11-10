@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'data.dart';
 import 'entry.dart';
+import 'profile_setup.dart';
 import 'social_store.dart';
 import 'social_screens.dart';
 import 'widgets.dart';
@@ -23,11 +24,18 @@ class _DishcraveAppState extends State<DishcraveApp> {
   bool splash = true, authLoaded = false;
   AuthSession? session;
   String? authError;
+  int shellTab = 0;
   @override
   void initState() {
     super.initState();
     if (!store.loaded) store.load();
     restore();
+  }
+
+  Future<void> enterFromSetup(int tab) async {
+    setState(() => shellTab = tab);
+    await store.finishProfile();
+    if (mounted) setState(() {});
   }
 
   Future<void> restore() async {
@@ -125,7 +133,19 @@ class _DishcraveAppState extends State<DishcraveApp> {
               );
             }
             if (session != null || store.previewSession) {
+              if (store.profilePending && !store.profileComplete) {
+                return ProfileSetupFlow(
+                  onEnterApp: enterFromSetup,
+                  onLeave: () async {
+                    await auth.signOut();
+                    session = null;
+                    await store.signOut();
+                    if (mounted) setState(() {});
+                  },
+                );
+              }
               return SocialShell(
+                initialTab: shellTab,
                 onSignOut: () async {
                   await auth.signOut();
                   if (mounted) setState(() => session = null);
@@ -147,7 +167,22 @@ class _DishcraveAppState extends State<DishcraveApp> {
                 Expanded(
                   child: AuthScreen(
                     repository: auth,
-                    onAuthenticated: (value) => setState(() => session = value),
+                    onAuthenticated: (value) async {
+                      session = value;
+                      if (value.fresh ||
+                          (store.profilePending &&
+                              !store.profileComplete &&
+                              (store.profileUserId == null ||
+                                  store.profileUserId == value.userId))) {
+                        await store.beginProfile(
+                          userId: value.userId,
+                          suggestedName: value.name,
+                          email: value.email,
+                          provider: value.provider,
+                        );
+                      }
+                      if (mounted) setState(() {});
+                    },
                   ),
                 ),
               ],

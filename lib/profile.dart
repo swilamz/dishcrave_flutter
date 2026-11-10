@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'data.dart';
+import 'profile_setup.dart';
 import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
@@ -237,6 +238,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 6),
               Text(s.bio, style: const TextStyle(color: muted, height: 1.5)),
+              if (s.profileComplete) ...[
+                const SizedBox(height: 14),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: soft,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.accountKind == 'business'
+                              ? 'Business'
+                              : 'Food critic',
+                          style: const TextStyle(
+                            color: teal,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          s.accountKind == 'business'
+                              ? 'Hosted by ${s.draft.displayName.isEmpty ? s.name : s.draft.displayName}. Saved on this device, and not marked verified.'
+                              : 'Your taste notes stay on this device and can be edited any time.',
+                          style: const TextStyle(
+                            color: muted,
+                            height: 1.4,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => const ProfilePreferencesScreen(),
+                              ),
+                            ),
+                            child: Text(
+                              s.accountKind == 'business'
+                                  ? 'Edit business details'
+                                  : 'Edit food personality',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,

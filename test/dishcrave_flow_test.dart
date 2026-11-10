@@ -33,6 +33,21 @@ class FakeAuth implements AuthRepository {
   }
 }
 
+Future<void> finishReviewerSetup(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('setup-next')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('kind-reviewer')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('setup-next')));
+  await tester.pumpAndSettle();
+  while (find.byKey(const ValueKey('setup-skip')).evaluate().isNotEmpty) {
+    await tester.tap(find.byKey(const ValueKey('setup-skip')));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byKey(const ValueKey('setup-next')));
+  await tester.pumpAndSettle();
+}
+
 Future<void> launch(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
@@ -160,6 +175,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
+    expect(find.text('Hey there, foodie! 👋'), findsOneWidget);
+    await finishReviewerSetup(tester);
     expect(find.byKey(const ValueKey('nav-Home')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(DishcraveApp(auth: auth));

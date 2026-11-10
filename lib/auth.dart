@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'data.dart';
@@ -5,8 +7,17 @@ import 'widgets.dart';
 import 'social_store.dart';
 
 class AuthSession {
-  const AuthSession(this.userId, this.name);
+  const AuthSession(
+    this.userId,
+    this.name, {
+    this.email,
+    this.provider = 'email',
+    this.fresh = false,
+  });
   final String userId, name;
+  final String? email;
+  final String provider;
+  final bool fresh;
 }
 
 abstract class AuthRepository {
@@ -55,7 +66,7 @@ class AuthScreen extends StatefulWidget {
     required this.onAuthenticated,
   });
   final AuthRepository repository;
-  final ValueChanged<AuthSession> onAuthenticated;
+  final FutureOr<void> Function(AuthSession session) onAuthenticated;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -112,7 +123,17 @@ class _AuthScreenState extends State<AuthScreen> {
                 password.text,
               )
             : await widget.repository.login(email.text.trim(), password.text);
-        if (mounted) widget.onAuthenticated(session);
+        if (mounted) {
+          await widget.onAuthenticated(
+            AuthSession(
+              session.userId,
+              session.name,
+              email: email.text.trim(),
+              provider: 'email',
+              fresh: mode == 'register',
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -176,7 +197,16 @@ class _AuthScreenState extends State<AuthScreen> {
         '$countryCode${phone.text.trim()}',
         otp.text.trim(),
       );
-      if (mounted) widget.onAuthenticated(session);
+      if (mounted) {
+        await widget.onAuthenticated(
+          AuthSession(
+            session.userId,
+            session.name,
+            provider: 'phone',
+            fresh: true,
+          ),
+        );
+      }
     } catch (_) {
       if (mounted) await SocialScope.of(context).startPreview();
     } finally {
@@ -572,7 +602,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               if (accepted == true &&
                                   context.mounted) {
                                 await SocialScope.of(context)
-                                    .startPreview();
+                                    .enterProviderDemo(provider);
                               }
                             },
                     ),

@@ -12,15 +12,16 @@ import 'demo_map.dart';
 import 'ios_refresh.dart';
 
 class SocialShell extends StatefulWidget {
-  const SocialShell({super.key, required this.onSignOut});
+  const SocialShell({super.key, required this.onSignOut, this.initialTab = 0});
   final Future<void> Function() onSignOut;
+  final int initialTab;
   @override
   State<SocialShell> createState() => _SocialShellState();
 }
 
 class _SocialShellState extends State<SocialShell> {
-  int tab = 0;
-  final pages = PageController();
+  late int tab = widget.initialTab.clamp(0, 4);
+  late final pages = PageController(initialPage: tab);
   void selectTab(int value) {
     FocusScope.of(context).unfocus();
     setState(() => tab = value);
