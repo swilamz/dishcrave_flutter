@@ -5,12 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'profile_draft.dart';
+import 'profile_remote.dart';
 import 'social_models.dart';
 import 'data.dart';
 
 class SocialStore extends ChangeNotifier {
+  SocialStore({this.directory});
+
+  final ProfileDirectory? directory;
   SharedPreferences? _prefs;
-  bool loaded = false, onboardingDone = false, previewSession = false;
+  bool loaded = false,
+      onboardingDone = false,
+      previewSession = false,
+      permissionsIntroSeen = false;
   bool profileComplete = false, profilePending = false;
   String? profileUserId;
   String accountKind = '';
@@ -109,6 +116,7 @@ class SocialStore extends ChangeNotifier {
     try {
       _prefs = await SharedPreferences.getInstance();
       onboardingDone = _prefs!.getBool('social.onboarding') ?? false;
+      permissionsIntroSeen = _prefs!.getBool('permissions.introSeen') ?? false;
       previewSession = _prefs!.getBool('social.previewSession') ?? false;
       savedRestaurants.addAll(
         (_prefs!.getStringList('savedRestaurants') ?? [])
@@ -209,6 +217,12 @@ class SocialStore extends ChangeNotifier {
     return result.future;
   }
 
+  Future<void> completePermissionsIntro() async {
+    permissionsIntroSeen = true;
+    await _prefs?.setBool('permissions.introSeen', true);
+    notifyListeners();
+  }
+
   Future<void> finishOnboarding() async {
     onboardingDone = true;
     await persist();
@@ -298,6 +312,30 @@ class SocialStore extends ChangeNotifier {
     String? email,
     String provider = 'email',
   }) async {
+    if (directory != null && _cloudId(userId)) {
+      try {
+        final remote = await directory!.load(userId);
+        if (remote != null) {
+          draft = remote.draft;
+          profileUserId = userId;
+          profileComplete = remote.profileComplete;
+          profilePending = !remote.profileComplete;
+          accountKind = remote.accountKind;
+          if (remote.displayName.isNotEmpty) name = remote.displayName;
+          if (remote.handle.isNotEmpty) handle = remote.handle;
+          if (accountKind != 'business') {
+            bio = draft.bio.trim().isEmpty ? bio : draft.bio.trim();
+            avatar = draft.avatar;
+          }
+          await persist();
+          notifyListeners();
+          return;
+        }
+      } catch (_) {
+        error =
+            'Your saved profile could not be loaded. You can continue, and it will sync when the connection is back.';
+      }
+    }
     if (profileComplete && profileUserId == userId) {
       profilePending = false;
       notifyListeners();
@@ -317,6 +355,7 @@ class SocialStore extends ChangeNotifier {
       if (ideas.isNotEmpty) draft.handle = ideas.first;
     }
     await persist();
+    await _syncProfile();
     notifyListeners();
   }
 
@@ -336,7 +375,11 @@ class SocialStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> saveDraft() => persist();
+  Future<bool> saveDraft() async {
+    final saved = await persist();
+    if (!saved) return false;
+    return _syncProfile();
+  }
 
   Future<bool> finishProfile() async {
     final kind = draft.kind == 'business' ? 'business' : 'reviewer';
@@ -362,9 +405,18 @@ class SocialStore extends ChangeNotifier {
       profileComplete = false;
       profilePending = true;
       accountKind = '';
+      notifyListeners();
+      return false;
+    }
+    final synced = await _syncProfile();
+    if (!synced) {
+      profileComplete = false;
+      profilePending = true;
+      accountKind = '';
+      await persist();
     }
     notifyListeners();
-    return saved;
+    return synced;
   }
 
   Future<void> saveProfileDetails() async {
@@ -389,6 +441,7 @@ class SocialStore extends ChangeNotifier {
       }
     }
     await persist();
+    await _syncProfile();
     notifyListeners();
   }
 
@@ -409,7 +462,51 @@ class SocialStore extends ChangeNotifier {
       draft.avatar = photo;
     }
     notifyListeners();
-    persist();
+    persist().then((saved) {
+      if (saved) _syncProfile();
+    });
+  }
+
+  Future<bool> _syncProfile() async {
+    final id = profileUserId;
+    final remote = directory;
+    if (remote == null || id == null || !_cloudId(id)) return true;
+    try {
+      await remote.save(
+        userId: id,
+        draft: draft,
+        profileComplete: profileComplete,
+        accountKind: accountKind,
+        displayName: _publicName(),
+        handle: _publicHandle(),
+      );
+      if (error != null && error!.contains('online')) error = null;
+      return true;
+    } catch (_) {
+      error =
+          'Your profile could not be saved online. Check your connection and try again.';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  bool _cloudId(String id) =>
+      !id.startsWith('local-') && !id.startsWith('preview-');
+
+  String _publicName() {
+    if (accountKind == 'business' && draft.businessName.trim().isNotEmpty) {
+      return draft.businessName.trim();
+    }
+    if (draft.displayName.trim().isNotEmpty) return draft.displayName.trim();
+    return name;
+  }
+
+  String _publicHandle() {
+    if (accountKind == 'business' && draft.businessHandle.trim().isNotEmpty) {
+      return draft.businessHandle.trim();
+    }
+    if (draft.handle.trim().isNotEmpty) return draft.handle.trim();
+    return handle;
   }
 
   void markRead() {

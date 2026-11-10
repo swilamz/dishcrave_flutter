@@ -22,11 +22,20 @@ class MockAuthRepo implements AuthRepository {
   ) async => const AuthSession('1', 'Test');
 
   @override
+  Future<AuthSession> signInWithGoogle() async =>
+      const AuthSession('google', 'Google food lover', provider: 'google');
+
+  @override
+  Future<AuthSession> signInWithApple() async =>
+      const AuthSession('apple', 'Apple food lover', provider: 'apple');
+
+  @override
   Future<void> resetPassword(String email) async {}
 
   @override
-  Future<void> sendPhoneCode(String phone) async {
+  Future<AuthSession?> sendPhoneCode(String phone) async {
     sentPhone = phone;
+    return null;
   }
 
   @override

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'data.dart';
+import 'permissions.dart';
 import 'widgets.dart';
 
 class _ScannedMenuItem {
@@ -45,6 +46,21 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
   // ── Image capture ──────────────────────────────────────────
 
   Future<void> _pickImage(ImageSource source) async {
+    if (source == ImageSource.camera) {
+      final access = await DishcravePermissions.instance.request(
+        AppPermission.camera,
+      );
+      if (!mounted) return;
+      if (access != PermissionAccess.granted) {
+        notice(
+          context,
+          access == PermissionAccess.permanent
+              ? 'Camera is off. You can allow it from Permissions in your profile.'
+              : 'Camera stays off for now. You can still add a menu by hand.',
+        );
+        return;
+      }
+    }
     try {
       final file = await ImagePicker().pickImage(
         source: source,

@@ -1,9 +1,9 @@
 import 'social_models.dart';
 
-/// Local profile draft for onboarding.
+/// Profile draft for onboarding.
 ///
-/// Online persistence is not connected. When the account service exists, this
-/// draft maps to:
+/// A signed-in account stores this draft in PostgreSQL through the Node API.
+/// The same fields map to:
 /// - `GET /v1/handles/{handle}` → `{ "available": bool, "suggestions": [String] }`
 /// - `PUT /v1/me/profile` with the basic profile, provider, and auth email
 /// - `PUT /v1/me/onboarding` with `kind` plus reviewer or business fields

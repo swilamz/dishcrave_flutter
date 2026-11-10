@@ -1,25 +1,47 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'auth.dart';
 import 'data.dart';
 import 'entry.dart';
+import 'firebase_auth_repository.dart';
+import 'firebase_options.dart';
+import 'permissions_intro.dart';
+import 'profile_remote.dart';
 import 'profile_setup.dart';
 import 'social_store.dart';
 import 'social_screens.dart';
+import 'sql_profile_directory.dart';
 import 'widgets.dart';
 
-void main() => runApp(const DishcraveApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(
+    DishcraveApp(
+      auth: FirebaseAuthRepository(),
+      directory: SqlProfileDirectory(
+        baseUrl: const String.fromEnvironment(
+          'API_BASE_URL',
+          defaultValue: 'http://127.0.0.1:8080',
+        ),
+      ),
+    ),
+  );
+}
 
 class DishcraveApp extends StatefulWidget {
-  const DishcraveApp({super.key, this.store, this.auth});
+  const DishcraveApp({super.key, this.store, this.auth, this.directory});
   final SocialStore? store;
   final AuthRepository? auth;
+  final ProfileDirectory? directory;
   @override
   State<DishcraveApp> createState() => _DishcraveAppState();
 }
 
 class _DishcraveAppState extends State<DishcraveApp> {
-  late final store = widget.store ?? SocialStore();
+  late final store =
+      widget.store ?? SocialStore(directory: widget.directory);
   late final auth = widget.auth ?? UnconfiguredAuthRepository();
   bool splash = true, authLoaded = false;
   AuthSession? session;
@@ -135,6 +157,7 @@ class _DishcraveAppState extends State<DishcraveApp> {
             if (session != null || store.previewSession) {
               if (store.profilePending && !store.profileComplete) {
                 return ProfileSetupFlow(
+                  key: const ValueKey('profile-setup'),
                   onEnterApp: enterFromSetup,
                   onLeave: () async {
                     await auth.signOut();
@@ -153,6 +176,12 @@ class _DishcraveAppState extends State<DishcraveApp> {
                 },
               );
             }
+            if (!store.permissionsIntroSeen) {
+              return PermissionsIntro(
+                key: const ValueKey('permissions-intro'),
+                onFinished: store.completePermissionsIntro,
+              );
+            }
             if (!store.onboardingDone) return const OnboardingScreen();
             return Column(
               children: [
@@ -166,21 +195,16 @@ class _DishcraveAppState extends State<DishcraveApp> {
                   ),
                 Expanded(
                   child: AuthScreen(
+                    key: const ValueKey('auth'),
                     repository: auth,
                     onAuthenticated: (value) async {
                       session = value;
-                      if (value.fresh ||
-                          (store.profilePending &&
-                              !store.profileComplete &&
-                              (store.profileUserId == null ||
-                                  store.profileUserId == value.userId))) {
-                        await store.beginProfile(
-                          userId: value.userId,
-                          suggestedName: value.name,
-                          email: value.email,
-                          provider: value.provider,
-                        );
-                      }
+                      await store.beginProfile(
+                        userId: value.userId,
+                        suggestedName: value.name,
+                        email: value.email,
+                        provider: value.provider,
+                      );
                       if (mounted) setState(() {});
                     },
                   ),

@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Backend secrets and local database files
+backend/.env
+backend/node_modules/
+backend/service-account.json
+**/*serviceAccount*.json
+**/*adminsdk*.json

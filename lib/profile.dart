@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'data.dart';
+import 'permissions_intro.dart';
 import 'profile_setup.dart';
 import 'social_models.dart';
 import 'social_store.dart';
@@ -143,6 +144,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     await widget.onSignOut();
                   } else if (v == 'onboarding') {
                     await s.resetOnboarding();
+                  } else if (v == 'permissions') {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PermissionsSettings(),
+                      ),
+                    );
                   } else if (v == 'scanner') {
                     Navigator.push(
                       context,
@@ -169,6 +177,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   }
                 },
                 itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: 'permissions',
+                    child: Text('Permissions'),
+                  ),
                   const PopupMenuItem(
                     value: 'scanner',
                     child: Row(

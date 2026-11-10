@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountRole {
+  reviewer
+  business
+}
+
+model User {
+  id              String      @id @default(uuid())
+  firebaseUid     String      @unique
+  username        String?     @unique
+  displayName     String      @default("")
+  email           String?     @unique
+  phone           String?     @unique
+  photoUrl        String      @default("")
+  bio             String      @default("")
+  role            AccountRole @default(reviewer)
+  cuisines        String[]
+  diets           String[]
+  priceBand       Int         @default(0)
+  profileComplete Boolean     @default(false)
+  draft           Json        @default("{}")
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  restaurants      Restaurant[]
+  reviews          Review[]
+  favorites        Favorite[]
+  savedRestaurants SavedRestaurant[]
+}
+
+model Restaurant {
+  id          String   @id @default(uuid())
+  name        String
+  description String   @default("")
+  category    String   @default("")
+  city        String   @default("")
+  area        String   @default("")
+  street      String   @default("")
+  images      String[]
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reviews   Review[]
+  favorites Favorite[]
+  saves     SavedRestaurant[]
+
+  @@index([ownerId])
+  @@index([category])
+}
+
+model Review {
+  id           String     @id @default(uuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  rating       Int
+  text         String     @default("")
+  images       String[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([userId, restaurantId])
+  @@index([restaurantId])
+}
+
+model Favorite {
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@id([userId, restaurantId])
+}
+
+model SavedRestaurant {
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@id([userId, restaurantId])
+}

@@ -7,6 +7,8 @@ import 'package:dishcrave_flutter/data.dart';
 import 'package:dishcrave_flutter/demo_map.dart';
 import 'package:dishcrave_flutter/auth.dart';
 
+import 'dishcrave_flow_test.dart';
+
 void main() {
   test(
     'refresh mixes recent and trending and changes the selection order',
@@ -70,34 +72,31 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     s.dispose();
   });
-  testWidgets('Google demo entry creates a local guest session', (
+  testWidgets('Google sign-in uses the connected account service', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
     final s = SocialStore();
     await s.load();
+    AuthSession? session;
     await tester.pumpWidget(
       SocialScope(
         store: s,
         child: MaterialApp(
           home: AuthScreen(
-            repository: UnconfiguredAuthRepository(),
-            onAuthenticated: (_) {
-              fail('Demo must not authenticate remotely');
+            repository: FakeAuth(),
+            onAuthenticated: (value) {
+              session = value;
             },
           ),
         ),
       ),
     );
-    await tester.scrollUntilVisible(
-      find.text('Continue with Google · Demo'),
-      250,
-    );
-    await tester.tap(find.text('Continue with Google · Demo'));
+    await tester.scrollUntilVisible(find.text('Continue with Google'), 250);
+    await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue demo'));
-    await tester.pumpAndSettle();
-    expect(s.previewSession, true);
+    expect(session?.provider, 'google');
+    expect(s.previewSession, isFalse);
     await tester.pumpWidget(const SizedBox());
     s.dispose();
   });

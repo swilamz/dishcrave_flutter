@@ -21,9 +21,15 @@ class FakeAuth implements AuthRepository {
     String password,
   ) async => session = AuthSession('test', name);
   @override
+  Future<AuthSession> signInWithGoogle() async =>
+      session = const AuthSession('google', 'Google food lover', provider: 'google');
+  @override
+  Future<AuthSession> signInWithApple() async =>
+      session = const AuthSession('apple', 'Apple food lover', provider: 'apple');
+  @override
   Future<void> resetPassword(String email) async {}
   @override
-  Future<void> sendPhoneCode(String phone) async {}
+  Future<AuthSession?> sendPhoneCode(String phone) async => null;
   @override
   Future<AuthSession> verifyPhoneCode(String phone, String code) async =>
       session = const AuthSession('test-phone', 'Phone food lover');
@@ -54,7 +60,10 @@ Future<void> launch(
   Size size = const Size(402, 874),
   AuthRepository? auth,
 }) async {
-  SharedPreferences.setMockInitialValues(preferences);
+  SharedPreferences.setMockInitialValues({
+    'permissions.introSeen': true,
+    ...preferences,
+  });
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);

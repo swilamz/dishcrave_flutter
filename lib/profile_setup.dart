@@ -136,7 +136,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive && mounted) {
+    if (state == AppLifecycleState.paused && mounted) {
       flush();
       SocialScope.of(context).saveDraft();
     }
@@ -216,7 +216,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       apply(free: false, note: null);
       return;
     }
-    handleTimer = Timer(const Duration(milliseconds: 280), () {
+    handleTimer = Timer(const Duration(milliseconds: 280), () async {
       if (!mounted) return;
       if (!handlePattern.hasMatch(trimmed)) {
         apply(
@@ -228,8 +228,17 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       final other = (business ? handle : businessHandle).text.trim();
       final clashes =
           other.isNotEmpty && other.toLowerCase() == trimmed.toLowerCase();
-      final taken =
-          clashes || SocialScope.of(context).handleTaken(trimmed);
+      final store = SocialScope.of(context);
+      var taken = clashes || store.handleTaken(trimmed);
+      final directory = store.directory;
+      if (!taken && directory != null) {
+        try {
+          taken = !await directory.isHandleAvailable(trimmed);
+        } catch (_) {
+          taken = store.handleTaken(trimmed);
+        }
+      }
+      if (!mounted) return;
       apply(
         free: !taken,
         note: taken
@@ -413,10 +422,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
   @override
   Widget build(BuildContext context) {
     if (!ready) return const Scaffold(body: SizedBox.expand());
-    final reduce = MediaQuery.disableAnimationsOf(context);
     final store = SocialScope.of(context);
     final welcome = stepId == 'welcome';
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -458,18 +467,12 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                     ),
                   ),
                 Expanded(
-                  child: AnimatedSwitcher(
-                    duration: reduce
-                        ? Duration.zero
-                        : const Duration(milliseconds: 280),
-                    switchInCurve: Curves.easeOutCubic,
-                    child: ListView(
-                      key: ValueKey(stepId),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(26, 8, 26, 16),
-                      children: [_page()],
-                    ),
+                  child: ListView(
+                    key: ValueKey(stepId),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.manual,
+                    padding: const EdgeInsets.fromLTRB(26, 8, 26, 16),
+                    children: [_page()],
                   ),
                 ),
                 Padding(
@@ -570,8 +573,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         const SizedBox(height: 22),
         TextField(
           controller: displayName,
+          autofocus: true,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
+          keyboardType: TextInputType.name,
           decoration: const InputDecoration(labelText: 'Display name'),
           onChanged: (_) => setState(() {}),
         ),
