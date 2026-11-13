@@ -1,9 +1,11 @@
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'data.dart';
 import 'widgets.dart';
 
 class AuthSession {
@@ -31,6 +33,7 @@ abstract class AuthRepository {
   Future<AuthSession> signInWithGoogle();
   Future<AuthSession> signInWithApple();
   Future<void> resetPassword(String email);
+
   /// Returns a session when the phone was verified automatically.
   /// Returns null when an SMS code was sent and still needs to be entered.
   Future<AuthSession?> sendPhoneCode(String phone);
@@ -132,15 +135,12 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => _showKeyboard(value));
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _showKeyboard(mode));
-    }
-  }
-
   void _showKeyboard(String value) {
-    if (!mounted) return;
+    if (!mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        value != mode) {
+      return;
+    }
     final node = switch (value) {
       'phone' => phoneFocus,
       'otp' => otpFocus,
@@ -153,7 +153,6 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
       return;
     }
     FocusScope.of(context).requestFocus(node);
-    SystemChannels.textInput.invokeMethod('TextInput.show');
   }
 
   Future<void> submit() async {
@@ -166,7 +165,7 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
       if (mode == 'reset') {
         await widget.repository.resetPassword(email.text.trim());
         if (mounted) {
-          notice(context, 'Check your email for password reset instructions.');
+          notice(context, AppLocalizations.of(context).completion10);
           change('login');
         }
       } else {
@@ -305,387 +304,434 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-              Row(
-                children: [
-                  if (mode != 'welcome')
-                    IconButton(
-                      onPressed: busy
-                          ? null
-                          : () =>
-                              change(mode == 'otp' ? 'phone' : 'welcome'),
-                      icon: const Icon(Icons.arrow_back),
+                Row(
+                  children: [
+                    if (mode != 'welcome')
+                      IconButton(
+                        onPressed: busy
+                            ? null
+                            : () => change(mode == 'otp' ? 'phone' : 'welcome'),
+                        icon: const BrandIcon(Icons.arrow_back),
+                      ),
+                    const BrandLogo(width: 145),
+                  ],
+                ),
+                const SizedBox(height: 26),
+
+                // ── Welcome ──────────────────────────────────────
+                if (mode == 'welcome') ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: const SizedBox(
+                      height: 260,
+                      child: FoodImage('assets/food/coffee.jpg'),
                     ),
-                  const BrandLogo(width: 145),
-                ],
-              ),
-              const SizedBox(height: 26),
-
-              // ── Welcome ──────────────────────────────────────
-              if (mode == 'welcome') ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: const SizedBox(
-                    height: 260,
-                    child: FoodImage('assets/food/coffee.jpg'),
                   ),
-                ),
-                const SizedBox(height: 30),
-                const Text(
-                  'Good food.\nBetter together.',
-                  style: TextStyle(
-                    fontSize: 40,
-                    height: 1.05,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -1.5,
+                  const SizedBox(height: 30),
+                  Text(
+                    AppLocalizations.of(context).ui34,
+                    style: TextStyle(
+                      fontSize: 40,
+                      height: 1.05,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.5,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Find your people. Share your table.\nThere\u2019s a whole world to taste.',
-                  style: TextStyle(color: muted, fontSize: 16, height: 1.5),
-                ),
-                const SizedBox(height: 28),
-                FilledButton(
-                  onPressed: () => change('register'),
-                  child: const Text('Create an account'),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: () => change('login'),
-                  child: const Text('Log in'),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.phone_outlined),
-                  label: const Text('Continue with phone'),
-                  onPressed: () => change('phone'),
-                ),
-
-              // ── Phone ────────────────────────────────────────
-              ] else if (mode == 'phone') ...[
-                Text('Sign in with\nyour number.', style: heading),
-                const SizedBox(height: 10),
-                const Text(
-                  'We\u2019ll send you a verification code. Real SMS needs a paid Firebase plan, so use the test number 1000000000 and code 123456 for now.',
-                  style: TextStyle(color: muted),
-                ),
-                const SizedBox(height: 26),
-                Form(
-                  key: form,
-                  child: Column(
-                    children: [
-                      DropdownButtonFormField<String>(
-                        initialValue: countryCode,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Country code',
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: '+20',
-                            child: Text('\u{1F1EA}\u{1F1EC} Egypt +20'),
-                          ),
-                          DropdownMenuItem(
-                            value: '+966',
-                            child: Text('\u{1F1F8}\u{1F1E6} Saudi Arabia +966'),
-                          ),
-                          DropdownMenuItem(
-                            value: '+971',
-                            child: Text('\u{1F1E6}\u{1F1EA} UAE +971'),
-                          ),
-                          DropdownMenuItem(
-                            value: '+1',
-                            child: Text('\u{1F1FA}\u{1F1F8} United States +1'),
-                          ),
-                          DropdownMenuItem(
-                            value: '+44',
-                            child: Text('\u{1F1EC}\u{1F1E7} United Kingdom +44'),
-                          ),
-                          DropdownMenuItem(
-                            value: '+91',
-                            child: Text('\u{1F1EE}\u{1F1F3} India +91'),
-                          ),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) {
-                            setState(() => countryCode = v);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: phone,
-                        focusNode: phoneFocus,
-                        autofocus: true,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.done,
-                        enableSuggestions: false,
-                        autocorrect: false,
-                        autofillHints: const [
-                          AutofillHints.telephoneNumber,
-                        ],
-                        decoration: const InputDecoration(
-                          labelText: 'Phone number',
-                          hintText: '1000000000',
-                        ),
-                        validator: (v) {
-                          final digits =
-                              v?.replaceAll(RegExp(r'\D'), '') ?? '';
-                          return digits.length < 8
-                              ? 'Enter a valid phone number.'
-                              : null;
-                        },
-                        onTap: () => _showKeyboard('phone'),
-                      ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: busy ? null : sendCode,
-                          child: busy
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Send verification code'),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 14),
+                  Text(
+                    AppLocalizations.of(context).completion24,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 16,
+                      height: 1.5,
+                    ),
                   ),
-                ),
-
-              // ── OTP ──────────────────────────────────────────
-              ] else if (mode == 'otp') ...[
-                Text('Verify your\nnumber.', style: heading),
-                const SizedBox(height: 10),
-                Text(
-                  'Enter the 6-digit code sent to\n$countryCode ${phone.text}',
-                  style: const TextStyle(color: muted),
-                ),
-                const SizedBox(height: 26),
-                Form(
-                  key: form,
-                  child: Column(
-                    children: [
-                      TextFormField(
-                        controller: otp,
-                        focusNode: otpFocus,
-                        autofocus: true,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 28,
-                          letterSpacing: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
-                        decoration: const InputDecoration(
-                          counterText: '',
-                          hintText: '\u2022\u2022\u2022\u2022\u2022\u2022',
-                          hintStyle: TextStyle(letterSpacing: 16, fontSize: 28),
-                        ),
-                        validator: (v) =>
-                            (v?.replaceAll(RegExp(r'\D'), '').length ?? 0) != 6
-                                ? 'Enter the 6-digit code.'
-                                : null,
-                        onTap: () => _showKeyboard('otp'),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: busy ? null : sendCode,
-                        child: const Text('Resend code'),
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: busy ? null : verifyCode,
-                          child: busy
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Verify'),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 28),
+                  FilledButton(
+                    onPressed: () => change('register'),
+                    child: Text(AppLocalizations.of(context).ui23),
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: () => change('login'),
+                    child: Text(AppLocalizations.of(context).login),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    icon: const BrandIcon(Icons.phone_outlined),
+                    label: Text(AppLocalizations.of(context).ui20),
+                    onPressed: () => change('phone'),
+                  ),
 
-              // ── Email forms (login / register / reset) ──────
-              ] else ...[
-                Text(
-                  mode == 'register'
-                      ? 'A seat at the table.'
-                      : mode == 'reset'
-                      ? 'Find your way back.'
-                      : 'Welcome back.',
-                  style: heading,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  mode == 'register'
-                      ? 'Start your food story.'
-                      : mode == 'reset'
-                      ? 'Enter your account email to request a reset link.'
-                      : 'Your next discovery is waiting.',
-                  style: const TextStyle(color: muted),
-                ),
-                const SizedBox(height: 26),
-                Form(
-                  key: form,
-                  child: Column(
-                    children: [
-                      if (mode == 'register') ...[
-                        TextFormField(
-                          controller: name,
-                          focusNode: nameFocus,
-                          autofocus: true,
-                          textCapitalization: TextCapitalization.words,
-                          keyboardType: TextInputType.name,
-                          textInputAction: TextInputAction.next,
-                          decoration:
-                              const InputDecoration(labelText: 'Name'),
-                          onTap: () => _showKeyboard('register'),
-                          validator: (v) =>
-                              v == null || v.trim().length < 2
-                                  ? 'Enter your name.'
-                                  : null,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      TextFormField(
-                        controller: email,
-                        focusNode: emailFocus,
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [AutofillHints.email],
-                        decoration:
-                            const InputDecoration(labelText: 'Email'),
-                        onTap: () => _showKeyboard(mode),
-                        validator: (v) =>
-                            RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                    .hasMatch(v?.trim() ?? '')
-                                ? null
-                                : 'Enter a valid email address.',
-                      ),
-                      if (mode != 'reset') ...[
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: password,
-                          focusNode: passwordFocus,
-                          obscureText: obscured,
-                          enableSuggestions: false,
-                          autocorrect: false,
+                  // ── Phone ────────────────────────────────────────
+                ] else if (mode == 'phone') ...[
+                  Text(
+                    AppLocalizations.of(context).completion39,
+                    style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    AppLocalizations.of(context).static6,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  Form(
+                    key: form,
+                    child: Column(
+                      children: [
+                        DropdownButtonFormField<String>(
+                          initialValue: countryCode,
+                          isExpanded: true,
                           decoration: InputDecoration(
-                            labelText: 'Password',
-                            suffixIcon: IconButton(
-                              tooltip: obscured
-                                  ? 'Show password'
-                                  : 'Hide password',
-                              onPressed: () =>
-                                  setState(() => obscured = !obscured),
-                              icon: Icon(
-                                obscured
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
+                            labelText: AppLocalizations.of(context).ui22,
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: '+20',
+                              child: Text('\u{1F1EA}\u{1F1EC} Egypt +20'),
+                            ),
+                            DropdownMenuItem(
+                              value: '+966',
+                              child: Text(
+                                '\u{1F1F8}\u{1F1E6} Saudi Arabia +966',
                               ),
                             ),
-                          ),
-                          onTap: () {
-                            FocusScope.of(context).requestFocus(passwordFocus);
-                            SystemChannels.textInput.invokeMethod(
-                              'TextInput.show',
-                            );
+                            DropdownMenuItem(
+                              value: '+971',
+                              child: Text('\u{1F1E6}\u{1F1EA} UAE +971'),
+                            ),
+                            DropdownMenuItem(
+                              value: '+1',
+                              child: Text(
+                                '\u{1F1FA}\u{1F1F8} United States +1',
+                              ),
+                            ),
+                            DropdownMenuItem(
+                              value: '+44',
+                              child: Text(
+                                '\u{1F1EC}\u{1F1E7} United Kingdom +44',
+                              ),
+                            ),
+                            DropdownMenuItem(
+                              value: '+91',
+                              child: Text('\u{1F1EE}\u{1F1F3} India +91'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) {
+                              setState(() => countryCode = v);
+                            }
                           },
-                          validator: (v) => (v?.length ?? 0) < 8
-                              ? 'Use at least 8 characters.'
-                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: phone,
+                          focusNode: phoneFocus,
+                          autofocus: true,
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.done,
+                          enableSuggestions: false,
+                          autocorrect: false,
+                          autofillHints: const [AutofillHints.telephoneNumber],
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context).ui56,
+                            hintText: '1000000000',
+                          ),
+                          validator: (v) {
+                            final digits =
+                                v?.replaceAll(RegExp(r'\D'), '') ?? '';
+                            return digits.length < 8
+                                ? AppLocalizations.of(context).option62
+                                : null;
+                          },
+                          onTap: () => _showKeyboard('phone'),
+                        ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: busy ? null : sendCode,
+                            child: busy
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(AppLocalizations.of(context).ui69),
+                          ),
                         ),
                       ],
-                      if (mode == 'login')
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed:
-                                busy ? null : () => change('reset'),
-                            child: const Text('Forgot password?'),
+                    ),
+                  ),
+
+                  // ── OTP ──────────────────────────────────────────
+                ] else if (mode == 'otp') ...[
+                  Text(
+                    AppLocalizations.of(context).completion44,
+                    style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Enter the 6-digit code sent to\n$countryCode ${phone.text}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  Form(
+                    key: form,
+                    child: Column(
+                      children: [
+                        TextFormField(
+                          controller: otp,
+                          focusNode: otpFocus,
+                          autofocus: true,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 28,
+                            letterSpacing: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          decoration: const InputDecoration(
+                            counterText: '',
+                            hintText: '\u2022\u2022\u2022\u2022\u2022\u2022',
+                            hintStyle: TextStyle(
+                              letterSpacing: 16,
+                              fontSize: 28,
+                            ),
+                          ),
+                          validator: (v) =>
+                              (v?.replaceAll(RegExp(r'\D'), '').length ?? 0) !=
+                                  6
+                              ? 'Enter the 6-digit code.'
+                              : null,
+                          onTap: () => _showKeyboard('otp'),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: busy ? null : sendCode,
+                          child: Text(AppLocalizations.of(context).ui61),
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: busy ? null : verifyCode,
+                            child: busy
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(AppLocalizations.of(context).ui89),
                           ),
                         ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: busy ? null : submit,
-                          child: busy
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(
-                                  mode == 'register'
-                                      ? 'Create account'
-                                      : mode == 'reset'
-                                      ? 'Send reset link'
-                                      : 'Log in',
-                                ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
 
-              if (mode != 'reset' &&
-                  mode != 'phone' &&
-                  mode != 'otp') ...[
-                const SizedBox(height: 12),
-                const Text(
-                  'Or continue with',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: muted, fontSize: 12),
-                ),
-                const SizedBox(height: 10),
-                for (final provider in ['Google', 'Apple'])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: OutlinedButton.icon(
-                      icon: Icon(
-                        provider == 'Apple'
-                            ? Icons.apple
-                            : Icons.account_circle_outlined,
+                  // ── Email forms (login / register / reset) ──────
+                ] else ...[
+                  Text(
+                    mode == 'register'
+                        ? AppLocalizations.of(context).last1
+                        : mode == 'reset'
+                        ? AppLocalizations.of(context).last2
+                        : AppLocalizations.of(context).last3,
+                    style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    mode == 'register'
+                        ? AppLocalizations.of(context).last4
+                        : mode == 'reset'
+                        ? AppLocalizations.of(context).last5
+                        : AppLocalizations.of(context).last6,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  Form(
+                    key: form,
+                    child: Column(
+                      children: [
+                        if (mode == 'register') ...[
+                          TextFormField(
+                            controller: name,
+                            focusNode: nameFocus,
+                            autofocus: true,
+                            textCapitalization: TextCapitalization.words,
+                            keyboardType: TextInputType.name,
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context).name,
+                            ),
+                            onTap: () => _showKeyboard('register'),
+                            validator: (v) => v == null || v.trim().length < 2
+                                ? AppLocalizations.of(context).option63
+                                : null,
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        TextFormField(
+                          controller: email,
+                          focusNode: emailFocus,
+                          keyboardType: TextInputType.emailAddress,
+                          autofillHints: const [AutofillHints.email],
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context).email,
+                          ),
+                          onTap: () => _showKeyboard(mode),
+                          validator: (v) =>
+                              RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                                  .hasMatch(v?.trim() ?? '')
+                              ? null
+                              : AppLocalizations.of(context).option64,
+                        ),
+                        if (mode != 'reset') ...[
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: password,
+                            focusNode: passwordFocus,
+                            obscureText: obscured,
+                            enableSuggestions: false,
+                            autocorrect: false,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context).password,
+                              suffixIcon: IconButton(
+                                tooltip: obscured
+                                    ? AppLocalizations.of(context).option66
+                                    : AppLocalizations.of(context).option67,
+                                onPressed: () =>
+                                    setState(() => obscured = !obscured),
+                                icon: BrandIcon(
+                                  obscured
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                              ),
+                            ),
+                            onTap: () {
+                              FocusScope.of(context)
+                                  .requestFocus(passwordFocus);
+                              SystemChannels.textInput.invokeMethod(
+                                'TextInput.show',
+                              );
+                            },
+                            validator: (v) => (v?.length ?? 0) < 8
+                                ? AppLocalizations.of(context).option65
+                                : null,
+                          ),
+                        ],
+                        if (mode == 'login')
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: busy ? null : () => change('reset'),
+                              child: Text(AppLocalizations.of(context).forgot),
+                            ),
+                          ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: busy ? null : submit,
+                            child: busy
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(
+                                    mode == 'register'
+                                        ? AppLocalizations.of(context)
+                                              .createAccount
+                                        : mode == 'reset'
+                                        ? AppLocalizations.of(context).last7
+                                        : AppLocalizations.of(context).login,
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                if (mode != 'reset' && mode != 'phone' && mode != 'otp') ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    AppLocalizations.of(context).completion33,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  for (final provider in ['Google', 'Apple'])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: OutlinedButton.icon(
+                        icon: BrandIcon(
+                          provider == 'Apple'
+                              ? Icons.apple
+                              : Icons.account_circle_outlined,
+                        ),
+                        label: Text(
+                          provider == 'Apple'
+                              ? AppLocalizations.of(context).apple
+                              : AppLocalizations.of(context).google,
+                        ),
+                        onPressed: busy ? null : () => continueWith(provider),
                       ),
-                      label: Text('Continue with $provider'),
-                      onPressed: busy ? null : () => continueWith(provider),
+                    ),
+                ],
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.tertiary,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 18),
+                if (widget.repository is UnconfiguredAuthRepository)
+                  Text(
+                    AppLocalizations.of(context).static4,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12,
+                      height: 1.5,
                     ),
                   ),
               ],
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child:
-                      Text(error!, style: const TextStyle(color: rust)),
-                ),
-              const SizedBox(height: 18),
-              if (widget.repository is UnconfiguredAuthRepository)
-                const Text(
-                  'This build is not connected to Firebase yet, so sign-in cannot create an account.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: muted, fontSize: 12, height: 1.5),
-                ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
     ),
   );
 }

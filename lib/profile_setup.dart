@@ -1,3 +1,7 @@
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+import 'option_labels.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -23,7 +27,7 @@ class ProfileSetupFlow extends StatefulWidget {
     required this.onEnterApp,
     required this.onLeave,
   });
-  final Future<void> Function(int tab) onEnterApp;
+  final Future<bool> Function(int tab) onEnterApp;
   final Future<void> Function() onLeave;
   @override
   State<ProfileSetupFlow> createState() => _ProfileSetupFlowState();
@@ -114,9 +118,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     businessEmail = field(draft.businessEmail);
     eventsContact = field(draft.eventsContact);
     businessSocial = field(draft.businessSocial);
-    hours = {
-      for (final day in weekDays) day: field(draft.hours[day] ?? ''),
-    };
+    hours = {for (final day in weekDays) day: field(draft.hours[day] ?? '')};
     pendingKind = draft.kind;
     step = draft.step;
     if (pendingKind.isEmpty && step > 1) step = 1;
@@ -192,7 +194,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       ..step = step;
     draft.hours = {
       for (final entry in hours.entries)
-        if (entry.value.text.trim().isNotEmpty) entry.key: entry.value.text.trim(),
+        if (entry.value.text.trim().isNotEmpty)
+          entry.key: entry.value.text.trim(),
     };
   }
 
@@ -260,11 +263,11 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     switch (stepId) {
       case 'basics':
         if (displayName.text.trim().length < 2) {
-          return 'Add the name people should call you.';
+          return AppLocalizations.of(context).option56;
         }
         final username = handle.text.trim();
         if (!handlePattern.hasMatch(username)) {
-          return 'Choose a username with 3–24 letters, numbers, dots, or underscores.';
+          return AppLocalizations.of(context).option57;
         }
         if (SocialScope.of(context).handleTaken(username)) {
           return '@$username is already at the table. Try one of the ideas below.';
@@ -274,29 +277,32 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         if (draft.provider == 'phone' &&
             email.text.trim().isNotEmpty &&
             !_emailOk(email.text)) {
-          return 'Enter a valid email, or leave it blank.';
+          return AppLocalizations.of(context).option58;
         }
         return null;
       case 'flavor':
         if (pendingKind != 'reviewer' && pendingKind != 'business') {
-          return 'Choose how you will use Dishcrave.';
+          return AppLocalizations.of(context).option59;
         }
         return null;
       case 'spot':
         if (businessName.text.trim().length < 2) {
-          return 'Add the name on your sign.';
+          return AppLocalizations.of(context).option60;
         }
         final username = businessHandle.text.trim().isEmpty
-            ? (suggestHandles(businessName.text, taken: (value) {
-                    return SocialScope.of(context).handleTaken(value);
-                  }).firstOrNull ??
+            ? (suggestHandles(
+                    businessName.text,
+                    taken: (value) {
+                      return SocialScope.of(context).handleTaken(value);
+                    },
+                  ).firstOrNull ??
                   '')
             : businessHandle.text.trim();
         if (businessHandle.text.trim().isEmpty && username.isNotEmpty) {
           businessHandle.text = username;
         }
         if (!handlePattern.hasMatch(businessHandle.text.trim())) {
-          return 'Choose a business username with 3–24 letters, numbers, dots, or underscores.';
+          return AppLocalizations.of(context).option61;
         }
         if (SocialScope.of(context).handleTaken(businessHandle.text.trim())) {
           return '@${businessHandle.text.trim()} is already at the table.';
@@ -332,14 +338,15 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       });
       flush();
       final tab = draft.kind == 'business' ? 4 : 0;
-      await widget.onEnterApp(tab);
+      final saved = await widget.onEnterApp(tab);
       if (!mounted) return;
       final store = SocialScope.of(context);
       setState(() {
         busy = false;
-        formError = store.profileComplete
+        formError = saved
             ? null
-            : 'Your profile is still on this screen. Try again when the device can save.';
+            : (store.error ??
+                  'Your profile could not be saved. Your details are still here.');
       });
       return;
     }
@@ -388,7 +395,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       }
     } catch (_) {
       if (mounted) {
-        notice(context, 'Could not open your photo library. Check access in Settings.');
+        notice(context, AppLocalizations.of(context).completion17);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -408,11 +415,13 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         paths.add(await keepMedia(file));
       }
       if (mounted) {
-        setState(() => draft.photos = [...draft.photos, ...paths].take(4).toList());
+        setState(
+          () => draft.photos = [...draft.photos, ...paths].take(4).toList(),
+        );
       }
     } catch (_) {
       if (mounted) {
-        notice(context, 'Could not open your photo library. Check access in Settings.');
+        notice(context, AppLocalizations.of(context).completion17);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -440,7 +449,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                         key: const ValueKey('setup-back'),
                         tooltip: step == 0 ? 'Leave for now' : 'Back',
                         onPressed: busy ? null : back,
-                        icon: Icon(step == 0 ? Icons.close : Icons.arrow_back),
+                        icon: BrandIcon(
+                          step == 0 ? Icons.close : Icons.arrow_back,
+                        ),
                       ),
                       Expanded(
                         child: welcome
@@ -451,7 +462,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                         TextButton(
                           key: const ValueKey('setup-skip'),
                           onPressed: busy ? null : skip,
-                          child: const Text('Skip'),
+                          child: Text(AppLocalizations.of(context).skip),
                         )
                       else
                         const SizedBox(width: 64),
@@ -463,7 +474,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                     padding: const EdgeInsets.fromLTRB(26, 0, 26, 8),
                     child: Text(
                       store.error!,
-                      style: const TextStyle(color: rust, height: 1.4),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.tertiary,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 Expanded(
@@ -483,7 +497,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                       if (formError != null) ...[
                         Text(
                           formError!,
-                          style: const TextStyle(color: rust, height: 1.35),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.tertiary,
+                            height: 1.35,
+                          ),
                         ),
                         const SizedBox(height: 10),
                       ],
@@ -494,25 +511,34 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Flexible(
-                                    child: Text(
-                                      switch (stepId) {
-                                        'basics' => 'Let\'s keep going',
-                                        'welcome' when draft.kind == 'business' =>
-                                          'Go to my business dashboard',
-                                        'welcome' => 'Let\'s explore 🍔',
-                                        _ => 'Continue',
-                                      },
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                    child: Text(switch (stepId) {
+                                      'basics' => AppLocalizations.of(
+                                        context,
+                                      ).completion83,
+                                      'welcome' when draft.kind == 'business' =>
+                                        AppLocalizations.of(context)
+                                            .completion84,
+                                      'welcome' => AppLocalizations.of(
+                                        context,
+                                      ).completion85,
+                                      _ => AppLocalizations.of(
+                                        context,
+                                      ).continueButton,
+                                    }, overflow: TextOverflow.ellipsis),
                                   ),
                                   const SizedBox(width: 10),
-                                  const Icon(Icons.arrow_forward, size: 18),
+                                  const BrandIcon(
+                                    Icons.arrow_forward,
+                                    size: 18,
+                                  ),
                                 ],
                               ),
                       ),
@@ -546,15 +572,18 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
   }
 
   Widget _basics() {
-    final ideas = suggestHandles(displayName.text, taken: (value) {
-      return SocialScope.of(context).handleTaken(value);
-    }).where((item) => item != handle.text.trim()).take(3);
+    final ideas = suggestHandles(
+      displayName.text,
+      taken: (value) {
+        return SocialScope.of(context).handleTaken(value);
+      },
+    ).where((item) => item != handle.text.trim()).take(3);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'Hey there, foodie! 👋',
-          'Before we start discovering delicious things together, let\'s get to know you.',
+        _Title(
+          AppLocalizations.of(context).completion50,
+          AppLocalizations.of(context).completion51,
         ),
         const SizedBox(height: 22),
         _Plate(
@@ -567,7 +596,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
             photo: draft.avatar,
             onTap: busy
                 ? null
-                : () => pickPhoto((path) => setState(() => draft.avatar = path)),
+                : () =>
+                      pickPhoto((path) => setState(() => draft.avatar = path)),
           ),
         ),
         const SizedBox(height: 22),
@@ -577,15 +607,17 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           keyboardType: TextInputType.name,
-          decoration: const InputDecoration(labelText: 'Display name'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui27,
+          ),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 14),
         TextField(
           controller: handle,
           autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: 'Username',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).username,
             prefixText: '@',
           ),
           onChanged: checkHandle,
@@ -596,7 +628,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
             child: Text(
               handleNote!,
               style: TextStyle(
-                color: handleFree ? olive : rust,
+                color: handleFree
+                    ? Theme.of(context).colorScheme.secondary
+                    : Theme.of(context).colorScheme.tertiary,
                 fontSize: 12,
                 height: 1.35,
               ),
@@ -628,9 +662,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           maxLines: 4,
           maxLength: 160,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Short bio',
-            hintText: 'Professional pizza enthusiast 🍕',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui72,
+            hintText: AppLocalizations.of(context).static3,
           ),
         ),
       ],
@@ -641,19 +675,18 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'What\'s your flavor? 🍽️',
-          'Every foodie has a story. How will you use Dishcrave?',
+        _Title(
+          AppLocalizations.of(context).completion52,
+          AppLocalizations.of(context).completion53,
         ),
         const SizedBox(height: 18),
         FlavorCard(
           key: const ValueKey('kind-reviewer'),
           selected: pendingKind == 'reviewer',
           image: 'assets/food/burger.jpg',
-          kicker: 'The food critic',
-          title: 'I\'m here for the food!',
-          body:
-              'I love discovering hidden gems, sharing honest reviews, and finding my next favorite bite.',
+          kicker: AppLocalizations.of(context).completion77,
+          title: AppLocalizations.of(context).completion79,
+          body: AppLocalizations.of(context).completion81,
           onTap: () => setState(() {
             pendingKind = 'reviewer';
             formError = null;
@@ -664,10 +697,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           key: const ValueKey('kind-business'),
           selected: pendingKind == 'business',
           image: 'assets/food/restaurant_golden_crumb.jpg',
-          kicker: 'The business owner',
-          title: 'I\'m serving something special!',
-          body:
-              'I own a restaurant, café, bakery, or food business and want people to discover what makes it special.',
+          kicker: AppLocalizations.of(context).completion78,
+          title: AppLocalizations.of(context).completion80,
+          body: AppLocalizations.of(context).completion82,
           onTap: () => setState(() {
             pendingKind = 'business';
             formError = null;
@@ -681,9 +713,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'Let\'s give your taste some personality ✨',
-          'Your name and photo already came with you. Change anything that doesn\'t feel like you.',
+        _Title(
+          AppLocalizations.of(context).completion54,
+          AppLocalizations.of(context).completion55,
         ),
         const SizedBox(height: 18),
         Center(
@@ -693,19 +725,22 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
             photo: draft.avatar,
             onTap: busy
                 ? null
-                : () => pickPhoto((path) => setState(() => draft.avatar = path)),
+                : () =>
+                      pickPhoto((path) => setState(() => draft.avatar = path)),
           ),
         ),
         const SizedBox(height: 18),
         TextField(
           controller: displayName,
-          decoration: const InputDecoration(labelText: 'Display name'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui27,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: handle,
-          decoration: const InputDecoration(
-            labelText: 'Username',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).username,
             prefixText: '@',
           ),
           onChanged: checkHandle,
@@ -716,7 +751,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
             child: Text(
               handleNote!,
               style: TextStyle(
-                color: handleFree ? olive : rust,
+                color: handleFree
+                    ? Theme.of(context).colorScheme.secondary
+                    : Theme.of(context).colorScheme.tertiary,
                 fontSize: 12,
                 height: 1.35,
               ),
@@ -728,9 +765,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           minLines: 2,
           maxLines: 4,
           maxLength: 160,
-          decoration: const InputDecoration(
-            labelText: 'Bio',
-            hintText: 'Chasing the best burgers in town 🍔 | Honest bites, happy nights.',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).bio,
+            hintText: AppLocalizations.of(context).static1,
           ),
         ),
       ],
@@ -741,35 +778,37 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'What makes your taste buds dance? 🌮',
-          'Pick as many as you like. You can change these later.',
+        _Title(
+          AppLocalizations.of(context).completion56,
+          AppLocalizations.of(context).completion57,
         ),
         const SizedBox(height: 8),
-        const _Label('Favorite cuisines'),
+        _Label(AppLocalizations.of(context).completion74),
         ChoiceChips(
           options: cuisineChoices,
           selected: draft.cuisines,
-          onToggle: (value) => setState(
-            () => toggleChoice(draft.cuisines, value),
-          ),
+          onToggle: (value) =>
+              setState(() => toggleChoice(draft.cuisines, value)),
         ),
-        const _Label('Dietary preferences'),
+        _Label(AppLocalizations.of(context).completion75),
         ChoiceChips(
           options: dietChoices,
           selected: draft.diets,
           onToggle: (value) => setState(
-            () => toggleChoice(draft.diets, value, exclusive: 'Everything Goes!'),
+            () =>
+                toggleChoice(draft.diets, value, exclusive: 'Everything Goes!'),
           ),
         ),
         if (draft.diets.contains('Other')) ...[
           const SizedBox(height: 10),
           TextField(
             controller: dietNote,
-            decoration: const InputDecoration(labelText: 'Tell us your other preference'),
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).ui85,
+            ),
           ),
         ],
-        const _Label('Preferred price range'),
+        _Label(AppLocalizations.of(context).completion76),
         PriceBands(
           selected: draft.priceBand,
           onSelect: (value) => setState(() => draft.priceBand = value),
@@ -782,9 +821,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'What kind of food critic are you? ⭐',
-          'This describes your style. It never blocks an honest review.',
+        _Title(
+          AppLocalizations.of(context).completion58,
+          AppLocalizations.of(context).completion59,
         ),
         const _Label('Rating preference'),
         _SelectRow(
@@ -807,7 +846,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         ChoiceChips(
           options: matterChoices,
           selected: draft.matters,
-          onToggle: (value) => setState(() => toggleChoice(draft.matters, value)),
+          onToggle: (value) =>
+              setState(() => toggleChoice(draft.matters, value)),
         ),
         const _Label('Your review personality'),
         for (final item in personalityChoices) ...[
@@ -827,9 +867,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'Where does your food adventure begin? 📍',
-          'Search for a city or neighborhood. Location access isn\'t required.',
+        _Title(
+          AppLocalizations.of(context).completion60,
+          AppLocalizations.of(context).completion61,
         ),
         _PlaceField(label: 'Home city', controller: city, replace: true),
         const SizedBox(height: 12),
@@ -852,27 +892,32 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'Stay connected 🔗',
-          'Add the links you want people to see. Your sign-in email stays private.',
+        _Title(
+          AppLocalizations.of(context).completion62,
+          AppLocalizations.of(context).completion63,
         ),
         TextField(
           controller: website,
           keyboardType: TextInputType.url,
-          decoration: const InputDecoration(labelText: 'Website or food blog'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui90,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: socialLink,
-          decoration: const InputDecoration(labelText: 'Instagram or other social link'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui36,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: publicEmail,
           keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(
-            labelText: 'Public contact email',
-            helperText: 'For collaborations. Separate from the email you sign in with.',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui60,
+            helperText:
+                'For collaborations. Separate from the email you sign in with.',
           ),
         ),
       ],
@@ -887,15 +932,17 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'Let\'s put your spot on the map! 📍',
-          'Your personal account stays separate from the business.',
+        _Title(
+          AppLocalizations.of(context).completion64,
+          AppLocalizations.of(context).completion65,
         ),
         const SizedBox(height: 16),
         Center(
           child: _PhotoButton(
             label: 'Business logo',
-            name: businessName.text.isEmpty ? displayName.text : businessName.text,
+            name: businessName.text.isEmpty
+                ? displayName.text
+                : businessName.text,
             photo: draft.logo,
             onTap: busy
                 ? null
@@ -906,14 +953,16 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         TextField(
           controller: businessName,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Official business name'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui50,
+          ),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: businessHandle,
-          decoration: const InputDecoration(
-            labelText: 'Business username',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui8,
             prefixText: '@',
           ),
           onChanged: (value) => checkHandle(value, business: true),
@@ -924,7 +973,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
             child: Text(
               businessHandleNote!,
               style: TextStyle(
-                color: businessHandleFree ? olive : rust,
+                color: businessHandleFree
+                    ? Theme.of(context).colorScheme.secondary
+                    : Theme.of(context).colorScheme.tertiary,
                 fontSize: 12,
                 height: 1.35,
               ),
@@ -950,12 +1001,12 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           minLines: 2,
           maxLines: 3,
           maxLength: 160,
-          decoration: const InputDecoration(
-            labelText: 'Tagline',
-            hintText: 'Freshly baked happiness, served daily 🥐',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui80,
+            hintText: AppLocalizations.of(context).static2,
           ),
         ),
-        const _Label('Business type'),
+        _Label(AppLocalizations.of(context).remaining5),
         ChoiceChips(
           options: businessTypes,
           selected: [draft.businessType],
@@ -965,7 +1016,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           const SizedBox(height: 10),
           TextField(
             controller: businessTypeDetail,
-            decoration: const InputDecoration(labelText: 'What kind of place is it?'),
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).ui92,
+            ),
           ),
         ],
         const _Label('Cuisine'),
@@ -982,13 +1035,15 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'What\'s cooking? 🍕',
-          'Tell people what to expect before they visit.',
+        _Title(
+          AppLocalizations.of(context).completion66,
+          AppLocalizations.of(context).completion67,
         ),
         TextField(
           controller: signatureDish,
-          decoration: const InputDecoration(labelText: 'Signature dish'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui75,
+          ),
         ),
         const _Label('Dietary options'),
         ChoiceChips(
@@ -1002,7 +1057,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
             ),
           ),
         ),
-        const _Label('Atmosphere'),
+        _Label(AppLocalizations.of(context).option19),
         ChoiceChips(
           options: vibeChoices,
           selected: draft.vibes,
@@ -1016,37 +1071,42 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'Help foodies find you! 🗺️',
-          'An address and hours are enough to start. A map pin arrives with the restaurant service.',
+        _Title(
+          AppLocalizations.of(context).completion68,
+          AppLocalizations.of(context).completion69,
         ),
         TextField(
           controller: street,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Street address'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui78,
+          ),
         ),
         const SizedBox(height: 12),
         _PlaceField(label: 'Neighborhood', controller: area, replace: true),
         const SizedBox(height: 12),
         _PlaceField(label: 'City', controller: businessCity, replace: true),
-        const _Label('Opening hours'),
+        _Label(AppLocalizations.of(context).option75),
         for (final day in weekDays) ...[
           Row(
             children: [
               SizedBox(
                 width: 44,
-                child: Text(day, style: const TextStyle(fontWeight: FontWeight.w600)),
+                child: Text(
+                  day,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
               ),
               Expanded(
                 child: TextField(
                   controller: hours[day],
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 12,
                     ),
-                    hintText: '12:00–23:00 or Closed',
+                    hintText: AppLocalizations.of(context).static0,
                   ),
                 ),
               ),
@@ -1058,7 +1118,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         ChoiceChips(
           options: serviceChoices,
           selected: draft.services,
-          onToggle: (value) => setState(() => toggleChoice(draft.services, value)),
+          onToggle: (value) =>
+              setState(() => toggleChoice(draft.services, value)),
         ),
       ],
     );
@@ -1068,29 +1129,35 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'Every great bite has a story ❤️',
-          'Tell everyone what makes your place worth craving.',
+        _Title(
+          AppLocalizations.of(context).completion70,
+          AppLocalizations.of(context).completion71,
         ),
         TextField(
           controller: highlights,
           minLines: 2,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Highlights or awards'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui35,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: ownerNote,
           minLines: 3,
           maxLines: 5,
-          decoration: const InputDecoration(labelText: 'Owner\'s note'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui55,
+          ),
         ),
         const SizedBox(height: 16),
         _CoverPhoto(
           photo: draft.coverPhoto,
           onTap: busy
               ? null
-              : () => pickPhoto((path) => setState(() => draft.coverPhoto = path)),
+              : () => pickPhoto(
+                  (path) => setState(() => draft.coverPhoto = path),
+                ),
         ),
         const SizedBox(height: 12),
         SizedBox(
@@ -1103,13 +1170,17 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                   padding: const EdgeInsets.only(right: 8),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: SizedBox(width: 72, height: 72, child: FoodImage(photo)),
+                    child: SizedBox(
+                      width: 72,
+                      height: 72,
+                      child: FoodImage(photo),
+                    ),
                   ),
                 ),
               if (draft.photos.length < 4)
                 OutlinedButton(
                   onPressed: busy ? null : pickGallery,
-                  child: const Text('Add photos'),
+                  child: Text(AppLocalizations.of(context).ui3),
                 ),
             ],
           ),
@@ -1122,42 +1193,54 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Title(
-          'Let\'s get people through your door! 🚀',
-          'Links open your own site or booking page. Dishcrave doesn\'t take reservations in the app yet.',
+        _Title(
+          AppLocalizations.of(context).completion72,
+          AppLocalizations.of(context).completion73,
         ),
         TextField(
           controller: reservationLink,
           keyboardType: TextInputType.url,
-          decoration: const InputDecoration(labelText: 'Reservation or ordering link'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui62,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: businessWebsite,
           keyboardType: TextInputType.url,
-          decoration: const InputDecoration(labelText: 'Official website'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui51,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: phone,
           keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(labelText: 'Business phone'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui7,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: businessEmail,
           keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(labelText: 'Public business email'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui59,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: eventsContact,
-          decoration: const InputDecoration(labelText: 'Catering or events contact'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui12,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: businessSocial,
-          decoration: const InputDecoration(labelText: 'Social link'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui76,
+          ),
         ),
       ],
     );
@@ -1179,7 +1262,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
               ? 'Your spot is almost ready to shine! 🎉'
               : 'You\'re officially a Dishcraver! 🎉',
           textAlign: TextAlign.center,
-          style: _display.copyWith(fontSize: 32),
+          style: _display.copyWith(
+            fontSize: 32,
+            color: Theme.of(context).colorScheme.primary,
+          ),
         ),
         const SizedBox(height: 12),
         Text(
@@ -1187,14 +1273,22 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
               ? 'Let\'s introduce your business to a world of hungry explorers.'
               : 'Your next favorite bite is waiting to be discovered.',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: muted, fontSize: 16, height: 1.45),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 16,
+            height: 1.45,
+          ),
         ),
         if (business) ...[
           const SizedBox(height: 18),
-          const Text(
-            'Your business details save with your Dishcrave profile. The page stays unverified until Dishcrave confirms it.',
+          Text(
+            AppLocalizations.of(context).completion47,
             textAlign: TextAlign.center,
-            style: TextStyle(color: muted, fontSize: 13, height: 1.4),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 13,
+              height: 1.4,
+            ),
           ),
         ],
       ],
@@ -1209,11 +1303,19 @@ class _Title extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(title, key: const ValueKey('setup-title'), style: _display),
+      Text(
+        title,
+        key: const ValueKey('setup-title'),
+        style: _display.copyWith(color: Theme.of(context).colorScheme.primary),
+      ),
       const SizedBox(height: 10),
       Text(
         subtitle,
-        style: const TextStyle(color: muted, fontSize: 15, height: 1.45),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontSize: 15,
+          height: 1.45,
+        ),
       ),
     ],
   );
@@ -1225,7 +1327,10 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 8),
-    child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+    child: Text(
+      text,
+      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+    ),
   );
 }
 
@@ -1244,10 +1349,15 @@ class _Progress extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: AnimatedContainer(
-                  duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+                  duration: reduce
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
                   height: 4,
                   decoration: BoxDecoration(
-                    color: i <= index ? teal : teal.withValues(alpha: .16),
+                    color: i <= index
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.primary
+                              .withValues(alpha: .16),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -1271,10 +1381,12 @@ class _Plate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shownName = name.trim().isEmpty ? 'Your name' : name.trim();
-    final shownHandle = handle.trim().isEmpty ? '@username' : '@${handle.trim()}';
+    final shownHandle = handle.trim().isEmpty
+        ? '@username'
+        : '@${handle.trim()}';
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: soft,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Padding(
@@ -1291,11 +1403,11 @@ class _Plate extends StatelessWidget {
                     shownName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Georgia',
                       fontSize: 22,
                       height: 1.1,
-                      color: teal,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1303,7 +1415,10 @@ class _Plate extends StatelessWidget {
                     shownHandle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: rust, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.tertiary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   if (bio.trim().isNotEmpty) ...[
                     const SizedBox(height: 4),
@@ -1311,7 +1426,11 @@ class _Plate extends StatelessWidget {
                       bio.trim(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: muted, height: 1.3, fontSize: 13),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        height: 1.3,
+                        fontSize: 13,
+                      ),
                     ),
                   ],
                 ],
@@ -1351,13 +1470,20 @@ class _PhotoButton extends StatelessWidget {
                     height: 104,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: teal,
-                      border: Border.all(color: cream, width: 3),
+                      color: Theme.of(context).colorScheme.primary,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.onPrimary,
+                        width: 3,
+                      ),
                     ),
                     alignment: Alignment.center,
                     child: const Text('🍽️', style: TextStyle(fontSize: 36)),
                   )
-                : Avatar(name.trim().isEmpty ? 'Foodie' : name, photo: photo, size: 104),
+                : Avatar(
+                    name.trim().isEmpty ? 'Foodie' : name,
+                    photo: photo,
+                    size: 104,
+                  ),
             Positioned(
               right: 2,
               bottom: 2,
@@ -1365,11 +1491,18 @@ class _PhotoButton extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: rust,
+                  color: Theme.of(context).colorScheme.tertiary,
                   shape: BoxShape.circle,
-                  border: Border.all(color: cream, width: 2),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    width: 2,
+                  ),
                 ),
-                child: const Icon(Icons.photo_camera_outlined, color: cream, size: 16),
+                child: BrandIcon(
+                  Icons.photo_camera_outlined,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  size: 16,
+                ),
               ),
             ),
           ],
@@ -1396,17 +1529,25 @@ class _EmailField extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: soft,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
-                const Icon(Icons.lock_outline, size: 18, color: muted),
+                BrandIcon(
+                  Icons.lock_outline,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     shared.isEmpty ? 'No email shared' : shared,
-                    style: TextStyle(color: shared.isEmpty ? muted : ink),
+                    style: TextStyle(
+                      color: shared.isEmpty
+                          ? Theme.of(context).colorScheme.onSurfaceVariant
+                          : Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                 ),
               ],
@@ -1417,7 +1558,11 @@ class _EmailField extends StatelessWidget {
             shared.isEmpty
                 ? '$label didn\'t share an email. You can add a public contact later.'
                 : 'Connected to your $label account 🔒',
-            style: const TextStyle(color: muted, fontSize: 12, height: 1.4),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 12,
+              height: 1.4,
+            ),
           ),
         ],
       );
@@ -1428,8 +1573,8 @@ class _EmailField extends StatelessWidget {
       readOnly: locked,
       keyboardType: TextInputType.emailAddress,
       decoration: InputDecoration(
-        labelText: 'Email',
-        suffixIcon: locked ? const Icon(Icons.lock_outline) : null,
+        labelText: AppLocalizations.of(context).email,
+        suffixIcon: locked ? const BrandIcon(Icons.lock_outline) : null,
         helperText: locked
             ? 'This email signs you in. Changing it needs verification, which isn\'t available yet.'
             : 'Optional, and never shown as your public contact.',
@@ -1473,13 +1618,20 @@ class _FlavorCardState extends State<FlavorCard> {
           scale: pressed && !reduce ? .98 : 1,
           duration: const Duration(milliseconds: 120),
           child: AnimatedContainer(
-            duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
+            duration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: widget.selected ? const Color(0xFFF7F3E6) : soft,
+              color: widget.selected
+                  ? Theme.of(context).colorScheme.primaryContainer
+                  : Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
-                color: widget.selected ? teal : teal.withValues(alpha: .1),
+                color: widget.selected
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.primary
+                          .withValues(alpha: .1),
                 width: widget.selected ? 2 : 1,
               ),
             ),
@@ -1504,28 +1656,30 @@ class _FlavorCardState extends State<FlavorCard> {
                           children: [
                             Text(
                               widget.kicker,
-                              style: const TextStyle(
-                                color: rust,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.tertiary,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              widget.title,
-                              style: const TextStyle(
+                              optionLabel(context, widget.title),
+                              style: TextStyle(
                                 fontFamily: 'Georgia',
                                 fontSize: 22,
                                 height: 1.12,
                                 letterSpacing: -.5,
-                                color: teal,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              widget.body,
-                              style: const TextStyle(
-                                color: muted,
+                              optionLabel(context, widget.body),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                                 height: 1.35,
                                 fontSize: 13,
                               ),
@@ -1541,12 +1695,17 @@ class _FlavorCardState extends State<FlavorCard> {
                   right: 4,
                   child: AnimatedScale(
                     scale: widget.selected ? 1 : .6,
-                    duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+                    duration: reduce
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
                     curve: Curves.easeOutBack,
                     child: AnimatedOpacity(
                       opacity: widget.selected ? 1 : 0,
                       duration: const Duration(milliseconds: 160),
-                      child: const Icon(Icons.check_circle, color: teal),
+                      child: BrandIcon(
+                        Icons.check_circle,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                 ),
@@ -1586,16 +1745,25 @@ class ChoiceChips extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22),
                 onTap: () => onToggle(option),
                 child: AnimatedContainer(
-                  duration: reduce ? Duration.zero : const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  duration: reduce
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: selected.contains(option) ? teal : soft,
+                    color: selected.contains(option)
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(22),
                   ),
                   child: Text(
-                    option,
+                    optionLabel(context, option),
                     style: TextStyle(
-                      color: selected.contains(option) ? cream : ink,
+                      color: selected.contains(option)
+                          ? Theme.of(context).colorScheme.surface
+                          : Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
@@ -1625,28 +1793,39 @@ class PriceBands extends StatelessWidget {
               selected: selected == band.$1,
               label: '${band.$2} ${band.$3}',
               child: Material(
-                color: selected == band.$1 ? teal : soft,
+                color: selected == band.$1
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => onSelect(band.$1),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
                     child: Column(
                       children: [
                         Text(
                           band.$2,
                           style: TextStyle(
-                            color: selected == band.$1 ? cream : teal,
+                            color: selected == band.$1
+                                ? Theme.of(context).colorScheme.surface
+                                : Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          band.$3,
+                          optionLabel(context, band.$3),
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: selected == band.$1 ? cream : muted,
+                            color: selected == band.$1
+                                ? Theme.of(context).colorScheme.surface
+                                : Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                             fontSize: 11,
                           ),
                         ),
@@ -1660,10 +1839,13 @@ class PriceBands extends StatelessWidget {
         if (wide) {
           return Row(
             children: [
-              for (final tile in tiles) Expanded(child: Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: tile,
-              )),
+              for (final tile in tiles)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: tile,
+                  ),
+                ),
             ],
           );
         }
@@ -1697,7 +1879,9 @@ class _SelectRow extends StatelessWidget {
     selected: selected,
     label: title,
     child: Material(
-      color: selected ? const Color(0xFFF7F3E6) : soft,
+      color: selected
+          ? Theme.of(context).colorScheme.primaryContainer
+          : Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -1707,7 +1891,12 @@ class _SelectRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? teal : Colors.transparent, width: 1.5),
+            border: Border.all(
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.transparent,
+              width: 1.5,
+            ),
           ),
           child: Row(
             children: [
@@ -1715,13 +1904,28 @@ class _SelectRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(
+                      title,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 2),
-                    Text(body, style: const TextStyle(color: muted, fontSize: 13, height: 1.3)),
+                    Text(
+                      body,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 13,
+                        height: 1.3,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              if (selected) const Icon(Icons.check_circle, color: teal, size: 20),
+              if (selected)
+                BrandIcon(
+                  Icons.check_circle,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 20,
+                ),
             ],
           ),
         ),
@@ -1775,7 +1979,9 @@ class _PlaceFieldState extends State<_PlaceField> {
         TextField(
           controller: widget.controller,
           textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(labelText: widget.label),
+          decoration: InputDecoration(
+            labelText: optionLabel(context, widget.label),
+          ),
         ),
         if (matches.isNotEmpty)
           Padding(
@@ -1788,10 +1994,12 @@ class _PlaceFieldState extends State<_PlaceField> {
                   ActionChip(
                     label: Text(place),
                     onPressed: () {
-                      if (widget.replace || widget.controller.text.trim().isEmpty) {
+                      if (widget.replace ||
+                          widget.controller.text.trim().isEmpty) {
                         widget.controller.text = place;
                       } else if (!widget.controller.text.contains(place)) {
-                        widget.controller.text = '${widget.controller.text.trim()}, $place';
+                        widget.controller.text =
+                            '${widget.controller.text.trim()}, $place';
                       }
                     },
                   ),
@@ -1819,14 +2027,22 @@ class _CoverPhoto extends StatelessWidget {
           height: 150,
           width: double.infinity,
           child: photo.isEmpty
-              ? const ColoredBox(
-                  color: soft,
+              ? ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.landscape_outlined, color: teal),
+                      BrandIcon(
+                        Icons.landscape_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       SizedBox(height: 6),
-                      Text('Add a cover photo', style: TextStyle(color: muted)),
+                      Text(
+                        AppLocalizations.of(context).completion4,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
                 )
@@ -1857,7 +2073,10 @@ class _WelcomeMark extends StatelessWidget {
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: rust, width: 3),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.tertiary,
+            width: 3,
+          ),
         ),
         child: ClipOval(child: FoodImage(image)),
       ),
@@ -1871,7 +2090,8 @@ bool _emailOk(String value) =>
 class ProfilePreferencesScreen extends StatefulWidget {
   const ProfilePreferencesScreen({super.key});
   @override
-  State<ProfilePreferencesScreen> createState() => _ProfilePreferencesScreenState();
+  State<ProfilePreferencesScreen> createState() =>
+      _ProfilePreferencesScreenState();
 }
 
 class _ProfilePreferencesScreenState extends State<ProfilePreferencesScreen> {
@@ -1901,7 +2121,7 @@ class _ProfilePreferencesScreenState extends State<ProfilePreferencesScreen> {
     if (!mounted) return;
     setState(() => busy = false);
     if (SocialScope.of(context).error != null) {
-      notice(context, 'Changes could not be saved on this device.');
+      notice(context, AppLocalizations.of(context).completion9);
       return;
     }
     Navigator.pop(context);
@@ -1911,42 +2131,56 @@ class _ProfilePreferencesScreenState extends State<ProfilePreferencesScreen> {
   Widget build(BuildContext context) {
     final business = SocialScope.of(context).accountKind == 'business';
     return Scaffold(
-      appBar: AppBar(title: Text(business ? 'Business details' : 'Food personality')),
+      appBar: AppBar(
+        title: Text(
+          business
+              ? AppLocalizations.of(context).remaining0
+              : AppLocalizations.of(context).remaining1,
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [
           if (!business) ...[
-            const _Label('Favorite cuisines'),
+            _Label(AppLocalizations.of(context).completion74),
             ChoiceChips(
               options: cuisineChoices,
               selected: draft.cuisines,
-              onToggle: (value) => setState(() => toggleChoice(draft.cuisines, value)),
+              onToggle: (value) =>
+                  setState(() => toggleChoice(draft.cuisines, value)),
             ),
-            const _Label('Dietary preferences'),
+            _Label(AppLocalizations.of(context).completion75),
             ChoiceChips(
               options: dietChoices,
               selected: draft.diets,
               onToggle: (value) => setState(
-                () => toggleChoice(draft.diets, value, exclusive: 'Everything Goes!'),
+                () => toggleChoice(
+                  draft.diets,
+                  value,
+                  exclusive: 'Everything Goes!',
+                ),
               ),
             ),
             if (draft.diets.contains('Other'))
               TextField(
                 controller: note,
-                decoration: const InputDecoration(labelText: 'Other preference'),
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).ui54,
+                ),
               ),
-            const _Label('Price range'),
+            _Label(AppLocalizations.of(context).remaining2),
             PriceBands(
               selected: draft.priceBand,
               onSelect: (value) => setState(() => draft.priceBand = value),
             ),
-            const _Label('What matters'),
+            _Label(AppLocalizations.of(context).remaining3),
             ChoiceChips(
               options: matterChoices,
               selected: draft.matters,
-              onToggle: (value) => setState(() => toggleChoice(draft.matters, value)),
+              onToggle: (value) =>
+                  setState(() => toggleChoice(draft.matters, value)),
             ),
-            const _Label('Review personality'),
+            _Label(AppLocalizations.of(context).remaining4),
             for (final item in personalityChoices) ...[
               _SelectRow(
                 selected: draft.personality == item.$1,
@@ -1957,34 +2191,41 @@ class _ProfilePreferencesScreenState extends State<ProfilePreferencesScreen> {
               const SizedBox(height: 8),
             ],
           ] else ...[
-            const _Label('Business type'),
+            _Label(AppLocalizations.of(context).remaining5),
             ChoiceChips(
               options: businessTypes,
               selected: draft.businessType.isEmpty ? [] : [draft.businessType],
               onToggle: (value) => setState(() => draft.businessType = value),
             ),
-            const _Label('Atmosphere'),
+            _Label(AppLocalizations.of(context).option19),
             ChoiceChips(
               options: vibeChoices,
               selected: draft.vibes,
-              onToggle: (value) => setState(() => toggleChoice(draft.vibes, value)),
+              onToggle: (value) =>
+                  setState(() => toggleChoice(draft.vibes, value)),
             ),
-            const _Label('Service'),
+            _Label(AppLocalizations.of(context).option20),
             ChoiceChips(
               options: serviceChoices,
               selected: draft.services,
-              onToggle: (value) => setState(() => toggleChoice(draft.services, value)),
+              onToggle: (value) =>
+                  setState(() => toggleChoice(draft.services, value)),
             ),
             const SizedBox(height: 12),
             Text(
-              draft.street.isEmpty ? 'Address can be added during setup.' : draft.street,
-              style: const TextStyle(color: muted, height: 1.4),
+              draft.street.isEmpty
+                  ? 'Address can be added during setup.'
+                  : draft.street,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                height: 1.4,
+              ),
             ),
           ],
           const SizedBox(height: 22),
           FilledButton(
             onPressed: busy ? null : save,
-            child: const Text('Save changes'),
+            child: Text(AppLocalizations.of(context).saveChanges),
           ),
         ],
       ),

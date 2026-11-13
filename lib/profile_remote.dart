@@ -1,6 +1,25 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'profile_draft.dart';
+import 'local_media_client.dart';
+
+/// A profile API failure safe to show in the interface.
+class ProfileApiException implements Exception {
+  ProfileApiException({
+    required this.message,
+    required this.method,
+    required this.path,
+    this.statusCode,
+  });
+
+  final String message;
+  final String method;
+  final String path;
+  final int? statusCode;
+
+  @override
+  String toString() => message;
+}
 
 class ProfileRecord {
   const ProfileRecord({
@@ -30,8 +49,7 @@ abstract class ProfileDirectory {
     required String handle,
   });
 
-  Future<bool> isHandleAvailable(String handle) async =>
-      !isHandleTaken(handle);
+  Future<bool> isHandleAvailable(String handle) async => !isHandleTaken(handle);
 }
 
 class FirestoreProfileDirectory implements ProfileDirectory {
@@ -41,8 +59,7 @@ class FirestoreProfileDirectory implements ProfileDirectory {
   final FirebaseFirestore _firestore;
 
   @override
-  Future<bool> isHandleAvailable(String handle) async =>
-      !isHandleTaken(handle);
+  Future<bool> isHandleAvailable(String handle) async => !isHandleTaken(handle);
 
   DocumentReference<Map<String, dynamic>> _doc(String userId) =>
       _firestore.collection('users').doc(userId);
@@ -73,8 +90,13 @@ class FirestoreProfileDirectory implements ProfileDirectory {
     required String accountKind,
     required String displayName,
     required String handle,
-  }) {
-    return _doc(userId).set({
+  }) async {
+    if (accountKind == 'business') {
+      draft.logo = await LocalMediaClient.shared.uploadAvatar(draft.logo);
+    } else {
+      draft.avatar = await LocalMediaClient.shared.uploadAvatar(draft.avatar);
+    }
+    await _doc(userId).set({
       'email': draft.email,
       'displayName': displayName,
       'handle': handle,

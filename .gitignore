@@ -53,3 +53,12 @@ backend/node_modules/
 backend/service-account.json
 **/*serviceAccount*.json
 **/*adminsdk*.json
+
+# Local media, indexes and developer credentials
+DishcraveMedia/
+**/.env.local
+**/.env.media
+**/index.sqlite*
+**/application_default_credentials.json
+**/.server.lock
+graphify-out/

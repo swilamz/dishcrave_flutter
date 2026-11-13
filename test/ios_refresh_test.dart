@@ -1,3 +1,5 @@
+import 'package:dishcrave_flutter/l10n/app_localizations.dart';
+
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
@@ -14,6 +16,8 @@ void main() {
       var calls = 0;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: IosRefreshView(
               onRefresh: () {
@@ -46,7 +50,11 @@ void main() {
   ) async {
     var done = false;
     await tester.pumpWidget(
-      MaterialApp(home: BrandSplash(onComplete: () => done = true)),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: BrandSplash(onComplete: () => done = true),
+      ),
     );
     await tester.pump();
     expect(find.byType(Image), findsOneWidget);

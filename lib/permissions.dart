@@ -21,7 +21,10 @@ class ChannelDishcravePermissions implements DishcravePermissions {
   @override
   Future<PermissionAccess> status(AppPermission permission) async {
     if (permission == AppPermission.photos) {
-      return _parse(await _invoke('status', permission), fallback: PermissionAccess.picker);
+      return _parse(
+        await _invoke('status', permission),
+        fallback: PermissionAccess.picker,
+      );
     }
     return _parse(await _invoke('status', permission));
   }
@@ -67,7 +70,10 @@ class ChannelDishcravePermissions implements DishcravePermissions {
     }
   }
 
-  PermissionAccess _parse(String? value, {PermissionAccess fallback = PermissionAccess.unknown}) {
+  PermissionAccess _parse(
+    String? value, {
+    PermissionAccess fallback = PermissionAccess.unknown,
+  }) {
     return switch (value) {
       'granted' => PermissionAccess.granted,
       'denied' => PermissionAccess.denied,

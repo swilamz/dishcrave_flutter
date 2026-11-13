@@ -58,10 +58,13 @@ export function createApp({ prisma }) {
       req.user = await upsertUser(prisma, identity);
       next();
     } catch (error) {
-      const status = error.status || (error.code?.startsWith?.('auth/') ? 401 : 500);
-      res.status(status === 500 ? 401 : status).json({
-        error: status === 500 ? 'Sign in again to continue.' : error.message,
-      });
+      const status = error.status || (String(error.code || '').startsWith('auth/') ? 401 : 500);
+      const message = status === 401
+        ? 'Sign in again to continue.'
+        : status === 503
+          ? error.message
+          : 'The server could not finish that request.';
+      res.status(status).json({ error: message });
     }
   });
 

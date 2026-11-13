@@ -1,3 +1,5 @@
+import 'package:dishcrave_flutter/social_store.dart';
+import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dishcrave_flutter/auth.dart';
@@ -61,6 +63,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: AuthScreen(
             repository: repo,
             onAuthenticated: (s) => authenticatedSession = s,
@@ -102,7 +106,14 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(home: MenuScannerScreen(restaurantId: 0)),
+        SocialScope(
+          store: SocialStore()..accountKind = 'business',
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MenuScannerScreen(restaurantId: 0),
+          ),
+        ),
       );
 
       expect(find.text('AI Menu Scanner'), findsOneWidget);

@@ -126,7 +126,9 @@ class ProfileDraft {
       ..diets = _strings(json['diets'])
       ..dietNote = text('dietNote')
       ..priceBand = (json['priceBand'] as num?)?.toInt().clamp(0, 4) ?? 0
-      ..ratingStyle = text('ratingStyle').isEmpty ? 'stars' : text('ratingStyle')
+      ..ratingStyle = text('ratingStyle').isEmpty
+          ? 'stars'
+          : text('ratingStyle')
       ..matters = _strings(json['matters'])
       ..personality = text('personality')
       ..city = text('city')

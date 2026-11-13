@@ -8,11 +8,18 @@ function adminApp() {
   const projectId = process.env.FIREBASE_PROJECT_ID || 'dishcrave-app';
   const path = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
   if (!path) {
-    throw new Error(
-      'FIREBASE_SERVICE_ACCOUNT_PATH is required to verify Firebase ID tokens.',
-    );
+    const error = new Error('Dishcrave cannot verify your account right now.');
+    error.status = 503;
+    throw error;
   }
-  const serviceAccount = JSON.parse(readFileSync(path, 'utf8'));
+  let serviceAccount;
+  try {
+    serviceAccount = JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    const error = new Error('Dishcrave cannot verify your account right now.');
+    error.status = 503;
+    throw error;
+  }
   app = admin.initializeApp({
     credential: admin.credential.cert(serviceAccount),
     projectId,
@@ -34,7 +41,19 @@ export async function verifyBearer(header) {
     }
   }
 
-  const decoded = await adminApp().auth().verifyIdToken(token);
+  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) {
+    const error = new Error('Sign in again to continue.');
+    error.status = 401;
+    throw error;
+  }
+  const verifier = adminApp();
+  let decoded;
+  try { decoded = await verifier.auth().verifyIdToken(token); }
+  catch {
+    const error = new Error('Sign in again to continue.');
+    error.status = 401;
+    throw error;
+  }
   return {
     uid: decoded.uid,
     email: decoded.email || null,

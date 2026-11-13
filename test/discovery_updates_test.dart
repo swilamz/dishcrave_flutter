@@ -1,3 +1,4 @@
+import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,34 +11,31 @@ import 'package:dishcrave_flutter/auth.dart';
 import 'dishcrave_flow_test.dart';
 
 void main() {
-  test(
-    'refresh keeps the sample feed stable and does not overlap',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final s = SocialStore();
-      await s.load();
-      final before = s.recommended.map((p) => p.id).toList();
-      final first = s.refreshFeed();
-      final second = s.refreshFeed();
-      expect(identical(first, second), isTrue);
-      await first;
-      expect(s.feedOnline, isFalse);
-      expect(s.recommended.map((p) => p.id).toList(), before);
-      await s.publish(
-        FoodPost(
-          id: 'new',
-          author: 'me',
-          media: 'assets/food/pasta.jpg',
-          caption: 'New',
-          category: 'Pasta',
-        ),
-      );
-      expect(s.recommended.first.id, 'new');
-      expect(s.recommended.map((p) => p.id), contains('dessert'));
-      expect(s.recommended.map((p) => p.id).toSet().length, s.posts.length);
-      s.dispose();
-    },
-  );
+  test('refresh keeps the sample feed stable and does not overlap', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = SocialStore();
+    await s.load();
+    final before = s.recommended.map((p) => p.id).toList();
+    final first = s.refreshFeed();
+    final second = s.refreshFeed();
+    expect(identical(first, second), isTrue);
+    await first;
+    expect(s.feedOnline, isFalse);
+    expect(s.recommended.map((p) => p.id).toList(), before);
+    await s.publish(
+      FoodPost(
+        id: 'new',
+        author: 'me',
+        media: 'assets/food/pasta.jpg',
+        caption: 'New',
+        category: 'Pasta',
+      ),
+    );
+    expect(s.recommended.first.id, 'new');
+    expect(s.recommended.map((p) => p.id), contains('dessert'));
+    expect(s.recommended.map((p) => p.id).toSet().length, s.posts.length);
+    s.dispose();
+  });
   test('meal reviews retain restaurant, meal and price paid', () async {
     SharedPreferences.setMockInitialValues({});
     final s = SocialStore();
@@ -64,6 +62,8 @@ void main() {
       SocialScope(
         store: s,
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: NearbyDemoMap(places: restaurants)),
         ),
       ),
@@ -87,6 +87,8 @@ void main() {
       SocialScope(
         store: s,
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: AuthScreen(
             repository: FakeAuth(),
             onAuthenticated: (value) {

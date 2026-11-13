@@ -3,7 +3,16 @@
     // Hover to view descriptions of existing attributes.
     // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
+    "inputs": [{"id":"mediaServer","type":"promptString","description":"MacBook media server URL (use current LAN IP)","default":"http://192.168.100.39:8080"}],
     "configurations": [
+        {
+            "name": "Dishcrave — Bodda + local media",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "debug",
+            "deviceId": "00008120-0011754421F0201E",
+            "toolArgs": ["--dart-define=MEDIA_SERVER_BASE_URL=${input:mediaServer}"]
+        },
         {
             "name": "dishcrave_flutter",
             "request": "launch",

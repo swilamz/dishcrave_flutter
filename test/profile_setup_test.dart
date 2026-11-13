@@ -1,3 +1,4 @@
+import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/profile_setup.dart';
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,10 @@ void main() {
     await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Test food lover');
-    await tester.enterText(find.byType(TextFormField).at(1), 'test@example.com');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'test@example.com',
+    );
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
@@ -34,15 +38,14 @@ void main() {
     tester,
   ) async {
     final auth = FakeAuth();
-    await launch(
-      tester,
-      preferences: {'social.onboarding': true},
-      auth: auth,
-    );
+    await launch(tester, preferences: {'social.onboarding': true}, auth: auth);
     await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Test food lover');
-    await tester.enterText(find.byType(TextFormField).at(1), 'test@example.com');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'test@example.com',
+    );
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
@@ -54,7 +57,10 @@ void main() {
     expect(find.text('Good food.\nBetter together.'), findsOneWidget);
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'test@example.com');
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'test@example.com',
+    );
     await tester.enterText(find.byType(TextFormField).at(1), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
@@ -71,7 +77,10 @@ void main() {
     await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Test food lover');
-    await tester.enterText(find.byType(TextFormField).at(1), 'owner@example.com');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'owner@example.com',
+    );
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
@@ -89,10 +98,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('setup-skip')));
       await tester.pumpAndSettle();
     }
-    expect(
-      find.text('Your spot is almost ready to shine! 🎉'),
-      findsOneWidget,
-    );
+    expect(find.text('Your spot is almost ready to shine! 🎉'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('setup-next')));
     await tester.pumpAndSettle();
     expect(find.text('Business'), findsOneWidget);
@@ -103,15 +109,14 @@ void main() {
     tester,
   ) async {
     final auth = FakeAuth();
-    await launch(
-      tester,
-      preferences: {'social.onboarding': true},
-      auth: auth,
-    );
+    await launch(tester, preferences: {'social.onboarding': true}, auth: auth);
     await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Test food lover');
-    await tester.enterText(find.byType(TextFormField).at(1), 'test@example.com');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'test@example.com',
+    );
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
@@ -127,7 +132,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'test@example.com');
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'test@example.com',
+    );
     await tester.enterText(find.byType(TextFormField).at(1), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
@@ -150,8 +158,10 @@ void main() {
       SocialScope(
         store: store,
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: ProfileSetupFlow(
-            onEnterApp: (_) async {},
+            onEnterApp: (_) async => true,
             onLeave: () async {},
           ),
         ),
@@ -173,8 +183,10 @@ void main() {
       SocialScope(
         store: store,
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: ProfileSetupFlow(
-            onEnterApp: (_) async {},
+            onEnterApp: (_) async => true,
             onLeave: () async {},
           ),
         ),

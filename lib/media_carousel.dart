@@ -1,8 +1,10 @@
+import 'brand_icons.dart';
+
 import 'package:flutter/material.dart';
 
-import 'data.dart';
 import 'social_models.dart';
 import 'widgets.dart';
+import 'remote_media_image.dart';
 
 /// One carousel for composing, previewing and reading a multi-media post.
 class MediaCarousel extends StatefulWidget {
@@ -64,19 +66,29 @@ class _MediaCarouselState extends State<MediaCarousel> {
                   : widget.playVideos && i == page && widget.active
                   ? VideoMedia(item.path, key: ValueKey(item.path))
                   : ColoredBox(
-                      color: teal,
-                      child: Center(
-                        child: IconButton(
-                          tooltip: 'Open video',
-                          onPressed: widget.onOpenVideo == null
-                              ? null
-                              : () => widget.onOpenVideo!(i),
-                          icon: const Icon(
-                            Icons.play_circle_outline,
-                            color: cream,
-                            size: 64,
+                      color: Theme.of(context).colorScheme.primary,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (item.path.startsWith('local-media:'))
+                            RemoteMediaImage(
+                              item.path.substring(12),
+                              thumbnail: true,
+                            ),
+                          Center(
+                            child: IconButton(
+                              tooltip: 'Open video',
+                              onPressed: widget.onOpenVideo == null
+                                  ? null
+                                  : () => widget.onOpenVideo!(i),
+                              icon: BrandIcon(
+                                Icons.play_circle_outline,
+                                color: Colors.white,
+                                size: 64,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
             );
@@ -93,13 +105,13 @@ class _MediaCarouselState extends State<MediaCarousel> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: ink.withValues(alpha: .72),
+                  color: Colors.black.withValues(alpha: .72),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '${page + 1}/${widget.items.length}',
-                  style: const TextStyle(
-                    color: cream,
+                  style: TextStyle(
+                    color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -115,10 +127,10 @@ class _MediaCarouselState extends State<MediaCarousel> {
               tooltip: 'Remove media ${page + 1}',
               onPressed: () => widget.onRemove!(page),
               style: IconButton.styleFrom(
-                backgroundColor: cream,
-                foregroundColor: teal,
+                backgroundColor: Theme.of(context).colorScheme.surface,
+                foregroundColor: Theme.of(context).colorScheme.primary,
               ),
-              icon: const Icon(Icons.close, size: 20),
+              icon: const BrandIcon(Icons.close, size: 20),
             ),
           ),
         if (widget.items.length > 1)
@@ -136,7 +148,10 @@ class _MediaCarouselState extends State<MediaCarousel> {
                     height: 6,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     decoration: BoxDecoration(
-                      color: i == page ? cream : cream.withValues(alpha: .5),
+                      color: i == page
+                          ? Theme.of(context).colorScheme.surface
+                          : Theme.of(context).colorScheme.surface
+                                .withValues(alpha: .5),
                       borderRadius: BorderRadius.circular(5),
                       boxShadow: const [
                         BoxShadow(color: Colors.black26, blurRadius: 2),

@@ -1,9 +1,13 @@
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'data.dart';
+import 'social_store.dart';
 import 'permissions.dart';
 import 'widgets.dart';
 
@@ -78,10 +82,7 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
       }
     } catch (_) {
       if (mounted) {
-        notice(
-          context,
-          'Could not access camera or photos. Check permissions in Settings.',
-        );
+        notice(context, AppLocalizations.of(context).completion16);
       }
     }
   }
@@ -116,11 +117,7 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
             category: 'Main Course',
             price: 70,
           ),
-          _ScannedMenuItem(
-            name: 'Kunafa',
-            category: 'Desserts',
-            price: 40,
-          ),
+          _ScannedMenuItem(name: 'Kunafa', category: 'Desserts', price: 40),
           _ScannedMenuItem(
             name: 'Fresh Mango Juice',
             category: 'Beverages',
@@ -146,38 +143,44 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
   void _editItem(int index) {
     final item = items[index];
     final nameC = TextEditingController(text: item.name);
-    final priceC =
-        TextEditingController(text: item.price.toStringAsFixed(0));
+    final priceC = TextEditingController(text: item.price.toStringAsFixed(0));
     final catC = TextEditingController(text: item.category);
 
     showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Edit item'),
+        scrollable: true,
+        title: Text(AppLocalizations.of(context).ui29),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameC,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).name,
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: catC,
-              decoration: const InputDecoration(labelText: 'Category'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).ui11,
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: priceC,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Price (EGP)'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).ui57,
+              ),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
             onPressed: () {
@@ -193,7 +196,7 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
               });
               Navigator.pop(c);
             },
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context).ui63),
           ),
         ],
       ),
@@ -208,48 +211,57 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
     showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Add item'),
+        scrollable: true,
+        title: Text(AppLocalizations.of(context).ui1),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameC,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).name,
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: catC,
-              decoration: const InputDecoration(labelText: 'Category'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).ui11,
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: priceC,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Price (EGP)'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).ui57,
+              ),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
             onPressed: () {
               if (nameC.text.trim().isNotEmpty) {
                 setState(() {
-                  items.add(_ScannedMenuItem(
-                    name: nameC.text.trim(),
-                    category: catC.text.trim().isEmpty
-                        ? 'Other'
-                        : catC.text.trim(),
-                    price: double.tryParse(priceC.text) ?? 0,
-                  ));
+                  items.add(
+                    _ScannedMenuItem(
+                      name: nameC.text.trim(),
+                      category: catC.text.trim().isEmpty
+                          ? 'Other'
+                          : catC.text.trim(),
+                      price: double.tryParse(priceC.text) ?? 0,
+                    ),
+                  );
                 });
               }
               Navigator.pop(c);
             },
-            child: const Text('Add'),
+            child: Text(AppLocalizations.of(context).ui0),
           ),
         ],
       ),
@@ -259,23 +271,30 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
   void _addItems() {
     final selected = items.where((i) => i.selected).toList();
     if (selected.isEmpty) {
-      notice(context, 'Select at least one item to add.');
+      notice(context, AppLocalizations.of(context).completion37);
       return;
     }
     final targetRestaurantId = widget.restaurantId ?? 0;
     for (final item in selected) {
-      restaurantMenu.add(MenuMeal(
-        DateTime.now().microsecondsSinceEpoch % 10000000,
-        targetRestaurantId,
-        item.name,
-        item.price,
-      ));
+      restaurantMenu.add(
+        MenuMeal(
+          DateTime.now().microsecondsSinceEpoch % 10000000,
+          targetRestaurantId,
+          item.name,
+          item.price,
+        ),
+      );
     }
     showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
-        icon: const Icon(Icons.check_circle, color: olive, size: 48),
-        title: const Text('Menu updated!'),
+        scrollable: true,
+        icon: BrandIcon(
+          Icons.check_circle,
+          color: Theme.of(context).colorScheme.secondary,
+          size: 48,
+        ),
+        title: Text(AppLocalizations.of(context).ui44),
         content: Text(
           '${selected.length} item${selected.length == 1 ? '' : 's'} '
           'added to your restaurant menu.',
@@ -286,7 +305,7 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
               Navigator.pop(c);
               Navigator.pop(context);
             },
-            child: const Text('Done'),
+            child: Text(AppLocalizations.of(context).ui28),
           ),
         ],
       ),
@@ -296,28 +315,34 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
   // ── Build ──────────────────────────────────────────────────
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('AI Menu Scanner'),
-      actions: [
-        if (phase == 'results')
-          TextButton(
-            onPressed: () => setState(() {
-              phase = 'capture';
-              imagePath = null;
-              items.clear();
-            }),
-            child: const Text('Scan again'),
+  Widget build(BuildContext context) =>
+      SocialScope.of(context).accountKind != 'business'
+      ? Scaffold(
+          appBar: AppBar(),
+          body: const Center(child: BrandIcon(Icons.lock_outline)),
+        )
+      : Scaffold(
+          appBar: AppBar(
+            title: Text(AppLocalizations.of(context).ui102),
+            actions: [
+              if (phase == 'results')
+                TextButton(
+                  onPressed: () => setState(() {
+                    phase = 'capture';
+                    imagePath = null;
+                    items.clear();
+                  }),
+                  child: Text(AppLocalizations.of(context).ui66),
+                ),
+            ],
           ),
-      ],
-    ),
-    body: switch (phase) {
-      'capture' => _captureView(),
-      'processing' => _processingView(),
-      'results' => _resultsView(),
-      _ => const SizedBox.shrink(),
-    },
-  );
+          body: switch (phase) {
+            'capture' => _captureView(),
+            'processing' => _processingView(),
+            'results' => _resultsView(),
+            _ => const SizedBox.shrink(),
+          },
+        );
 
   // ── Capture ────────────────────────────────────────────────
 
@@ -329,7 +354,7 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
         Container(
           padding: const EdgeInsets.all(32),
           decoration: BoxDecoration(
-            color: soft,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
@@ -338,18 +363,19 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: teal.withValues(alpha: .1),
+                  color: Theme.of(context).colorScheme.primary
+                      .withValues(alpha: .1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: BrandIcon(
                   Icons.auto_awesome,
-                  color: teal,
+                  color: Theme.of(context).colorScheme.primary,
                   size: 36,
                 ),
               ),
               const SizedBox(height: 24),
-              const Text(
-                'Scan your menu',
+              Text(
+                AppLocalizations.of(context).ui68,
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
@@ -357,18 +383,21 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Take a photo of your restaurant menu and our AI will extract all items with prices automatically.',
+              Text(
+                AppLocalizations.of(context).completion42,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: muted, height: 1.5),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
               ),
               const SizedBox(height: 28),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () => _pickImage(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: const Text('Take a photo'),
+                  icon: const BrandIcon(Icons.camera_alt_outlined),
+                  label: Text(AppLocalizations.of(context).ui81),
                 ),
               ),
               const SizedBox(height: 12),
@@ -376,18 +405,22 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () => _pickImage(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Choose from gallery'),
+                  icon: const BrandIcon(Icons.photo_library_outlined),
+                  label: Text(AppLocalizations.of(context).ui14),
                 ),
               ),
             ],
           ),
         ),
         const Spacer(),
-        const Text(
-          'Supports printed menus, handwritten menus,\nand digital menu boards.',
+        Text(
+          AppLocalizations.of(context).completion40,
           textAlign: TextAlign.center,
-          style: TextStyle(color: muted, fontSize: 12, height: 1.5),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 12,
+            height: 1.5,
+          ),
         ),
         const SizedBox(height: 16),
       ],
@@ -417,26 +450,30 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: teal.withValues(alpha: .08),
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: .08),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: BrandIcon(
                 Icons.auto_awesome,
-                color: teal,
+                color: Theme.of(context).colorScheme.primary,
                 size: 32,
               ),
             ),
           ),
           const SizedBox(height: 24),
-          const Text(
-            'Analyzing your menu\u2026',
+          Text(
+            AppLocalizations.of(context).ui5,
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Our AI is reading items, categories,\nand prices from your menu.',
+          Text(
+            AppLocalizations.of(context).completion34,
             textAlign: TextAlign.center,
-            style: TextStyle(color: muted, height: 1.5),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 24),
           const SizedBox(
@@ -469,11 +506,15 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: olive.withValues(alpha: .12),
+                  color: Theme.of(context).colorScheme.secondary
+                      .withValues(alpha: .12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child:
-                    const Icon(Icons.check_circle, color: olive, size: 20),
+                child: BrandIcon(
+                  Icons.check_circle,
+                  color: Theme.of(context).colorScheme.secondary,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -489,16 +530,17 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
                     ),
                     Text(
                       '$selectedCount selected \u00b7 Tap to edit',
-                      style:
-                          const TextStyle(color: muted, fontSize: 13),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
                     ),
                   ],
                 ),
               ),
               TextButton(
                 onPressed: () {
-                  final allSelected =
-                      items.every((i) => i.selected);
+                  final allSelected = items.every((i) => i.selected);
                   setState(() {
                     for (final i in items) {
                       i.selected = !allSelected;
@@ -519,37 +561,40 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: items.length + 1,
-            separatorBuilder: (_, _) => const Divider(
-              height: 1,
-              indent: 20,
-              endIndent: 20,
-            ),
+            separatorBuilder: (_, _) =>
+                const Divider(height: 1, indent: 20, endIndent: 20),
             itemBuilder: (context, index) {
               if (index == items.length) {
                 return ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: soft,
-                    child: const Icon(Icons.add, color: teal),
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    child: BrandIcon(
+                      Icons.add,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
-                  title: const Text('Add item manually'),
-                  subtitle: const Text(
-                    'Type in an item the scanner missed',
-                    style: TextStyle(color: muted, fontSize: 13),
+                  title: Text(AppLocalizations.of(context).ui2),
+                  subtitle: Text(
+                    AppLocalizations.of(context).completion43,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
                   ),
                   onTap: _addManualItem,
                 );
               }
               final item = items[index];
-              final priceLabel = item.price ==
-                      item.price.roundToDouble()
+              final priceLabel = item.price == item.price.roundToDouble()
                   ? item.price.toStringAsFixed(0)
                   : item.price.toStringAsFixed(2);
               return ListTile(
                 leading: Checkbox(
                   value: item.selected,
-                  activeColor: teal,
-                  onChanged: (v) =>
-                      setState(() => item.selected = v ?? false),
+                  activeColor: Theme.of(context).colorScheme.primary,
+                  onChanged: (v) => setState(() => item.selected = v ?? false),
                 ),
                 title: Text(
                   item.name,
@@ -558,15 +603,20 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
                     decoration: item.selected
                         ? null
                         : TextDecoration.lineThrough,
-                    color: item.selected ? null : muted,
+                    color: item.selected
+                        ? null
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 subtitle: Text(
                   '${item.category} \u00b7 EGP $priceLabel',
-                  style: const TextStyle(color: muted, fontSize: 13),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
                 ),
                 trailing: IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 20),
+                  icon: const BrandIcon(Icons.edit_outlined, size: 20),
                   onPressed: () => _editItem(index),
                 ),
                 onTap: () => _editItem(index),
@@ -582,7 +632,7 @@ class _MenuScannerScreenState extends State<MenuScannerScreen>
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: selectedCount > 0 ? _addItems : null,
-                icon: const Icon(Icons.add_business),
+                icon: const BrandIcon(Icons.add_business),
                 label: Text(
                   'Add $selectedCount item${selectedCount == 1 ? '' : 's'} to menu',
                 ),

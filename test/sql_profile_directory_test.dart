@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dishcrave_flutter/profile_draft.dart';
+import 'package:dishcrave_flutter/profile_remote.dart';
 import 'package:dishcrave_flutter/sql_profile_directory.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -23,7 +24,11 @@ void main() {
               'profileComplete': true,
               'bio': 'Breakfast first.',
               'photoUrl': '',
-              'draft': {'displayName': 'Nour', 'handle': 'nour', 'bio': 'Breakfast first.'},
+              'draft': {
+                'displayName': 'Nour',
+                'handle': 'nour',
+                'bio': 'Breakfast first.',
+              },
             },
           }),
           200,
@@ -81,4 +86,67 @@ void main() {
       'POST /v1/me/onboarding/complete',
     ]);
   });
+
+  test(
+    'reports token, validation, and verification failures without the token',
+    () async {
+      Future<void> expectFailure({
+        required Future<String?> Function() token,
+        required http.Response? response,
+        required String message,
+        Exception? transport,
+      }) async {
+        final directory = SqlProfileDirectory(
+          baseUrl: 'http://api.test',
+          token: token,
+          client: MockClient((request) async {
+            if (transport != null) throw transport;
+            return response!;
+          }),
+        );
+        final failure = directory.load('uid-1');
+        await expectLater(failure, throwsA(isA<ProfileApiException>()));
+        try {
+          await failure;
+        } on ProfileApiException catch (error) {
+          expect(error.message, message);
+          expect(error.toString(), isNot(contains('secret-token')));
+          expect(error.toString(), isNot(contains('Bearer')));
+        }
+      }
+
+      await expectFailure(
+        token: () async => null,
+        response: null,
+        message: 'Sign in again before saving your profile.',
+      );
+      await expectFailure(
+        token: () async => 'secret-token',
+        response: http.Response('{"error":"Bearer secret-token expired"}', 401),
+        message: 'Sign in again before saving your profile.',
+      );
+      await expectFailure(
+        token: () async => 'secret-token',
+        response: http.Response(
+          '{"error":"Add your name and username before finishing."}',
+          400,
+        ),
+        message: 'Add your name and username before finishing.',
+      );
+      await expectFailure(
+        token: () async => 'secret-token',
+        response: http.Response(
+          '{"error":"Dishcrave cannot verify your account right now."}',
+          503,
+        ),
+        message: 'Dishcrave cannot verify your account right now.',
+      );
+      await expectFailure(
+        token: () async => 'secret-token',
+        response: null,
+        transport: http.ClientException('Connection refused'),
+        message: 'Looks like we\'ve lost the connection. Your cravings aren\'t going anywhere! 🍔',
+      );
+    },
+  );
 }

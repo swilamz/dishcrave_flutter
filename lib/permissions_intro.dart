@@ -1,6 +1,8 @@
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
-import 'data.dart';
 import 'permissions.dart';
 import 'widgets.dart';
 
@@ -72,7 +74,7 @@ class _PermissionsIntroState extends State<PermissionsIntro>
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 360;
     return Scaffold(
-      backgroundColor: cream,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -90,18 +92,28 @@ class _PermissionsIntroState extends State<PermissionsIntro>
                   const BrandLogo(width: 132),
                   const SizedBox(height: 22),
                   Text(
-                    'Let\'s Make Dishcrave Even Better! 🍔✨',
-                    style: heading.copyWith(
-                      fontSize: compact ? 28 : 32,
-                      height: 1.05,
-                    ),
+                    AppLocalizations.of(context).completion27,
+                    style: Theme.of(context).textTheme.headlineMedium!
+                        .copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -1.1,
+                        )
+                        .copyWith(fontSize: compact ? 28 : 32, height: 1.05),
                   ),
                   const SizedBox(height: 8),
-                  Container(width: 72, height: 4, color: rust),
+                  Container(
+                    width: 72,
+                    height: 4,
+                    color: Theme.of(context).colorScheme.tertiary,
+                  ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'A few little permissions help us serve up the best experience. You\'re always in control!',
-                    style: TextStyle(color: muted, fontSize: 16, height: 1.45),
+                  Text(
+                    AppLocalizations.of(context).completion0,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 16,
+                      height: 1.45,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   Expanded(
@@ -125,9 +137,9 @@ class _PermissionsIntroState extends State<PermissionsIntro>
                                   curve: Curves.easeInOut,
                                 ),
                               ),
-                              child: const Icon(
+                              child: BrandIcon(
                                 Icons.notifications_none,
-                                color: cream,
+                                color: Theme.of(context).colorScheme.onPrimary,
                               ),
                             ),
                           ),
@@ -154,21 +166,26 @@ class _PermissionsIntroState extends State<PermissionsIntro>
                   if (note != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(note!, style: const TextStyle(color: teal)),
+                      child: Text(
+                        note!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
                     ),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
                       key: const ValueKey('permissions-setup'),
                       onPressed: busy ? null : () => finish(ask: true),
-                      child: const Text('Let\'s Set Things Up! 🚀'),
+                      child: Text(AppLocalizations.of(context).ui38),
                     ),
                   ),
                   Center(
                     child: TextButton(
                       key: const ValueKey('permissions-later'),
                       onPressed: busy ? null : () => finish(ask: false),
-                      child: const Text('Maybe Later'),
+                      child: Text(AppLocalizations.of(context).ui42),
                     ),
                   ),
                 ],
@@ -203,7 +220,9 @@ class _PermissionCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: selected ? const Color(0xFFE7F1EF) : soft,
+        color: selected
+            ? const Color(0xFFE7F1EF)
+            : Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(22),
         child: InkWell(
           key: ValueKey('permission-${permission.name}'),
@@ -218,7 +237,10 @@ class _PermissionCard extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                  color: selected ? teal : teal.withValues(alpha: .14),
+                  color: selected
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.primary
+                            .withValues(alpha: .14),
                   width: selected ? 1.6 : 1,
                 ),
               ),
@@ -229,12 +251,21 @@ class _PermissionCard extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: selected ? teal : olive,
+                      color: selected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.secondary,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: IconTheme(
-                      data: const IconThemeData(color: cream),
-                      child: iconChild ?? Icon(icon, color: cream),
+                      data: IconThemeData(
+                        color: Theme.of(context).colorScheme.onPrimary,
+                      ),
+                      child:
+                          iconChild ??
+                          BrandIcon(
+                            icon,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -244,23 +275,30 @@ class _PermissionCard extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
-                            color: ink,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           description,
-                          style: const TextStyle(color: muted, height: 1.35),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            height: 1.35,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  Icon(
+                  BrandIcon(
                     selected ? Icons.check_circle : Icons.circle_outlined,
-                    color: selected ? teal : muted,
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ],
               ),
@@ -321,13 +359,16 @@ class _PermissionsSettingsState extends State<PermissionsSettings>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Permissions')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).permissions)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
-            'Each of these is optional. Dishcrave still opens if you leave them off.',
-            style: TextStyle(color: muted, height: 1.4),
+          Text(
+            AppLocalizations.of(context).completion21,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 16),
           _row(
@@ -356,7 +397,7 @@ class _PermissionsSettingsState extends State<PermissionsSettings>
         current == PermissionAccess.permanent ||
         current == PermissionAccess.denied;
     return Card(
-      color: soft,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
@@ -366,7 +407,7 @@ class _PermissionsSettingsState extends State<PermissionsSettings>
         trailing: canOpen
             ? TextButton(
                 onPressed: DishcravePermissions.instance.openSettings,
-                child: const Text('Settings'),
+                child: Text(AppLocalizations.of(context).settings),
               )
             : null,
       ),

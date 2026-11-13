@@ -1,3 +1,7 @@
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+import 'interface_labels.dart';
+
 import 'package:flutter/material.dart';
 
 import 'data.dart';
@@ -33,6 +37,95 @@ class _SocialShellState extends State<SocialShell> {
     pages.jumpToPage(value);
   }
 
+  Future<void> createMenu() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  AppLocalizations.of(context).completion8,
+                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
+                ),
+              ),
+              ListTile(
+                leading: BrandIcon(
+                  Icons.collections_outlined,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                title: Text(AppLocalizations.of(context).ui24),
+                subtitle: Text(AppLocalizations.of(context).ui70),
+                trailing: const BrandIcon(Icons.chevron_right),
+                onTap: () => Navigator.pop(context, 'post'),
+              ),
+              ListTile(
+                leading: BrandIcon(
+                  Icons.rate_review_outlined,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                title: Text(AppLocalizations.of(context).ui96),
+                subtitle: Text(AppLocalizations.of(context).ui13),
+                trailing: const BrandIcon(Icons.chevron_right),
+                onTap: () => Navigator.pop(context, 'review'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'post') {
+      selectTab(2);
+      return;
+    }
+    final place = await showModalBottomSheet<Restaurant>(
+      context: context,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: EdgeInsets.all(20),
+              child: Text(
+                AppLocalizations.of(context).completion45,
+                style: Theme.of(context).textTheme.headlineMedium!
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
+              ),
+            ),
+            ...restaurants.map(
+              (r) => ListTile(
+                title: Text(r.name),
+                trailing: const BrandIcon(Icons.chevron_right),
+                onTap: () => Navigator.pop(context, r),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || place == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => ReviewSheet(place),
+    );
+  }
+
   @override
   void dispose() {
     pages.dispose();
@@ -66,7 +159,7 @@ class _SocialShellState extends State<SocialShell> {
                             );
                           }
                         },
-                        child: const Text('Retry'),
+                        child: Text(AppLocalizations.of(context).retry),
                       ),
                     ],
                   ),
@@ -75,10 +168,7 @@ class _SocialShellState extends State<SocialShell> {
                     controller: pages,
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
-                      HomeFeed(
-                        key: homeKey,
-                        onExplore: () => selectTab(1),
-                      ),
+                      HomeFeed(key: homeKey, onExplore: () => selectTab(1)),
                       const ExploreScreen(),
                       CreateScreen(
                         active: tab == 2,
@@ -94,82 +184,111 @@ class _SocialShellState extends State<SocialShell> {
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          decoration: BoxDecoration(
-            color: cream,
-            border: Border(top: BorderSide(color: teal.withValues(alpha: .1))),
-          ),
-          height: 58,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Row(
-                children: List.generate(5, (i) {
-                  final label = [
-                    'Home',
-                    'Explore',
-                    'Create',
-                    'Activity',
-                    'Profile',
-                  ][i];
-                  final icon = [
-                    Icons.home_outlined,
-                    Icons.explore_outlined,
-                    Icons.add,
-                    Icons.favorite_border,
-                    Icons.person_outline,
-                  ][i];
-                  return Expanded(
-                    child: Semantics(
-                      selected: tab == i,
-                      button: true,
-                      label: label,
-                      child: InkWell(
-                        key: ValueKey('nav-$label'),
-                        onTap: () => selectTab(i),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (i == 2)
-                              Container(
-                                width: 47,
-                                height: 30,
-                                decoration: BoxDecoration(
-                                  color: teal,
-                                  borderRadius: BorderRadius.circular(14),
+      bottomNavigationBar: ColoredBox(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        child: SafeArea(
+          top: false,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              border: Border(
+                top: BorderSide(color: Theme.of(context).colorScheme.surface),
+              ),
+            ),
+            height: 58,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Row(
+                  children: List.generate(5, (i) {
+                    final label = [
+                      'Home',
+                      'Explore',
+                      'Create',
+                      'Activity',
+                      'Profile',
+                    ][i];
+                    final icon = [
+                      Icons.home_outlined,
+                      Icons.explore_outlined,
+                      Icons.add,
+                      Icons.favorite_border,
+                      Icons.person_outline,
+                    ][i];
+                    return Expanded(
+                      child: Semantics(
+                        selected: tab == i,
+                        button: true,
+                        label: label,
+                        child: InkWell(
+                          key: ValueKey('nav-$label'),
+                          onTap: () => i == 2 ? createMenu() : selectTab(i),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (i == 2)
+                                Container(
+                                  width: 47,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: BrandIcon(
+                                    icon,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary,
+                                    size: 27,
+                                  ),
+                                )
+                              else
+                                Badge(
+                                  isLabelVisible: i == 3 && s.unread > 0,
+                                  smallSize: 6,
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .tertiary,
+                                  child: BrandIcon(
+                                    icon,
+                                    color: tab == i
+                                        ? Theme.of(context).colorScheme.primary
+                                        : Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                    size: 25,
+                                  ),
                                 ),
-                                child: Icon(icon, color: cream, size: 27),
-                              )
-                            else
-                              Badge(
-                                isLabelVisible: i == 3 && s.unread > 0,
-                                smallSize: 6,
-                                backgroundColor: rust,
-                                child: Icon(
-                                  icon,
-                                  color: tab == i ? teal : muted,
-                                  size: 25,
+                              const SizedBox(height: 3),
+                              Text(
+                                [
+                                  AppLocalizations.of(context).home,
+                                  AppLocalizations.of(context).explore,
+                                  AppLocalizations.of(context).create,
+                                  AppLocalizations.of(context).activity,
+                                  AppLocalizations.of(context).profile,
+                                ][i],
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: tab == i
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
+                                  color: tab == i
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                 ),
                               ),
-                            const SizedBox(height: 3),
-                            Text(
-                              label,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: tab == i
-                                    ? FontWeight.w700
-                                    : FontWeight.w400,
-                                color: tab == i ? teal : muted,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ),
               ),
             ),
           ),
@@ -222,7 +341,11 @@ class HomeFeedState extends State<HomeFeed> {
     final s = SocialScope.of(context);
     final posts = following
         ? s.posts
-              .where((p) => s.following.contains(p.author) || p.author == 'me')
+              .where(
+                (p) =>
+                    s.following.contains(p.author) ||
+                    (p.author == 'me' || p.author == s.profileUserId),
+              )
               .toList()
         : s.recommended;
     return NotificationListener<ScrollNotification>(
@@ -259,7 +382,7 @@ class HomeFeedState extends State<HomeFeed> {
                       const BrandLogo(width: 140),
                       if (refreshing)
                         const Padding(
-                          padding: EdgeInsets.only(left: 8),
+                          padding: EdgeInsetsDirectional.only(start: 8),
                           child: SizedBox(
                             width: 16,
                             height: 16,
@@ -268,19 +391,26 @@ class HomeFeedState extends State<HomeFeed> {
                         ),
                       const Spacer(),
                       IconButton(
-                        tooltip: 'Discover food',
+                        tooltip: AppLocalizations.of(context).ui26,
                         onPressed: widget.onExplore,
-                        icon: const Icon(Icons.search, color: teal, size: 27),
+                        icon: BrandIcon(
+                          Icons.search,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 27,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 if (!s.feedOnline)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(22, 0, 22, 8),
                     child: Text(
-                      'Community posts are not online yet. Stories you publish stay on this phone.',
-                      style: TextStyle(color: muted, height: 1.35),
+                      AppLocalizations.of(context).completion14,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        height: 1.35,
+                      ),
                     ),
                   ),
                 Padding(
@@ -289,7 +419,7 @@ class HomeFeedState extends State<HomeFeed> {
                     children: [
                       for (final item in ['For you', 'Following'])
                         Padding(
-                          padding: const EdgeInsets.only(right: 22),
+                          padding: const EdgeInsetsDirectional.only(end: 22),
                           child: InkWell(
                             onTap: () =>
                                 setState(() => following = item == 'Following'),
@@ -300,19 +430,21 @@ class HomeFeedState extends State<HomeFeed> {
                                   bottom: BorderSide(
                                     width: 2,
                                     color: (following == (item == 'Following'))
-                                        ? teal
+                                        ? Theme.of(context).colorScheme.primary
                                         : Colors.transparent,
                                   ),
                                 ),
                               ),
                               child: Text(
-                                item,
+                                discoveryLabel(context, item),
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                   color: (following == (item == 'Following'))
-                                      ? teal
-                                      : muted,
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -321,33 +453,7 @@ class HomeFeedState extends State<HomeFeed> {
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 17, 22, 6),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'A little inspiration for your table.',
-                          style: TextStyle(color: muted, fontSize: 12),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: soft,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'Preview',
-                          style: TextStyle(color: muted, fontSize: 10),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                const SizedBox(height: 6),
               ],
             ),
           ),
@@ -355,14 +461,14 @@ class HomeFeedState extends State<HomeFeed> {
             SliverToBoxAdapter(
               child: Column(
                 children: [
-                  const EmptyState(
-                    'Make this feed your own',
-                    'Follow a few creators to see their food stories here.',
+                  EmptyState(
+                    AppLocalizations.of(context).ui40,
+                    AppLocalizations.of(context).ui30,
                     icon: Icons.people_outline,
                   ),
                   TextButton(
                     onPressed: widget.onExplore,
-                    child: const Text('Discover creators'),
+                    child: Text(AppLocalizations.of(context).ui25),
                   ),
                 ],
               ),
@@ -372,13 +478,16 @@ class HomeFeedState extends State<HomeFeed> {
             itemBuilder: (_, i) =>
                 PostCard(posts[i], key: ValueKey(posts[i].id)),
           ),
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.all(28),
               child: Text(
-                'Swipe up here for a fresh mix of trending and recent stories.',
+                AppLocalizations.of(context).completion41,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: muted, fontSize: 12),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
             ),
           ),
@@ -436,28 +545,37 @@ class _ExploreScreenState extends State<ExploreScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Follow your appetite.', style: heading),
+              Text(
+                AppLocalizations.of(context).completion25,
+                style: Theme.of(context).textTheme.headlineMedium!
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
+              ),
               const SizedBox(height: 8),
-              const Text(
-                'Good taste takes you places.',
-                style: TextStyle(color: muted),
+              Text(
+                AppLocalizations.of(context).completion26,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 20),
               TextField(
                 controller: search,
                 onChanged: (v) => setState(() => query = v),
                 decoration: InputDecoration(
-                  hintText: 'Food, people, places…',
-                  prefixIcon: const Icon(Icons.search, color: teal),
+                  hintText: AppLocalizations.of(context).ui33,
+                  prefixIcon: BrandIcon(
+                    Icons.search,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                   suffixIcon: query.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Clear search',
+                          tooltip: AppLocalizations.of(context).ui15,
                           onPressed: () => setState(() {
                             query = '';
                             search.clear();
                           }),
-                          icon: const Icon(Icons.close),
+                          icon: const BrandIcon(Icons.close),
                         ),
                 ),
               ),
@@ -476,18 +594,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
               children: ['For you', 'Trending', 'Places', 'Map', 'Creators']
                   .map(
                     (v) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ChoiceChip(
-                        label: Text(v),
+                        label: Text(discoveryLabel(context, v)),
                         showCheckmark: false,
                         selected: section == v,
                         onSelected: (_) => setState(() => section = v),
-                        selectedColor: teal,
+                        selectedColor: Theme.of(context).colorScheme.primary,
                         labelStyle: TextStyle(
-                          color: section == v ? cream : teal,
+                          color: section == v
+                              ? Theme.of(context).colorScheme.surface
+                              : Theme.of(context).colorScheme.primary,
                         ),
                         side: BorderSide.none,
-                        backgroundColor: soft,
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
                       ),
                     ),
                   )
@@ -505,7 +627,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 children: ['#Pastalovers', '#SlowMornings', '#HiddenGems']
                     .map(
                       (tag) => Padding(
-                        padding: const EdgeInsets.only(right: 16),
+                        padding: const EdgeInsetsDirectional.only(end: 16),
                         child: TextButton(
                           onPressed: () => setState(() {
                             query = tag;
@@ -521,7 +643,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     .toList(),
               ),
             ),
-            const SectionHeading('Worth a closer look'),
+            SectionHeading(AppLocalizations.of(context).closerLook),
           ],
           PhotoGrid(
             section == 'Trending'
@@ -538,7 +660,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
               (r) => ListTile(
                 title: Text(r.name),
                 subtitle: Text(r.cuisine),
-                leading: const Icon(Icons.place_outlined, color: teal),
+                leading: BrandIcon(
+                  Icons.place_outlined,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 onTap: () => openRestaurant(context, r),
               ),
             ),
@@ -548,9 +673,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
         if (section == 'Places') ...[
           const SectionHeading('Places worth knowing'),
           if (places.isEmpty)
-            const EmptyState(
-              'No places found',
-              'Try a different cuisine or clear your search.',
+            EmptyState(
+              AppLocalizations.of(context).ui48,
+              AppLocalizations.of(context).ui86,
             ),
           ...places.map(
             (r) => Padding(
@@ -562,9 +687,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
         if (section == 'Creators') ...[
           const SectionHeading('Find your food people'),
           if (people.isEmpty)
-            const EmptyState(
-              'No creators found',
-              'Try another name or username.',
+            EmptyState(
+              AppLocalizations.of(context).ui46,
+              AppLocalizations.of(context).ui87,
             ),
           ...people.map((c) => creatorTile(s, c)),
         ],
@@ -575,13 +700,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   Widget creatorTile(SocialStore s, Creator c) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-    leading: Avatar(c.name),
+    leading: Avatar(c.name, onTap: () => openCreator(context, c)),
     title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
     subtitle: Text('@${c.handle}', style: const TextStyle(fontSize: 12)),
     onTap: () => openCreator(context, c),
     trailing: TextButton(
       onPressed: () => s.toggle(s.following, c.id),
-      child: Text(s.following.contains(c.id) ? 'Following' : 'Follow'),
+      child: Text(
+        s.following.contains(c.id)
+            ? AppLocalizations.of(context).following
+            : AppLocalizations.of(context).follow,
+      ),
     ),
   );
 }
@@ -607,21 +736,34 @@ class _ActivityScreenState extends State<ActivityScreen> {
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
           child: Row(
             children: [
-              const Expanded(child: Text('Around your table.', style: heading)),
+              Expanded(
+                child: Text(
+                  AppLocalizations.of(context).completion5,
+                  style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1.1,
+                  ),
+                ),
+              ),
               if (s.unread > 0)
                 IconButton(
-                  tooltip: 'Mark all read',
+                  tooltip: AppLocalizations.of(context).ui41,
                   onPressed: s.markRead,
-                  icon: const Icon(Icons.done_all, color: teal),
+                  icon: BrandIcon(
+                    Icons.done_all,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
             ],
           ),
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(horizontal: 22),
           child: Text(
-            'Conversations, connections, and little moments.',
-            style: TextStyle(color: muted),
+            AppLocalizations.of(context).completion15,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
         const SizedBox(height: 20),
@@ -633,14 +775,18 @@ class _ActivityScreenState extends State<ActivityScreen> {
             children: ['All', 'Likes', 'Comments', 'Followers', 'Mentions']
                 .map(
                   (v) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsetsDirectional.only(end: 8),
                     child: ChoiceChip(
                       showCheckmark: false,
-                      label: Text(v),
+                      label: Text(discoveryLabel(context, v)),
                       selected: filter == v,
                       onSelected: (_) => setState(() => filter = v),
-                      selectedColor: teal,
-                      labelStyle: TextStyle(color: filter == v ? cream : teal),
+                      selectedColor: Theme.of(context).colorScheme.primary,
+                      labelStyle: TextStyle(
+                        color: filter == v
+                            ? Theme.of(context).colorScheme.surface
+                            : Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                 )
@@ -648,9 +794,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
           ),
         ),
         if (list.isEmpty)
-          const EmptyState(
-            'A little quiet, for now',
-            'Likes, comments, follows and mentions will arrive here when the community is connected. Your local publishing updates appear under All.',
+          EmptyState(
+            AppLocalizations.of(context).ui101,
+            AppLocalizations.of(context).completion28,
             icon: Icons.favorite_border,
           ),
         ...list.map(
@@ -659,15 +805,22 @@ class _ActivityScreenState extends State<ActivityScreen> {
               horizontal: 22,
               vertical: 12,
             ),
-            leading: const CircleAvatar(
-              backgroundColor: teal,
-              child: Icon(Icons.check, color: cream),
+            leading: CircleAvatar(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              child: BrandIcon(
+                Icons.check,
+                color: Theme.of(context).colorScheme.onPrimary,
+              ),
             ),
             title: Text(a['text']),
-            subtitle: const Text('On this phone'),
+            subtitle: Text(AppLocalizations.of(context).ui52),
             trailing: a['read'] == true
                 ? null
-                : const Icon(Icons.circle, color: rust, size: 8),
+                : BrandIcon(
+                    Icons.circle,
+                    color: Theme.of(context).colorScheme.tertiary,
+                    size: 8,
+                  ),
             onTap: () {
               s.markRead();
               final p = s.posts.where((p) => p.id == a['post']).firstOrNull;

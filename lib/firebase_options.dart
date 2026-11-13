@@ -14,9 +14,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       default:
-        throw UnsupportedError(
-          'Firebase is not configured for this platform.',
-        );
+        throw UnsupportedError('Firebase is not configured for this platform.');
     }
   }
 

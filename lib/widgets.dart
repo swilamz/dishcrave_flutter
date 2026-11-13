@@ -1,9 +1,18 @@
+import 'brand_icons.dart';
+import 'clickable_avatar.dart';
+import 'interface_labels.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import 'data.dart';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'local_media_client.dart';
+import 'remote_media_image.dart';
 
 const muted = Color(0xFF647470);
 const soft = Color(0xFFF0EDE3);
@@ -19,7 +28,10 @@ class BrandLogo extends StatelessWidget {
   final double width;
   @override
   Widget build(BuildContext context) => ColorFiltered(
-    colorFilter: const ColorFilter.mode(teal, BlendMode.srcIn),
+    colorFilter: ColorFilter.mode(
+      Theme.of(context).colorScheme.primary,
+      BlendMode.srcIn,
+    ),
     child: Image.asset(
       'assets/dishcrave-logo.png',
       width: width,
@@ -34,10 +46,18 @@ class FoodImage extends StatelessWidget {
   final BoxFit fit;
   @override
   Widget build(BuildContext context) {
-    Widget failure(BuildContext c, Object e, StackTrace? s) => const ColoredBox(
-      color: soft,
-      child: Center(child: Icon(Icons.broken_image_outlined, color: muted)),
+    Widget failure(BuildContext c, Object e, StackTrace? s) => ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: BrandIcon(
+          Icons.broken_image_outlined,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
+    if (path.startsWith('local-media:')) {
+      return RemoteMediaImage(path.substring(12), fit: fit);
+    }
     return path.startsWith('assets/')
         ? Image.asset(
             path,
@@ -68,37 +88,48 @@ class Avatar extends StatelessWidget {
   });
   final String name, photo;
   final double size;
-  final VoidCallback? onTap;
+  final Future<void> Function()? onTap;
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
+  Widget build(BuildContext context) {
+    final image = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: teal.withValues(alpha: .18), width: 1.5),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: .18),
+          width: 1.5,
+        ),
       ),
       padding: const EdgeInsets.all(3),
       child: ClipOval(
         child: photo.isEmpty
             ? ColoredBox(
-                color: teal,
+                color: Theme.of(context).colorScheme.primary,
                 child: Center(
                   child: Text(
                     name.isEmpty ? 'D' : name[0].toUpperCase(),
                     style: TextStyle(
-                      color: cream,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       fontSize: size * .4,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               )
+            : photo.startsWith('local-media:')
+            ? RemoteMediaImage(
+                photo.substring(12),
+                thumbnail: true,
+                fallback: Avatar(name, size: size),
+              )
             : FoodImage(photo),
       ),
-    ),
-  );
+    );
+    return onTap == null
+        ? image
+        : ClickableAvatar(label: name, onTap: onTap!, child: image);
+  }
 }
 
 class EmptyState extends StatelessWidget {
@@ -115,7 +146,7 @@ class EmptyState extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
     child: Column(
       children: [
-        Icon(icon, size: 34, color: teal),
+        BrandIcon(icon, size: 34, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 14),
         Text(
           title,
@@ -126,7 +157,10 @@ class EmptyState extends StatelessWidget {
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: muted, height: 1.5),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            height: 1.5,
+          ),
         ),
       ],
     ),
@@ -140,7 +174,7 @@ class SectionHeading extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(22, 24, 22, 12),
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
     child: Row(
       children: [
         Expanded(
@@ -185,7 +219,9 @@ class CategoryStrip extends StatelessWidget {
               selected: active,
               button: true,
               child: Material(
-                color: active ? teal : soft,
+                color: active
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.surfaceContainerHighest,
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -194,13 +230,25 @@ class CategoryStrip extends StatelessWidget {
                   child: SizedBox(
                     width: 50,
                     height: 50,
-                    child: Icon(c.icon, color: active ? cream : teal, size: 23),
+                    child: BrandIcon(
+                      c.icon,
+                      color: active
+                          ? Theme.of(context).colorScheme.surface
+                          : Theme.of(context).colorScheme.primary,
+                      size: 23,
+                    ),
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 7),
-            Text(c.name, style: const TextStyle(color: teal, fontSize: 12)),
+            Text(
+              categoryLabel(context, c.name),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontSize: 12,
+              ),
+            ),
           ],
         );
       },
@@ -231,14 +279,23 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
 
   Future<void> load() async {
     try {
-      final p = VideoPlayerController.file(File(widget.path));
+      final remote = widget.path.startsWith('local-media:');
+      final client = LocalMediaClient.shared;
+      final headers = remote ? await client.headers() : <String, String>{};
+      if (!mounted) return;
+      final p = remote
+          ? VideoPlayerController.networkUrl(
+              client.uri('/v1/media/${widget.path.substring(12)}'),
+              httpHeaders: headers,
+            )
+          : VideoPlayerController.file(File(widget.path));
       player = p;
-      await p.initialize();
+      await p.initialize().timeout(const Duration(seconds: 15));
       if (mounted) setState(() {});
     } catch (_) {
       if (mounted) {
         setState(
-          () => error = 'This video could not be opened. Choose another file.',
+          () => error = 'Video unavailable. Check the MacBook connection and reopen the post to retry.',
         );
       }
     }
@@ -268,16 +325,16 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final p = player;
     return ColoredBox(
-      color: ink,
+      color: Theme.of(context).colorScheme.onSurface,
       child: error != null
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(error!, style: const TextStyle(color: cream)),
+                child: Text(error!, style: TextStyle(color: Colors.white)),
               ),
             )
           : p == null || !p.value.isInitialized
-          ? const Center(child: CircularProgressIndicator(color: cream))
+          ? Center(child: CircularProgressIndicator(color: Colors.white))
           : Stack(
               alignment: Alignment.center,
               children: [
@@ -288,15 +345,16 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
                 IconButton.filled(
                   tooltip: p.value.isPlaying ? 'Pause video' : 'Play video',
                   style: IconButton.styleFrom(
-                    backgroundColor: teal.withValues(alpha: .85),
+                    backgroundColor: Theme.of(context).colorScheme.primary
+                        .withValues(alpha: .85),
                   ),
                   onPressed: () async {
                     p.value.isPlaying ? await p.pause() : await p.play();
                     if (mounted) setState(() {});
                   },
-                  icon: Icon(
+                  icon: BrandIcon(
                     p.value.isPlaying ? Icons.pause : Icons.play_arrow,
-                    color: cream,
+                    color: Colors.white,
                   ),
                 ),
                 Positioned(
@@ -306,11 +364,65 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
                   child: VideoProgressIndicator(
                     p,
                     allowScrubbing: true,
-                    colors: const VideoProgressColors(playedColor: cream),
+                    colors: VideoProgressColors(
+                      playedColor: Theme.of(context).colorScheme.surface,
+                    ),
                   ),
                 ),
               ],
             ),
     );
   }
+}
+
+class UserAvatar extends StatefulWidget {
+  const UserAvatar(
+    this.uid,
+    this.name, {
+    super.key,
+    this.size = 42,
+    this.onTap,
+  });
+  final Future<void> Function()? onTap;
+  final String uid, name;
+  final double size;
+  @override
+  State<UserAvatar> createState() => _UserAvatarState();
+}
+
+class _UserAvatarState extends State<UserAvatar> {
+  late Stream<DocumentSnapshot<Map<String, dynamic>>> stream;
+  void connect() {
+    stream = FirebaseFirestore.instance
+        .collection('publicProfiles')
+        .doc(widget.uid)
+        .snapshots();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    connect();
+  }
+
+  @override
+  void didUpdateWidget(UserAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) connect();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: stream,
+        builder: (_, snapshot) {
+          final id = snapshot.data?.data()?['avatarId'] as String?;
+          return Avatar(
+            widget.name,
+            onTap: widget.onTap,
+            size: widget.size,
+            photo: id == null ? '' : 'local-media:$id',
+          );
+        },
+      );
 }

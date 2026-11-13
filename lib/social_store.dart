@@ -1,16 +1,99 @@
 import 'dart:convert';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'profile_draft.dart';
+import 'firestore_posts.dart';
+import 'local_media_client.dart';
 import 'profile_remote.dart';
 import 'social_models.dart';
 import 'data.dart';
 
 class SocialStore extends ChangeNotifier {
-  SocialStore({this.directory});
+  SocialStore({this.directory, this.remotePosts});
+
+  final FirestorePosts? remotePosts;
+  StreamSubscription<List<FoodPost>>? _feedSubscription;
+  StreamSubscription? _interactionsSubscription, _savesSubscription;
+  final onlineLikeCounts = <String, int>{};
+  final _community = <FoodPost>[];
+  double uploadProgress = 0;
+  void connectFeed() {
+    _feedSubscription?.cancel();
+    if (remotePosts == null) return;
+    final uid = profileUserId;
+    _interactionsSubscription?.cancel();
+    _savesSubscription?.cancel();
+    if (uid != null) {
+      _interactionsSubscription = remotePosts!.interactions().listen(
+        (rows) {
+          if (uid != profileUserId) return;
+          onlineLikeCounts.clear();
+          liked.clear();
+          comments.clear();
+          for (final row in rows) {
+            final post = row['postId'] as String;
+            if (row['kind'] == 'like') {
+              onlineLikeCounts[post] = (onlineLikeCounts[post] ?? 0) + 1;
+              if (row['uid'] == uid) liked.add(post);
+            } else {
+              comments.putIfAbsent(post, () => []).add(row['text'] as String);
+            }
+          }
+          notifyListeners();
+        },
+        onError: (Object _) {
+          error = 'Could not load post interactions.';
+          notifyListeners();
+        },
+      );
+      _savesSubscription = remotePosts!
+          .saves(uid)
+          .listen(
+            (ids) {
+              if (uid != profileUserId) return;
+              savedPosts
+                ..clear()
+                ..addAll(ids);
+              notifyListeners();
+            },
+            onError: (Object _) {
+              error = 'Could not load saved posts.';
+              notifyListeners();
+            },
+          );
+    }
+    _feedSubscription = remotePosts!.watch().listen(
+      (posts) {
+        if (uid != profileUserId) return;
+        _community
+          ..clear()
+          ..addAll(posts);
+        ownPosts
+          ..clear()
+          ..addAll(posts.where((p) => p.author == uid));
+        feedOnline = true;
+        notifyListeners();
+      },
+      onError: (Object failure) {
+        feedOnline = false;
+        error = "Community posts could not be loaded. Check your connection and retry.";
+        notifyListeners();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _feedSubscription?.cancel();
+    _interactionsSubscription?.cancel();
+    _savesSubscription?.cancel();
+    super.dispose();
+  }
 
   final ProfileDirectory? directory;
   SharedPreferences? _prefs;
@@ -38,9 +121,12 @@ class SocialStore extends ChangeNotifier {
   final reviews = <String, List<Map<String, dynamic>>>{};
   final activity = <Map<String, dynamic>>[];
   Future<void> _pending = Future.value();
-  List<FoodPost> get posts => [...ownPosts, ...seedPosts];
+  List<FoodPost> get posts => remotePosts != null
+      ? [..._community, if (!kReleaseMode) criticDemo]
+      : [...ownPosts, ...seedPosts];
   int feedEdition = 0;
   List<FoodPost> get recommended {
+    if (remotePosts != null) return posts;
     final trending = [...seedPosts]..sort((a, b) => b.likes.compareTo(a.likes));
     final recent = [...ownPosts, ...seedPosts.reversed];
     final result = <FoodPost>[];
@@ -70,11 +156,30 @@ class SocialStore extends ChangeNotifier {
   }
 
   Future<void> _refreshFeedBody() async {
-    feedOnline = false;
+    if (remotePosts != null) {
+      try {
+        await remotePosts!.refresh();
+        feedOnline = true;
+      } catch (_) {
+        error = "Could not refresh community posts.";
+        feedOnline = false;
+      }
+    } else {
+      feedOnline = false;
+    }
     notifyListeners();
   }
 
   void clearAccount() {
+    _interactionsSubscription?.cancel();
+    _savesSubscription?.cancel();
+    onlineLikeCounts.clear();
+    _feedSubscription?.cancel();
+    _community.clear();
+    remotePosts?.clear();
+    LocalMediaClient.shared.clearCache();
+    imageCache.clear();
+    imageCache.clearLiveImages();
     profileUserId = null;
     profileComplete = false;
     profilePending = false;
@@ -95,6 +200,10 @@ class SocialStore extends ChangeNotifier {
   }
 
   Future<void> refreshLocal() async {
+    if (remotePosts != null) {
+      await refreshFeed();
+      return;
+    }
     await _pending;
     await _prefs?.reload();
     final fresh = SocialStore();
@@ -199,6 +308,8 @@ class SocialStore extends ChangeNotifier {
       error =
           'Your saved data could not be loaded. Restart the app to try again.';
     }
+    following.remove(profileUserId);
+    following.remove('me');
     loaded = true;
     notifyListeners();
   }
@@ -275,7 +386,27 @@ class SocialStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool canFollow(String id) => id != profileUserId && id != 'me';
   void toggle(Set<String> set, String id) {
+    if (identical(set, following) && !canFollow(id)) {
+      following.remove(id);
+      persist();
+      notifyListeners();
+      return;
+    }
+    if (remotePosts != null &&
+        !id.startsWith('demo-') &&
+        (identical(set, liked) || identical(set, savedPosts))) {
+      final selected = !set.contains(id);
+      final operation = identical(set, liked)
+          ? remotePosts!.like(id, selected)
+          : remotePosts!.save(id, selected);
+      operation.catchError((Object _) {
+        error = 'Could not save that interaction. Please retry.';
+        notifyListeners();
+      });
+      return;
+    }
     set.contains(id) ? set.remove(id) : set.add(id);
     notifyListeners();
     persist();
@@ -291,12 +422,35 @@ class SocialStore extends ChangeNotifier {
 
   void comment(FoodPost post, String text) {
     if (text.trim().isEmpty) return;
+    if (remotePosts != null) {
+      remotePosts!.comment(post.id, text).catchError((Object _) {
+        error = 'Could not send the comment. Please retry.';
+        notifyListeners();
+      });
+      return;
+    }
     comments.putIfAbsent(post.id, () => []).add(text.trim());
     notifyListeners();
     persist();
   }
 
   Future<bool> publish(FoodPost post) async {
+    if (remotePosts != null) {
+      try {
+        await remotePosts!.publish(post, (value) {
+          uploadProgress = value;
+          notifyListeners();
+        });
+        error = null;
+        return true;
+      } catch (failure) {
+        error = failure is MediaFailure
+            ? failure.message
+            : "Could not publish. Your draft is preserved; please retry.";
+        notifyListeners();
+        return false;
+      }
+    }
     ownPosts.insert(0, post);
     activity.insert(0, {
       'type': 'published',
@@ -323,6 +477,7 @@ class SocialStore extends ChangeNotifier {
       'paid': paid,
       'currency': 'EGP',
       'restaurantId': id,
+      'uid': profileUserId,
       'rating': rating,
       'name': name,
     });
@@ -341,12 +496,28 @@ class SocialStore extends ChangeNotifier {
   }) async {
     final switching = profileUserId != null && profileUserId != userId;
     if (switching) clearAccount();
+    profileUserId = userId;
+    following.remove(userId);
+    following.remove('me');
+    connectFeed();
     if (directory != null && _cloudId(userId)) {
       try {
         final remote = await directory!.load(userId);
+        if (remote == null && profileComplete && profileUserId == userId) {
+          // Carry this account's completed local profile into the intended
+          // Firestore backend instead of discarding onboarding work.
+          if (await _syncProfile()) {
+            profilePending = false;
+            notifyListeners();
+            return;
+          }
+          return;
+        }
         if (remote != null) {
           draft = remote.draft;
           profileUserId = userId;
+          following.remove(userId);
+          following.remove('me');
           profileComplete = remote.profileComplete;
           profilePending = !remote.profileComplete;
           accountKind = remote.accountKind;
@@ -361,10 +532,29 @@ class SocialStore extends ChangeNotifier {
           notifyListeners();
           return;
         }
-      } catch (_) {
-        error =
-            'Looks like we\'ve lost the connection. Your cravings aren\'t going anywhere! 🍔';
+      } on ProfileApiException catch (failure) {
+        error = failure.message;
         profileUserId = userId;
+        following.remove(userId);
+        following.remove('me');
+        profileComplete = false;
+        profilePending = true;
+        notifyListeners();
+        return;
+      } on StateError catch (failure) {
+        error = failure.message;
+        profileUserId = userId;
+        following.remove(userId);
+        following.remove('me');
+        profileComplete = false;
+        profilePending = true;
+        notifyListeners();
+        return;
+      } catch (_) {
+        error = 'Looks like we\'ve lost the connection. Your cravings aren\'t going anywhere! 🍔';
+        profileUserId = userId;
+        following.remove(userId);
+        following.remove('me');
         profileComplete = false;
         profilePending = true;
         notifyListeners();
@@ -378,6 +568,8 @@ class SocialStore extends ChangeNotifier {
     }
     final resume = profilePending && profileUserId == userId;
     profileUserId = userId;
+    following.remove(userId);
+    following.remove('me');
     profilePending = true;
     if (!resume) draft = ProfileDraft();
     draft.provider = provider;
@@ -417,40 +609,61 @@ class SocialStore extends ChangeNotifier {
 
   Future<bool> finishProfile() async {
     final kind = draft.kind == 'business' ? 'business' : 'reviewer';
+    final nextName = kind == 'business'
+        ? _or(draft.businessName, draft.displayName, name)
+        : (draft.displayName.trim().isEmpty ? name : draft.displayName.trim());
+    final nextHandle = kind == 'business'
+        ? _or(draft.businessHandle, draft.handle, handle)
+        : (draft.handle.trim().isEmpty ? handle : draft.handle.trim());
+    final nextBio = kind == 'business'
+        ? (draft.businessBio.trim().isEmpty
+              ? draft.bio.trim()
+              : draft.businessBio.trim())
+        : draft.bio.trim();
+    final nextAvatar = kind == 'business'
+        ? (draft.logo.isNotEmpty ? draft.logo : draft.avatar)
+        : draft.avatar;
+    profilePending = true;
+    final saved = await persist();
+    if (!saved) {
+      notifyListeners();
+      return false;
+    }
+    final synced = await _syncProfile(
+      markComplete: true,
+      accountKind: kind,
+      displayName: nextName,
+      handle: nextHandle,
+    );
+    if (!synced) {
+      profileComplete = false;
+      profilePending = true;
+      notifyListeners();
+      return false;
+    }
     accountKind = kind;
-    if (kind == 'business') {
-      name = _or(draft.businessName, draft.displayName, name);
-      handle = _or(draft.businessHandle, draft.handle, handle);
-      bio = draft.businessBio.trim().isEmpty ? draft.bio.trim() : draft.businessBio.trim();
-      avatar = draft.logo.isNotEmpty ? draft.logo : draft.avatar;
-    } else {
-      name = draft.displayName.trim().isEmpty ? name : draft.displayName.trim();
-      handle = draft.handle.trim().isEmpty ? handle : draft.handle.trim();
-      bio = draft.bio.trim();
-      avatar = draft.avatar;
+    name = nextName;
+    handle = nextHandle;
+    bio = nextBio;
+    avatar = nextAvatar;
+    if (kind != 'business') {
       interests
         ..clear()
         ..addAll(draft.cuisines);
     }
     profileComplete = true;
     profilePending = false;
-    final saved = await persist();
-    if (!saved) {
+    error = null;
+    final committed = await persist();
+    if (!committed) {
       profileComplete = false;
       profilePending = true;
       accountKind = '';
       notifyListeners();
       return false;
     }
-    final synced = await _syncProfile();
-    if (!synced) {
-      profileComplete = false;
-      profilePending = true;
-      accountKind = '';
-      await persist();
-    }
     notifyListeners();
-    return synced;
+    return true;
   }
 
   Future<void> saveProfileDetails() async {
@@ -465,7 +678,9 @@ class SocialStore extends ChangeNotifier {
         bio = draft.businessBio.trim();
         if (draft.logo.isNotEmpty) avatar = draft.logo;
       } else {
-        if (draft.displayName.trim().isNotEmpty) name = draft.displayName.trim();
+        if (draft.displayName.trim().isNotEmpty) {
+          name = draft.displayName.trim();
+        }
         if (draft.handle.trim().isNotEmpty) handle = draft.handle.trim();
         bio = draft.bio.trim();
         avatar = draft.avatar;
@@ -479,7 +694,8 @@ class SocialStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateProfile(String n, String h, String b, String photo) {
+  Future<bool> updateProfile(String n, String h, String b, String photo) async {
+    error = null;
     name = n.trim();
     handle = h.trim();
     bio = b.trim();
@@ -496,12 +712,19 @@ class SocialStore extends ChangeNotifier {
       draft.avatar = photo;
     }
     notifyListeners();
-    persist().then((saved) {
-      if (saved) _syncProfile();
-    });
+    if (!await persist()) return false;
+    final saved = await _syncProfile();
+    if (saved) await persist();
+    notifyListeners();
+    return saved;
   }
 
-  Future<bool> _syncProfile() async {
+  Future<bool> _syncProfile({
+    bool markComplete = false,
+    String? accountKind,
+    String? displayName,
+    String? handle,
+  }) async {
     final id = profileUserId;
     final remote = directory;
     if (remote == null || id == null || !_cloudId(id)) return true;
@@ -509,17 +732,23 @@ class SocialStore extends ChangeNotifier {
       await remote.save(
         userId: id,
         draft: draft,
-        profileComplete: profileComplete,
-        accountKind: accountKind,
-        displayName: _publicName(),
-        handle: _publicHandle(),
+        profileComplete: markComplete || profileComplete,
+        accountKind: accountKind ?? this.accountKind,
+        displayName: displayName ?? _publicName(),
+        handle: handle ?? _publicHandle(),
       );
-      if (error != null && error!.contains('online')) error = null;
+      avatar = (accountKind ?? this.accountKind) == 'business'
+          ? draft.logo
+          : draft.avatar;
       return true;
+    } on ProfileApiException catch (failure) {
+      error = failure.message;
+      return false;
+    } on StateError catch (failure) {
+      error = failure.message;
+      return false;
     } catch (_) {
-      error =
-          'Your profile could not be saved online. Check your connection and try again.';
-      notifyListeners();
+      error = 'Your profile could not be saved online. Check your connection and try again.';
       return false;
     }
   }

@@ -1,3 +1,9 @@
+// Threaded comments: uid/name/text/parentId/createdAt; immutable, max 1000 chars.
+// Comment likes: deterministic UID document containing only createdAt.
+// publicProfiles: server-owned avatarId/updatedAt, readable by signed-in users.
+// Posts: trusted media server writes verified media IDs, authorUid, public author
+// name/handle, caption, category, restaurantId, location, createdAt and publishKey.
+// Private user documents remain readable only by their owner.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -32,6 +38,68 @@ service cloud.firestore {
     }
     match /{document=**} {
       allow read, write: if false;
+    }
+    // Interactions contain only uid, postId, kind, text and server timestamp.
+    function isValidInteraction(data) {
+      return data.keys().hasOnly(['uid','postId','kind','text','createdAt'])
+        && data.uid == request.auth.uid
+        && data.postId is string && data.postId.size() >= 8 && data.postId.size() <= 100
+        && exists(/databases/$(database)/documents/posts/$(data.postId))
+        && data.kind in ['like','comment']
+        && data.text is string && data.text.size() <= 1000
+        && (data.kind == 'like' ? data.text == '' : data.text.size() > 0)
+        && data.createdAt == request.time;
+    }
+    match /postInteractions/{interactionId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && isValidInteraction(request.resource.data)
+        && (request.resource.data.kind == 'like'
+          ? interactionId == request.auth.uid + '_' + request.resource.data.postId + '_like'
+          : !exists(/databases/$(database)/documents/postInteractions/$(interactionId)));
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    function isValidSave(data) {
+      return data.keys().hasOnly(['createdAt']) && data.createdAt == request.time;
+    }
+    match /users/{userId}/savedPosts/{postId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && exists(/databases/$(database)/documents/posts/$(postId))
+        && isValidSave(request.resource.data);
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+    function validComment(data, postId) {
+      return data.keys().hasOnly(['uid','name','text','parentId','createdAt'])
+        && data.uid == request.auth.uid
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 64
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+        && data.createdAt == request.time
+        && exists(/databases/$(database)/documents/posts/$(postId))
+        && (data.parentId == null || (data.parentId is string && data.parentId.size() <= 100
+          && get(/databases/$(database)/documents/posts/$(postId)/comments/$(data.parentId)).data.parentId == null));
+    }
+    match /posts/{postId}/comments/{commentId} {
+      allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
+      allow create: if signedIn() && validComment(request.resource.data, postId);
+      allow update: if false; // Immutable comments; retries read the existing document.
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      match /likes/{uid} {
+        allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
+        allow create, update: if signedIn() && uid == request.auth.uid
+          && exists(/databases/$(database)/documents/posts/$(postId)/comments/$(commentId))
+          && isValidSave(request.resource.data);
+        allow delete: if signedIn() && uid == request.auth.uid;
+      }
+    }
+    match /posts/{postId} {
+      allow read: if signedIn();
+      // Admin publish validates disk ownership and completion. Clients cannot
+      // forge post metadata, change authors, or attach arbitrary media IDs.
+      allow write: if false;
+    }
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
     }
     match /users/{userId} {
       allow get: if signedIn() && request.auth.uid == userId;

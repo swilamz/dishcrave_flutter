@@ -1,3 +1,4 @@
+import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/main.dart';
 import 'package:dishcrave_flutter/permissions.dart';
 import 'package:dishcrave_flutter/permissions_intro.dart';
@@ -101,7 +102,13 @@ void main() {
   ) async {
     fake.statuses[AppPermission.notifications] = PermissionAccess.permanent;
     fake.statuses[AppPermission.photos] = PermissionAccess.picker;
-    await tester.pumpWidget(const MaterialApp(home: PermissionsSettings()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PermissionsSettings(),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Off in Settings'), findsOneWidget);
     expect(find.textContaining('System picker'), findsOneWidget);

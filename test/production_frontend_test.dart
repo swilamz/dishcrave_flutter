@@ -23,7 +23,7 @@ class _Directory implements ProfileDirectory {
   @override
   Future<ProfileRecord?> load(String userId) async {
     loads++;
-    if (fail) throw StateError('offline');
+    if (fail) throw Exception('socket');
     return record;
   }
 
@@ -82,17 +82,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nour'), findsWidgets);
     expect(find.text('Scan Menu with AI · For Owners'), findsNothing);
-    expect(find.text('Scan a Menu with AI'), findsOneWidget);
+    expect(find.text('Scan a Menu with AI'), findsNothing);
   });
 
   test('a failed profile load does not mark onboarding complete', () async {
     SharedPreferences.setMockInitialValues({
-      'social.state':
-          '{"name":"Old","handle":"old","bio":"","avatar":"","profileComplete":true,"profilePending":false,"profileUserId":"uid","accountKind":"reviewer","draft":{}}',
+      'social.state': '{"name":"Old","handle":"old","bio":"","avatar":"","profileComplete":true,"profilePending":false,"profileUserId":"uid","accountKind":"reviewer","draft":{}}',
     });
-    final store = SocialStore(
-      directory: _Directory(null, fail: true),
-    );
+    final store = SocialStore(directory: _Directory(null, fail: true));
     await store.load();
     expect(store.profileComplete, isTrue);
     await store.beginProfile(userId: 'uid', suggestedName: 'Old');

@@ -1,8 +1,10 @@
+import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/main.dart';
 import 'package:dishcrave_flutter/composer.dart';
 import 'package:dishcrave_flutter/auth.dart';
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:dishcrave_flutter/social_models.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -23,11 +25,17 @@ class FakeAuth implements AuthRepository {
     String password,
   ) async => session = AuthSession('test', name);
   @override
-  Future<AuthSession> signInWithGoogle() async =>
-      session = const AuthSession('google', 'Google food lover', provider: 'google');
+  Future<AuthSession> signInWithGoogle() async => session = const AuthSession(
+    'google',
+    'Google food lover',
+    provider: 'google',
+  );
   @override
-  Future<AuthSession> signInWithApple() async =>
-      session = const AuthSession('apple', 'Apple food lover', provider: 'apple');
+  Future<AuthSession> signInWithApple() async => session = const AuthSession(
+    'apple',
+    'Apple food lover',
+    provider: 'apple',
+  );
   @override
   Future<void> resetPassword(String email) async {}
   @override
@@ -261,6 +269,10 @@ void main() {
       for (final tab in ['Explore', 'Create', 'Activity', 'Profile', 'Home']) {
         await tester.tap(find.byKey(ValueKey('nav-$tab')));
         await tester.pumpAndSettle();
+        if (tab == 'Create') {
+          await tester.tap(find.text('Create food post'));
+          await tester.pumpAndSettle();
+        }
       }
       await tester.pumpWidget(const SizedBox());
     }
@@ -280,6 +292,8 @@ void main() {
         SocialScope(
           store: store,
           child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: CreateScreen(
                 mediaPicker: (_) async => [
@@ -305,8 +319,8 @@ void main() {
       await tester.tap(find.text('Preview post'));
       await tester.pumpAndSettle();
       expect(find.text('One last look'), findsOneWidget);
-      await tester.ensureVisible(find.text('Save on this phone'));
-      await tester.tap(find.text('Save on this phone'));
+      await tester.ensureVisible(find.text('Publish story'));
+      await tester.tap(find.text('Publish story'));
       await tester.pumpAndSettle();
       expect(published, true);
       expect(store.ownPosts.single.caption, 'Pizza with friends');

@@ -1,3 +1,4 @@
+import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/composer.dart';
 import 'package:dishcrave_flutter/media_carousel.dart';
 import 'package:dishcrave_flutter/social_models.dart';
@@ -86,6 +87,8 @@ void main() {
         SocialScope(
           store: store,
           child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: CreateScreen(
                 mediaPicker: (remaining) async {
@@ -136,6 +139,8 @@ void main() {
         SocialScope(
           store: store,
           child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: CreateScreen(
                 mediaPicker: (_) async => sixItems,
@@ -161,8 +166,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('One last look'), findsOneWidget);
       expect(find.text('1/6'), findsWidgets);
-      await tester.ensureVisible(find.text('Save on this phone'));
-      await tester.tap(find.text('Save on this phone'));
+      await tester.ensureVisible(find.text('Publish story'));
+      await tester.tap(find.text('Publish story'));
       await tester.pumpAndSettle();
       expect(published, true);
       expect(store.ownPosts.single.attachments.length, 6);
@@ -189,6 +194,8 @@ void main() {
     int? opened;
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: StatefulBuilder(
             builder: (context, update) => SizedBox(
@@ -231,6 +238,8 @@ void main() {
       SocialScope(
         store: store,
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: CreateScreen(
               mediaPicker: (_) async => calls++ == 0 ? [sixItems.first] : [],

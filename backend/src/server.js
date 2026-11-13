@@ -8,6 +8,11 @@ const port = Number(process.env.PORT || 8080);
 
 const server = app.listen(port, () => {
   console.log(`Dishcrave API listening on ${port}`);
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT_PATH) {
+    console.warn(
+      'FIREBASE_SERVICE_ACCOUNT_PATH is not set. Firebase ID tokens cannot be verified.',
+    );
+  }
 });
 
 async function shutdown() {
