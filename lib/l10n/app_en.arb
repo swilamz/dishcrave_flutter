@@ -593,5 +593,76 @@
   "emailActivityChanges": "Additional information is needed for your restaurant.",
   "emailStatusOpened": "Opened (provider reported)",
   "emailStatusClicked": "Link opened (provider reported)",
-  "mediaVideoUnavailable": "Video unavailable. Check Tailscale or your local connection, then retry."
+  "mediaVideoUnavailable": "Video unavailable. Check Tailscale or your local connection, then retry.",
+  "permTitle": "Make the most of Dishcrave",
+  "permDescription": "Choose how you share food and stay connected.",
+  "permNotifications": "Notifications",
+  "permNotificationsWhy": "Get updates about followers, comments and your food community. Authorization does not guarantee push delivery.",
+  "permPhotos": "Photos and videos",
+  "permPhotosWhy": "Choose specific items using the system picker. Dishcrave does not need access to your entire library.",
+  "permCamera": "Camera",
+  "permCameraWhy": "Photograph a dish or scan your restaurant menu. You can still upload existing photos without camera access.",
+  "permGranted": "Allowed",
+  "permLimited": "Selected photos only",
+  "permQuiet": "Quiet notifications allowed",
+  "permPicker": "System picker ready · no library permission needed",
+  "permDenied": "Not allowed · you can try again",
+  "permSettings": "Not allowed · change in Settings",
+  "permRestricted": "Restricted by device policy",
+  "permUnavailable": "Unavailable on this device",
+  "permUnknown": "Not requested",
+  "permChecking": "Checking device access…",
+  "permTryPicker": "Try the photo picker",
+  "permOpenSettings": "Manage in Settings",
+  "permOptionalExplanation": "These features are optional. Continue becomes available when notifications, camera and photo selection are ready. You can also continue with limited features and enable access later in Settings.",
+  "permContinueOptional": "Continue with limited features",
+  "permSaving": "Saving…",
+  "permFailure": "Could not confirm or save access. Your progress is safe; try again.",
+  "onboardingAllSet": "You're All Set!",
+  "setupRating": "Rating preference",
+  "setupStars": "5-star ratings",
+  "setupStarsHint": "The scale Dishcrave reviews use today.",
+  "setupTen": "1–10 ratings",
+  "setupTenHint": "Reviews don't support a 10-point scale yet.",
+  "setupMatters": "What matters most to you?",
+  "setupPersonality": "Your review personality",
+  "setupCity": "Home city",
+  "setupNeighborhoods": "Favorite neighborhoods",
+  "setupDestination": "Next food destination",
+  "setupPublicEmailHint": "For collaborations. Separate from the email you sign in with.",
+  "setupCuisine": "Cuisine",
+  "setupDiet": "Dietary options",
+  "setupNeighborhood": "Neighborhood",
+  "setupService": "Service options",
+  "setupOwnerWelcome": "Let's introduce your business to a world of hungry explorers.",
+  "setupReviewerWelcome": "Your next favorite bite is waiting to be discovered.",
+  "setupProfilePhoto": "Profile photo",
+  "setupBusinessLogo": "Business logo",
+  "setupSaveFailure": "Your profile could not be saved. Your details are still here.",
+  "setupHandleClash": "That username belongs to the other side of your account.",
+  "setupHandleHint": "Use 3–24 letters, numbers, dots, or underscores.",
+  "setupHandleTaken": "@{handle} is already at the table.",
+  "setupHandleTakenIdeas": "@{handle} is already at the table. Try one of the ideas below.",
+  "setupHandleFree": "@{handle} is open.",
+  "@setupHandleTaken": {
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  },
+  "@setupHandleTakenIdeas": {
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  },
+  "@setupHandleFree": {
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  }
 }

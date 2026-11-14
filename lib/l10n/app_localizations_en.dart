@@ -1754,4 +1754,171 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mediaVideoUnavailable =>
       'Video unavailable. Check Tailscale or your local connection, then retry.';
+
+  @override
+  String get permTitle => 'Make the most of Dishcrave';
+
+  @override
+  String get permDescription => 'Choose how you share food and stay connected.';
+
+  @override
+  String get permNotifications => 'Notifications';
+
+  @override
+  String get permNotificationsWhy =>
+      'Get updates about followers, comments and your food community. Authorization does not guarantee push delivery.';
+
+  @override
+  String get permPhotos => 'Photos and videos';
+
+  @override
+  String get permPhotosWhy =>
+      'Choose specific items using the system picker. Dishcrave does not need access to your entire library.';
+
+  @override
+  String get permCamera => 'Camera';
+
+  @override
+  String get permCameraWhy =>
+      'Photograph a dish or scan your restaurant menu. You can still upload existing photos without camera access.';
+
+  @override
+  String get permGranted => 'Allowed';
+
+  @override
+  String get permLimited => 'Selected photos only';
+
+  @override
+  String get permQuiet => 'Quiet notifications allowed';
+
+  @override
+  String get permPicker => 'System picker ready · no library permission needed';
+
+  @override
+  String get permDenied => 'Not allowed · you can try again';
+
+  @override
+  String get permSettings => 'Not allowed · change in Settings';
+
+  @override
+  String get permRestricted => 'Restricted by device policy';
+
+  @override
+  String get permUnavailable => 'Unavailable on this device';
+
+  @override
+  String get permUnknown => 'Not requested';
+
+  @override
+  String get permChecking => 'Checking device access…';
+
+  @override
+  String get permTryPicker => 'Try the photo picker';
+
+  @override
+  String get permOpenSettings => 'Manage in Settings';
+
+  @override
+  String get permOptionalExplanation =>
+      'These features are optional. Continue becomes available when notifications, camera and photo selection are ready. You can also continue with limited features and enable access later in Settings.';
+
+  @override
+  String get permContinueOptional => 'Continue with limited features';
+
+  @override
+  String get permSaving => 'Saving…';
+
+  @override
+  String get permFailure =>
+      'Could not confirm or save access. Your progress is safe; try again.';
+
+  @override
+  String get onboardingAllSet => 'You\'re All Set!';
+
+  @override
+  String get setupRating => 'Rating preference';
+
+  @override
+  String get setupStars => '5-star ratings';
+
+  @override
+  String get setupStarsHint => 'The scale Dishcrave reviews use today.';
+
+  @override
+  String get setupTen => '1–10 ratings';
+
+  @override
+  String get setupTenHint => 'Reviews don\'t support a 10-point scale yet.';
+
+  @override
+  String get setupMatters => 'What matters most to you?';
+
+  @override
+  String get setupPersonality => 'Your review personality';
+
+  @override
+  String get setupCity => 'Home city';
+
+  @override
+  String get setupNeighborhoods => 'Favorite neighborhoods';
+
+  @override
+  String get setupDestination => 'Next food destination';
+
+  @override
+  String get setupPublicEmailHint =>
+      'For collaborations. Separate from the email you sign in with.';
+
+  @override
+  String get setupCuisine => 'Cuisine';
+
+  @override
+  String get setupDiet => 'Dietary options';
+
+  @override
+  String get setupNeighborhood => 'Neighborhood';
+
+  @override
+  String get setupService => 'Service options';
+
+  @override
+  String get setupOwnerWelcome =>
+      'Let\'s introduce your business to a world of hungry explorers.';
+
+  @override
+  String get setupReviewerWelcome =>
+      'Your next favorite bite is waiting to be discovered.';
+
+  @override
+  String get setupProfilePhoto => 'Profile photo';
+
+  @override
+  String get setupBusinessLogo => 'Business logo';
+
+  @override
+  String get setupSaveFailure =>
+      'Your profile could not be saved. Your details are still here.';
+
+  @override
+  String get setupHandleClash =>
+      'That username belongs to the other side of your account.';
+
+  @override
+  String get setupHandleHint =>
+      'Use 3–24 letters, numbers, dots, or underscores.';
+
+  @override
+  String setupHandleTaken(String handle) {
+    return '@$handle is already at the table.';
+  }
+
+  @override
+  String setupHandleTakenIdeas(String handle) {
+    return '@$handle is already at the table. Try one of the ideas below.';
+  }
+
+  @override
+  String setupHandleFree(String handle) {
+    return '@$handle is open.';
+  }
 }

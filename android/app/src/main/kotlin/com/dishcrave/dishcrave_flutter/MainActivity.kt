@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
@@ -27,11 +28,15 @@ class MainActivity : FlutterActivity() {
                     "status" -> result.success(status(kind))
                     "request" -> request(kind, result)
                     "openSettings" -> {
-                        startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                .setData(Uri.fromParts("package", packageName, null)),
-                        )
-                        result.success(null)
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                    .setData(Uri.fromParts("package", packageName, null)),
+                            )
+                            result.success(null)
+                        } catch (_: Exception) {
+                            result.error("settings", "Settings unavailable", null)
+                        }
                     }
                     else -> result.notImplemented()
                 }
@@ -46,7 +51,13 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun status(kind: String?): String {
-        if (kind == "photos") return "picker"
+        if (kind == "photos") return if (Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
+            .resolveActivity(packageManager) != null) "picker" else "unavailable"
+        if (kind == "camera" && !packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) return "unavailable"
+        if (kind == "notifications" && Build.VERSION.SDK_INT < 33) {
+            return if (NotificationManagerCompat.from(this).areNotificationsEnabled()) "granted" else "permanent"
+        }
+        if (kind != "camera" && kind != "notifications") return "unavailable"
         val permission = permissionFor(kind) ?: return "granted"
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
             return "granted"
@@ -54,7 +65,7 @@ class MainActivity : FlutterActivity() {
         val asked = getSharedPreferences("dishcrave_permissions", MODE_PRIVATE)
             .getBoolean(permission, false)
         val rationale = ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
-        return if (asked && !rationale) "permanent" else "unknown"
+        return if (!asked) "unknown" else if (!rationale) "permanent" else "denied"
     }
 
     private fun request(kind: String?, result: MethodChannel.Result) {
@@ -66,9 +77,11 @@ class MainActivity : FlutterActivity() {
             result.success("picker")
             return
         }
+        val current = status(kind)
+        if (current == "unavailable" || current == "permanent") { result.success(current); return }
         val permission = permissionFor(kind)
         if (permission == null) {
-            result.success("granted")
+            result.success(current)
             return
         }
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {

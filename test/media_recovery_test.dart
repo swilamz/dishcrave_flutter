@@ -11,7 +11,7 @@ void main() {
   testWidgets(
     'failed avatars recover on resume without refetching successful images',
     (tester) async {
-      final bytes = await File('assets/food/pasta.jpg').readAsBytes();
+      final bytes = File('assets/food/pasta.jpg').readAsBytesSync();
       var online = false, requests = 0;
       final client = LocalMediaClient(
         baseUrl: 'https://test.tailnet.ts.net',

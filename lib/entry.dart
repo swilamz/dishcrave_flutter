@@ -87,8 +87,18 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final controller = PageController();
+  late PageController controller;
+  bool initialized = false;
   int page = 0;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (initialized) return;
+    initialized = true;
+    page = SocialScope.of(context).introductionPage;
+    controller = PageController(initialPage: page);
+  }
+
   bool busy = false;
   final pages = const [
     (
@@ -120,7 +130,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> finish() async {
     setState(() => busy = true);
-    await SocialScope.of(context).finishOnboarding();
+    try {
+      await SocialScope.of(context).finishOnboarding();
+    } catch (_) {
+      if (mounted) {
+        notice(context, AppLocalizations.of(context).permFailure);
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   @override
@@ -145,7 +163,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: PageView.builder(
               controller: controller,
               itemCount: pages.length,
-              onPageChanged: (i) => setState(() => page = i),
+              onPageChanged: (i) {
+                setState(() => page = i);
+                SocialScope.of(context).saveIntroductionPage(i);
+              },
               itemBuilder: (context, i) {
                 final item = pages[i];
                 return LayoutBuilder(

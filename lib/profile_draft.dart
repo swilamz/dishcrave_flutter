@@ -1,16 +1,8 @@
 import 'social_models.dart';
 
-/// Profile draft for onboarding.
-///
-/// A signed-in account stores this draft in PostgreSQL through the Node API.
-/// The same fields map to:
-/// - `GET /v1/handles/{handle}` → `{ "available": bool, "suggestions": [String] }`
-/// - `PUT /v1/me/profile` with the basic profile, provider, and auth email
-/// - `PUT /v1/me/onboarding` with `kind` plus reviewer or business fields
-/// - `POST /v1/me/onboarding/complete` once the welcome step is confirmed
-///
-/// Auth email changes need `POST /v1/me/email` with verification. That route
-/// does not exist, so an email from password, Google, or Apple stays read-only.
+/// Serialized signup draft used by SocialStore and the configured profile directory.
+/// Step IDs and a version migrate old saved progress without removing profile data.
+/// Permission review records a choice, never an operating-system authorization.
 class ProfileDraft {
   ProfileDraft();
 
@@ -22,6 +14,9 @@ class ProfileDraft {
   String provider = 'email';
   String kind = '';
   int step = 0;
+  int flowVersion = 0;
+  String stage = '';
+  bool permissionsReviewed = false;
   List<String> cuisines = [];
   List<String> diets = [];
   String dietNote = '';
@@ -70,6 +65,9 @@ class ProfileDraft {
     'provider': provider,
     'kind': kind,
     'step': step,
+    'flowVersion': flowVersion,
+    'stage': stage,
+    'permissionsReviewed': permissionsReviewed,
     'cuisines': cuisines,
     'diets': diets,
     'dietNote': dietNote,
@@ -121,7 +119,10 @@ class ProfileDraft {
       ..avatar = text('avatar')
       ..provider = text('provider').isEmpty ? 'email' : text('provider')
       ..kind = text('kind')
-      ..step = (json['step'] as num?)?.toInt().clamp(0, 7) ?? 0
+      ..step = (json['step'] as num?)?.toInt().clamp(0, 8) ?? 0
+      ..flowVersion = (json['flowVersion'] as num?)?.toInt() ?? 0
+      ..stage = text('stage')
+      ..permissionsReviewed = json['permissionsReviewed'] == true
       ..cuisines = _strings(json['cuisines'])
       ..diets = _strings(json['diets'])
       ..dietNote = text('dietNote')

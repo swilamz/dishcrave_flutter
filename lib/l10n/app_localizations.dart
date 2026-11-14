@@ -3409,6 +3409,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Video unavailable. Check Tailscale or your local connection, then retry.'**
   String get mediaVideoUnavailable;
+
+  /// No description provided for @permTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the most of Dishcrave'**
+  String get permTitle;
+
+  /// No description provided for @permDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you share food and stay connected.'**
+  String get permDescription;
+
+  /// No description provided for @permNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get permNotifications;
+
+  /// No description provided for @permNotificationsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Get updates about followers, comments and your food community. Authorization does not guarantee push delivery.'**
+  String get permNotificationsWhy;
+
+  /// No description provided for @permPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and videos'**
+  String get permPhotos;
+
+  /// No description provided for @permPhotosWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose specific items using the system picker. Dishcrave does not need access to your entire library.'**
+  String get permPhotosWhy;
+
+  /// No description provided for @permCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get permCamera;
+
+  /// No description provided for @permCameraWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Photograph a dish or scan your restaurant menu. You can still upload existing photos without camera access.'**
+  String get permCameraWhy;
+
+  /// No description provided for @permGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get permGranted;
+
+  /// No description provided for @permLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected photos only'**
+  String get permLimited;
+
+  /// No description provided for @permQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet notifications allowed'**
+  String get permQuiet;
+
+  /// No description provided for @permPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'System picker ready · no library permission needed'**
+  String get permPicker;
+
+  /// No description provided for @permDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed · you can try again'**
+  String get permDenied;
+
+  /// No description provided for @permSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed · change in Settings'**
+  String get permSettings;
+
+  /// No description provided for @permRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted by device policy'**
+  String get permRestricted;
+
+  /// No description provided for @permUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable on this device'**
+  String get permUnavailable;
+
+  /// No description provided for @permUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not requested'**
+  String get permUnknown;
+
+  /// No description provided for @permChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking device access…'**
+  String get permChecking;
+
+  /// No description provided for @permTryPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the photo picker'**
+  String get permTryPicker;
+
+  /// No description provided for @permOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage in Settings'**
+  String get permOpenSettings;
+
+  /// No description provided for @permOptionalExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'These features are optional. Continue becomes available when notifications, camera and photo selection are ready. You can also continue with limited features and enable access later in Settings.'**
+  String get permOptionalExplanation;
+
+  /// No description provided for @permContinueOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with limited features'**
+  String get permContinueOptional;
+
+  /// No description provided for @permSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get permSaving;
+
+  /// No description provided for @permFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm or save access. Your progress is safe; try again.'**
+  String get permFailure;
+
+  /// No description provided for @onboardingAllSet.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re All Set!'**
+  String get onboardingAllSet;
+
+  /// No description provided for @setupRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating preference'**
+  String get setupRating;
+
+  /// No description provided for @setupStars.
+  ///
+  /// In en, this message translates to:
+  /// **'5-star ratings'**
+  String get setupStars;
+
+  /// No description provided for @setupStarsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The scale Dishcrave reviews use today.'**
+  String get setupStarsHint;
+
+  /// No description provided for @setupTen.
+  ///
+  /// In en, this message translates to:
+  /// **'1–10 ratings'**
+  String get setupTen;
+
+  /// No description provided for @setupTenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews don\'t support a 10-point scale yet.'**
+  String get setupTenHint;
+
+  /// No description provided for @setupMatters.
+  ///
+  /// In en, this message translates to:
+  /// **'What matters most to you?'**
+  String get setupMatters;
+
+  /// No description provided for @setupPersonality.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review personality'**
+  String get setupPersonality;
+
+  /// No description provided for @setupCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Home city'**
+  String get setupCity;
+
+  /// No description provided for @setupNeighborhoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite neighborhoods'**
+  String get setupNeighborhoods;
+
+  /// No description provided for @setupDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Next food destination'**
+  String get setupDestination;
+
+  /// No description provided for @setupPublicEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For collaborations. Separate from the email you sign in with.'**
+  String get setupPublicEmailHint;
+
+  /// No description provided for @setupCuisine.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuisine'**
+  String get setupCuisine;
+
+  /// No description provided for @setupDiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Dietary options'**
+  String get setupDiet;
+
+  /// No description provided for @setupNeighborhood.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighborhood'**
+  String get setupNeighborhood;
+
+  /// No description provided for @setupService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service options'**
+  String get setupService;
+
+  /// No description provided for @setupOwnerWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s introduce your business to a world of hungry explorers.'**
+  String get setupOwnerWelcome;
+
+  /// No description provided for @setupReviewerWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next favorite bite is waiting to be discovered.'**
+  String get setupReviewerWelcome;
+
+  /// No description provided for @setupProfilePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo'**
+  String get setupProfilePhoto;
+
+  /// No description provided for @setupBusinessLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Business logo'**
+  String get setupBusinessLogo;
+
+  /// No description provided for @setupSaveFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile could not be saved. Your details are still here.'**
+  String get setupSaveFailure;
+
+  /// No description provided for @setupHandleClash.
+  ///
+  /// In en, this message translates to:
+  /// **'That username belongs to the other side of your account.'**
+  String get setupHandleClash;
+
+  /// No description provided for @setupHandleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 3–24 letters, numbers, dots, or underscores.'**
+  String get setupHandleHint;
+
+  /// No description provided for @setupHandleTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'@{handle} is already at the table.'**
+  String setupHandleTaken(String handle);
+
+  /// No description provided for @setupHandleTakenIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'@{handle} is already at the table. Try one of the ideas below.'**
+  String setupHandleTakenIdeas(String handle);
+
+  /// No description provided for @setupHandleFree.
+  ///
+  /// In en, this message translates to:
+  /// **'@{handle} is open.'**
+  String setupHandleFree(String handle);
 }
 
 class _AppLocalizationsDelegate

@@ -33,9 +33,10 @@ import UserNotifications
       case "openSettings":
         DispatchQueue.main.async {
           if let url = URL(string: UIApplication.openSettingsURLString) {
-            UIApplication.shared.open(url)
-          }
-          result(nil)
+            UIApplication.shared.open(url, options: [:]) { opened in
+              result(opened ? nil : FlutterError(code: "settings", message: "Settings unavailable", details: nil))
+            }
+          } else { result(FlutterError(code: "settings", message: "Settings unavailable", details: nil)) }
         }
       default:
         result(FlutterMethodNotImplemented)
@@ -48,13 +49,15 @@ import UserNotifications
     case "photos":
       result(photoStatus())
     case "camera":
-      result(cameraStatus())
+      result(UIImagePickerController.isSourceTypeAvailable(.camera) ? cameraStatus() : "unavailable")
     case "notifications":
       UNUserNotificationCenter.current().getNotificationSettings { settings in
         let value: String
         switch settings.authorizationStatus {
-        case .authorized, .provisional, .ephemeral:
+        case .authorized:
           value = "granted"
+        case .provisional, .ephemeral:
+          value = "provisional"
         case .denied:
           value = "permanent"
         case .notDetermined:
@@ -74,6 +77,7 @@ import UserNotifications
     case "photos":
       result("picker")
     case "camera":
+      guard UIImagePickerController.isSourceTypeAvailable(.camera) else { result("unavailable"); return }
       let current = cameraStatus()
       if current != "unknown" {
         result(current)
@@ -101,7 +105,8 @@ import UserNotifications
   private static func cameraStatus() -> String {
     switch AVCaptureDevice.authorizationStatus(for: .video) {
     case .authorized: return "granted"
-    case .denied, .restricted: return "permanent"
+    case .denied: return "permanent"
+    case .restricted: return "restricted"
     case .notDetermined: return "unknown"
     @unknown default: return "unknown"
     }
@@ -110,8 +115,10 @@ import UserNotifications
   private static func photoStatus() -> String {
     let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
     switch status {
-    case .authorized, .limited: return "granted"
-    case .denied, .restricted: return "permanent"
+    case .authorized: return "granted"
+    case .limited: return "limited"
+    case .denied: return "picker"
+    case .restricted: return "restricted"
     case .notDetermined: return "picker"
     @unknown default: return "picker"
     }

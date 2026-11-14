@@ -2,6 +2,7 @@ import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/main.dart';
 import 'package:dishcrave_flutter/composer.dart';
 import 'package:dishcrave_flutter/auth.dart';
+import 'package:dishcrave_flutter/permissions.dart';
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:dishcrave_flutter/social_models.dart';
 
@@ -10,6 +11,26 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class TestPermissions implements DishcravePermissions {
+  @override
+  Future<PermissionAccess> status(AppPermission p) async =>
+      p == AppPermission.photos
+      ? PermissionAccess.picker
+      : PermissionAccess.unavailable;
+  @override
+  Future<PermissionAccess> request(AppPermission p) => status(p);
+  @override
+  Future<void> openSettings() async {}
+}
+
+void stubPermissions() {
+  if (DishcravePermissions.instance is ChannelDishcravePermissions) {
+    final previous = DishcravePermissions.instance;
+    DishcravePermissions.instance = TestPermissions();
+    addTearDown(() => DishcravePermissions.instance = previous);
+  }
+}
 
 class FakeAuth implements AuthRepository {
   AuthSession? session;
@@ -60,6 +81,12 @@ Future<void> finishReviewerSetup(WidgetTester tester) async {
     await tester.tap(find.byKey(const ValueKey('setup-skip')));
     await tester.pumpAndSettle();
   }
+  await tester.ensureVisible(
+    find.byKey(const ValueKey('permissions-optional')),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('permissions-optional')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('setup-next')));
   await tester.pumpAndSettle();
 }
@@ -70,6 +97,7 @@ Future<void> launch(
   Size size = const Size(402, 874),
   AuthRepository? auth,
 }) async {
+  stubPermissions();
   SharedPreferences.setMockInitialValues({
     'permissions.introSeen': true,
     ...preferences,
