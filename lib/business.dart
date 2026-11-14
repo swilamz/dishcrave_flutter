@@ -1,3 +1,4 @@
+import 'restaurant_profile_screen.dart';
 import 'post_engagement.dart';
 import 'verification_email_ui.dart';
 import 'app_preferences.dart';
@@ -7,8 +8,6 @@ import 'public_profile.dart';
 import 'relative_time.dart';
 import 'social_models.dart';
 import 'post_widgets.dart';
-
-import 'package:url_launcher/url_launcher.dart';
 
 import 'dart:io';
 
@@ -35,7 +34,8 @@ String businessStatus(BuildContext context, String? status) {
 }
 
 class BusinessDashboard extends StatefulWidget {
-  const BusinessDashboard({super.key});
+  const BusinessDashboard({super.key, this.restaurantId});
+  final String? restaurantId;
   @override
   State<BusinessDashboard> createState() => _DashboardState();
 }
@@ -46,7 +46,7 @@ class _DashboardState extends State<BusinessDashboard> {
   Widget build(BuildContext context) {
     final s = SocialScope.of(context),
         l = AppLocalizations.of(context),
-        uid = s.profileUserId;
+        uid = widget.restaurantId ?? s.profileUserId;
     if (uid == null || s.cloudSocial == null) {
       return Center(child: Text(l.bizSetup));
     }
@@ -62,6 +62,10 @@ class _DashboardState extends State<BusinessDashboard> {
         }
         final r = snap.data!.data();
         if (r == null) return BusinessDraftDashboard(uid: uid);
+        if (!(r['managerUids'] is List &&
+            (r['managerUids'] as List).contains(s.profileUserId))) {
+          return Center(child: Text(l.bizLoadError));
+        }
         final completion =
             [
               r['logoId'],
@@ -615,162 +619,47 @@ class _ApplicationState extends State<BusinessApplicationScreen> {
   }
 }
 
-class RestaurantBusinessProfile extends StatefulWidget {
+class RestaurantBusinessProfile extends StatelessWidget {
   const RestaurantBusinessProfile({super.key, required this.id});
   final String id;
   @override
-  State<RestaurantBusinessProfile> createState() => _RestaurantProfileState();
-}
-
-class _RestaurantProfileState extends State<RestaurantBusinessProfile> {
-  @override
-  void initState() {
-    super.initState();
-    LocalMediaClient.shared
-        .socialRequest('/v1/business/restaurants/${widget.id}/metrics', {
-          'kind': 'views',
-        })
-        .catchError((_) => <String, dynamic>{});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context), s = SocialScope.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l.bizProfile)),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('restaurants')
-            .doc(widget.id)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) return Center(child: Text(l.bizLoadError));
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final r = snapshot.data!.data();
-          if (r == null) return Center(child: Text(l.bizNoData));
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              SizedBox(height: 190, child: RemoteMediaImage(r['coverId'])),
-              ListTile(
-                leading: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: RemoteMediaImage(r['logoId']),
-                ),
-                title: Text(r['name']),
-                trailing: r['verificationStatus'] == 'approved'
-                    ? const BrandIcon(Icons.verified)
-                    : null,
-              ),
-              Text(r['description']),
-              Text(r['category']),
-              Text(r['address']),
-              Text(r['hours'] ?? ''),
-              TextButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ConnectionsScreen(
-                      uid: widget.id,
-                      following: false,
-                      restaurant: true,
-                    ),
-                  ),
-                ),
-                child: Text('${l.bizFollowers}: ${r['followerCount'] ?? 0}'),
-              ),
-              if (!(r['managerUids'] as List).contains(s.profileUserId))
-                OutlinedButton(
-                  onPressed: () => s.followCloud(widget.id, restaurant: true),
-                  child: Text(
-                    s.followedRestaurants.contains(widget.id)
-                        ? l.bizUnfollow
-                        : l.bizFollow,
-                  ),
-                ),
-              Wrap(
-                spacing: 10,
-                children: [
-                  StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                    stream: FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(s.profileUserId)
-                        .collection('savedRestaurants')
-                        .doc(widget.id)
-                        .snapshots(),
-                    builder: (context, snapshot) => OutlinedButton(
-                      onPressed: () async {
-                        try {
-                          await LocalMediaClient.shared.socialRequest(
-                            '/v1/business/restaurants/${widget.id}/save',
-                            {'selected': snapshot.data?.exists != true},
-                            method: 'PUT',
-                          );
-                        } catch (_) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(l.bizSaveError)),
-                            );
-                          }
-                        }
-                      },
-                      child: Text(
-                        snapshot.data?.exists == true ? l.saved : l.bizSave,
-                      ),
-                    ),
-                  ),
-                  OutlinedButton(
-                    onPressed: () async {
-                      try {
-                        await LocalMediaClient.shared.socialRequest(
-                          '/v1/business/restaurants/${widget.id}/metrics',
-                          {'kind': 'directions'},
-                        );
-                        await launchUrl(
-                          Uri.https('maps.apple.com', '/', {'q': r['address']}),
-                          mode: LaunchMode.externalApplication,
-                        );
-                      } catch (_) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(l.bizSaveError)),
-                          );
-                        }
-                      }
-                    },
-                    child: Text(l.bizDirections),
-                  ),
-                ],
-              ),
-              Text(l.bizFeedback),
-              BusinessReviews(id: widget.id),
-              if (!(r['managerUids'] as List).contains(s.profileUserId))
-                TextButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => BusinessReviewEditor(id: widget.id),
-                    ),
-                  ),
-                  child: Text(l.bizFeedback),
-                ),
-              Text(l.bizMentions),
-              BusinessMentions(id: widget.id, days: 90),
-              Text(l.bizPhotos),
-              for (final id in r['photoIds'] ?? [])
-                SizedBox(height: 220, child: RemoteMediaImage(id)),
-              Text(l.bizMenu),
-              for (final id in r['menuIds'] ?? [])
-                SizedBox(height: 400, child: RemoteMediaImage(id)),
-            ],
-          );
-        },
+  Widget build(BuildContext context) => RestaurantProfileScreen(
+    id: id,
+    onEdit: (r) => Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditRestaurantScreen(id: r.id, data: r.values),
       ),
-    );
-  }
+    ),
+    onDashboard: (r) => Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: Text(AppLocalizations.of(context).bizDashboard),
+          ),
+          body: BusinessDashboard(restaurantId: r.id),
+        ),
+      ),
+    ),
+    onManageMedia: (r) => Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BusinessMediaEditor(id: r.id, data: r.values),
+      ),
+    ),
+    onReview: (r) => Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => BusinessReviewEditor(id: r.id)),
+    ),
+    onFollowers: (r) => Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            ConnectionsScreen(uid: r.id, following: false, restaurant: true),
+      ),
+    ),
+  );
 }
 
 class EditRestaurantScreen extends StatefulWidget {

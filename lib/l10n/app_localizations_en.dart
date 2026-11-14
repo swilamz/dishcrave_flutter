@@ -1921,4 +1921,111 @@ class AppLocalizationsEn extends AppLocalizations {
   String setupHandleFree(String handle) {
     return '@$handle is open.';
   }
+
+  @override
+  String get rpCommunity => 'Community';
+
+  @override
+  String get rpDirections => 'Directions';
+
+  @override
+  String get rpVerified => 'Verified restaurant';
+
+  @override
+  String get rpUnavailable => 'This restaurant is unavailable.';
+
+  @override
+  String get rpFollowError => 'Could not update following. Try again.';
+
+  @override
+  String get rpSavedError => 'Saved status unavailable. Retry';
+
+  @override
+  String get rpNoLocation => 'This restaurant has not added an address yet.';
+
+  @override
+  String get rpDirectionsError => 'Could not open Maps. Please try again.';
+
+  @override
+  String get rpWriteReview => 'Write a review';
+
+  @override
+  String get rpFeedbackError => 'Could not load customer feedback.';
+
+  @override
+  String get rpNoFeedback => 'No reviews yet';
+
+  @override
+  String get rpNoFeedbackBody =>
+      'Shared experiences from this restaurant will appear here.';
+
+  @override
+  String get rpMoreReviews => 'Show more reviews';
+
+  @override
+  String get rpMentionsError => 'Could not load tagged posts.';
+
+  @override
+  String get rpNoMentions => 'No tagged posts yet';
+
+  @override
+  String get rpNoMentionsBody =>
+      'Food posts that tag this restaurant will appear here.';
+
+  @override
+  String get rpMorePosts => 'Show more posts';
+
+  @override
+  String get rpManageMedia => 'Manage photos & menu';
+
+  @override
+  String get rpMenuHint => 'Tap a page to read the full menu. Pinch to zoom.';
+
+  @override
+  String get rpNoMenu => 'Menu coming soon';
+
+  @override
+  String get rpNoMenuBody => 'The restaurant has not shared a menu yet.';
+
+  @override
+  String get rpNoPhotos => 'No restaurant photos yet';
+
+  @override
+  String get rpNoPhotosBody =>
+      'Photos shared by the restaurant will appear here.';
+
+  @override
+  String get rpReadMore => 'Read more';
+
+  @override
+  String get rpReadLess => 'Read less';
+
+  @override
+  String get rpZoom => 'Pinch to zoom. Swipe between pages when zoomed out.';
+
+  @override
+  String get rpClose => 'Close';
+
+  @override
+  String get rpViewPost => 'View post';
+
+  @override
+  String rpFollowers(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString followers',
+      one: '1 follower',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpPage(int page, int total) {
+    return '$page of $total';
+  }
 }

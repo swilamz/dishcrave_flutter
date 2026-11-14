@@ -664,5 +664,53 @@
         "type": "String"
       }
     }
+  },
+  "rpCommunity": "Community",
+  "rpDirections": "Directions",
+  "rpVerified": "Verified restaurant",
+  "rpUnavailable": "This restaurant is unavailable.",
+  "rpFollowError": "Could not update following. Try again.",
+  "rpSavedError": "Saved status unavailable. Retry",
+  "rpNoLocation": "This restaurant has not added an address yet.",
+  "rpDirectionsError": "Could not open Maps. Please try again.",
+  "rpWriteReview": "Write a review",
+  "rpFeedbackError": "Could not load customer feedback.",
+  "rpNoFeedback": "No reviews yet",
+  "rpNoFeedbackBody": "Shared experiences from this restaurant will appear here.",
+  "rpMoreReviews": "Show more reviews",
+  "rpMentionsError": "Could not load tagged posts.",
+  "rpNoMentions": "No tagged posts yet",
+  "rpNoMentionsBody": "Food posts that tag this restaurant will appear here.",
+  "rpMorePosts": "Show more posts",
+  "rpManageMedia": "Manage photos & menu",
+  "rpMenuHint": "Tap a page to read the full menu. Pinch to zoom.",
+  "rpNoMenu": "Menu coming soon",
+  "rpNoMenuBody": "The restaurant has not shared a menu yet.",
+  "rpNoPhotos": "No restaurant photos yet",
+  "rpNoPhotosBody": "Photos shared by the restaurant will appear here.",
+  "rpReadMore": "Read more",
+  "rpReadLess": "Read less",
+  "rpZoom": "Pinch to zoom. Swipe between pages when zoomed out.",
+  "rpClose": "Close",
+  "rpViewPost": "View post",
+  "rpFollowers": "{count, plural, =1{1 follower} other{{count} followers}}",
+  "@rpFollowers": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "rpPage": "{page} of {total}",
+  "@rpPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

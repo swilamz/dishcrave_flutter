@@ -3709,6 +3709,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'@{handle} is open.'**
   String setupHandleFree(String handle);
+
+  /// No description provided for @rpCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get rpCommunity;
+
+  /// No description provided for @rpDirections.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get rpDirections;
+
+  /// No description provided for @rpVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified restaurant'**
+  String get rpVerified;
+
+  /// No description provided for @rpUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant is unavailable.'**
+  String get rpUnavailable;
+
+  /// No description provided for @rpFollowError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update following. Try again.'**
+  String get rpFollowError;
+
+  /// No description provided for @rpSavedError.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved status unavailable. Retry'**
+  String get rpSavedError;
+
+  /// No description provided for @rpNoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant has not added an address yet.'**
+  String get rpNoLocation;
+
+  /// No description provided for @rpDirectionsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Maps. Please try again.'**
+  String get rpDirectionsError;
+
+  /// No description provided for @rpWriteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a review'**
+  String get rpWriteReview;
+
+  /// No description provided for @rpFeedbackError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load customer feedback.'**
+  String get rpFeedbackError;
+
+  /// No description provided for @rpNoFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet'**
+  String get rpNoFeedback;
+
+  /// No description provided for @rpNoFeedbackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared experiences from this restaurant will appear here.'**
+  String get rpNoFeedbackBody;
+
+  /// No description provided for @rpMoreReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more reviews'**
+  String get rpMoreReviews;
+
+  /// No description provided for @rpMentionsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load tagged posts.'**
+  String get rpMentionsError;
+
+  /// No description provided for @rpNoMentions.
+  ///
+  /// In en, this message translates to:
+  /// **'No tagged posts yet'**
+  String get rpNoMentions;
+
+  /// No description provided for @rpNoMentionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Food posts that tag this restaurant will appear here.'**
+  String get rpNoMentionsBody;
+
+  /// No description provided for @rpMorePosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more posts'**
+  String get rpMorePosts;
+
+  /// No description provided for @rpManageMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage photos & menu'**
+  String get rpManageMedia;
+
+  /// No description provided for @rpMenuHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a page to read the full menu. Pinch to zoom.'**
+  String get rpMenuHint;
+
+  /// No description provided for @rpNoMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu coming soon'**
+  String get rpNoMenu;
+
+  /// No description provided for @rpNoMenuBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The restaurant has not shared a menu yet.'**
+  String get rpNoMenuBody;
+
+  /// No description provided for @rpNoPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurant photos yet'**
+  String get rpNoPhotos;
+
+  /// No description provided for @rpNoPhotosBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos shared by the restaurant will appear here.'**
+  String get rpNoPhotosBody;
+
+  /// No description provided for @rpReadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Read more'**
+  String get rpReadMore;
+
+  /// No description provided for @rpReadLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Read less'**
+  String get rpReadLess;
+
+  /// No description provided for @rpZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch to zoom. Swipe between pages when zoomed out.'**
+  String get rpZoom;
+
+  /// No description provided for @rpClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get rpClose;
+
+  /// No description provided for @rpViewPost.
+  ///
+  /// In en, this message translates to:
+  /// **'View post'**
+  String get rpViewPost;
+
+  /// No description provided for @rpFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 follower} other{{count} followers}}'**
+  String rpFollowers(int count);
+
+  /// No description provided for @rpPage.
+  ///
+  /// In en, this message translates to:
+  /// **'{page} of {total}'**
+  String rpPage(int page, int total);
 }
 
 class _AppLocalizationsDelegate

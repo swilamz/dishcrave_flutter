@@ -1,0 +1,160 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'local_media_client.dart';
+import 'social_models.dart';
+
+/// Public restaurant metadata. Verification/membership remain server controlled.
+class RestaurantProfileData {
+  RestaurantProfileData(this.id, Map<String, dynamic> data)
+    : values = Map.unmodifiable(data);
+  final String id;
+  final Map<String, dynamic> values;
+  String text(String key) =>
+      values[key] is String ? (values[key] as String).trim() : '';
+  String get name => text('name');
+  String get description => text('description');
+  String get category => text('category');
+  String get address => text('address');
+  String get location => address.isNotEmpty ? address : text('location');
+  String get hours => text('hours');
+  String get logo => text('logoId');
+  String get cover => text('coverId');
+  bool get verified => text('verificationStatus') == 'approved';
+  int get followers =>
+      (values['followerCount'] as num?)?.toInt().clamp(0, 1 << 53) ?? 0;
+  List<String> media(String key) =>
+      (values[key] is List ? values[key] as List : const [])
+          .whereType<String>()
+          .where((v) => v.trim().isNotEmpty)
+          .toSet()
+          .toList(growable: false);
+  bool managedBy(String? uid) =>
+      uid != null &&
+      values['managerUids'] is List &&
+      (values['managerUids'] as List).contains(uid);
+
+  /// A genuine stored address/place description; never fabricated coordinates.
+  Uri? get directionsUri {
+    final destination = address.isNotEmpty ? address : location;
+    if (destination.isEmpty) return null;
+    return Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': [name, destination].where((v) => v.isNotEmpty).join(', '),
+    });
+  }
+}
+
+class RestaurantFeedback {
+  RestaurantFeedback(this.id, Map<String, dynamic> data)
+    : uid = data['uid'] as String? ?? id,
+      name = data['name'] as String? ?? '',
+      text = data['text'] as String? ?? '',
+      rating = data['rating'] is num
+          ? (data['rating'] as num).toDouble()
+          : null,
+      createdAt = data['createdAt'] is Timestamp
+          ? (data['createdAt'] as Timestamp).toDate()
+          : data['createdAt'] as DateTime?;
+  final String id, uid, name, text;
+  final double? rating;
+  final DateTime? createdAt;
+}
+
+abstract class RestaurantProfileRepository {
+  Stream<RestaurantProfileData?> restaurant(String id);
+  Stream<bool> saved(String restaurantId, String uid);
+  Stream<List<RestaurantFeedback>> feedback(String restaurantId, int limit);
+  Stream<List<FoodPost>> mentions(String restaurantId, int limit);
+  Future<void> save(String restaurantId, String uid, bool selected);
+  Future<void> metric(String restaurantId, String uid, String kind);
+}
+
+class FirestoreRestaurantProfileRepository
+    implements RestaurantProfileRepository {
+  FirestoreRestaurantProfileRepository({
+    FirebaseFirestore? db,
+    LocalMediaClient? media,
+  }) : db = db ?? FirebaseFirestore.instance,
+       media = media ?? LocalMediaClient.shared;
+  final FirebaseFirestore db;
+  final LocalMediaClient media;
+  @override
+  Stream<RestaurantProfileData?> restaurant(String id) => db
+      .doc('restaurants/$id')
+      .snapshots()
+      .map(
+        (row) => row.exists ? RestaurantProfileData(row.id, row.data()!) : null,
+      );
+  @override
+  Stream<bool> saved(String restaurantId, String uid) => db
+      .doc('users/$uid/savedRestaurants/$restaurantId')
+      .snapshots()
+      .map((d) => d.exists);
+  @override
+  Stream<List<RestaurantFeedback>> feedback(String restaurantId, int limit) =>
+      db
+          .collection('restaurants/$restaurantId/reviews')
+          .orderBy('createdAt', descending: true)
+          .limit(limit.clamp(1, 100))
+          .snapshots()
+          .map(
+            (s) =>
+                s.docs.map((d) => RestaurantFeedback(d.id, d.data())).toList(),
+          );
+  @override
+  Stream<List<FoodPost>> mentions(String restaurantId, int limit) => db
+      .collection('posts')
+      .where('businessRestaurantId', isEqualTo: restaurantId)
+      .orderBy('createdAt', descending: true)
+      .limit(limit.clamp(1, 100))
+      .snapshots()
+      .map(
+        (s) => s.docs
+            .where(
+              (d) =>
+                  d.data()['media'] is List &&
+                  (d.data()['media'] as List).isNotEmpty,
+            )
+            .map((d) {
+              final p = d.data();
+              return FoodPost(
+                id: d.id,
+                author: p['authorUid'] as String? ?? '',
+                authorName: p['authorName'] as String? ?? '',
+                authorHandle: p['authorHandle'] as String? ?? '',
+                caption: p['caption'] as String? ?? '',
+                category: p['category'] as String? ?? '',
+                businessRestaurantId: restaurantId,
+                restaurantId: p['restaurantId'] as int?,
+                createdAt: (p['createdAt'] as Timestamp?)?.toDate(),
+                attachments: (p['media'] as List)
+                    .map(
+                      (m) => PostMedia(
+                        'local-media:${m['mediaId']}',
+                        video: m['mediaType'] == 'video',
+                      ),
+                    )
+                    .toList(),
+              );
+            })
+            .toList(),
+      );
+  @override
+  Future<void> save(String id, String uid, bool selected) async {
+    await media.socialRequest(
+      '/v1/business/restaurants/${Uri.encodeComponent(id)}/save',
+      {'selected': selected},
+      method: 'PUT',
+      expectedUid: uid,
+    );
+  }
+
+  @override
+  Future<void> metric(String id, String uid, String kind) async {
+    await media.socialRequest(
+      '/v1/business/restaurants/${Uri.encodeComponent(id)}/metrics',
+      {'kind': kind},
+      expectedUid: uid,
+    );
+  }
+}

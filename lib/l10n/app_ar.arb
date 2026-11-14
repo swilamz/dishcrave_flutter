@@ -664,5 +664,53 @@
         "type": "String"
       }
     }
+  },
+  "rpCommunity": "المجتمع",
+  "rpDirections": "الاتجاهات",
+  "rpVerified": "مطعم موثّق",
+  "rpUnavailable": "هذا المطعم غير متاح.",
+  "rpFollowError": "تعذّر تحديث المتابعة. حاول مجددًا.",
+  "rpSavedError": "تعذّر تحميل حالة الحفظ. أعد المحاولة",
+  "rpNoLocation": "لم يضف هذا المطعم عنوانًا بعد.",
+  "rpDirectionsError": "تعذّر فتح الخرائط. حاول مجددًا.",
+  "rpWriteReview": "اكتب تقييمًا",
+  "rpFeedbackError": "تعذّر تحميل تقييمات العملاء.",
+  "rpNoFeedback": "لا توجد تقييمات بعد",
+  "rpNoFeedbackBody": "ستظهر هنا تجارب العملاء في هذا المطعم.",
+  "rpMoreReviews": "عرض المزيد من التقييمات",
+  "rpMentionsError": "تعذّر تحميل المنشورات التي تشير إلى المطعم.",
+  "rpNoMentions": "لا توجد منشورات تشير إلى المطعم بعد",
+  "rpNoMentionsBody": "ستظهر هنا منشورات الطعام التي تشير إلى هذا المطعم.",
+  "rpMorePosts": "عرض المزيد من المنشورات",
+  "rpManageMedia": "إدارة الصور والقائمة",
+  "rpMenuHint": "اضغط على صفحة لقراءة القائمة كاملة. كبّر بإصبعين.",
+  "rpNoMenu": "لم تُضف القائمة بعد",
+  "rpNoMenuBody": "لم يشارك المطعم قائمة الطعام بعد.",
+  "rpNoPhotos": "لا توجد صور للمطعم بعد",
+  "rpNoPhotosBody": "ستظهر هنا الصور التي يشاركها المطعم.",
+  "rpReadMore": "قراءة المزيد",
+  "rpReadLess": "عرض أقل",
+  "rpZoom": "كبّر بإصبعين. اسحب بين الصفحات بعد التصغير.",
+  "rpClose": "إغلاق",
+  "rpViewPost": "عرض المنشور",
+  "rpFollowers": "{count, plural, =0{لا متابعين بعد} =1{متابع واحد} =2{متابعان} few{{count} متابعين} many{{count} متابعًا} other{{count} متابع}}",
+  "@rpFollowers": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "rpPage": "{page} من {total}",
+  "@rpPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

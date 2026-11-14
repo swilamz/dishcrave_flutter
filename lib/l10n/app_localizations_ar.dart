@@ -1930,4 +1930,113 @@ class AppLocalizationsAr extends AppLocalizations {
   String setupHandleFree(String handle) {
     return 'اسم المستخدم @$handle متاح.';
   }
+
+  @override
+  String get rpCommunity => 'المجتمع';
+
+  @override
+  String get rpDirections => 'الاتجاهات';
+
+  @override
+  String get rpVerified => 'مطعم موثّق';
+
+  @override
+  String get rpUnavailable => 'هذا المطعم غير متاح.';
+
+  @override
+  String get rpFollowError => 'تعذّر تحديث المتابعة. حاول مجددًا.';
+
+  @override
+  String get rpSavedError => 'تعذّر تحميل حالة الحفظ. أعد المحاولة';
+
+  @override
+  String get rpNoLocation => 'لم يضف هذا المطعم عنوانًا بعد.';
+
+  @override
+  String get rpDirectionsError => 'تعذّر فتح الخرائط. حاول مجددًا.';
+
+  @override
+  String get rpWriteReview => 'اكتب تقييمًا';
+
+  @override
+  String get rpFeedbackError => 'تعذّر تحميل تقييمات العملاء.';
+
+  @override
+  String get rpNoFeedback => 'لا توجد تقييمات بعد';
+
+  @override
+  String get rpNoFeedbackBody => 'ستظهر هنا تجارب العملاء في هذا المطعم.';
+
+  @override
+  String get rpMoreReviews => 'عرض المزيد من التقييمات';
+
+  @override
+  String get rpMentionsError => 'تعذّر تحميل المنشورات التي تشير إلى المطعم.';
+
+  @override
+  String get rpNoMentions => 'لا توجد منشورات تشير إلى المطعم بعد';
+
+  @override
+  String get rpNoMentionsBody =>
+      'ستظهر هنا منشورات الطعام التي تشير إلى هذا المطعم.';
+
+  @override
+  String get rpMorePosts => 'عرض المزيد من المنشورات';
+
+  @override
+  String get rpManageMedia => 'إدارة الصور والقائمة';
+
+  @override
+  String get rpMenuHint => 'اضغط على صفحة لقراءة القائمة كاملة. كبّر بإصبعين.';
+
+  @override
+  String get rpNoMenu => 'لم تُضف القائمة بعد';
+
+  @override
+  String get rpNoMenuBody => 'لم يشارك المطعم قائمة الطعام بعد.';
+
+  @override
+  String get rpNoPhotos => 'لا توجد صور للمطعم بعد';
+
+  @override
+  String get rpNoPhotosBody => 'ستظهر هنا الصور التي يشاركها المطعم.';
+
+  @override
+  String get rpReadMore => 'قراءة المزيد';
+
+  @override
+  String get rpReadLess => 'عرض أقل';
+
+  @override
+  String get rpZoom => 'كبّر بإصبعين. اسحب بين الصفحات بعد التصغير.';
+
+  @override
+  String get rpClose => 'إغلاق';
+
+  @override
+  String get rpViewPost => 'عرض المنشور';
+
+  @override
+  String rpFollowers(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString متابع',
+      many: '$countString متابعًا',
+      few: '$countString متابعين',
+      two: 'متابعان',
+      one: 'متابع واحد',
+      zero: 'لا متابعين بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpPage(int page, int total) {
+    return '$page من $total';
+  }
 }
