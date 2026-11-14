@@ -6,7 +6,6 @@ import 'auth.dart';
 import 'entry.dart';
 import 'firebase_auth_repository.dart';
 import 'firebase_options.dart';
-import 'permissions_intro.dart';
 import 'profile_remote.dart';
 import 'profile_setup.dart';
 import 'social_store.dart';
@@ -129,7 +128,10 @@ class _DishcraveAppState extends State<DishcraveApp> {
                   body: Center(child: CircularProgressIndicator()),
                 );
               }
-              if (store.replayIntro) return const OnboardingScreen();
+              if (store.replayIntro ||
+                  (!store.onboardingDone && !store.profileComplete)) {
+                return const OnboardingScreen();
+              }
               if (session != null) {
                 if (store.profilePending && !store.profileComplete) {
                   return ProfileSetupFlow(
@@ -152,13 +154,6 @@ class _DishcraveAppState extends State<DishcraveApp> {
                   },
                 );
               }
-              if (!store.permissionsIntroSeen) {
-                return PermissionsIntro(
-                  key: const ValueKey('permissions-intro'),
-                  onFinished: store.completePermissionsIntro,
-                );
-              }
-              if (!store.onboardingDone) return const OnboardingScreen();
               return Scaffold(
                 // AuthScreen owns keyboard resizing; do not consume insets twice.
                 resizeToAvoidBottomInset: false,

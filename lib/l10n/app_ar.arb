@@ -593,5 +593,76 @@
   "emailActivityChanges": "نحتاج إلى معلومات إضافية عن مطعمك.",
   "emailStatusOpened": "فُتحت الرسالة بحسب المزود",
   "emailStatusClicked": "فُتح الرابط بحسب المزود",
-  "mediaVideoUnavailable": "الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا."
+  "mediaVideoUnavailable": "الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا.",
+  "permTitle": "استمتع بكل مزايا ديشكريف",
+  "permDescription": "اختر كيف تشارك تجارب الطعام وتبقى على تواصل.",
+  "permNotifications": "الإشعارات",
+  "permNotificationsWhy": "تابع تحديثات المتابعين والتعليقات ومجتمع الطعام. منح الإذن لا يضمن وصول الإشعارات الفورية.",
+  "permPhotos": "الصور والفيديوهات",
+  "permPhotosWhy": "اختر عناصر محددة عبر منتقي النظام. لا يحتاج ديشكريف إلى الوصول إلى مكتبتك بالكامل.",
+  "permCamera": "الكاميرا",
+  "permCameraWhy": "صوّر طبقًا أو امسح قائمة مطعمك. يمكنك رفع صور موجودة دون منح إذن الكاميرا.",
+  "permGranted": "مسموح",
+  "permLimited": "الصور المحددة فقط",
+  "permQuiet": "الإشعارات الهادئة مسموحة",
+  "permPicker": "منتقي النظام جاهز · لا حاجة إلى إذن المكتبة",
+  "permDenied": "غير مسموح · يمكنك المحاولة مجددًا",
+  "permSettings": "غير مسموح · غيّره في الإعدادات",
+  "permRestricted": "مقيّد بسياسة الجهاز",
+  "permUnavailable": "غير متاح على هذا الجهاز",
+  "permUnknown": "لم يُطلب بعد",
+  "permChecking": "جارٍ التحقق من أذونات الجهاز…",
+  "permTryPicker": "جرّب منتقي الصور",
+  "permOpenSettings": "إدارة في الإعدادات",
+  "permOptionalExplanation": "هذه المزايا اختيارية. يتاح زر المتابعة عند جاهزية الإشعارات والكاميرا واختيار الصور. ويمكنك المتابعة بمزايا محدودة وتفعيل الأذونات لاحقًا في الإعدادات.",
+  "permContinueOptional": "المتابعة بمزايا محدودة",
+  "permSaving": "جارٍ الحفظ…",
+  "permFailure": "تعذّر تأكيد الأذونات أو حفظها. تقدمك محفوظ؛ حاول مجددًا.",
+  "onboardingAllSet": "كل شيء جاهز!",
+  "setupRating": "تفضيل التقييم",
+  "setupStars": "تقييم من خمس نجوم",
+  "setupStarsHint": "مقياس التقييم المستخدم حاليًا في ديشكريف.",
+  "setupTen": "تقييم من ١ إلى ١٠",
+  "setupTenHint": "التقييم من عشر درجات غير مدعوم بعد.",
+  "setupMatters": "ما الذي يهمك أكثر؟",
+  "setupPersonality": "أسلوبك في كتابة التقييمات",
+  "setupCity": "مدينتك",
+  "setupNeighborhoods": "الأحياء المفضلة",
+  "setupDestination": "وجهتك القادمة للطعام",
+  "setupPublicEmailHint": "للتعاون والشراكات. منفصل عن بريد تسجيل الدخول.",
+  "setupCuisine": "نوع المطبخ",
+  "setupDiet": "الخيارات الغذائية",
+  "setupNeighborhood": "الحي",
+  "setupService": "خيارات الخدمة",
+  "setupOwnerWelcome": "لنعرّف عشاق الطعام بنشاطك التجاري.",
+  "setupReviewerWelcome": "لقمتك المفضلة القادمة تنتظر أن تكتشفها.",
+  "setupProfilePhoto": "الصورة الشخصية",
+  "setupBusinessLogo": "شعار النشاط التجاري",
+  "setupSaveFailure": "تعذّر حفظ ملفك الشخصي. بياناتك ما زالت محفوظة هنا.",
+  "setupHandleClash": "اسم المستخدم مستخدم في الجانب الآخر من حسابك.",
+  "setupHandleHint": "استخدم من ٣ إلى ٢٤ حرفًا أو رقمًا أو نقطة أو شرطة سفلية.",
+  "setupHandleTaken": "اسم المستخدم @{handle} مستخدم بالفعل.",
+  "setupHandleTakenIdeas": "اسم المستخدم @{handle} مستخدم بالفعل. جرّب أحد الاقتراحات أدناه.",
+  "setupHandleFree": "اسم المستخدم @{handle} متاح.",
+  "@setupHandleTaken": {
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  },
+  "@setupHandleTakenIdeas": {
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  },
+  "@setupHandleFree": {
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  }
 }

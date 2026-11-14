@@ -448,6 +448,10 @@ class SocialStore extends ChangeNotifier {
     try {
       _prefs = await SharedPreferences.getInstance();
       onboardingDone = _prefs!.getBool('social.onboarding') ?? false;
+      introductionPage = (_prefs!.getInt('social.introductionPage') ?? 0).clamp(
+        0,
+        3,
+      );
       permissionsIntroSeen = _prefs!.getBool('permissions.introSeen') ?? false;
       previewSession = _prefs!.getBool('social.previewSession') ?? false;
       savedRestaurants.addAll(
@@ -557,10 +561,20 @@ class SocialStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  int introductionPage = 0;
+  Future<void> saveIntroductionPage(int value) async {
+    introductionPage = value.clamp(0, 3);
+    await _prefs?.setInt('social.introductionPage', introductionPage);
+  }
+
   Future<void> finishOnboarding() async {
     onboardingDone = true;
     replayIntro = false;
-    await persist();
+    final saved = await persist();
+    if (!saved) {
+      onboardingDone = false;
+      throw StateError('Introduction could not be saved');
+    }
     notifyListeners();
   }
 
@@ -574,6 +588,7 @@ class SocialStore extends ChangeNotifier {
   Future<void> resetOnboarding() async {
     onboardingDone = false;
     replayIntro = true;
+    await saveIntroductionPage(0);
     await persist();
     notifyListeners();
   }
@@ -843,6 +858,11 @@ class SocialStore extends ChangeNotifier {
   }
 
   Future<bool> finishProfile() async {
+    if (draft.flowVersion >= 2 && !draft.permissionsReviewed) {
+      error = 'Review device access before completing your profile.';
+      notifyListeners();
+      return false;
+    }
     final kind = draft.kind == 'business' ? 'business' : 'reviewer';
     final nextName = kind == 'business'
         ? _or(draft.businessName, draft.displayName, name)

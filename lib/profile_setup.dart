@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'composer.dart';
 import 'data.dart';
 import 'profile_draft.dart';
+import 'permissions_intro.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 
@@ -120,7 +121,33 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     businessSocial = field(draft.businessSocial);
     hours = {for (final day in weekDays) day: field(draft.hours[day] ?? '')};
     pendingKind = draft.kind;
-    step = draft.step;
+    final oldSteps = [
+      'basics',
+      'flavor',
+      if (draft.kind == 'business') ...[
+        'spot',
+        'cooking',
+        'find',
+        'story',
+        'door',
+      ] else ...[
+        'identity',
+        'taste',
+        'critic',
+        'map',
+        'connected',
+      ],
+      'welcome',
+    ];
+    var restored = draft.flowVersion < 2
+        ? oldSteps[draft.step.clamp(0, oldSteps.length - 1)]
+        : draft.stage;
+    if (restored == 'identity') restored = 'taste';
+    if (restored == 'welcome' && !draft.permissionsReviewed) {
+      restored = 'permissions';
+    }
+    draft.flowVersion = 2;
+    step = steps.indexOf(restored).clamp(0, steps.length - 1);
     if (pendingKind.isEmpty && step > 1) step = 1;
     ready = true;
     if (handle.text.isNotEmpty) checkHandle(handle.text);
@@ -148,8 +175,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     final kind = step >= 2 ? draft.kind : pendingKind;
     final rest = kind == 'business'
         ? ['spot', 'cooking', 'find', 'story', 'door']
-        : ['identity', 'taste', 'critic', 'map', 'connected'];
-    return ['basics', 'flavor', ...rest, 'welcome'];
+        : ['taste', 'critic', 'map', 'connected'];
+    return ['basics', 'flavor', ...rest, 'permissions', 'welcome'];
   }
 
   String get stepId => steps[step.clamp(0, steps.length - 1)];
@@ -157,6 +184,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       stepId != 'basics' &&
       stepId != 'flavor' &&
       stepId != 'spot' &&
+      stepId != 'permissions' &&
       stepId != 'welcome';
 
   void flush() {
@@ -191,7 +219,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       ..businessEmail = businessEmail.text.trim()
       ..eventsContact = eventsContact.text.trim()
       ..businessSocial = businessSocial.text.trim()
-      ..step = step;
+      ..step = step
+      ..stage = stepId
+      ..flowVersion = 2;
     draft.hours = {
       for (final entry in hours.entries)
         if (entry.value.text.trim().isNotEmpty)
@@ -222,10 +252,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     handleTimer = Timer(const Duration(milliseconds: 280), () async {
       if (!mounted) return;
       if (!handlePattern.hasMatch(trimmed)) {
-        apply(
-          free: false,
-          note: 'Use 3–24 letters, numbers, dots, or underscores.',
-        );
+        apply(free: false, note: AppLocalizations.of(context).setupHandleHint);
         return;
       }
       final other = (business ? handle : businessHandle).text.trim();
@@ -246,9 +273,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         free: !taken,
         note: taken
             ? clashes
-                  ? 'That username belongs to the other side of your account.'
-                  : '@$trimmed is already at the table.'
-            : '@$trimmed is open.',
+                  ? AppLocalizations.of(context).setupHandleClash
+                  : AppLocalizations.of(context).setupHandleTaken(trimmed)
+            : AppLocalizations.of(context).setupHandleFree(trimmed),
       );
     });
   }
@@ -256,7 +283,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
   String? usernameClash(String username, String other) {
     if (other.isEmpty) return null;
     if (username.toLowerCase() != other.toLowerCase()) return null;
-    return 'That username belongs to the other side of your account.';
+    return AppLocalizations.of(context).setupHandleClash;
   }
 
   String? validate() {
@@ -270,7 +297,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           return AppLocalizations.of(context).option57;
         }
         if (SocialScope.of(context).handleTaken(username)) {
-          return '@$username is already at the table. Try one of the ideas below.';
+          return AppLocalizations.of(context).setupHandleTakenIdeas(username);
         }
         final clash = usernameClash(username, businessHandle.text.trim());
         if (clash != null) return clash;
@@ -305,7 +332,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           return AppLocalizations.of(context).option61;
         }
         if (SocialScope.of(context).handleTaken(businessHandle.text.trim())) {
-          return '@${businessHandle.text.trim()} is already at the table.';
+          return AppLocalizations.of(context)
+              .setupHandleTaken(businessHandle.text.trim());
         }
         final clash = usernameClash(
           businessHandle.text.trim(),
@@ -331,7 +359,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       return;
     }
     if (stepId == 'flavor') draft.kind = pendingKind;
+    if (stepId == 'permissions') return;
     if (stepId == 'welcome') {
+      if (!draft.permissionsReviewed) return;
       setState(() {
         busy = true;
         formError = null;
@@ -345,8 +375,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         busy = false;
         formError = saved
             ? null
-            : (store.error ??
-                  'Your profile could not be saved. Your details are still here.');
+            : (store.error ?? AppLocalizations.of(context).setupSaveFailure);
       });
       return;
     }
@@ -355,6 +384,25 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       step += 1;
     });
     await persistStep();
+  }
+
+  Future<void> completePermissions() async {
+    if (busy) return;
+    setState(() => busy = true);
+    final store = SocialScope.of(context);
+    draft.permissionsReviewed = true;
+    step += 1;
+    flush();
+    final saved = await store.saveDraft();
+    if (!mounted) return;
+    if (!saved) {
+      step -= 1;
+      draft.permissionsReviewed = false;
+      flush();
+      await store.persist();
+    }
+    setState(() => busy = false);
+    if (!saved) throw StateError('permissions progress not saved');
   }
 
   Future<void> skip() async {
@@ -447,7 +495,11 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                     children: [
                       IconButton(
                         key: const ValueKey('setup-back'),
-                        tooltip: step == 0 ? 'Leave for now' : 'Back',
+                        tooltip: step == 0
+                            ? MaterialLocalizations.of(context)
+                                  .closeButtonTooltip
+                            : MaterialLocalizations.of(context)
+                                  .backButtonTooltip,
                         onPressed: busy ? null : back,
                         icon: BrandIcon(
                           step == 0 ? Icons.close : Icons.arrow_back,
@@ -456,6 +508,11 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                       Expanded(
                         child: welcome
                             ? const SizedBox.shrink()
+                            : stepId == 'permissions'
+                            ? const Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: BrandLogo(width: 132),
+                              )
                             : _Progress(index: step, count: steps.length),
                       ),
                       if (canSkip)
@@ -489,62 +546,64 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                     children: [_page()],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(26, 4, 26, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (formError != null) ...[
-                        Text(
-                          formError!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.tertiary,
-                            height: 1.35,
+                if (stepId != 'permissions')
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(26, 4, 26, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (formError != null) ...[
+                          Text(
+                            formError!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.tertiary,
+                              height: 1.35,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                      FilledButton(
-                        key: const ValueKey('setup-next'),
-                        onPressed: busy ? null : next,
-                        child: busy
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                          const SizedBox(height: 10),
+                        ],
+                        FilledButton(
+                          key: const ValueKey('setup-next'),
+                          onPressed: busy ? null : next,
+                          child: busy
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Flexible(
+                                      child: Text(switch (stepId) {
+                                        'basics' => AppLocalizations.of(
+                                          context,
+                                        ).completion83,
+                                        'welcome'
+                                            when draft.kind == 'business' =>
+                                          AppLocalizations.of(context)
+                                              .completion84,
+                                        'welcome' => AppLocalizations.of(
+                                          context,
+                                        ).completion85,
+                                        _ => AppLocalizations.of(
+                                          context,
+                                        ).continueButton,
+                                      }, overflow: TextOverflow.ellipsis),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    const BrandIcon(
+                                      Icons.arrow_forward,
+                                      size: 18,
+                                    ),
+                                  ],
                                 ),
-                              )
-                            : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Flexible(
-                                    child: Text(switch (stepId) {
-                                      'basics' => AppLocalizations.of(
-                                        context,
-                                      ).completion83,
-                                      'welcome' when draft.kind == 'business' =>
-                                        AppLocalizations.of(context)
-                                            .completion84,
-                                      'welcome' => AppLocalizations.of(
-                                        context,
-                                      ).completion85,
-                                      _ => AppLocalizations.of(
-                                        context,
-                                      ).continueButton,
-                                    }, overflow: TextOverflow.ellipsis),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  const BrandIcon(
-                                    Icons.arrow_forward,
-                                    size: 18,
-                                  ),
-                                ],
-                              ),
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -557,7 +616,6 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     return switch (stepId) {
       'basics' => _basics(),
       'flavor' => _flavor(),
-      'identity' => _identity(),
       'taste' => _taste(),
       'critic' => _critic(),
       'map' => _map(),
@@ -567,6 +625,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       'find' => _find(),
       'story' => _story(),
       'door' => _door(),
+      'permissions' => PermissionsIntro(
+        embedded: true,
+        onFinished: completePermissions,
+      ),
       _ => _welcome(),
     };
   }
@@ -591,7 +653,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           handle: handle.text,
           bio: bio.text,
           photo: _PhotoButton(
-            label: 'Profile photo',
+            label: AppLocalizations.of(context).setupProfilePhoto,
             name: displayName.text,
             photo: draft.avatar,
             onTap: busy
@@ -709,71 +771,6 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     );
   }
 
-  Widget _identity() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Title(
-          AppLocalizations.of(context).completion54,
-          AppLocalizations.of(context).completion55,
-        ),
-        const SizedBox(height: 18),
-        Center(
-          child: _PhotoButton(
-            label: 'Profile photo',
-            name: displayName.text,
-            photo: draft.avatar,
-            onTap: busy
-                ? null
-                : () =>
-                      pickPhoto((path) => setState(() => draft.avatar = path)),
-          ),
-        ),
-        const SizedBox(height: 18),
-        TextField(
-          controller: displayName,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui27,
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: handle,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).username,
-            prefixText: '@',
-          ),
-          onChanged: checkHandle,
-        ),
-        if (handleNote != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text(
-              handleNote!,
-              style: TextStyle(
-                color: handleFree
-                    ? Theme.of(context).colorScheme.secondary
-                    : Theme.of(context).colorScheme.tertiary,
-                fontSize: 12,
-                height: 1.35,
-              ),
-            ),
-          ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: bio,
-          minLines: 2,
-          maxLines: 4,
-          maxLength: 160,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).bio,
-            hintText: AppLocalizations.of(context).static1,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _taste() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -825,31 +822,31 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           AppLocalizations.of(context).completion58,
           AppLocalizations.of(context).completion59,
         ),
-        const _Label('Rating preference'),
+        _Label(AppLocalizations.of(context).setupRating),
         _SelectRow(
           selected: true,
-          title: '5-star ratings',
-          body: 'The scale Dishcrave reviews use today.',
+          title: AppLocalizations.of(context).setupStars,
+          body: AppLocalizations.of(context).setupStarsHint,
           onTap: () => setState(() => draft.ratingStyle = 'stars'),
         ),
         const SizedBox(height: 8),
-        const Opacity(
+        Opacity(
           opacity: .5,
           child: _SelectRow(
             selected: false,
-            title: '1–10 ratings',
-            body: 'Reviews don\'t support a 10-point scale yet.',
+            title: AppLocalizations.of(context).setupTen,
+            body: AppLocalizations.of(context).setupTenHint,
             onTap: null,
           ),
         ),
-        const _Label('What matters most to you?'),
+        _Label(AppLocalizations.of(context).setupMatters),
         ChoiceChips(
           options: matterChoices,
           selected: draft.matters,
           onToggle: (value) =>
               setState(() => toggleChoice(draft.matters, value)),
         ),
-        const _Label('Your review personality'),
+        _Label(AppLocalizations.of(context).setupPersonality),
         for (final item in personalityChoices) ...[
           _SelectRow(
             selected: draft.personality == item.$1,
@@ -871,16 +868,20 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           AppLocalizations.of(context).completion60,
           AppLocalizations.of(context).completion61,
         ),
-        _PlaceField(label: 'Home city', controller: city, replace: true),
+        _PlaceField(
+          label: AppLocalizations.of(context).setupCity,
+          controller: city,
+          replace: true,
+        ),
         const SizedBox(height: 12),
         _PlaceField(
-          label: 'Favorite neighborhoods',
+          label: AppLocalizations.of(context).setupNeighborhoods,
           controller: neighborhoods,
           replace: false,
         ),
         const SizedBox(height: 12),
         _PlaceField(
-          label: 'Next food destination',
+          label: AppLocalizations.of(context).setupDestination,
           controller: nextSpot,
           replace: true,
         ),
@@ -916,8 +917,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
             labelText: AppLocalizations.of(context).ui60,
-            helperText:
-                'For collaborations. Separate from the email you sign in with.',
+            helperText: AppLocalizations.of(context).setupPublicEmailHint,
           ),
         ),
       ],
@@ -939,7 +939,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         const SizedBox(height: 16),
         Center(
           child: _PhotoButton(
-            label: 'Business logo',
+            label: AppLocalizations.of(context).setupBusinessLogo,
             name: businessName.text.isEmpty
                 ? displayName.text
                 : businessName.text,
@@ -1021,7 +1021,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
             ),
           ),
         ],
-        const _Label('Cuisine'),
+        _Label(AppLocalizations.of(context).setupCuisine),
         ChoiceChips(
           options: cuisineChoices,
           selected: draft.cuisineType.isEmpty ? [] : [draft.cuisineType],
@@ -1045,7 +1045,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
             labelText: AppLocalizations.of(context).ui75,
           ),
         ),
-        const _Label('Dietary options'),
+        _Label(AppLocalizations.of(context).setupDiet),
         ChoiceChips(
           options: dietChoices,
           selected: draft.dietaryOptions,
@@ -1083,7 +1083,11 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           ),
         ),
         const SizedBox(height: 12),
-        _PlaceField(label: 'Neighborhood', controller: area, replace: true),
+        _PlaceField(
+          label: AppLocalizations.of(context).setupNeighborhood,
+          controller: area,
+          replace: true,
+        ),
         const SizedBox(height: 12),
         _PlaceField(label: 'City', controller: businessCity, replace: true),
         _Label(AppLocalizations.of(context).option75),
@@ -1114,7 +1118,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           ),
           const SizedBox(height: 8),
         ],
-        const _Label('Service options'),
+        _Label(AppLocalizations.of(context).setupService),
         ChoiceChips(
           options: serviceChoices,
           selected: draft.services,
@@ -1258,9 +1262,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         ),
         const SizedBox(height: 28),
         Text(
-          business
-              ? 'Your spot is almost ready to shine! 🎉'
-              : 'You\'re officially a Dishcraver! 🎉',
+          AppLocalizations.of(context).onboardingAllSet,
           textAlign: TextAlign.center,
           style: _display.copyWith(
             fontSize: 32,
@@ -1270,8 +1272,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         const SizedBox(height: 12),
         Text(
           business
-              ? 'Let\'s introduce your business to a world of hungry explorers.'
-              : 'Your next favorite bite is waiting to be discovered.',
+              ? AppLocalizations.of(context).setupOwnerWelcome
+              : AppLocalizations.of(context).setupReviewerWelcome,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,

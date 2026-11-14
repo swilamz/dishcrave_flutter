@@ -98,7 +98,13 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('setup-skip')));
       await tester.pumpAndSettle();
     }
-    expect(find.text('Your spot is almost ready to shine! 🎉'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('permissions-optional')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('permissions-optional')));
+    await tester.pumpAndSettle();
+    expect(find.text("You're All Set!"), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('setup-next')));
     await tester.pumpAndSettle();
     expect(find.text('Set up your restaurant'), findsOneWidget);

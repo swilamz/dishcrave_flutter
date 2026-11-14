@@ -1765,4 +1765,169 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get mediaVideoUnavailable =>
       'الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا.';
+
+  @override
+  String get permTitle => 'استمتع بكل مزايا ديشكريف';
+
+  @override
+  String get permDescription => 'اختر كيف تشارك تجارب الطعام وتبقى على تواصل.';
+
+  @override
+  String get permNotifications => 'الإشعارات';
+
+  @override
+  String get permNotificationsWhy =>
+      'تابع تحديثات المتابعين والتعليقات ومجتمع الطعام. منح الإذن لا يضمن وصول الإشعارات الفورية.';
+
+  @override
+  String get permPhotos => 'الصور والفيديوهات';
+
+  @override
+  String get permPhotosWhy =>
+      'اختر عناصر محددة عبر منتقي النظام. لا يحتاج ديشكريف إلى الوصول إلى مكتبتك بالكامل.';
+
+  @override
+  String get permCamera => 'الكاميرا';
+
+  @override
+  String get permCameraWhy =>
+      'صوّر طبقًا أو امسح قائمة مطعمك. يمكنك رفع صور موجودة دون منح إذن الكاميرا.';
+
+  @override
+  String get permGranted => 'مسموح';
+
+  @override
+  String get permLimited => 'الصور المحددة فقط';
+
+  @override
+  String get permQuiet => 'الإشعارات الهادئة مسموحة';
+
+  @override
+  String get permPicker => 'منتقي النظام جاهز · لا حاجة إلى إذن المكتبة';
+
+  @override
+  String get permDenied => 'غير مسموح · يمكنك المحاولة مجددًا';
+
+  @override
+  String get permSettings => 'غير مسموح · غيّره في الإعدادات';
+
+  @override
+  String get permRestricted => 'مقيّد بسياسة الجهاز';
+
+  @override
+  String get permUnavailable => 'غير متاح على هذا الجهاز';
+
+  @override
+  String get permUnknown => 'لم يُطلب بعد';
+
+  @override
+  String get permChecking => 'جارٍ التحقق من أذونات الجهاز…';
+
+  @override
+  String get permTryPicker => 'جرّب منتقي الصور';
+
+  @override
+  String get permOpenSettings => 'إدارة في الإعدادات';
+
+  @override
+  String get permOptionalExplanation =>
+      'هذه المزايا اختيارية. يتاح زر المتابعة عند جاهزية الإشعارات والكاميرا واختيار الصور. ويمكنك المتابعة بمزايا محدودة وتفعيل الأذونات لاحقًا في الإعدادات.';
+
+  @override
+  String get permContinueOptional => 'المتابعة بمزايا محدودة';
+
+  @override
+  String get permSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get permFailure =>
+      'تعذّر تأكيد الأذونات أو حفظها. تقدمك محفوظ؛ حاول مجددًا.';
+
+  @override
+  String get onboardingAllSet => 'كل شيء جاهز!';
+
+  @override
+  String get setupRating => 'تفضيل التقييم';
+
+  @override
+  String get setupStars => 'تقييم من خمس نجوم';
+
+  @override
+  String get setupStarsHint => 'مقياس التقييم المستخدم حاليًا في ديشكريف.';
+
+  @override
+  String get setupTen => 'تقييم من ١ إلى ١٠';
+
+  @override
+  String get setupTenHint => 'التقييم من عشر درجات غير مدعوم بعد.';
+
+  @override
+  String get setupMatters => 'ما الذي يهمك أكثر؟';
+
+  @override
+  String get setupPersonality => 'أسلوبك في كتابة التقييمات';
+
+  @override
+  String get setupCity => 'مدينتك';
+
+  @override
+  String get setupNeighborhoods => 'الأحياء المفضلة';
+
+  @override
+  String get setupDestination => 'وجهتك القادمة للطعام';
+
+  @override
+  String get setupPublicEmailHint =>
+      'للتعاون والشراكات. منفصل عن بريد تسجيل الدخول.';
+
+  @override
+  String get setupCuisine => 'نوع المطبخ';
+
+  @override
+  String get setupDiet => 'الخيارات الغذائية';
+
+  @override
+  String get setupNeighborhood => 'الحي';
+
+  @override
+  String get setupService => 'خيارات الخدمة';
+
+  @override
+  String get setupOwnerWelcome => 'لنعرّف عشاق الطعام بنشاطك التجاري.';
+
+  @override
+  String get setupReviewerWelcome => 'لقمتك المفضلة القادمة تنتظر أن تكتشفها.';
+
+  @override
+  String get setupProfilePhoto => 'الصورة الشخصية';
+
+  @override
+  String get setupBusinessLogo => 'شعار النشاط التجاري';
+
+  @override
+  String get setupSaveFailure =>
+      'تعذّر حفظ ملفك الشخصي. بياناتك ما زالت محفوظة هنا.';
+
+  @override
+  String get setupHandleClash =>
+      'اسم المستخدم مستخدم في الجانب الآخر من حسابك.';
+
+  @override
+  String get setupHandleHint =>
+      'استخدم من ٣ إلى ٢٤ حرفًا أو رقمًا أو نقطة أو شرطة سفلية.';
+
+  @override
+  String setupHandleTaken(String handle) {
+    return 'اسم المستخدم @$handle مستخدم بالفعل.';
+  }
+
+  @override
+  String setupHandleTakenIdeas(String handle) {
+    return 'اسم المستخدم @$handle مستخدم بالفعل. جرّب أحد الاقتراحات أدناه.';
+  }
+
+  @override
+  String setupHandleFree(String handle) {
+    return 'اسم المستخدم @$handle متاح.';
+  }
 }

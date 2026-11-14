@@ -47,6 +47,7 @@ Future<SocialStore> openSetup(
   WidgetTester tester,
   ProfileDirectory directory,
 ) async {
+  stubPermissions();
   SharedPreferences.setMockInitialValues({
     'permissions.introSeen': true,
     'social.onboarding': true,
@@ -82,7 +83,7 @@ void main() {
     final store = await openSetup(tester, directory);
     await finishReviewerSetup(tester);
 
-    expect(find.text('You\'re officially a Dishcraver! 🎉'), findsOneWidget);
+    expect(find.text("You're All Set!"), findsOneWidget);
     expect(find.byKey(const ValueKey('nav-Home')), findsNothing);
     expect(
       find.text('Dishcrave cannot verify your account right now.'),
@@ -116,17 +117,23 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('permissions-optional')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('permissions-optional')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Let\'s explore 🍔'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('You\'re officially a Dishcraver! 🎉'), findsOneWidget);
+    expect(find.text("You're All Set!"), findsOneWidget);
     expect(find.byKey(const ValueKey('nav-Home')), findsNothing);
     expect(store.profileComplete, isFalse);
 
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('nav-Home')), findsOneWidget);
-    expect(find.text('You\'re officially a Dishcraver! 🎉'), findsNothing);
+    expect(find.text("You're All Set!"), findsNothing);
     expect(store.profileComplete, isTrue);
     expect(directory.completions, 1);
   });
