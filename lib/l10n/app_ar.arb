@@ -712,5 +712,79 @@
         "type": "int"
       }
     }
+  },
+  "bdRestricted": "لوحة الأعمال متاحة لمديري هذا المطعم فقط.",
+  "bdCompleteProfile": "أكمل ملف مطعمك",
+  "bdNoteError": "تعذّر تحميل تحديث المراجعة.",
+  "bdReviewUpdate": "تحديث التوثيق",
+  "bdPerformance": "الأداء",
+  "bdManage": "إدارة مطعمك",
+  "bdNoMentions": "لا توجد إشارات خلال هذه الفترة",
+  "bdNoMentionsBody": "ستظهر هنا المنشورات التي تشير إلى مطعمك. جرّب فترة زمنية أطول.",
+  "bdTopHint": "تُرتَّب أفضل المنشورات حسب التفاعل ضمن أحدث 50 إشارة بحد أقصى.",
+  "bdTopError": "تعذّر ترتيب أفضل المنشورات.",
+  "bdMetricError": "تعذّر التحميل",
+  "bdPeriod": "آخر {days} أيام",
+  "@bdPeriod": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "bdComparison": "مقارنةً بالأيام {days} السابقة",
+  "bdNewActivity": "نشاط جديد",
+  "bdNoChange": "دون تغيير",
+  "bdTrendUp": "زيادة {percent}",
+  "bdTrendDown": "انخفاض {percent}",
+  "bdTrendSummary": "الفترة الحالية: {current}. الفترة السابقة: {previous}.",
+  "bdDailyTrend": "النشاط اليومي المسجّل، من الأقدم إلى الأحدث",
+  "@bdComparison": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@bdTrendUp": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@bdTrendDown": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@bdTrendSummary": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "previous": {
+        "type": "String"
+      }
+    }
+  },
+  "bdDailySummary": "{days} يومًا. أقل قيمة: {lowest}. أعلى قيمة: {highest}.",
+  "@bdDailySummary": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "lowest": {
+        "type": "String"
+      },
+      "highest": {
+        "type": "String"
+      }
+    }
   }
 }

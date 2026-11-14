@@ -3889,6 +3889,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{page} of {total}'**
   String rpPage(int page, int total);
+
+  /// No description provided for @bdRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this restaurant’s managers can view its dashboard.'**
+  String get bdRestricted;
+
+  /// No description provided for @bdCompleteProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your profile'**
+  String get bdCompleteProfile;
+
+  /// No description provided for @bdNoteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the review update.'**
+  String get bdNoteError;
+
+  /// No description provided for @bdReviewUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification update'**
+  String get bdReviewUpdate;
+
+  /// No description provided for @bdPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get bdPerformance;
+
+  /// No description provided for @bdManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your restaurant'**
+  String get bdManage;
+
+  /// No description provided for @bdNoMentions.
+  ///
+  /// In en, this message translates to:
+  /// **'No mentions in this period'**
+  String get bdNoMentions;
+
+  /// No description provided for @bdNoMentionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts tagging your restaurant will appear here. Try a longer date range.'**
+  String get bdNoMentionsBody;
+
+  /// No description provided for @bdTopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Top posts are ranked by engagement among up to 50 recent mentions.'**
+  String get bdTopHint;
+
+  /// No description provided for @bdTopError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not rank the top posts.'**
+  String get bdTopError;
+
+  /// No description provided for @bdMetricError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load'**
+  String get bdMetricError;
+
+  /// No description provided for @bdPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {days} days'**
+  String bdPeriod(int days);
+
+  /// No description provided for @bdComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with the previous {days} days'**
+  String bdComparison(int days);
+
+  /// No description provided for @bdNewActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'New activity'**
+  String get bdNewActivity;
+
+  /// No description provided for @bdNoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'No change'**
+  String get bdNoChange;
+
+  /// No description provided for @bdTrendUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} higher'**
+  String bdTrendUp(String percent);
+
+  /// No description provided for @bdTrendDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} lower'**
+  String bdTrendDown(String percent);
+
+  /// No description provided for @bdTrendSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Current period: {current}. Previous period: {previous}.'**
+  String bdTrendSummary(String current, String previous);
+
+  /// No description provided for @bdDailyTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded daily activity, earliest to latest'**
+  String get bdDailyTrend;
+
+  /// No description provided for @bdDailySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days. Lowest: {lowest}. Highest: {highest}.'**
+  String bdDailySummary(int days, String lowest, String highest);
 }
 
 class _AppLocalizationsDelegate

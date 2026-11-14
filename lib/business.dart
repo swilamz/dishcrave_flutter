@@ -1,3 +1,4 @@
+import 'business_dashboard_screen.dart';
 import 'restaurant_profile_screen.dart';
 import 'post_engagement.dart';
 import 'verification_email_ui.dart';
@@ -41,246 +42,45 @@ class BusinessDashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<BusinessDashboard> {
-  int days = 7;
   @override
   Widget build(BuildContext context) {
-    final s = SocialScope.of(context),
-        l = AppLocalizations.of(context),
-        uid = widget.restaurantId ?? s.profileUserId;
-    if (uid == null || s.cloudSocial == null) {
+    final store = SocialScope.of(context), l = AppLocalizations.of(context);
+    final uid = store.profileUserId, id = widget.restaurantId ?? uid;
+    if (uid == null || id == null || store.cloudSocial == null) {
       return Center(child: Text(l.bizSetup));
     }
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('restaurants')
-          .doc(uid)
-          .snapshots(),
-      builder: (context, snap) {
-        if (snap.hasError) return Center(child: Text(l.bizLoadError));
-        if (!snap.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final r = snap.data!.data();
-        if (r == null) return BusinessDraftDashboard(uid: uid);
-        if (!(r['managerUids'] is List &&
-            (r['managerUids'] as List).contains(s.profileUserId))) {
-          return Center(child: Text(l.bizLoadError));
-        }
-        final completion =
-            [
-              r['logoId'],
-              r['coverId'],
-              r['description'],
-              r['address'],
-              r['hours'],
-              (r['menuIds'] as List?)?.join(','),
-              r['contactComplete'] == true ? 'complete' : '',
-            ].where((v) => v != null && v.toString().isNotEmpty).length /
-            7;
-        return ListView(
-          padding: const EdgeInsets.all(18),
-          children: [
-            const VerificationEmailNotice(),
-            Row(
-              children: [
-                SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: RemoteMediaImage(r['logoId']),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        r['name'],
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(businessStatus(context, r['verificationStatus'])),
-                      Text(r['location'] ?? ''),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(l.bizGreeting),
-            const SizedBox(height: 10),
-            Text('${l.bizCompletion} — ${(completion * 100).round()}%'),
-            LinearProgressIndicator(value: completion),
-            if ([
-              'changes_requested',
-              'rejected',
-              'draft',
-            ].contains(r['verificationStatus']))
-              TextButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const BusinessApplicationScreen(),
-                  ),
-                ),
-                child: Text(l.bizReview),
-              ),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final d in [7, 30, 90])
-                  ChoiceChip(
-                    label: Text('$d ${l.bizDays}'),
-                    selected: d == days,
-                    onSelected: (_) => setState(() => days = d),
-                  ),
-              ],
-            ),
-            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('restaurants')
-                  .doc(uid)
-                  .collection('dailyMetrics')
-                  .where(
-                    'day',
-                    isGreaterThanOrEqualTo: DateTime.now()
-                        .subtract(Duration(days: days - 1))
-                        .toUtc()
-                        .toIso8601String()
-                        .substring(0, 10),
-                  )
-                  .limit(90)
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) return Text(l.bizLoadError);
-                if (!snapshot.hasData) return const LinearProgressIndicator();
-                int total(String key) => snapshot.data!.docs.fold(
-                  0,
-                  (total, d) => total + ((d.data()[key] as num?)?.toInt() ?? 0),
-                );
-                final labels = {
-                  l.bizViews: total('views'),
-                  l.bizSaves: total('saves'),
-                  l.bizDirections: total('directions'),
-                };
-                return Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final e in labels.entries)
-                      SizedBox(
-                        width: 145,
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                Text(
-                                  '${e.value}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium,
-                                ),
-                                Text(e.key),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-            FutureBuilder<AggregateQuerySnapshot>(
-              future: FirebaseFirestore.instance
-                  .collection('posts')
-                  .where('businessRestaurantId', isEqualTo: uid)
-                  .where(
-                    'createdAt',
-                    isGreaterThanOrEqualTo: Timestamp.fromDate(
-                      DateTime.now().subtract(Duration(days: days)),
-                    ),
-                  )
-                  .count()
-                  .get(),
-              builder: (context, snapshot) => Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Text(
-                        snapshot.hasError
-                            ? '—'
-                            : snapshot.data?.count?.toString() ?? '…',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      Text(l.bizTagged),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('businessApplications')
-                  .doc(uid)
-                  .snapshots(),
-              builder: (context, snapshot) =>
-                  Text(snapshot.data?.data()?['note'] ?? ''),
-            ),
-            TextButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ConnectionsScreen(
-                    uid: uid,
-                    following: false,
-                    restaurant: true,
-                  ),
-                ),
-              ),
-              child: Text('${l.bizFollowers}: ${r['followerCount'] ?? 0}'),
-            ),
-            ListTile(
-              leading: const BrandIcon(Icons.storefront_outlined),
-              title: Text(l.bizProfile),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => RestaurantBusinessProfile(id: uid),
-                ),
-              ),
-            ),
-            ListTile(
-              leading: const BrandIcon(Icons.edit_outlined),
-              title: Text(l.bizEdit),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => EditRestaurantScreen(id: uid, data: r),
-                ),
-              ),
-            ),
-            Text(l.bizMentions, style: Theme.of(context).textTheme.titleLarge),
-            BusinessMentions(id: uid, days: days),
-            Text(l.bizTop, style: Theme.of(context).textTheme.titleLarge),
-            BusinessMentions(id: uid, days: days, top: true),
-            Text(l.bizFeedback, style: Theme.of(context).textTheme.titleLarge),
-            BusinessReviews(id: uid),
-            ListTile(
-              leading: const BrandIcon(Icons.photo_library_outlined),
-              title: Text(l.bizPhotos),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => BusinessMediaEditor(id: uid, data: r),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+    return BusinessDashboardScreen(
+      id: id,
+      viewerUid: uid,
+      notice: const VerificationEmailNotice(),
+      draftBuilder: (_) => BusinessDraftDashboard(uid: id),
+      onApplication: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const BusinessApplicationScreen()),
+      ),
+      onProfile: (r) => Navigator.push<void>(
+        context,
+        MaterialPageRoute(builder: (_) => RestaurantBusinessProfile(id: r.id)),
+      ),
+      onEdit: (r) => Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => EditRestaurantScreen(id: r.id, data: r.values),
+        ),
+      ),
+      onMedia: (r) => Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BusinessMediaEditor(id: r.id, data: r.values),
+        ),
+      ),
+      onFollowers: (r) => Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              ConnectionsScreen(uid: r.id, following: false, restaurant: true),
+        ),
+      ),
     );
   }
 }

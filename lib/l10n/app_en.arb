@@ -712,5 +712,79 @@
         "type": "int"
       }
     }
+  },
+  "bdRestricted": "Only this restaurant’s managers can view its dashboard.",
+  "bdCompleteProfile": "Complete your profile",
+  "bdNoteError": "Could not load the review update.",
+  "bdReviewUpdate": "Verification update",
+  "bdPerformance": "Performance",
+  "bdManage": "Manage your restaurant",
+  "bdNoMentions": "No mentions in this period",
+  "bdNoMentionsBody": "Posts tagging your restaurant will appear here. Try a longer date range.",
+  "bdTopHint": "Top posts are ranked by engagement among up to 50 recent mentions.",
+  "bdTopError": "Could not rank the top posts.",
+  "bdMetricError": "Could not load",
+  "bdPeriod": "Last {days} days",
+  "@bdPeriod": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "bdComparison": "Compared with the previous {days} days",
+  "bdNewActivity": "New activity",
+  "bdNoChange": "No change",
+  "bdTrendUp": "{percent} higher",
+  "bdTrendDown": "{percent} lower",
+  "bdTrendSummary": "Current period: {current}. Previous period: {previous}.",
+  "bdDailyTrend": "Recorded daily activity, earliest to latest",
+  "@bdComparison": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@bdTrendUp": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@bdTrendDown": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@bdTrendSummary": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "previous": {
+        "type": "String"
+      }
+    }
+  },
+  "bdDailySummary": "{days} days. Lowest: {lowest}. Highest: {highest}.",
+  "@bdDailySummary": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "lowest": {
+        "type": "String"
+      },
+      "highest": {
+        "type": "String"
+      }
+    }
   }
 }

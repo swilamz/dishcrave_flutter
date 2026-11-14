@@ -2028,4 +2028,94 @@ class AppLocalizationsEn extends AppLocalizations {
   String rpPage(int page, int total) {
     return '$page of $total';
   }
+
+  @override
+  String get bdRestricted =>
+      'Only this restaurant’s managers can view its dashboard.';
+
+  @override
+  String get bdCompleteProfile => 'Complete your profile';
+
+  @override
+  String get bdNoteError => 'Could not load the review update.';
+
+  @override
+  String get bdReviewUpdate => 'Verification update';
+
+  @override
+  String get bdPerformance => 'Performance';
+
+  @override
+  String get bdManage => 'Manage your restaurant';
+
+  @override
+  String get bdNoMentions => 'No mentions in this period';
+
+  @override
+  String get bdNoMentionsBody =>
+      'Posts tagging your restaurant will appear here. Try a longer date range.';
+
+  @override
+  String get bdTopHint =>
+      'Top posts are ranked by engagement among up to 50 recent mentions.';
+
+  @override
+  String get bdTopError => 'Could not rank the top posts.';
+
+  @override
+  String get bdMetricError => 'Could not load';
+
+  @override
+  String bdPeriod(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'Last $daysString days';
+  }
+
+  @override
+  String bdComparison(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'Compared with the previous $daysString days';
+  }
+
+  @override
+  String get bdNewActivity => 'New activity';
+
+  @override
+  String get bdNoChange => 'No change';
+
+  @override
+  String bdTrendUp(String percent) {
+    return '$percent higher';
+  }
+
+  @override
+  String bdTrendDown(String percent) {
+    return '$percent lower';
+  }
+
+  @override
+  String bdTrendSummary(String current, String previous) {
+    return 'Current period: $current. Previous period: $previous.';
+  }
+
+  @override
+  String get bdDailyTrend => 'Recorded daily activity, earliest to latest';
+
+  @override
+  String bdDailySummary(int days, String lowest, String highest) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return '$daysString days. Lowest: $lowest. Highest: $highest.';
+  }
 }

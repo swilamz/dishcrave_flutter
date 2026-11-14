@@ -2039,4 +2039,93 @@ class AppLocalizationsAr extends AppLocalizations {
   String rpPage(int page, int total) {
     return '$page من $total';
   }
+
+  @override
+  String get bdRestricted => 'لوحة الأعمال متاحة لمديري هذا المطعم فقط.';
+
+  @override
+  String get bdCompleteProfile => 'أكمل ملف مطعمك';
+
+  @override
+  String get bdNoteError => 'تعذّر تحميل تحديث المراجعة.';
+
+  @override
+  String get bdReviewUpdate => 'تحديث التوثيق';
+
+  @override
+  String get bdPerformance => 'الأداء';
+
+  @override
+  String get bdManage => 'إدارة مطعمك';
+
+  @override
+  String get bdNoMentions => 'لا توجد إشارات خلال هذه الفترة';
+
+  @override
+  String get bdNoMentionsBody =>
+      'ستظهر هنا المنشورات التي تشير إلى مطعمك. جرّب فترة زمنية أطول.';
+
+  @override
+  String get bdTopHint =>
+      'تُرتَّب أفضل المنشورات حسب التفاعل ضمن أحدث 50 إشارة بحد أقصى.';
+
+  @override
+  String get bdTopError => 'تعذّر ترتيب أفضل المنشورات.';
+
+  @override
+  String get bdMetricError => 'تعذّر التحميل';
+
+  @override
+  String bdPeriod(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'آخر $daysString أيام';
+  }
+
+  @override
+  String bdComparison(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'مقارنةً بالأيام $daysString السابقة';
+  }
+
+  @override
+  String get bdNewActivity => 'نشاط جديد';
+
+  @override
+  String get bdNoChange => 'دون تغيير';
+
+  @override
+  String bdTrendUp(String percent) {
+    return 'زيادة $percent';
+  }
+
+  @override
+  String bdTrendDown(String percent) {
+    return 'انخفاض $percent';
+  }
+
+  @override
+  String bdTrendSummary(String current, String previous) {
+    return 'الفترة الحالية: $current. الفترة السابقة: $previous.';
+  }
+
+  @override
+  String get bdDailyTrend => 'النشاط اليومي المسجّل، من الأقدم إلى الأحدث';
+
+  @override
+  String bdDailySummary(int days, String lowest, String highest) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return '$daysString يومًا. أقل قيمة: $lowest. أعلى قيمة: $highest.';
+  }
 }
