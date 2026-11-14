@@ -10,6 +10,27 @@ class FirestorePosts {
   final FirebaseFirestore db;
   final LocalMediaClient media;
   final _uploads = <String, Map<String, String>>{};
+  FoodPost decode(String id, Map<String, dynamic> j) => FoodPost(
+    id: id,
+    revision: j['revision'] ?? 0,
+    createdAt: (j['createdAt'] as Timestamp?)?.toDate(),
+    author: j['authorUid'],
+    authorName: j['authorName'] ?? '',
+    authorHandle: j['authorHandle'] ?? '',
+    caption: j['caption'],
+    category: j['category'],
+    location: j['location'] ?? '',
+    restaurantId: j['restaurantId'],
+    businessRestaurantId: j['businessRestaurantId'],
+    attachments: (j['media'] as List)
+        .map(
+          (m) => PostMedia(
+            'local-media:${m['mediaId']}',
+            video: m['mediaType'] == 'video',
+          ),
+        )
+        .toList(),
+  );
   Stream<List<FoodPost>> watch() => db
       .collection('posts')
       .orderBy('createdAt', descending: true)
@@ -29,6 +50,7 @@ class FirestorePosts {
             category: j['category'],
             location: j['location'] ?? '',
             restaurantId: j['restaurantId'],
+            businessRestaurantId: j['businessRestaurantId'],
             attachments: (j['media'] as List)
                 .map(
                   (m) => PostMedia(
@@ -74,6 +96,7 @@ class FirestorePosts {
       'category': post.category,
       'location': post.location,
       'restaurantId': post.restaurantId,
+      'businessRestaurantId': post.businessRestaurantId,
       'mediaIds': ids,
     });
     progress(1);

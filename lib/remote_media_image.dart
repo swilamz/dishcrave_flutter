@@ -16,7 +16,9 @@ class RemoteMediaImage extends StatefulWidget {
     this.fit = BoxFit.cover,
     this.thumbnail = false,
     this.fallback,
+    this.client,
   });
+  final LocalMediaClient? client;
   final Widget? fallback;
   final String id;
   final BoxFit fit;
@@ -25,25 +27,47 @@ class RemoteMediaImage extends StatefulWidget {
   State<RemoteMediaImage> createState() => _RemoteMediaImageState();
 }
 
-class _RemoteMediaImageState extends State<RemoteMediaImage> {
+class _RemoteMediaImageState extends State<RemoteMediaImage>
+    with WidgetsBindingObserver {
   late Future<Uint8List> request;
+  bool failed = false;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     reload();
   }
 
   void reload() {
-    request = LocalMediaClient.shared.image(
-      widget.id,
-      thumbnail: widget.thumbnail,
-    );
+    failed = false;
+    request = (widget.client ?? LocalMediaClient.shared)
+        .image(widget.id, thumbnail: widget.thumbnail)
+        .catchError((Object error, StackTrace stack) {
+          failed = true;
+          Error.throwWithStackTrace(error, stack);
+        });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A successful image stays cached. Failed avatars/thumbnails recover after
+    // the user reconnects Tailscale in another app and returns to Dishcrave.
+    if (state == AppLifecycleState.resumed && failed && mounted)
+      setState(reload);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(RemoteMediaImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.id != widget.id || oldWidget.thumbnail != widget.thumbnail) {
+    if (oldWidget.id != widget.id ||
+        oldWidget.thumbnail != widget.thumbnail ||
+        oldWidget.client != widget.client) {
       reload();
     }
   }

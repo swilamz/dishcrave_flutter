@@ -1,3 +1,4 @@
+import 'l10n/app_localizations.dart';
 import 'brand_icons.dart';
 import 'clickable_avatar.dart';
 import 'interface_labels.dart';
@@ -269,7 +270,8 @@ class VideoMedia extends StatefulWidget {
 
 class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   VideoPlayerController? player;
-  String? error;
+  bool failed = false;
+  int generation = 0;
   @override
   void initState() {
     super.initState();
@@ -278,33 +280,45 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   }
 
   Future<void> load() async {
+    final current = ++generation;
+    final old = player;
+    player = null;
+    if (old != null) await old.dispose();
+    if (!mounted || current != generation) return;
+    setState(() => failed = false);
     try {
       final remote = widget.path.startsWith('local-media:');
-      final client = LocalMediaClient.shared;
-      final headers = remote ? await client.headers() : <String, String>{};
-      if (!mounted) return;
-      final p = remote
+      final source = remote
+          ? await LocalMediaClient.shared.videoSource(widget.path.substring(12))
+          : null;
+      if (!mounted || current != generation) return;
+      final p = source != null
           ? VideoPlayerController.networkUrl(
-              client.uri('/v1/media/${widget.path.substring(12)}'),
-              httpHeaders: headers,
+              source.url,
+              httpHeaders: source.headers,
             )
           : VideoPlayerController.file(File(widget.path));
       player = p;
-      await p.initialize().timeout(const Duration(seconds: 15));
-      if (mounted) setState(() {});
+      p.addListener(() {
+        if (mounted && current == generation && p.value.hasError && !failed) {
+          setState(() => failed = true);
+        }
+      });
+      // This bounds only startup, not the duration of playback/range requests.
+      await p.initialize().timeout(const Duration(seconds: 45));
+      if (!mounted || current != generation) return;
+      setState(() {});
     } catch (_) {
-      if (mounted) {
-        setState(
-          () => error = 'Video unavailable. Check the MacBook connection and reopen the post to retry.',
-        );
-      }
+      if (mounted && current == generation) setState(() => failed = true);
     }
   }
 
   @override
   void didUpdateWidget(covariant VideoMedia oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.active) {
+    if (oldWidget.path != widget.path) {
+      load();
+    } else if (!widget.active) {
       player?.pause();
     }
   }
@@ -316,6 +330,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    generation++;
     WidgetsBinding.instance.removeObserver(this);
     player?.dispose();
     super.dispose();
@@ -326,11 +341,27 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     final p = player;
     return ColoredBox(
       color: Theme.of(context).colorScheme.onSurface,
-      child: error != null
+      child: failed
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(error!, style: TextStyle(color: Colors.white)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context).mediaVideoUnavailable,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    TextButton(
+                      onPressed: load,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                      ),
+                      child: Text(AppLocalizations.of(context).retry),
+                    ),
+                  ],
+                ),
               ),
             )
           : p == null || !p.value.isInitialized

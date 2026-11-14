@@ -18,6 +18,7 @@ class LocalMediaClient {
   LocalMediaClient({
     String? baseUrl,
     Future<String?> Function()? token,
+    Future<String?> Function()? refreshToken,
     String? Function()? userId,
     http.Client? client,
     http.Client Function()? uploadClient,
@@ -26,12 +27,17 @@ class LocalMediaClient {
        _token =
            token ??
            (() async => FirebaseAuth.instance.currentUser?.getIdToken()),
+       _refreshToken =
+           refreshToken ??
+           token ??
+           (() async => FirebaseAuth.instance.currentUser?.getIdToken(true)),
        _userId = userId ?? (() => FirebaseAuth.instance.currentUser?.uid),
        _client = client ?? http.Client(),
        _uploadClient = uploadClient ?? http.Client.new;
   static final shared = LocalMediaClient();
   final String baseUrl;
   final Future<String?> Function() _token;
+  final Future<String?> Function() _refreshToken;
   final String? Function() _userId;
   final http.Client _client;
   final http.Client Function() _uploadClient;
@@ -41,6 +47,9 @@ class LocalMediaClient {
     if (base == null ||
         !base.hasAuthority ||
         base.userInfo.isNotEmpty ||
+        base.hasQuery ||
+        base.hasFragment ||
+        (base.path.isNotEmpty && base.path != '/') ||
         !['http', 'https'].contains(base.scheme) ||
         (kReleaseMode && base.scheme != 'https')) {
       throw const MediaFailure(
@@ -50,12 +59,21 @@ class LocalMediaClient {
     return base.resolve(path);
   }
 
-  Future<Map<String, String>> headers() async {
-    final id = userId, token = await _token();
+  Future<Map<String, String>> headers({bool refresh = false}) async {
+    final id = userId, token = await (refresh ? _refreshToken() : _token());
     if (id == null || token == null || id != userId) {
       throw const MediaFailure('Please sign in again before continuing.');
     }
     return {'Authorization': 'Bearer $token'};
+  }
+
+  Future<({Uri url, Map<String, String> headers})> videoSource(
+    String id,
+  ) async {
+    final owner = userId;
+    final auth = await headers();
+    _checkUser(owner);
+    return (url: uri('/v1/media/$id'), headers: auth);
   }
 
   void _checkUser(String? id) {
@@ -64,6 +82,29 @@ class LocalMediaClient {
         'Account changed. Reopen your draft in the original account.',
       );
     }
+  }
+
+  Future<Map<String, dynamic>> socialRequest(
+    String path,
+    Map<String, dynamic> body, {
+    String method = 'POST',
+    String? expectedUid,
+  }) async {
+    final owner = expectedUid ?? userId;
+    _checkUser(owner);
+    final request = http.Request(method, uri(path));
+    final authHeaders = await headers();
+    _checkUser(owner);
+    request.headers.addAll({
+      ...authHeaders,
+      'Content-Type': 'application/json',
+    });
+    request.body = jsonEncode(body);
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(const Duration(seconds: 30)),
+    );
+    _checkUser(owner);
+    return _decode(response);
   }
 
   Future<void> health() async {
@@ -78,7 +119,7 @@ class LocalMediaClient {
       rethrow;
     } catch (_) {
       throw const MediaFailure(
-        'Cannot reach your MacBook. Start the media server and connect both devices to the same Wi-Fi.',
+        'Cannot reach the media server. Check your connection and connect to Tailscale for team access, or the MacBook’s Wi-Fi for local access.',
       );
     }
   }
@@ -275,12 +316,21 @@ class LocalMediaClient {
   Future<Uint8List> _loadImage(String id, {bool thumbnail = false}) async {
     final owner = userId;
     try {
-      final response = await _client
-          .get(
-            uri('/v1/media/$id${thumbnail ? '/thumbnail' : ''}'),
-            headers: await headers(),
-          )
-          .timeout(const Duration(seconds: 12));
+      final url = uri('/v1/media/$id${thumbnail ? '/thumbnail' : ''}');
+      Future<http.Response> read(bool refresh) async {
+        final auth = await headers(refresh: refresh);
+        _checkUser(owner);
+        final request = http.Request('GET', url)..followRedirects = false;
+        request.headers.addAll(auth);
+        final response = await _client
+            .send(request)
+            .timeout(const Duration(seconds: 25));
+        return http.Response.fromStream(response)
+            .timeout(const Duration(seconds: 25));
+      }
+
+      var response = await read(false);
+      if (response.statusCode == 401) response = await read(true);
       _checkUser(owner);
       if (response.statusCode != 200) {
         throw const MediaFailure('Media is unavailable.');
@@ -288,7 +338,7 @@ class LocalMediaClient {
       return response.bodyBytes;
     } catch (_) {
       throw const MediaFailure(
-        'Media unavailable. Connect to the MacBook’s Wi-Fi and check that its server is running.',
+        'Media unavailable. Check Tailscale or the local Wi-Fi connection and confirm the MacBook server is running.',
       );
     }
   }

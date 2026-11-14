@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { deliverBusinessEmails, migrateVerificationEmails, reconcileEmailDelivery } from './verification_emails.js';
 import { config as loadConfig } from './config.js';
 import { openStorage } from './storage.js';
 import { firebaseServices } from './firebase.js';
@@ -24,9 +25,21 @@ try {
     console.log(JSON.stringify(await storage.stats()));
   });
   const cleanup = setInterval(() => storage.cleanup().catch(() => console.error('Draft cleanup deferred.')), 3600000).unref();
+  let processingEmails=false;
+  const emailTick=async()=>{
+    if(processingEmails)return;processingEmails=true;
+    try{
+      await migrateVerificationEmails(services.social.db,services.resolveUser);
+      await deliverBusinessEmails(services.social.db,process.env,fetch,services.resolveUser);
+      await reconcileEmailDelivery(services.social.db);
+    }catch{console.error('Business email retry deferred; inspect delivery records and indexes.');}
+    finally{processingEmails=false;}
+  };
+  const emailWorker=setInterval(emailTick,60000).unref();
+  void emailTick();
   let closing = false;
   const stop = () => {
-    if (closing) return; closing = true; clearInterval(cleanup);
+    if (closing) return; closing = true; clearInterval(cleanup); clearInterval(emailWorker);
     console.log('Finishing active requests before shutdown…');
     server.close(async () => { await storage.close(); process.exit(0); });
     server.closeIdleConnections();

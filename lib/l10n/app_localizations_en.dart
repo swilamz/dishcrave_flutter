@@ -416,7 +416,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ui42 => 'Maybe Later';
 
   @override
-  String get ui43 => 'Media unavailable. Connect to the MacBook’s Wi-Fi.';
+  String get ui43 =>
+      'Media unavailable. Connect to Tailscale for team access, or the MacBook’s Wi-Fi for local access.';
 
   @override
   String get ui44 => 'Menu updated!';
@@ -1392,4 +1393,365 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get closerLook => 'Worth a closer look';
+
+  @override
+  String get bizDashboard => 'Dashboard';
+
+  @override
+  String get bizSetup => 'Set up your restaurant';
+
+  @override
+  String get bizName => 'Restaurant name';
+
+  @override
+  String get bizCategory => 'Business category';
+
+  @override
+  String get bizDescription => 'Description';
+
+  @override
+  String get bizEmail => 'Business email';
+
+  @override
+  String get bizPhone => 'Business phone';
+
+  @override
+  String get bizApplicant => 'Owner or manager name';
+
+  @override
+  String get bizAddress => 'Restaurant address';
+
+  @override
+  String get bizLocation => 'Location';
+
+  @override
+  String get bizEvidence =>
+      'Ownership evidence: registration details or a verifiable business reference';
+
+  @override
+  String get bizHours => 'Opening hours';
+
+  @override
+  String get bizLogo => 'Choose restaurant logo';
+
+  @override
+  String get bizCover => 'Choose cover photo';
+
+  @override
+  String get bizMenus => 'Choose menu images (up to 6)';
+
+  @override
+  String get bizReview => 'Review application';
+
+  @override
+  String get bizSubmit => 'Submit for verification';
+
+  @override
+  String get bizDraft => 'Save draft';
+
+  @override
+  String get bizAlmost => 'You’re almost there!';
+
+  @override
+  String get bizSubmitted =>
+      'Your business profile has been created and submitted for verification.';
+
+  @override
+  String get bizPending => 'Verification pending';
+
+  @override
+  String get bizApproved => 'Verified';
+
+  @override
+  String get bizRejected => 'Rejected';
+
+  @override
+  String get bizChanges => 'Changes requested';
+
+  @override
+  String get bizGo => 'Go to Dashboard';
+
+  @override
+  String get bizGreeting => 'Here’s how your restaurant is doing.';
+
+  @override
+  String get bizViews => 'Profile views';
+
+  @override
+  String get bizSaves => 'Restaurant saves';
+
+  @override
+  String get bizTagged => 'Tagged posts';
+
+  @override
+  String get bizDirections => 'Directions taps';
+
+  @override
+  String get bizMentions => 'Recent mentions';
+
+  @override
+  String get bizTop => 'Top posts';
+
+  @override
+  String get bizFeedback => 'Customer feedback';
+
+  @override
+  String get bizEdit => 'Edit restaurant profile';
+
+  @override
+  String get bizMenu => 'Menu';
+
+  @override
+  String get bizPhotos => 'Restaurant photos';
+
+  @override
+  String get bizNoData => 'No activity yet';
+
+  @override
+  String get bizLoadError => 'Could not load this information. Try again.';
+
+  @override
+  String get bizSaveError =>
+      'Could not save. Check your details and connection, then retry.';
+
+  @override
+  String get bizRequired => 'Please complete this field';
+
+  @override
+  String get bizMediaRequired =>
+      'Choose a logo and cover image before submitting.';
+
+  @override
+  String get bizAdmin => 'Business verification';
+
+  @override
+  String get bizApprove => 'Approve';
+
+  @override
+  String get bizReject => 'Reject';
+
+  @override
+  String get bizRequestChanges => 'Request changes';
+
+  @override
+  String get bizNote => 'Decision note';
+
+  @override
+  String get bizFollowers => 'Followers';
+
+  @override
+  String get bizFollow => 'Follow';
+
+  @override
+  String get bizUnfollow => 'Unfollow';
+
+  @override
+  String get bizLoadMore => 'Load more';
+
+  @override
+  String get bizNewFollower => 'started following you';
+
+  @override
+  String get bizRestaurantFollower => 'started following';
+
+  @override
+  String get bizNotifications => 'Notification preferences';
+
+  @override
+  String get bizPushUnavailable =>
+      'Push delivery is not configured. Activity notifications remain available.';
+
+  @override
+  String get bizRestaurantFollowers => 'New restaurant followers';
+
+  @override
+  String get bizVerificationUpdates => 'Verification updates';
+
+  @override
+  String get bizCompletion => 'Profile completion';
+
+  @override
+  String get bizSave => 'Save';
+
+  @override
+  String get bizCancel => 'Cancel';
+
+  @override
+  String get bizProfile => 'Restaurant profile';
+
+  @override
+  String get bizDiscover => 'Discover restaurants';
+
+  @override
+  String get bizDays => 'days';
+
+  @override
+  String get bizComments => 'Comments and replies';
+
+  @override
+  String get bizLikes => 'Post likes';
+
+  @override
+  String get bizEmptyFollowing =>
+      'Follow people and restaurants to build your community.';
+
+  @override
+  String get bizVerificationUpdate =>
+      'Your restaurant verification was updated';
+
+  @override
+  String get bizMentionNotification => 'tagged your restaurant';
+
+  @override
+  String get bizReviewNotification => 'reviewed your restaurant';
+
+  @override
+  String get googleSignInFailed =>
+      'Google sign-in could not be completed. Please try again.';
+
+  @override
+  String get bizDraftStatus => 'Private draft';
+
+  @override
+  String get bizDraftHint =>
+      'Complete your restaurant details and submit for verification. Your draft stays private, and analytics begin after submission.';
+
+  @override
+  String get bizValidEmail => 'Enter a valid business email.';
+
+  @override
+  String get bizValidPhone => 'Enter a valid business phone number.';
+
+  @override
+  String get bizMoreDetails => 'Please provide more detail.';
+
+  @override
+  String get emailDelivery => 'Email delivery';
+
+  @override
+  String get emailPublicReason => 'Message for the business owner';
+
+  @override
+  String get emailPrivateNotes => 'Private administrator notes (not emailed)';
+
+  @override
+  String get emailVerifyTitle => 'Verify your email for application updates';
+
+  @override
+  String get emailVerifyBody =>
+      'We saved your application. Add and verify your sign-in email to receive review updates. Your business contact email is separate.';
+
+  @override
+  String get emailVerifySend => 'Send verification email';
+
+  @override
+  String get emailVerifyCheck => 'I verified my email';
+
+  @override
+  String get emailVerifyNew => 'Email address';
+
+  @override
+  String get emailVerifySent =>
+      'Check your inbox, then return here to confirm.';
+
+  @override
+  String get emailVerifyError =>
+      'Could not verify your email. Try again or sign in again if requested.';
+
+  @override
+  String get emailVerifyStill =>
+      'Your email is not verified yet. Open the verification link first.';
+
+  @override
+  String get emailStatusQueued => 'Queued';
+
+  @override
+  String get emailStatusBlocked => 'Setup or verified email required';
+
+  @override
+  String get emailStatusSending => 'Sending';
+
+  @override
+  String get emailStatusRetry => 'Waiting to retry';
+
+  @override
+  String get emailStatusAccepted => 'Accepted by email provider';
+
+  @override
+  String get emailStatusSent => 'Sent by provider';
+
+  @override
+  String get emailStatusDelivered => 'Delivered (provider confirmed)';
+
+  @override
+  String get emailStatusFailed => 'Failed';
+
+  @override
+  String get emailStatusReview => 'Needs administrator review';
+
+  @override
+  String get emailStatusSuperseded => 'Historical or superseded request';
+
+  @override
+  String get emailStatusBounced => 'Bounced';
+
+  @override
+  String get emailStatusComplained => 'Reported as spam';
+
+  @override
+  String get emailDeliveryInfo =>
+      'Provider acceptance is not delivery confirmation. Open a record to see its event and attempts.';
+
+  @override
+  String get emailAttempts => 'Attempts';
+
+  @override
+  String get emailProviderId => 'Provider message ID';
+
+  @override
+  String get emailNoRecords => 'No email delivery records yet.';
+
+  @override
+  String get emailTypeAdmin => 'Administrator review request';
+
+  @override
+  String get emailTypePending => 'Owner submission confirmation';
+
+  @override
+  String get emailTypeApproved => 'Owner approval';
+
+  @override
+  String get emailTypeRejected => 'Owner rejection';
+
+  @override
+  String get emailTypeChanges => 'Owner corrections requested';
+
+  @override
+  String get emailActivityPending =>
+      'Your business verification request is pending review.';
+
+  @override
+  String get emailActivityAdmin => 'New business verification request';
+
+  @override
+  String get emailActivityApproved =>
+      'Congratulations! Your restaurant is now verified.';
+
+  @override
+  String get emailActivityRejected =>
+      'Your business verification request was not approved.';
+
+  @override
+  String get emailActivityChanges =>
+      'Additional information is needed for your restaurant.';
+
+  @override
+  String get emailStatusOpened => 'Opened (provider reported)';
+
+  @override
+  String get emailStatusClicked => 'Link opened (provider reported)';
+
+  @override
+  String get mediaVideoUnavailable =>
+      'Video unavailable. Check Tailscale or your local connection, then retry.';
 }

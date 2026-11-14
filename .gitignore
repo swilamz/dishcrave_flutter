@@ -62,3 +62,17 @@ DishcraveMedia/
 **/application_default_credentials.json
 **/.server.lock
 graphify-out/
+
+# Firebase CLI deployment cache and private function configuration
+.firebase/
+backend/.env.*
+!backend/.env.media.example
+
+# Generated cloud bundle; source remains backend/src/verification_functions.js
+functions/index.js
+functions/node_modules/
+functions/.env*
+
+# Local private team endpoint, generated after verified Tailscale health
+.team/
+backend/.team-test-output/

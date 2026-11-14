@@ -102,3 +102,28 @@ test('avatars validate ownership, persist across restart, synchronize stable ref
  assert.equal((await req(`/v1/media/${replacement.mediaId}`,{},'bob')).status,200);
  assert.equal((await req(`/v1/media/${image.mediaId}`,{method:'DELETE'})).status,204);
 });
+test('restaurant branding persists across restart and rejects foreign uploads',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'dishcrave-business-')),config={...loadConfig({MEDIA_STORAGE_ROOT:root,MIN_FREE_MB:'1'})};
+ let restaurant,avatarId;
+ const services={verify:async token=>({uid:token}),getPost:async()=>null,getAvatar:async()=>avatarId,setAvatar:async(uid,id)=>{avatarId=id;},social:{application:async(uid,data)=>{restaurant=data;return {id:uid,status:'pending'};},db:{doc:()=>({get:async()=>({data:()=>restaurant})})}}};
+ let storage=await openStorage(config),server;
+ const start=async()=>{server=createMediaApp({config,storage,services}).listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));return `http://127.0.0.1:${server.address().port}`;};
+ let base=await start();const stop=async()=>{await new Promise(r=>server.close(r));await storage.close();};
+ t.after(async()=>{await stop();await rm(root,{recursive:true,force:true});});
+ const req=(url,options={},user='alice')=>fetch(base+url,{...options,headers:{Authorization:`Bearer ${user}`,...options.headers}});
+ const photo=await sharp({create:{width:16,height:16,channels:3,background:'#055052'}}).png().toBuffer();
+ const upload=async post=>(await req(`/v1/media/upload?postId=${post}&slot=0`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:photo})).json();
+ const logo=await upload('avatar-business-logo'),cover=await upload('business-cover');
+ assert.equal((await req('/v1/profile/avatar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mediaId:logo.mediaId})})).status,200);
+ const data={name:'QA Cafe',category:'Cafe',description:'Cafe test description',email:'qa@example.com',phone:'123456789',applicant:'QA Owner',address:'123 QA Street',location:'Cairo',evidence:'Registration reference for verification',logoId:logo.mediaId,coverId:cover.mediaId,menuIds:[],hours:''};
+ const apply=user=>req('/v1/business/application',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({submit:true,data})},user);
+ assert.equal((await apply('bob')).status,403);assert.equal((await apply('alice')).status,200);
+ avatarId='another-avatar-reference';
+ assert.equal((await req(`/v1/media/${logo.mediaId}`,{},'bob')).status,200);
+ assert.equal((await req(`/v1/media/${logo.mediaId}`,{method:'DELETE'})).status,409);
+ await storage.cleanup(Date.now()+config.retention+1000);assert.ok(storage.get(logo.mediaId));
+ await stop();storage=await openStorage(config);base=await start();
+ assert.equal((await req(`/v1/media/${logo.mediaId}`,{},'bob')).status,200);
+ assert.equal((await req(`/v1/media/${logo.mediaId}`,{method:'DELETE'},'bob')).status,403);
+ assert.equal((await req(`/v1/media/${logo.mediaId}`,{method:'DELETE'})).status,409);
+});

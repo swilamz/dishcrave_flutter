@@ -1,3 +1,10 @@
+import 'verification_email_ui.dart';
+import 'business.dart';
+import 'public_profile.dart';
+import 'relative_time.dart';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
 import 'interface_labels.dart';
@@ -145,7 +152,14 @@ class _SocialShellState extends State<SocialShell> {
               children: [
                 if (s.error != null)
                   MaterialBanner(
-                    content: Text(s.error!),
+                    content: Text(
+                      s.error!.contains('following') ||
+                              s.error!.contains('social activity') ||
+                              s.error!.contains('followed posts') ||
+                              s.error!.contains('notification')
+                          ? AppLocalizations.of(context).bizLoadError
+                          : s.error!,
+                    ),
                     actions: [
                       TextButton(
                         onPressed: () async {
@@ -168,8 +182,26 @@ class _SocialShellState extends State<SocialShell> {
                     controller: pages,
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
-                      HomeFeed(key: homeKey, onExplore: () => selectTab(1)),
-                      const ExploreScreen(),
+                      HomeFeed(
+                        key: homeKey,
+                        onExplore: () {
+                          if (s.accountKind == 'business') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const Scaffold(
+                                  body: SafeArea(child: ExploreScreen()),
+                                ),
+                              ),
+                            );
+                          } else {
+                            selectTab(1);
+                          }
+                        },
+                      ),
+                      s.accountKind == 'business'
+                          ? const BusinessDashboard()
+                          : const ExploreScreen(),
                       CreateScreen(
                         active: tab == 2,
                         onPublished: () => selectTab(4),
@@ -203,14 +235,16 @@ class _SocialShellState extends State<SocialShell> {
                   children: List.generate(5, (i) {
                     final label = [
                       'Home',
-                      'Explore',
+                      s.accountKind == 'business' ? 'Dashboard' : 'Explore',
                       'Create',
                       'Activity',
                       'Profile',
                     ][i];
                     final icon = [
                       Icons.home_outlined,
-                      Icons.explore_outlined,
+                      s.accountKind == 'business'
+                          ? Icons.storefront_outlined
+                          : Icons.explore_outlined,
                       Icons.add,
                       Icons.favorite_border,
                       Icons.person_outline,
@@ -265,7 +299,10 @@ class _SocialShellState extends State<SocialShell> {
                               Text(
                                 [
                                   AppLocalizations.of(context).home,
-                                  AppLocalizations.of(context).explore,
+                                  s.accountKind == 'business'
+                                      ? AppLocalizations.of(context)
+                                            .bizDashboard
+                                      : AppLocalizations.of(context).explore,
                                   AppLocalizations.of(context).create,
                                   AppLocalizations.of(context).activity,
                                   AppLocalizations.of(context).profile,
@@ -340,10 +377,11 @@ class HomeFeedState extends State<HomeFeed> {
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
     final posts = following
-        ? s.posts
+        ? (s.cloudSocial != null ? s.followingFeed : s.posts)
               .where(
                 (p) =>
                     s.following.contains(p.author) ||
+                    s.followedRestaurants.contains(p.businessRestaurantId) ||
                     (p.author == 'me' || p.author == s.profileUserId),
               )
               .toList()
@@ -582,6 +620,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ],
           ),
         ),
+        if (s.cloudSocial != null) BusinessDirectory(query: query),
         CategoryStrip(
           selected: category,
           onSelect: (v) => setState(() => category = v),
@@ -805,15 +844,43 @@ class _ActivityScreenState extends State<ActivityScreen> {
               horizontal: 22,
               vertical: 12,
             ),
-            leading: CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              child: BrandIcon(
-                Icons.check,
-                color: Theme.of(context).colorScheme.onPrimary,
-              ),
+            leading: a['actorUid'] != null
+                ? UserAvatar(
+                    a['actorUid'],
+                    a['actorName'] ?? 'Dishcrave',
+                    onTap: () async {
+                      await s.readNotification(a);
+                      if (context.mounted) {
+                        await openUserProfile(context, a['actorUid']);
+                      }
+                    },
+                  )
+                : const BrandIcon(Icons.check),
+            title: Text(
+              a['type'] == 'followers'
+                  ? '${a['actorName']} ${a['targetType'] == 'restaurant' ? AppLocalizations.of(context).bizRestaurantFollower : AppLocalizations.of(context).bizNewFollower}${a['targetType'] == 'restaurant' ? ' ${a['targetName']}' : ''}'
+                  : a['type'] == 'verification'
+                  ? verificationActivityLabel(
+                      AppLocalizations.of(context),
+                      a['status'],
+                    )
+                  : a['type'] == 'verification_admin'
+                  ? '${AppLocalizations.of(context).emailActivityAdmin} · ${a['targetName']}'
+                  : a['type'] == 'mentions'
+                  ? '${a['actorName']} ${AppLocalizations.of(context).bizMentionNotification} · ${a['targetName']}'
+                  : a['type'] == 'reviews'
+                  ? '${a['actorName']} ${AppLocalizations.of(context).bizReviewNotification} · ${a['targetName']}'
+                  : a['text'] ?? '',
             ),
-            title: Text(a['text']),
-            subtitle: Text(AppLocalizations.of(context).ui52),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if ((a['actorHandle'] ?? '').isNotEmpty)
+                  Text('@${a['actorHandle']}'),
+                if (a['createdAt'] is Timestamp)
+                  RelativeTime((a['createdAt'] as Timestamp).toDate()),
+              ],
+            ),
             trailing: a['read'] == true
                 ? null
                 : BrandIcon(
@@ -822,12 +889,43 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     size: 8,
                   ),
             onTap: () {
+              if (a['type'] == 'verification_admin') {
+                s.readNotification(a);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const BusinessAdminScreen(),
+                  ),
+                );
+                return;
+              }
+              if (a['type'] == 'verification' || a['type'] == 'reviews') {
+                s.readNotification(a);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        RestaurantBusinessProfile(id: a['targetId']),
+                  ),
+                );
+                return;
+              }
+              if (a['actorUid'] != null) {
+                s.readNotification(a);
+                openUserProfile(context, a['actorUid']);
+                return;
+              }
               s.markRead();
               final p = s.posts.where((p) => p.id == a['post']).firstOrNull;
               if (p != null) openPost(context, p);
             },
           ),
         ),
+        if (s.cloudSocial != null && list.length >= s.notificationLimit)
+          TextButton(
+            onPressed: s.moreNotifications,
+            child: Text(AppLocalizations.of(context).bizLoadMore),
+          ),
       ],
     );
   }

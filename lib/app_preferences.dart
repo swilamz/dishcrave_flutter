@@ -1,5 +1,8 @@
 import 'brand_icons.dart';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,6 +27,19 @@ class AppPreferences extends ChangeNotifier {
       'preferences.language',
       value,
     );
+    await syncEmailLocale();
+  }
+
+  Future<void> syncEmailLocale() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+      await FirebaseFirestore.instance
+          .doc('users/${user.uid}/preferences/email')
+          .set({'locale': locale.languageCode});
+    } catch (_) {
+      // Local language selection still works offline; sync again on next login.
+    }
   }
 
   Future<void> setMode(ThemeMode value) async {

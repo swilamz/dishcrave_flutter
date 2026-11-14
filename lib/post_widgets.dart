@@ -1,3 +1,7 @@
+import 'business.dart';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'brand_icons.dart';
 import 'remote_media_image.dart';
 import 'interface_labels.dart';
@@ -305,6 +309,8 @@ class _PostCardState extends State<PostCard> {
                   padding: const EdgeInsets.only(top: 6),
                   child: RelativeTime(p.createdAt!),
                 ),
+              if (p.businessRestaurantId != null)
+                _RestaurantTag(id: p.businessRestaurantId!),
               if (place != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 9),
@@ -532,4 +538,46 @@ class PostActionButton extends StatelessWidget {
       icon: icon,
     ),
   );
+}
+
+class _RestaurantTag extends StatefulWidget {
+  const _RestaurantTag({required this.id});
+  final String id;
+  @override
+  State<_RestaurantTag> createState() => _RestaurantTagState();
+}
+
+class _RestaurantTagState extends State<_RestaurantTag> {
+  late Future<DocumentSnapshot<Map<String, dynamic>>> request = load();
+  Future<DocumentSnapshot<Map<String, dynamic>>> load() =>
+      FirebaseFirestore.instance.collection('restaurants').doc(widget.id).get();
+  @override
+  void didUpdateWidget(covariant _RestaurantTag old) {
+    super.didUpdateWidget(old);
+    if (old.id != widget.id) request = load();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        future: request,
+        builder: (context, snapshot) {
+          final data = snapshot.data?.data();
+          if (data == null) return const SizedBox.shrink();
+          return TextButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => RestaurantBusinessProfile(id: widget.id),
+              ),
+            ),
+            icon: const BrandIcon(Icons.storefront_outlined, size: 16),
+            label: Text(
+              data['name'],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          );
+        },
+      );
 }

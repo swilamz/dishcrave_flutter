@@ -899,7 +899,7 @@ abstract class AppLocalizations {
   /// No description provided for @ui43.
   ///
   /// In en, this message translates to:
-  /// **'Media unavailable. Connect to the MacBook’s Wi-Fi.'**
+  /// **'Media unavailable. Connect to Tailscale for team access, or the MacBook’s Wi-Fi for local access.'**
   String get ui43;
 
   /// No description provided for @ui44.
@@ -2725,6 +2725,690 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Worth a closer look'**
   String get closerLook;
+
+  /// No description provided for @bizDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get bizDashboard;
+
+  /// No description provided for @bizSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your restaurant'**
+  String get bizSetup;
+
+  /// No description provided for @bizName.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant name'**
+  String get bizName;
+
+  /// No description provided for @bizCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Business category'**
+  String get bizCategory;
+
+  /// No description provided for @bizDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get bizDescription;
+
+  /// No description provided for @bizEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Business email'**
+  String get bizEmail;
+
+  /// No description provided for @bizPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Business phone'**
+  String get bizPhone;
+
+  /// No description provided for @bizApplicant.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner or manager name'**
+  String get bizApplicant;
+
+  /// No description provided for @bizAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant address'**
+  String get bizAddress;
+
+  /// No description provided for @bizLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get bizLocation;
+
+  /// No description provided for @bizEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Ownership evidence: registration details or a verifiable business reference'**
+  String get bizEvidence;
+
+  /// No description provided for @bizHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening hours'**
+  String get bizHours;
+
+  /// No description provided for @bizLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose restaurant logo'**
+  String get bizLogo;
+
+  /// No description provided for @bizCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose cover photo'**
+  String get bizCover;
+
+  /// No description provided for @bizMenus.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose menu images (up to 6)'**
+  String get bizMenus;
+
+  /// No description provided for @bizReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review application'**
+  String get bizReview;
+
+  /// No description provided for @bizSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for verification'**
+  String get bizSubmit;
+
+  /// No description provided for @bizDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft'**
+  String get bizDraft;
+
+  /// No description provided for @bizAlmost.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re almost there!'**
+  String get bizAlmost;
+
+  /// No description provided for @bizSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your business profile has been created and submitted for verification.'**
+  String get bizSubmitted;
+
+  /// No description provided for @bizPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification pending'**
+  String get bizPending;
+
+  /// No description provided for @bizApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get bizApproved;
+
+  /// No description provided for @bizRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get bizRejected;
+
+  /// No description provided for @bizChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes requested'**
+  String get bizChanges;
+
+  /// No description provided for @bizGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Dashboard'**
+  String get bizGo;
+
+  /// No description provided for @bizGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Here’s how your restaurant is doing.'**
+  String get bizGreeting;
+
+  /// No description provided for @bizViews.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile views'**
+  String get bizViews;
+
+  /// No description provided for @bizSaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant saves'**
+  String get bizSaves;
+
+  /// No description provided for @bizTagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged posts'**
+  String get bizTagged;
+
+  /// No description provided for @bizDirections.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions taps'**
+  String get bizDirections;
+
+  /// No description provided for @bizMentions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent mentions'**
+  String get bizMentions;
+
+  /// No description provided for @bizTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top posts'**
+  String get bizTop;
+
+  /// No description provided for @bizFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer feedback'**
+  String get bizFeedback;
+
+  /// No description provided for @bizEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit restaurant profile'**
+  String get bizEdit;
+
+  /// No description provided for @bizMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get bizMenu;
+
+  /// No description provided for @bizPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant photos'**
+  String get bizPhotos;
+
+  /// No description provided for @bizNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity yet'**
+  String get bizNoData;
+
+  /// No description provided for @bizLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this information. Try again.'**
+  String get bizLoadError;
+
+  /// No description provided for @bizSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Check your details and connection, then retry.'**
+  String get bizSaveError;
+
+  /// No description provided for @bizRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please complete this field'**
+  String get bizRequired;
+
+  /// No description provided for @bizMediaRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a logo and cover image before submitting.'**
+  String get bizMediaRequired;
+
+  /// No description provided for @bizAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Business verification'**
+  String get bizAdmin;
+
+  /// No description provided for @bizApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get bizApprove;
+
+  /// No description provided for @bizReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get bizReject;
+
+  /// No description provided for @bizRequestChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Request changes'**
+  String get bizRequestChanges;
+
+  /// No description provided for @bizNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision note'**
+  String get bizNote;
+
+  /// No description provided for @bizFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Followers'**
+  String get bizFollowers;
+
+  /// No description provided for @bizFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get bizFollow;
+
+  /// No description provided for @bizUnfollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow'**
+  String get bizUnfollow;
+
+  /// No description provided for @bizLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get bizLoadMore;
+
+  /// No description provided for @bizNewFollower.
+  ///
+  /// In en, this message translates to:
+  /// **'started following you'**
+  String get bizNewFollower;
+
+  /// No description provided for @bizRestaurantFollower.
+  ///
+  /// In en, this message translates to:
+  /// **'started following'**
+  String get bizRestaurantFollower;
+
+  /// No description provided for @bizNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences'**
+  String get bizNotifications;
+
+  /// No description provided for @bizPushUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Push delivery is not configured. Activity notifications remain available.'**
+  String get bizPushUnavailable;
+
+  /// No description provided for @bizRestaurantFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'New restaurant followers'**
+  String get bizRestaurantFollowers;
+
+  /// No description provided for @bizVerificationUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification updates'**
+  String get bizVerificationUpdates;
+
+  /// No description provided for @bizCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile completion'**
+  String get bizCompletion;
+
+  /// No description provided for @bizSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get bizSave;
+
+  /// No description provided for @bizCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get bizCancel;
+
+  /// No description provided for @bizProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant profile'**
+  String get bizProfile;
+
+  /// No description provided for @bizDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover restaurants'**
+  String get bizDiscover;
+
+  /// No description provided for @bizDays.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get bizDays;
+
+  /// No description provided for @bizComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments and replies'**
+  String get bizComments;
+
+  /// No description provided for @bizLikes.
+  ///
+  /// In en, this message translates to:
+  /// **'Post likes'**
+  String get bizLikes;
+
+  /// No description provided for @bizEmptyFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow people and restaurants to build your community.'**
+  String get bizEmptyFollowing;
+
+  /// No description provided for @bizVerificationUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your restaurant verification was updated'**
+  String get bizVerificationUpdate;
+
+  /// No description provided for @bizMentionNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'tagged your restaurant'**
+  String get bizMentionNotification;
+
+  /// No description provided for @bizReviewNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'reviewed your restaurant'**
+  String get bizReviewNotification;
+
+  /// No description provided for @googleSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in could not be completed. Please try again.'**
+  String get googleSignInFailed;
+
+  /// No description provided for @bizDraftStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Private draft'**
+  String get bizDraftStatus;
+
+  /// No description provided for @bizDraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your restaurant details and submit for verification. Your draft stays private, and analytics begin after submission.'**
+  String get bizDraftHint;
+
+  /// No description provided for @bizValidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid business email.'**
+  String get bizValidEmail;
+
+  /// No description provided for @bizValidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid business phone number.'**
+  String get bizValidPhone;
+
+  /// No description provided for @bizMoreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Please provide more detail.'**
+  String get bizMoreDetails;
+
+  /// No description provided for @emailDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Email delivery'**
+  String get emailDelivery;
+
+  /// No description provided for @emailPublicReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Message for the business owner'**
+  String get emailPublicReason;
+
+  /// No description provided for @emailPrivateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Private administrator notes (not emailed)'**
+  String get emailPrivateNotes;
+
+  /// No description provided for @emailVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email for application updates'**
+  String get emailVerifyTitle;
+
+  /// No description provided for @emailVerifyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We saved your application. Add and verify your sign-in email to receive review updates. Your business contact email is separate.'**
+  String get emailVerifyBody;
+
+  /// No description provided for @emailVerifySend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send verification email'**
+  String get emailVerifySend;
+
+  /// No description provided for @emailVerifyCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I verified my email'**
+  String get emailVerifyCheck;
+
+  /// No description provided for @emailVerifyNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get emailVerifyNew;
+
+  /// No description provided for @emailVerifySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox, then return here to confirm.'**
+  String get emailVerifySent;
+
+  /// No description provided for @emailVerifyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify your email. Try again or sign in again if requested.'**
+  String get emailVerifyError;
+
+  /// No description provided for @emailVerifyStill.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email is not verified yet. Open the verification link first.'**
+  String get emailVerifyStill;
+
+  /// No description provided for @emailStatusQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get emailStatusQueued;
+
+  /// No description provided for @emailStatusBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup or verified email required'**
+  String get emailStatusBlocked;
+
+  /// No description provided for @emailStatusSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get emailStatusSending;
+
+  /// No description provided for @emailStatusRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to retry'**
+  String get emailStatusRetry;
+
+  /// No description provided for @emailStatusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted by email provider'**
+  String get emailStatusAccepted;
+
+  /// No description provided for @emailStatusSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent by provider'**
+  String get emailStatusSent;
+
+  /// No description provided for @emailStatusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered (provider confirmed)'**
+  String get emailStatusDelivered;
+
+  /// No description provided for @emailStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get emailStatusFailed;
+
+  /// No description provided for @emailStatusReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs administrator review'**
+  String get emailStatusReview;
+
+  /// No description provided for @emailStatusSuperseded.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical or superseded request'**
+  String get emailStatusSuperseded;
+
+  /// No description provided for @emailStatusBounced.
+  ///
+  /// In en, this message translates to:
+  /// **'Bounced'**
+  String get emailStatusBounced;
+
+  /// No description provided for @emailStatusComplained.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported as spam'**
+  String get emailStatusComplained;
+
+  /// No description provided for @emailDeliveryInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider acceptance is not delivery confirmation. Open a record to see its event and attempts.'**
+  String get emailDeliveryInfo;
+
+  /// No description provided for @emailAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempts'**
+  String get emailAttempts;
+
+  /// No description provided for @emailProviderId.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider message ID'**
+  String get emailProviderId;
+
+  /// No description provided for @emailNoRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'No email delivery records yet.'**
+  String get emailNoRecords;
+
+  /// No description provided for @emailTypeAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator review request'**
+  String get emailTypeAdmin;
+
+  /// No description provided for @emailTypePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner submission confirmation'**
+  String get emailTypePending;
+
+  /// No description provided for @emailTypeApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner approval'**
+  String get emailTypeApproved;
+
+  /// No description provided for @emailTypeRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner rejection'**
+  String get emailTypeRejected;
+
+  /// No description provided for @emailTypeChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner corrections requested'**
+  String get emailTypeChanges;
+
+  /// No description provided for @emailActivityPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your business verification request is pending review.'**
+  String get emailActivityPending;
+
+  /// No description provided for @emailActivityAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'New business verification request'**
+  String get emailActivityAdmin;
+
+  /// No description provided for @emailActivityApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Congratulations! Your restaurant is now verified.'**
+  String get emailActivityApproved;
+
+  /// No description provided for @emailActivityRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your business verification request was not approved.'**
+  String get emailActivityRejected;
+
+  /// No description provided for @emailActivityChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional information is needed for your restaurant.'**
+  String get emailActivityChanges;
+
+  /// No description provided for @emailStatusOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened (provider reported)'**
+  String get emailStatusOpened;
+
+  /// No description provided for @emailStatusClicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Link opened (provider reported)'**
+  String get emailStatusClicked;
+
+  /// No description provided for @mediaVideoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Video unavailable. Check Tailscale or your local connection, then retry.'**
+  String get mediaVideoUnavailable;
 }
 
 class _AppLocalizationsDelegate

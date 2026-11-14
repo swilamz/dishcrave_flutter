@@ -337,7 +337,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         formError = null;
       });
       flush();
-      final tab = draft.kind == 'business' ? 4 : 0;
+      final tab = draft.kind == 'business' ? 1 : 0;
       final saved = await widget.onEnterApp(tab);
       if (!mounted) return;
       final store = SocialScope.of(context);

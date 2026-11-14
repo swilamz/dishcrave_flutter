@@ -1,3 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'social_connections.dart';
 import 'l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
@@ -119,6 +122,42 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
             ),
             Text('@${p['handle']}', textDirection: TextDirection.ltr),
             Text(p['bio']),
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('publicProfiles')
+                  .doc(widget.uid)
+                  .snapshots(),
+              builder: (context, snapshot) => Wrap(
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ConnectionsScreen(
+                          uid: widget.uid,
+                          following: false,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      '${snapshot.data?.data()?['followerCount'] ?? 0} ${AppLocalizations.of(context).bizFollowers}',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            ConnectionsScreen(uid: widget.uid, following: true),
+                      ),
+                    ),
+                    child: Text(
+                      '${snapshot.data?.data()?['followingCount'] ?? 0} ${AppLocalizations.of(context).following}',
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 16),
             if (store.canFollow(widget.uid))
               FilledButton(

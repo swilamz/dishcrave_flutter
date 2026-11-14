@@ -7,6 +7,167 @@ import 'package:http/testing.dart';
 import 'package:dishcrave_flutter/local_media_client.dart';
 
 void main() {
+  test('HTTPS team base URL resolves stable media IDs with bearer headers, never tokens in URLs', () async {
+    final requests = <http.Request>[];
+    final client = LocalMediaClient(
+      baseUrl: 'https://mac.test-tail.ts.net',
+      userId: () => 'alice',
+      token: () async => 'private-token',
+      client: MockClient((r) async {
+        requests.add(r);
+        return http.Response.bytes([1, 2, 3], 200);
+      }),
+    );
+    await client.image('stable-media-id');
+    await client.image('stable-media-id', thumbnail: true);
+    final video = await client.videoSource('stable-video-id');
+    expect(
+      video.url.toString(),
+      'https://mac.test-tail.ts.net/v1/media/stable-video-id',
+    );
+    expect(video.url.hasQuery, false);
+    expect(video.headers['Authorization'], 'Bearer private-token');
+    expect(requests.map((r) => r.url.path), [
+      '/v1/media/stable-media-id',
+      '/v1/media/stable-media-id/thumbnail',
+    ]);
+    expect(
+      requests.every(
+        (r) =>
+            r.headers['Authorization'] == 'Bearer private-token' &&
+            !r.followRedirects,
+      ),
+      true,
+    );
+  });
+  test(
+    'media reads refresh an expired identity token once and recover',
+    () async {
+      var refreshes = 0, calls = 0;
+      final client = LocalMediaClient(
+        baseUrl: 'https://mac.test-tail.ts.net',
+        userId: () => 'alice',
+        token: () async => 'expired',
+        refreshToken: () async {
+          refreshes++;
+          return 'fresh';
+        },
+        client: MockClient((r) async {
+          calls++;
+          return r.headers['Authorization'] == 'Bearer fresh'
+              ? http.Response.bytes([7], 200)
+              : http.Response('{}', 401);
+        }),
+      );
+      expect(await client.image('stable-id'), [7]);
+      expect(refreshes, 1);
+      expect(calls, 2);
+      expect(await client.image('stable-id'), [7]);
+      expect(calls, 2);
+    },
+  );
+  test('invalid environment URLs are rejected before network access', () {
+    for (final url in [
+      '',
+      'file:///tmp/media',
+      'https://user:secret@host.test',
+      'https://host.test?token=secret',
+      'https://host.test/#token',
+      'https://host.test/nested',
+    ]) {
+      final client = LocalMediaClient(
+        baseUrl: url,
+        token: () async => 'token',
+        userId: () => 'alice',
+      );
+      expect(() => client.uri('/v1/media/id'), throwsA(isA<MediaFailure>()));
+    }
+  });
+  test('failed image requests can recover; account changes do not reuse image cache', () async {
+    var uid = 'alice', online = false, calls = 0;
+    final client = LocalMediaClient(
+      baseUrl: 'https://mac.test-tail.ts.net',
+      userId: () => uid,
+      token: () async => 'token',
+      client: MockClient((r) async {
+        calls++;
+        if (!online) throw const SocketException('offline');
+        return http.Response.bytes([8], 200);
+      }),
+    );
+    await expectLater(client.image('stable-id'), throwsA(isA<MediaFailure>()));
+    online = true;
+    expect(await client.image('stable-id'), [8]);
+    uid = 'bob';
+    expect(await client.image('stable-id'), [8]);
+    expect(calls, 3);
+  });
+  test(
+    'video credentials cannot be assigned to a different signed-in account',
+    () async {
+      var uid = 'alice';
+      final client = LocalMediaClient(
+        baseUrl: 'https://mac.test-tail.ts.net',
+        userId: () => uid,
+        token: () async {
+          uid = 'bob';
+          return 'token';
+        },
+      );
+      await expectLater(
+        client.videoSource('video-id'),
+        throwsA(isA<MediaFailure>()),
+      );
+    },
+  );
+  test(
+    'social writes reject an account mismatch before contacting the server',
+    () async {
+      var sent = false;
+      final client = LocalMediaClient(
+        baseUrl: 'http://127.0.0.1:8080',
+        userId: () => 'bob',
+        token: () async => 'token',
+        client: MockClient((request) async {
+          sent = true;
+          return http.Response('{}', 200);
+        }),
+      );
+      await expectLater(
+        client.socialRequest('/v1/social/follow/user/target', {
+          'selected': true,
+        }, expectedUid: 'alice'),
+        throwsA(isA<MediaFailure>()),
+      );
+      expect(sent, false);
+    },
+  );
+  test(
+    'social writes are cancelled if identity changes during token lookup',
+    () async {
+      var uid = 'alice', sent = false;
+      final client = LocalMediaClient(
+        baseUrl: 'http://127.0.0.1:8080',
+        userId: () => uid,
+        token: () async {
+          uid = 'bob';
+          return 'token';
+        },
+        client: MockClient((request) async {
+          sent = true;
+          return http.Response('{}', 200);
+        }),
+      );
+      await expectLater(
+        client.socialRequest('/v1/social/notifications/read', {
+          'ids': ['notice'],
+        }, expectedUid: 'alice'),
+        throwsA(isA<MediaFailure>()),
+      );
+      expect(sent, false);
+    },
+  );
+
   test('upload streams bytes, sends auth, reports progress, and retries a server failure', () async {
     final folder = await Directory.systemTemp.createTemp('media-client-');
     final file = await File('${folder.path}/photo.jpg')
@@ -73,7 +234,7 @@ void main() {
           isA<MediaFailure>().having(
             (e) => e.message,
             'message',
-            contains('same Wi-Fi'),
+            contains('Tailscale'),
           ),
         ),
       );

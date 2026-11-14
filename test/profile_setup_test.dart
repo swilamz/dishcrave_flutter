@@ -68,7 +68,7 @@ void main() {
     expect(find.text('Nour'), findsNothing);
   });
 
-  testWidgets('business setup opens the profile as a business', (tester) async {
+  testWidgets('business setup opens the business dashboard', (tester) async {
     await launch(
       tester,
       preferences: {'social.onboarding': true},
@@ -101,8 +101,8 @@ void main() {
     expect(find.text('Your spot is almost ready to shine! 🎉'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('setup-next')));
     await tester.pumpAndSettle();
-    expect(find.text('Business'), findsOneWidget);
-    expect(find.textContaining('stays unverified'), findsOneWidget);
+    expect(find.text('Set up your restaurant'), findsOneWidget);
+    expect(find.byKey(const ValueKey('nav-Dashboard')), findsOneWidget);
   });
 
   testWidgets('a finished profile is skipped on the next sign-in', (

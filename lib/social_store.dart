@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'profile_draft.dart';
+import 'cloud_social.dart';
 import 'firestore_posts.dart';
 import 'local_media_client.dart';
 import 'profile_remote.dart';
@@ -17,6 +18,176 @@ class SocialStore extends ChangeNotifier {
   SocialStore({this.directory, this.remotePosts});
 
   final FirestorePosts? remotePosts;
+  CloudSocial? get cloudSocial => remotePosts == null
+      ? null
+      : CloudSocial(remotePosts!.db, remotePosts!.media);
+  final _socialSubscriptions = <StreamSubscription>[];
+  final _followingSubscriptions = <StreamSubscription>[];
+  final _followingPosts = <String, Map<String, FoodPost>>{};
+  List<FoodPost> get followingFeed {
+    final combined = <String, FoodPost>{
+      for (final group in _followingPosts.values) ...group,
+    };
+    final result = combined.values.toList()
+      ..sort(
+        (a, b) => (b.createdAt ?? DateTime(2000)).compareTo(
+          a.createdAt ?? DateTime(2000),
+        ),
+      );
+    return result.take(50).toList();
+  }
+
+  void watchFollowingFeed() {
+    for (final sub in _followingSubscriptions) {
+      sub.cancel();
+    }
+    _followingSubscriptions.clear();
+    _followingPosts.clear();
+    final remote = remotePosts, uid = profileUserId;
+    if (remote == null || uid == null) return;
+    for (final entry in {
+      'authorUid': following.toList(),
+      'businessRestaurantId': followedRestaurants.toList(),
+    }.entries) {
+      for (var start = 0; start < entry.value.length; start += 30) {
+        final values = entry.value.skip(start).take(30).toList(),
+            key = '${entry.key}:$start';
+        _followingSubscriptions.add(
+          remote.db
+              .collection('posts')
+              .where(entry.key, whereIn: values)
+              .orderBy('createdAt', descending: true)
+              .limit(30)
+              .snapshots()
+              .listen(
+                (snapshot) {
+                  if (profileUserId != uid) return;
+                  _followingPosts[key] = {
+                    for (final d in snapshot.docs)
+                      d.id: remote.decode(d.id, d.data()),
+                  };
+                  notifyListeners();
+                },
+                onError: (Object _) {
+                  if (profileUserId == uid) {
+                    error = 'Could not load followed posts. Please retry.';
+                    notifyListeners();
+                  }
+                },
+              ),
+        );
+      }
+    }
+  }
+
+  final followedRestaurants = <String>{};
+  final _followPending = <String>{};
+  int followerCount = 0, notificationLimit = 30, _cloudUnread = 0;
+  void connectSocial() {
+    for (final sub in _socialSubscriptions) {
+      sub.cancel();
+    }
+    _socialSubscriptions.clear();
+    final api = cloudSocial, uid = profileUserId;
+    if (api == null || uid == null) return;
+    void failed(Object _) {
+      if (profileUserId == uid) {
+        error = 'Could not load social activity. Please retry.';
+        notifyListeners();
+      }
+    }
+
+    _socialSubscriptions.add(
+      api.following(uid).listen((ids) {
+        if (profileUserId != uid) return;
+        following
+          ..clear()
+          ..addAll(ids);
+        watchFollowingFeed();
+        notifyListeners();
+      }, onError: failed),
+    );
+    _socialSubscriptions.add(
+      api.following(uid, restaurants: true).listen((ids) {
+        if (profileUserId != uid) return;
+        followedRestaurants
+          ..clear()
+          ..addAll(ids);
+        watchFollowingFeed();
+        notifyListeners();
+      }, onError: failed),
+    );
+    _socialSubscriptions.add(
+      api.followerCount(uid).listen((count) {
+        if (profileUserId == uid) {
+          followerCount = count;
+          notifyListeners();
+        }
+      }, onError: failed),
+    );
+    _socialSubscriptions.add(
+      api.unread(uid).listen((count) {
+        if (profileUserId == uid) {
+          _cloudUnread = count;
+          notifyListeners();
+        }
+      }, onError: failed),
+    );
+    _socialSubscriptions.add(
+      api.notifications(uid, notificationLimit).listen((rows) {
+        if (profileUserId != uid) return;
+        activity
+          ..clear()
+          ..addAll(rows);
+        notifyListeners();
+      }, onError: failed),
+    );
+  }
+
+  void moreNotifications() {
+    notificationLimit += 30;
+    connectSocial();
+  }
+
+  Future<void> followCloud(String id, {bool restaurant = false}) async {
+    final api = cloudSocial, uid = profileUserId;
+    if (api == null || uid == null || (!restaurant && !canFollow(id))) return;
+    final key = '${restaurant ? 'restaurant' : 'user'}:$id';
+    if (!_followPending.add(key)) return;
+    final set = restaurant ? followedRestaurants : following,
+        previous = (restaurant ? followedRestaurants : following).contains(id);
+    previous ? set.remove(id) : set.add(id);
+    notifyListeners();
+    try {
+      await api.follow(
+        restaurant ? 'restaurant' : 'user',
+        id,
+        !previous,
+        expectedUid: uid,
+      );
+    } catch (_) {
+      if (profileUserId == uid) {
+        previous ? set.add(id) : set.remove(id);
+        error = 'Could not update following. Please retry.';
+      }
+    } finally {
+      _followPending.remove(key);
+      notifyListeners();
+    }
+  }
+
+  Future<void> readNotification(Map<String, dynamic> item) async {
+    final uid = profileUserId;
+    if (cloudSocial != null && uid != null && item['id'] != null) {
+      try {
+        await cloudSocial!.read(uid, [item['id'] as String]);
+      } catch (_) {
+        error = 'Could not update notification. Please retry.';
+        notifyListeners();
+      }
+    }
+  }
+
   StreamSubscription<List<FoodPost>>? _feedSubscription;
   StreamSubscription? _interactionsSubscription, _savesSubscription;
   final onlineLikeCounts = <String, int>{};
@@ -92,6 +263,12 @@ class SocialStore extends ChangeNotifier {
     _feedSubscription?.cancel();
     _interactionsSubscription?.cancel();
     _savesSubscription?.cancel();
+    for (final sub in _socialSubscriptions) {
+      sub.cancel();
+    }
+    for (final sub in _followingSubscriptions) {
+      sub.cancel();
+    }
     super.dispose();
   }
 
@@ -171,6 +348,21 @@ class SocialStore extends ChangeNotifier {
   }
 
   void clearAccount() {
+    for (final sub in _socialSubscriptions) {
+      sub.cancel();
+    }
+    _socialSubscriptions.clear();
+    for (final sub in _followingSubscriptions) {
+      sub.cancel();
+    }
+    _followingSubscriptions.clear();
+    _followingPosts.clear();
+    followedRestaurants.clear();
+    _followPending.clear();
+    followerCount = 0;
+    notificationLimit = 30;
+    _cloudUnread = 0;
+
     _interactionsSubscription?.cancel();
     _savesSubscription?.cancel();
     onlineLikeCounts.clear();
@@ -328,12 +520,12 @@ class SocialStore extends ChangeNotifier {
       'draft': draft.toJson(),
       'liked': liked.toList(),
       'saved': savedPosts.toList(),
-      'following': following.toList(),
+      'following': remotePosts == null ? following.toList() : <String>[],
       'interests': interests.toList(),
       'posts': ownPosts.map((p) => p.toJson()).toList(),
       'comments': comments,
       'reviews': reviews,
-      'activity': activity,
+      'activity': remotePosts == null ? activity : <Map<String, dynamic>>[],
     });
     final places = savedRestaurants.map((e) => e.toString()).toList();
     final onboard = onboardingDone, session = previewSession;
@@ -392,6 +584,12 @@ class SocialStore extends ChangeNotifier {
       following.remove(id);
       persist();
       notifyListeners();
+      return;
+    }
+    if (identical(set, following) &&
+        remotePosts != null &&
+        !id.startsWith('demo-')) {
+      followCloud(id);
       return;
     }
     if (remotePosts != null &&
@@ -500,6 +698,43 @@ class SocialStore extends ChangeNotifier {
     following.remove(userId);
     following.remove('me');
     connectFeed();
+    // Migrate only this persisted account's real UID relationships. Demo IDs
+    // are deliberately kept out of Firestore; the server validates all targets.
+    final migrationKey = 'social.pendingFollowMigration.$userId';
+    final legacyFollows =
+        {...following, ...?_prefs?.getStringList(migrationKey)}
+            .where(
+              (id) =>
+                  id.length >= 20 && !id.startsWith('demo-') && id != userId,
+            )
+            .toList();
+    if (cloudSocial != null &&
+        _prefs?.getBool('social.followMigration.$userId') != true) {
+      // Retain the source queue before the live listener replaces local follows.
+      await _prefs?.setStringList(migrationKey, legacyFollows);
+      final retry = <String>[];
+      for (final target in legacyFollows) {
+        if (profileUserId != userId) {
+          retry.add(target);
+          continue;
+        }
+        try {
+          await cloudSocial!.follow('user', target, true, expectedUid: userId);
+        } on MediaFailure catch (failure) {
+          if (failure.message != 'This account or restaurant is unavailable.' &&
+              failure.message != 'This account is no longer available.') {
+            retry.add(target);
+          }
+        } catch (_) {
+          retry.add(target);
+        }
+      }
+      await _prefs?.setStringList(migrationKey, retry);
+      if (retry.isEmpty) {
+        await _prefs?.setBool('social.followMigration.$userId', true);
+      }
+    }
+    connectSocial();
     if (directory != null && _cloudId(userId)) {
       try {
         final remote = await directory!.load(userId);
@@ -773,6 +1008,16 @@ class SocialStore extends ChangeNotifier {
   }
 
   void markRead() {
+    if (cloudSocial != null && profileUserId != null) {
+      final uid = profileUserId!;
+      cloudSocial!.readAll(uid).catchError((Object _) {
+        if (profileUserId == uid) {
+          error = 'Could not update notifications.';
+          notifyListeners();
+        }
+      });
+      return;
+    }
     for (final a in activity) {
       a['read'] = true;
     }
@@ -780,7 +1025,9 @@ class SocialStore extends ChangeNotifier {
     persist();
   }
 
-  int get unread => activity.where((a) => a['read'] != true).length;
+  int get unread => cloudSocial == null
+      ? activity.where((a) => a['read'] != true).length
+      : _cloudUnread;
   void dismissError() {
     error = null;
     notifyListeners();

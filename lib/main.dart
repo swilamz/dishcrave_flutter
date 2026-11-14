@@ -65,6 +65,7 @@ class _DishcraveAppState extends State<DishcraveApp> {
       if (!store.loaded) await store.load();
       session = await auth.restore();
       if (session != null) {
+        await AppPreferences.instance.syncEmailLocale();
         await store.beginProfile(
           userId: session!.userId,
           suggestedName: session!.name,

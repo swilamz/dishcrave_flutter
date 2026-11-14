@@ -710,7 +710,9 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      error!,
+                      error!.startsWith('Google sign-in')
+                          ? AppLocalizations.of(context).googleSignInFailed
+                          : error!,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.tertiary,
                       ),

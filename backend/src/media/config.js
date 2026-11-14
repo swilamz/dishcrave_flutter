@@ -10,6 +10,7 @@ export function config(env = process.env) {
   if (!path.isAbsolute(root)) throw new Error('MEDIA_STORAGE_ROOT must be an absolute path');
   return {
     root, host: env.HOST || '0.0.0.0', port: number('PORT', 8080, 65535),
+    trustLoopbackProxy: env.MEDIA_TRUST_LOOPBACK_PROXY === 'true',
     imageBytes: number('MAX_IMAGE_MB', 15, 30) * 1024 ** 2,
     videoBytes: number('MAX_VIDEO_MB', 100, 250) * 1024 ** 2,
     attachments: number('MAX_ATTACHMENTS_PER_POST', 6, 6),

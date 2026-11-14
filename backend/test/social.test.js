@@ -1,0 +1,76 @@
+import test,{before,after,beforeEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
+import {doc,setDoc,getDoc,updateDoc} from 'firebase/firestore';
+import {initializeApp,deleteApp} from 'firebase-admin/app';
+import {getFirestore} from 'firebase-admin/firestore';
+import {socialServices} from '../src/media/social.js';
+let env,app,db,api;
+before(async()=>{env=await initializeTestEnvironment({projectId:'demo-dishcrave',firestore:{rules:await readFile('../firestore.rules','utf8')}});app=initializeApp({projectId:'demo-dishcrave'},'social-test');db=getFirestore(app);api=socialServices(db);});
+after(async()=>{await env?.cleanup();if(app)await deleteApp(app);});
+beforeEach(async()=>{await env.clearFirestore();await db.doc('users/alice').set({displayName:'Alice',handle:'alice',accountKind:'business'});await db.doc('users/bob').set({displayName:'Bob',handle:'bob'});await db.doc('restaurants/cafe').set({name:'Cafe',ownerUid:'bob',managerUids:['bob'],verificationStatus:'pending'});});
+test('follow mirrors, counts, idempotency, cooldown, self prevention',async()=>{
+ await api.follow('alice','user','bob',true);await api.follow('alice','user','bob',true);
+ assert.equal((await db.doc('publicProfiles/bob').get()).data().followerCount,1);
+ assert.equal((await db.collection('users/bob/notifications').get()).size,1);
+ assert.equal((await db.doc('users/alice/following/bob').get()).exists,true);
+ await api.follow('alice','user','bob',false);assert.equal((await db.doc('users/bob/followers/alice').get()).exists,false);
+ await api.follow('alice','user','bob',true);assert.equal((await db.collection('users/bob/notifications').get()).size,1);
+ await assert.rejects(api.follow('alice','user','alice',true));
+});
+test('restaurant follows distinct and own restaurant rejected',async()=>{
+ await api.follow('alice','restaurant','cafe',true);assert.equal((await db.doc('restaurants/cafe').get()).data().followerCount,1);
+ assert.equal((await db.doc('users/alice/following/cafe').get()).exists,false);
+ const n=(await db.collection('users/bob/notifications').get()).docs[0].data();assert.equal(n.targetType,'restaurant');assert.equal(n.actorUid,'alice');
+ await assert.rejects(api.follow('bob','restaurant','cafe',true));
+});
+test('notification private, read-only mutable, client edges denied',async()=>{
+ await api.follow('alice','user','bob',true);const n=(await db.collection('users/bob/notifications').get()).docs[0];
+ const bob=env.authenticatedContext('bob').firestore(),alice=env.authenticatedContext('alice').firestore();
+ await assertSucceeds(getDoc(doc(bob,n.ref.path)));await assertFails(getDoc(doc(alice,n.ref.path)));
+ await assertFails(updateDoc(doc(bob,n.ref.path),{read:true}));await api.readNotifications('bob',[n.id]);assert.equal((await db.doc(n.ref.path).get()).data().read,true);assert.equal((await db.doc('users/bob/socialCounters/notifications').get()).data().unread,0);await assertFails(updateDoc(doc(bob,n.ref.path),{actorUid:'bob'}));
+ await assertFails(setDoc(doc(alice,'users/bob/notifications/forged'),{read:false,actorUid:'bob'}));
+ await assertFails(setDoc(doc(alice,'users/alice/following/bob'),{createdAt:new Date()}));
+});
+test('application persists, admin-only approval, duplicate rejection',async()=>{
+ const data={name:'Test Cafe',category:'Cafe',description:'A good test cafe',email:'cafe@example.com',phone:'123456789',applicant:'Alice Owner',address:'123 Test Street',location:'Cairo',evidence:'Business registration number 123456',logoId:'11111111-1111-4111-8111-111111111111',coverId:'22222222-2222-4222-8222-222222222222',menuIds:[],hours:''};
+ await api.application('alice',data,true);await api.application('alice',data,true);assert.equal((await db.collection('businessEmailOutbox').get()).size,2);
+ await assert.rejects(api.decide({uid:'alice'},'alice','approved',''));
+ await api.decide({uid:'admin',admin:true},'alice','approved','Verified ownership');assert.equal((await db.doc('restaurants/alice').get()).data().verificationStatus,'approved');
+ await assertFails(updateDoc(doc(env.authenticatedContext('alice').firestore(),'restaurants/alice'),{verificationStatus:'approved'}));
+ await assertFails(getDoc(doc(env.authenticatedContext('bob').firestore(),'businessApplications/alice')));
+});
+test('analytics deduplicate and stay manager-only',async()=>{
+ await api.metric('alice','cafe','views');await api.metric('alice','cafe','views');
+ const metric=(await db.collection('restaurants/cafe/dailyMetrics').get()).docs[0];assert.equal(metric.data().views,1);
+ await assertFails(getDoc(doc(env.authenticatedContext('alice').firestore(),metric.ref.path)));
+ await assertSucceeds(getDoc(doc(env.authenticatedContext('bob').firestore(),metric.ref.path)));
+ await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),'restaurants/cafe')));
+});
+test('preferences remain private and reject invalid fields',async()=>{
+ const alice=env.authenticatedContext('alice').firestore(),bob=env.authenticatedContext('bob').firestore();
+ const path='users/alice/preferences/notifications',data={followers:true,comments:true,likes:true,restaurantFollowers:true,mentions:true,reviews:true,verification:true,push:false};
+ await assertSucceeds(setDoc(doc(alice,path),data));await assertFails(getDoc(doc(bob,path)));await assertFails(updateDoc(doc(alice,path),{push:'yes'}));await assertFails(updateDoc(doc(alice,path),{admin:true}));
+});
+test('saves persist; owners cannot review their own restaurant',async()=>{
+ await api.saveRestaurant('alice','cafe',true);assert.equal((await db.doc('users/alice/savedRestaurants/cafe').get()).exists,true);
+ await api.saveRestaurant('alice','cafe',false);assert.equal((await db.doc('users/alice/savedRestaurants/cafe').get()).exists,false);
+ await api.review('alice','cafe',{rating:4,text:'A pleasant meal'});assert.equal((await db.doc('restaurants/cafe/reviews/alice').get()).data().rating,4);
+ await assert.rejects(api.review('bob','cafe',{rating:5,text:'Own review'}));await assert.rejects(api.editRestaurant('alice','cafe',{name:'Cafe',description:'changed',hours:''}));
+});
+
+test('incomplete drafts stay private and do not create restaurant or email records',async()=>{
+ await api.application('alice',{name:'C'},false);
+ assert.equal((await db.doc('businessApplications/alice').get()).data().status,'draft');
+ assert.equal((await db.doc('restaurants/alice').get()).exists,false);
+ assert.equal((await db.collection('businessEmailOutbox').get()).size,0);
+});
+test('unread counters survive pagination and duplicate read requests',async()=>{
+ const batch=db.batch();for(let n=0;n<45;n++)batch.set(db.doc(`users/bob/notifications/n_${n}`),{read:false,actorUid:'alice',createdAt:new Date()});
+ batch.set(db.doc('users/bob/socialCounters/notifications'),{unread:45});await batch.commit();
+ await api.readNotifications('bob',['n_0','n_0','n_1']);await api.readNotifications('bob',['n_0','n_1']);
+ assert.equal((await db.doc('users/bob/socialCounters/notifications').get()).data().unread,43);
+ await api.readNotifications('alice',['n_2']);assert.equal((await db.doc('users/bob/notifications/n_2').get()).data().read,false);
+ await api.readAllNotifications('bob');assert.equal((await db.doc('users/bob/socialCounters/notifications').get()).data().unread,0);
+});

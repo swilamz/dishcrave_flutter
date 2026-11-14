@@ -1,12 +1,27 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'auth.dart';
 
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({FirebaseAuth? auth})
-    : _auth = auth ?? FirebaseAuth.instance;
+  FirebaseAuthRepository({
+    FirebaseAuth? auth,
+    this._googleCredential,
+  }) : _auth = auth ?? FirebaseAuth.instance;
+  final Future<OAuthCredential> Function()? _googleCredential;
+  static Future<void>? _googleInitialization;
+  static Future<OAuthCredential> _nativeGoogleCredential() async {
+    await (_googleInitialization ??= GoogleSignIn.instance.initialize());
+    final account = await GoogleSignIn.instance.authenticate();
+    final idToken = account.authentication.idToken;
+    if (idToken == null) {
+      throw StateError('Google sign-in did not return an identity token.');
+    }
+    return GoogleAuthProvider.credential(idToken: idToken);
+  }
 
   final FirebaseAuth _auth;
   String? _verificationId;
@@ -80,13 +95,39 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthSession> signInWithGoogle() {
-    return _federated(
-      GoogleAuthProvider()
-        ..addScope('email')
-        ..addScope('profile'),
-      'google',
-    );
+  Future<AuthSession> signInWithGoogle() async {
+    final native =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android);
+    if (!native && _googleCredential == null) {
+      return _federated(GoogleAuthProvider(), 'google');
+    }
+    try {
+      final credential = await (_googleCredential ?? _nativeGoogleCredential)();
+      final current = _auth.currentUser;
+      final result = current?.isAnonymous == true
+          ? await current!.linkWithCredential(credential)
+          : await _auth.signInWithCredential(credential);
+      if (result.user == null) {
+        throw StateError('Sign-in did not return an account.');
+      }
+      return _session(
+        result.user!,
+        provider: 'google',
+        fresh: result.additionalUserInfo?.isNewUser ?? false,
+      );
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled ||
+          error.code == GoogleSignInExceptionCode.interrupted) {
+        throw const AuthCanceled();
+      }
+      throw StateError(
+        'Google sign-in could not be completed. Please try again.',
+      );
+    } on FirebaseAuthException catch (error) {
+      throw StateError(_message(error));
+    }
   }
 
   @override
@@ -103,8 +144,12 @@ class FirebaseAuthRepository implements AuthRepository {
     try {
       final current = _auth.currentUser;
       final result = current == null
-          ? await _auth.signInWithProvider(provider)
-          : await current.linkWithProvider(provider);
+          ? (kIsWeb
+                ? await _auth.signInWithPopup(provider)
+                : await _auth.signInWithProvider(provider))
+          : (kIsWeb
+                ? await current.linkWithPopup(provider)
+                : await current.linkWithProvider(provider));
       final user = result.user;
       if (user == null) {
         throw StateError('Sign-in did not return an account.');
@@ -215,7 +260,17 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    await _auth.signOut();
+    if (!kIsWeb && _googleInitialization != null) {
+      // This clears the app's Google session without disconnecting its grant.
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        /* Firebase is already signed out. */
+      }
+    }
+  }
 
   String _message(FirebaseAuthException error) {
     switch (error.code) {

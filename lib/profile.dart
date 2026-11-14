@@ -1,3 +1,8 @@
+import 'social_connections.dart';
+import 'business.dart';
+
+import 'package:firebase_auth/firebase_auth.dart';
+
 import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
 import 'interface_labels.dart';
@@ -95,6 +100,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String section = 'Posts';
   void connections(bool following) {
     final s = SocialScope.of(context);
+    if (s.cloudSocial != null && s.profileUserId != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              ConnectionsScreen(uid: s.profileUserId!, following: following),
+        ),
+      );
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -348,14 +363,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         Expanded(
                           child: stat(
-                            '0',
+                            '${s.followerCount}',
                             'Followers',
                             () => connections(false),
                           ),
                         ),
                         Expanded(
                           child: stat(
-                            '${s.following.length}',
+                            '${s.following.length + s.followedRestaurants.length}',
                             'Following',
                             () => connections(true),
                           ),
@@ -532,6 +547,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               : PhotoGrid(s.ownPosts),
         if (section == 'Saved')
           PhotoGrid(s.posts.where((p) => s.savedPosts.contains(p.id)).toList()),
+        if (section == 'Places' && s.cloudSocial != null)
+          const SavedBusinessPlaces(),
         if (section == 'Places')
           s.savedRestaurants.isEmpty
               ? EmptyState(
@@ -755,6 +772,24 @@ class DishcraveSettings extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          FutureBuilder<IdTokenResult>(
+            future: SocialScope.of(context).cloudSocial == null
+                ? null
+                : FirebaseAuth.instance.currentUser?.getIdTokenResult(true),
+            builder: (context, snapshot) =>
+                snapshot.data?.claims?['admin'] == true
+                ? ListTile(
+                    leading: const BrandIcon(Icons.verified_user_outlined),
+                    title: Text(AppLocalizations.of(context).bizAdmin),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const BusinessAdminScreen(),
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
           ListTile(
             leading: const BrandIcon(Icons.person_outline),
             title: Text(AppLocalizations.of(context).editProfile),
@@ -853,7 +888,7 @@ class DishcraveSettings extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute<void>(
-                builder: (_) => const PermissionsSettings(),
+                builder: (_) => const NotificationPreferencesScreen(),
               ),
             ),
           ),

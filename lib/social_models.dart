@@ -57,6 +57,7 @@ class FoodPost {
     required this.caption,
     required this.category,
     this.restaurantId,
+    this.businessRestaurantId,
     this.location = '',
     this.createdAt,
     this.revision = 0,
@@ -89,6 +90,7 @@ class FoodPost {
   String get media => attachments.first.path;
   bool get video => attachments.first.video;
   final int? restaurantId;
+  final String? businessRestaurantId;
   final bool local;
   final int likes;
   Map<String, dynamic> toJson() => {
@@ -105,6 +107,7 @@ class FoodPost {
     'caption': caption,
     'category': category,
     'restaurantId': restaurantId,
+    'businessRestaurantId': businessRestaurantId,
     'location': location,
     'likes': likes,
     'local': local,
@@ -125,6 +128,7 @@ class FoodPost {
     caption: j['caption'],
     category: j['category'],
     restaurantId: j['restaurantId'],
+    businessRestaurantId: j['businessRestaurantId'],
     location: j['location'] ?? '',
     likes: j['likes'] ?? 0,
     local: j['local'] ?? true,

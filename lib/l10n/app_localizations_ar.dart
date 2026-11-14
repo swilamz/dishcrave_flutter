@@ -442,7 +442,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ui42 => 'ربما لاحقًا';
 
   @override
-  String get ui43 => 'الوسائط غير متاحة. اتصل بشبكة واي فاي جهاز MacBook.';
+  String get ui43 =>
+      'الوسائط غير متاحة. اتصل بـ Tailscale للوصول مع الفريق، أو بشبكة Wi-Fi الخاصة بالماك للوصول المحلي.';
 
   @override
   String get ui44 => 'تم تحديث القائمة!';
@@ -1411,4 +1412,357 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get closerLook => 'يستحق نظرة أقرب';
+
+  @override
+  String get bizDashboard => 'لوحة الأعمال';
+
+  @override
+  String get bizSetup => 'إعداد مطعمك';
+
+  @override
+  String get bizName => 'اسم المطعم';
+
+  @override
+  String get bizCategory => 'نوع النشاط';
+
+  @override
+  String get bizDescription => 'الوصف';
+
+  @override
+  String get bizEmail => 'البريد الإلكتروني للنشاط';
+
+  @override
+  String get bizPhone => 'رقم هاتف النشاط';
+
+  @override
+  String get bizApplicant => 'اسم المالك أو المدير';
+
+  @override
+  String get bizAddress => 'عنوان المطعم';
+
+  @override
+  String get bizLocation => 'الموقع';
+
+  @override
+  String get bizEvidence =>
+      'إثبات الملكية: بيانات التسجيل أو مرجع تجاري يمكن التحقق منه';
+
+  @override
+  String get bizHours => 'مواعيد العمل';
+
+  @override
+  String get bizLogo => 'اختيار شعار المطعم';
+
+  @override
+  String get bizCover => 'اختيار صورة الغلاف';
+
+  @override
+  String get bizMenus => 'اختيار صور القائمة (حتى ٦)';
+
+  @override
+  String get bizReview => 'مراجعة الطلب';
+
+  @override
+  String get bizSubmit => 'إرسال للتحقق';
+
+  @override
+  String get bizDraft => 'حفظ المسودة';
+
+  @override
+  String get bizAlmost => 'أوشكت على الانتهاء!';
+
+  @override
+  String get bizSubmitted => 'تم إنشاء ملف نشاطك وإرساله للتحقق.';
+
+  @override
+  String get bizPending => 'التحقق قيد الانتظار';
+
+  @override
+  String get bizApproved => 'تم التحقق';
+
+  @override
+  String get bizRejected => 'مرفوض';
+
+  @override
+  String get bizChanges => 'مطلوب تعديلات';
+
+  @override
+  String get bizGo => 'الانتقال إلى لوحة الأعمال';
+
+  @override
+  String get bizGreeting => 'إليك أداء مطعمك.';
+
+  @override
+  String get bizViews => 'زيارات الملف';
+
+  @override
+  String get bizSaves => 'حفظ المطعم';
+
+  @override
+  String get bizTagged => 'المنشورات المشار فيها للمطعم';
+
+  @override
+  String get bizDirections => 'طلبات الاتجاهات';
+
+  @override
+  String get bizMentions => 'الإشارات الأخيرة';
+
+  @override
+  String get bizTop => 'أفضل المنشورات';
+
+  @override
+  String get bizFeedback => 'آراء العملاء';
+
+  @override
+  String get bizEdit => 'تعديل ملف المطعم';
+
+  @override
+  String get bizMenu => 'القائمة';
+
+  @override
+  String get bizPhotos => 'صور المطعم';
+
+  @override
+  String get bizNoData => 'لا يوجد نشاط بعد';
+
+  @override
+  String get bizLoadError => 'تعذر تحميل هذه المعلومات. حاول مجددًا.';
+
+  @override
+  String get bizSaveError =>
+      'تعذر الحفظ. تحقق من البيانات والاتصال ثم حاول مجددًا.';
+
+  @override
+  String get bizRequired => 'يرجى إكمال هذا الحقل';
+
+  @override
+  String get bizMediaRequired => 'اختر شعارًا وصورة غلاف قبل الإرسال.';
+
+  @override
+  String get bizAdmin => 'التحقق من الأنشطة';
+
+  @override
+  String get bizApprove => 'موافقة';
+
+  @override
+  String get bizReject => 'رفض';
+
+  @override
+  String get bizRequestChanges => 'طلب تعديلات';
+
+  @override
+  String get bizNote => 'ملاحظات القرار';
+
+  @override
+  String get bizFollowers => 'المتابعون';
+
+  @override
+  String get bizFollow => 'متابعة';
+
+  @override
+  String get bizUnfollow => 'إلغاء المتابعة';
+
+  @override
+  String get bizLoadMore => 'تحميل المزيد';
+
+  @override
+  String get bizNewFollower => 'بدأ بمتابعتك';
+
+  @override
+  String get bizRestaurantFollower => 'بدأ بمتابعة';
+
+  @override
+  String get bizNotifications => 'تفضيلات الإشعارات';
+
+  @override
+  String get bizPushUnavailable =>
+      'إشعارات الهاتف غير مهيأة. تظل إشعارات النشاط متاحة.';
+
+  @override
+  String get bizRestaurantFollowers => 'متابعو المطعم الجدد';
+
+  @override
+  String get bizVerificationUpdates => 'تحديثات التحقق';
+
+  @override
+  String get bizCompletion => 'اكتمال الملف';
+
+  @override
+  String get bizSave => 'حفظ';
+
+  @override
+  String get bizCancel => 'إلغاء';
+
+  @override
+  String get bizProfile => 'ملف المطعم';
+
+  @override
+  String get bizDiscover => 'اكتشف المطاعم';
+
+  @override
+  String get bizDays => 'أيام';
+
+  @override
+  String get bizComments => 'التعليقات والردود';
+
+  @override
+  String get bizLikes => 'إعجابات المنشورات';
+
+  @override
+  String get bizEmptyFollowing => 'تابع الأشخاص والمطاعم لبناء مجتمعك.';
+
+  @override
+  String get bizVerificationUpdate => 'تم تحديث حالة التحقق من مطعمك';
+
+  @override
+  String get bizMentionNotification => 'أشار إلى مطعمك';
+
+  @override
+  String get bizReviewNotification => 'كتب تقييمًا لمطعمك';
+
+  @override
+  String get googleSignInFailed =>
+      'تعذر إكمال تسجيل الدخول باستخدام Google. حاول مجددًا.';
+
+  @override
+  String get bizDraftStatus => 'مسودة خاصة';
+
+  @override
+  String get bizDraftHint =>
+      'أكمل بيانات مطعمك وأرسلها للتحقق. تظل مسودتك خاصة، وتبدأ الإحصاءات بعد إرسال الطلب.';
+
+  @override
+  String get bizValidEmail => 'أدخل بريدًا إلكترونيًا صالحًا للنشاط.';
+
+  @override
+  String get bizValidPhone => 'أدخل رقم هاتف صالحًا للنشاط.';
+
+  @override
+  String get bizMoreDetails => 'يرجى إضافة تفاصيل أكثر.';
+
+  @override
+  String get emailDelivery => 'حالة رسائل البريد';
+
+  @override
+  String get emailPublicReason => 'رسالة لصاحب النشاط التجاري';
+
+  @override
+  String get emailPrivateNotes => 'ملاحظات خاصة للمسؤول (لا تُرسل بالبريد)';
+
+  @override
+  String get emailVerifyTitle => 'أكّد بريدك الإلكتروني لتلقي تحديثات الطلب';
+
+  @override
+  String get emailVerifyBody =>
+      'حفظنا طلبك. أضف بريد تسجيل الدخول وأكّده لتلقي تحديثات المراجعة. بريد التواصل الخاص بالنشاط منفصل عن بريد حسابك.';
+
+  @override
+  String get emailVerifySend => 'إرسال رسالة تأكيد البريد';
+
+  @override
+  String get emailVerifyCheck => 'أكدت بريدي الإلكتروني';
+
+  @override
+  String get emailVerifyNew => 'عنوان البريد الإلكتروني';
+
+  @override
+  String get emailVerifySent => 'راجع صندوق بريدك، ثم عُد إلى هنا للتأكيد.';
+
+  @override
+  String get emailVerifyError =>
+      'تعذر تأكيد البريد. حاول مجددًا أو أعد تسجيل الدخول إذا طُلب منك ذلك.';
+
+  @override
+  String get emailVerifyStill =>
+      'لم يتم تأكيد بريدك بعد. افتح رابط التأكيد أولًا.';
+
+  @override
+  String get emailStatusQueued => 'في قائمة الإرسال';
+
+  @override
+  String get emailStatusBlocked => 'يلزم إكمال الإعداد أو تأكيد البريد';
+
+  @override
+  String get emailStatusSending => 'جارٍ الإرسال';
+
+  @override
+  String get emailStatusRetry => 'بانتظار إعادة المحاولة';
+
+  @override
+  String get emailStatusAccepted => 'قبله مزود البريد';
+
+  @override
+  String get emailStatusSent => 'أرسله مزود البريد';
+
+  @override
+  String get emailStatusDelivered => 'تم التسليم بتأكيد المزود';
+
+  @override
+  String get emailStatusFailed => 'فشل الإرسال';
+
+  @override
+  String get emailStatusReview => 'يحتاج إلى مراجعة المسؤول';
+
+  @override
+  String get emailStatusSuperseded => 'طلب سابق أو مستبدل';
+
+  @override
+  String get emailStatusBounced => 'تعذر تسليم الرسالة';
+
+  @override
+  String get emailStatusComplained => 'أُبلغ عنه كبريد مزعج';
+
+  @override
+  String get emailDeliveryInfo =>
+      'قبول مزود البريد للرسالة لا يؤكد تسليمها. افتح السجل لعرض الحدث والمحاولات.';
+
+  @override
+  String get emailAttempts => 'المحاولات';
+
+  @override
+  String get emailProviderId => 'معرّف الرسالة لدى المزود';
+
+  @override
+  String get emailNoRecords => 'لا توجد سجلات بريد بعد.';
+
+  @override
+  String get emailTypeAdmin => 'طلب مراجعة للمسؤول';
+
+  @override
+  String get emailTypePending => 'تأكيد استلام طلب المالك';
+
+  @override
+  String get emailTypeApproved => 'موافقة للمالك';
+
+  @override
+  String get emailTypeRejected => 'رفض للمالك';
+
+  @override
+  String get emailTypeChanges => 'طلب تعديلات من المالك';
+
+  @override
+  String get emailActivityPending => 'طلب توثيق نشاطك التجاري قيد المراجعة.';
+
+  @override
+  String get emailActivityAdmin => 'طلب جديد لتوثيق نشاط تجاري';
+
+  @override
+  String get emailActivityApproved => 'تهانينا! أصبح مطعمك موثقًا.';
+
+  @override
+  String get emailActivityRejected =>
+      'لم تتم الموافقة على طلب توثيق نشاطك التجاري.';
+
+  @override
+  String get emailActivityChanges => 'نحتاج إلى معلومات إضافية عن مطعمك.';
+
+  @override
+  String get emailStatusOpened => 'فُتحت الرسالة بحسب المزود';
+
+  @override
+  String get emailStatusClicked => 'فُتح الرابط بحسب المزود';
+
+  @override
+  String get mediaVideoUnavailable =>
+      'الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا.';
 }

@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
 import 'interface_labels.dart';
@@ -71,6 +73,7 @@ class _CreateScreenState extends State<CreateScreen>
       draftPostId = null;
       category = 'Pasta';
       restaurantId = null;
+      businessRestaurantId = null;
       restoringDraft = false;
       draftOwner = owner;
       draftLoaded = true;
@@ -93,6 +96,7 @@ class _CreateScreenState extends State<CreateScreen>
         location.text = value['location'] ?? '';
         category = value['category'] ?? 'Pasta';
         restaurantId = value['restaurantId'];
+        businessRestaurantId = value['businessRestaurantId'];
         media
           ..clear()
           ..addAll(
@@ -120,6 +124,7 @@ class _CreateScreenState extends State<CreateScreen>
       'location': location.text,
       'category': category,
       'restaurantId': restaurantId,
+      'businessRestaurantId': businessRestaurantId,
       'media': media.map((m) => m.toJson()).toList(),
     });
     Future<void> write() async {
@@ -136,6 +141,7 @@ class _CreateScreenState extends State<CreateScreen>
 
   String category = 'Pasta';
   int? restaurantId;
+  String? businessRestaurantId;
   @override
   void initState() {
     super.initState();
@@ -375,6 +381,7 @@ class _CreateScreenState extends State<CreateScreen>
             '${caption.text.trim()}${hashtags.isEmpty ? '' : '\n$hashtags'}',
         category: category,
         restaurantId: restaurantId,
+        businessRestaurantId: businessRestaurantId,
         location: location.text.trim(),
         local: true,
         createdAt: DateTime.now(),
@@ -398,6 +405,7 @@ class _CreateScreenState extends State<CreateScreen>
       tags.clear();
       location.clear();
       restaurantId = null;
+      businessRestaurantId = null;
     });
     notice(context, s.error ?? 'Your story is published.');
     draftTimer?.cancel();
@@ -637,6 +645,46 @@ class _CreateScreenState extends State<CreateScreen>
               },
       ),
       const SizedBox(height: 16),
+      if (SocialScope.of(context).cloudSocial != null)
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('restaurants')
+              .limit(50)
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) return const SizedBox.shrink();
+            final docs = snapshot.data!.docs;
+            return DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: docs.any((d) => d.id == businessRestaurantId)
+                  ? businessRestaurantId
+                  : null,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).bizName,
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: '',
+                  child: Text(AppLocalizations.of(context).noRestaurant),
+                ),
+                for (final d in docs)
+                  DropdownMenuItem(
+                    value: d.id,
+                    child: Text(
+                      d.data()['name'],
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: busy
+                  ? null
+                  : (v) {
+                      setState(() => businessRestaurantId = v == '' ? null : v);
+                      saveDraft();
+                    },
+            );
+          },
+        ),
       DropdownButtonFormField<int>(
         key: ValueKey(restaurantId),
         initialValue: restaurantId,

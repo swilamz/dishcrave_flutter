@@ -3,6 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { readFile } from 'node:fs/promises';
 import { MediaError } from './config.js';
+import { socialServices } from './social.js';
 import { assertEditable } from './post_permissions.js';
 export async function firebaseServices(env = process.env) {
   const projectId = env.FIREBASE_PROJECT_ID || 'dishcrave-app';
@@ -14,7 +15,10 @@ export async function firebaseServices(env = process.env) {
   await credential.getAccessToken();
   const app = initializeApp({ credential, projectId }, 'local-media');
   const firestore = getFirestore(app);
+  const resolveUser=async uid=>{try{return await getAuth(app).getUser(uid);}catch(error){if(error.code==='auth/user-not-found')return null;throw error;}};
   return {
+    resolveUser,
+    social: socialServices(firestore,async uid=>{const u=await resolveUser(uid);return !!u&&!u.disabled;},{resolveUser,adminUids:(env.BUSINESS_ADMIN_UIDS||'').split(',').map(v=>v.trim()).filter(Boolean)}),
     async setAvatar(uid, mediaId) {
       const ref = firestore.collection('publicProfiles').doc(uid);
       await ref.set({avatarId:mediaId, updatedAt:FieldValue.serverTimestamp()}, {merge:true});
@@ -34,9 +38,16 @@ export async function firebaseServices(env = process.env) {
           return existing.data();
         }
         const profile = await tx.get(firestore.collection('users').doc(data.authorUid));
+        const restaurant=data.businessRestaurantId?await tx.get(firestore.doc(`restaurants/${data.businessRestaurantId}`)):null;
+        if(data.businessRestaurantId&&!restaurant.exists)throw new MediaError(404,'Restaurant unavailable.');
         const p = profile.data();
         const post = { ...data, revision:0, authorName: String(p?.displayName || 'Food lover').slice(0,120), authorHandle: String(p?.handle || '').slice(0,64), createdAt: FieldValue.serverTimestamp() };
         tx.create(ref, post);
+        for(const manager of restaurant?.data()?.managerUids||[]){
+          if(manager===data.authorUid)continue;
+          tx.set(firestore.doc(`users/${manager}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
+          tx.create(firestore.doc(`users/${manager}/notifications/mention_${id}`),{type:'mentions',actorUid:data.authorUid,actorName:p?.displayName||'Food lover',actorHandle:p?.handle||'',recipientUid:manager,targetType:'post',targetId:id,targetName:restaurant.data().name,post:id,read:false,createdAt:FieldValue.serverTimestamp()});
+        }
         return post;
       });
     },
