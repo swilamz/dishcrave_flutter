@@ -118,6 +118,109 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _openProfileMenu(BuildContext context, SocialStore s) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: cream,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _menuRow(sheetContext, 'settings', Icons.settings_outlined, 'Settings'),
+                _menuRow(sheetContext, 'edit', Icons.person_outline, 'Edit profile'),
+                _menuRow(
+                  sheetContext,
+                  'scanner',
+                  Icons.auto_awesome,
+                  'Scan a Menu with AI',
+                ),
+                _menuRow(
+                  sheetContext,
+                  'intro',
+                  Icons.replay,
+                  'Replay introduction',
+                ),
+                const Divider(height: 18),
+                _menuRow(
+                  sheetContext,
+                  'signout',
+                  Icons.logout,
+                  'Sign out',
+                  color: rust,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!context.mounted || action == null) return;
+    switch (action) {
+      case 'settings':
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const DishcraveSettings()),
+        );
+      case 'edit':
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()),
+        );
+      case 'scanner':
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const MenuScannerScreen()),
+        );
+      case 'intro':
+        await s.resetOnboarding();
+      case 'signout':
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Sign out of Dishcrave?'),
+            content: const Text(
+              'You can sign back in with the same account. Stories saved only on this phone stay here.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Stay'),
+              ),
+              TextButton(
+                key: const ValueKey('confirm-sign-out'),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Sign out', style: TextStyle(color: rust)),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true) await widget.onSignOut();
+    }
+  }
+
+  Widget _menuRow(
+    BuildContext sheetContext,
+    String value,
+    IconData icon,
+    String label, {
+    Color color = ink,
+  }) {
+    return ListTile(
+      key: ValueKey('menu-$value'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      leading: Icon(icon, color: color),
+      title: Text(
+        label,
+        style: TextStyle(color: color, fontWeight: FontWeight.w600),
+      ),
+      onTap: () => Navigator.pop(sheetContext, value),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
@@ -137,70 +240,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
-              PopupMenuButton<String>(
+              IconButton(
+                key: const ValueKey('profile-menu'),
                 tooltip: 'Profile settings',
-                onSelected: (v) async {
-                  if (v == 'logout') {
-                    await widget.onSignOut();
-                  } else if (v == 'onboarding') {
-                    await s.resetOnboarding();
-                  } else if (v == 'permissions') {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const PermissionsSettings(),
-                      ),
-                    );
-                  } else if (v == 'scanner') {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const MenuScannerScreen(),
-                      ),
-                    );
-                  } else {
-                    showDialog<void>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: const Text('Your local preview'),
-                        content: const Text(
-                          'Your posts, profile, saves and interactions stay on this device. Online accounts, uploads and community notifications require a backend. The discovery collection contains fictional creators and sample places.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(c),
-                            child: const Text('Got it'),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(
-                    value: 'permissions',
-                    child: Text('Permissions'),
-                  ),
-                  const PopupMenuItem(
-                    value: 'scanner',
-                    child: Row(
-                      children: [
-                        Icon(Icons.auto_awesome, size: 18, color: teal),
-                        SizedBox(width: 10),
-                        Text('AI Menu Scanner'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'about',
-                    child: Text('About this preview'),
-                  ),
-                  const PopupMenuItem(
-                    value: 'onboarding',
-                    child: Text('Replay introduction'),
-                  ),
-                  const PopupMenuItem(value: 'logout', child: Text('Sign out')),
-                ],
+                onPressed: () => _openProfileMenu(context, s),
+                icon: const Icon(Icons.more_horiz, color: teal),
               ),
             ],
           ),
@@ -274,8 +318,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 4),
                         Text(
                           s.accountKind == 'business'
-                              ? 'Hosted by ${s.draft.displayName.isEmpty ? s.name : s.draft.displayName}. Saved on this device, and not marked verified.'
-                              : 'Your taste notes stay on this device and can be edited any time.',
+                              ? 'Hosted by ${s.draft.displayName.isEmpty ? s.name : s.draft.displayName}. A business stays unverified until Dishcrave confirms it.'
+                              : 'Your food personality is part of your Dishcrave profile. Update your tastes anytime!',
                           style: const TextStyle(
                             color: muted,
                             height: 1.4,
@@ -342,7 +386,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Icon(Icons.auto_awesome, size: 18),
                         SizedBox(width: 8),
                         Text(
-                          'Scan Menu with AI · For Owners',
+                          'Scan a Menu with AI',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -567,6 +611,59 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class DishcraveSettings extends StatelessWidget {
+  const DishcraveSettings({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text(
+            'Your name, role, and tastes are saved with your Dishcrave account when you are signed in.',
+            style: TextStyle(color: muted, height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          ListTile(
+            leading: const Icon(Icons.notifications_none, color: teal),
+            title: const Text('Notifications'),
+            subtitle: const Text(
+              'Followers, likes, and comments. Optional.',
+            ),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const PermissionsSettings(),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined, color: teal),
+            title: const Text('Permissions'),
+            subtitle: const Text('Camera, photos, and notifications.'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const PermissionsSettings(),
+              ),
+            ),
+          ),
+          const ListTile(
+            leading: Icon(Icons.lock_outline, color: teal),
+            title: Text('Privacy'),
+            subtitle: Text(
+              'Likes, comments, and new stories still stay on this phone. The community feed is not connected yet.',
+            ),
+            isThreeLine: true,
+          ),
+        ],
       ),
     );
   }

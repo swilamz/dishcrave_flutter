@@ -11,14 +11,18 @@ import 'dishcrave_flow_test.dart';
 
 void main() {
   test(
-    'refresh mixes recent and trending and changes the selection order',
+    'refresh keeps the sample feed stable and does not overlap',
     () async {
       SharedPreferences.setMockInitialValues({});
       final s = SocialStore();
       await s.load();
       final before = s.recommended.map((p) => p.id).toList();
-      await s.refreshFeed();
-      expect(s.recommended.map((p) => p.id).toList(), isNot(before));
+      final first = s.refreshFeed();
+      final second = s.refreshFeed();
+      expect(identical(first, second), isTrue);
+      await first;
+      expect(s.feedOnline, isFalse);
+      expect(s.recommended.map((p) => p.id).toList(), before);
       await s.publish(
         FoodPost(
           id: 'new',

@@ -1,10 +1,20 @@
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'profile_draft.dart';
 import 'profile_remote.dart';
+
+/// Debug builds can reach a machine on the local network with
+/// `--dart-define=API_BASE_URL=http://YOUR_MAC_IP:8080`.
+/// Release builds require https.
+String dishcraveApiBase() {
+  const defined = String.fromEnvironment('API_BASE_URL');
+  if (defined.isNotEmpty) return defined;
+  return 'http://127.0.0.1:8080';
+}
 
 /// Profile storage behind the Node.js API. Identity comes from the Firebase
 /// ID token, not from the user id passed by the client.
@@ -91,6 +101,9 @@ class SqlProfileDirectory implements ProfileDirectory {
     String path, [
     Map<String, dynamic>? jsonBody,
   ]) async {
+    if (kReleaseMode && baseUrl.startsWith('http://')) {
+      throw StateError('Release builds need an https API address.');
+    }
     final token = await _token();
     if (token == null || token.isEmpty) {
       throw StateError('Sign in again before saving your profile.');

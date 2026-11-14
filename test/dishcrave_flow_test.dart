@@ -3,6 +3,8 @@ import 'package:dishcrave_flutter/composer.dart';
 import 'package:dishcrave_flutter/auth.dart';
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:dishcrave_flutter/social_models.dart';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +76,34 @@ Future<void> launch(
   await tester.pumpAndSettle();
 }
 
+Future<void> launchSignedIn(
+  WidgetTester tester, {
+  Size size = const Size(402, 874),
+  String role = 'reviewer',
+}) {
+  final auth = FakeAuth()
+    ..session = const AuthSession('test', 'Test food lover');
+  return launch(
+    tester,
+    size: size,
+    auth: auth,
+    preferences: {
+      'social.onboarding': true,
+      'social.state': jsonEncode({
+        'name': 'Test food lover',
+        'handle': 'test.table',
+        'bio': 'Hungry',
+        'avatar': '',
+        'profileComplete': true,
+        'profilePending': false,
+        'profileUserId': 'test',
+        'accountKind': role,
+        'draft': {'kind': role},
+      }),
+    },
+  );
+}
+
 void main() {
   test('social actions and legacy saved restaurants survive restart', () async {
     SharedPreferences.setMockInitialValues({
@@ -83,7 +113,6 @@ void main() {
     await first.load();
     expect(first.savedRestaurants, {0, 2});
     await first.finishOnboarding();
-    await first.startPreview();
     first.toggle(first.liked, 'pasta');
     first.toggle(first.savedPosts, 'pasta');
     first.toggle(first.following, 'maya');
@@ -103,7 +132,7 @@ void main() {
     await first.persist();
     final restored = SocialStore();
     await restored.load();
-    expect(restored.previewSession, true);
+    expect(restored.onboardingDone, true);
     expect(restored.onboardingDone, true);
     expect(restored.name, 'Amina');
     expect(restored.liked, contains('pasta'));
@@ -115,7 +144,8 @@ void main() {
     await restored.signOut();
     final loggedOut = SocialStore();
     await loggedOut.load();
-    expect(loggedOut.previewSession, false);
+    expect(loggedOut.profileUserId, isNull);
+    expect(loggedOut.name, 'Food lover');
     expect(loggedOut.onboardingDone, true);
     first.dispose();
     restored.dispose();
@@ -197,10 +227,7 @@ void main() {
   testWidgets('preview feed likes saves follows and comments work', (
     tester,
   ) async {
-    await launch(
-      tester,
-      preferences: {'social.onboarding': true, 'social.previewSession': true},
-    );
+    await launchSignedIn(tester);
     await tester.tap(find.byTooltip('Like post').first);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Unlike post'), findsOneWidget);
@@ -230,11 +257,7 @@ void main() {
     tester,
   ) async {
     for (final size in [const Size(320, 568), const Size(834, 1194)]) {
-      await launch(
-        tester,
-        preferences: {'social.onboarding': true, 'social.previewSession': true},
-        size: size,
-      );
+      await launchSignedIn(tester, size: size);
       for (final tab in ['Explore', 'Create', 'Activity', 'Profile', 'Home']) {
         await tester.tap(find.byKey(ValueKey('nav-$tab')));
         await tester.pumpAndSettle();
@@ -282,8 +305,8 @@ void main() {
       await tester.tap(find.text('Preview post'));
       await tester.pumpAndSettle();
       expect(find.text('One last look'), findsOneWidget);
-      await tester.ensureVisible(find.text('Publish to preview'));
-      await tester.tap(find.text('Publish to preview'));
+      await tester.ensureVisible(find.text('Save on this phone'));
+      await tester.tap(find.text('Save on this phone'));
       await tester.pumpAndSettle();
       expect(published, true);
       expect(store.ownPosts.single.caption, 'Pizza with friends');

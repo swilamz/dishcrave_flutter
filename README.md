@@ -11,7 +11,7 @@ flutter pub get
 flutter run
 ```
 
-Every cold launch shows the animated brand reveal. First launch continues through four swipeable onboarding pages, then welcome. Skip also persists completion. Use **Explore local preview** to enter the functional local app. Later launches restore the preview session. Profile settings can sign out or replay onboarding.
+Every cold launch shows the animated brand reveal, then a one-time permissions introduction, then onboarding and sign-in. Guest mode is not available. A restored Firebase session loads the profile from the API. Profile settings can sign out or replay the introduction.
 
 ## Working in this build
 

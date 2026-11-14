@@ -21,10 +21,7 @@ Future<void> main() async {
     DishcraveApp(
       auth: FirebaseAuthRepository(),
       directory: SqlProfileDirectory(
-        baseUrl: const String.fromEnvironment(
-          'API_BASE_URL',
-          defaultValue: 'http://127.0.0.1:8080',
-        ),
+        baseUrl: dishcraveApiBase(),
       ),
     ),
   );
@@ -50,7 +47,6 @@ class _DishcraveAppState extends State<DishcraveApp> {
   @override
   void initState() {
     super.initState();
-    if (!store.loaded) store.load();
     restore();
   }
 
@@ -62,7 +58,16 @@ class _DishcraveAppState extends State<DishcraveApp> {
 
   Future<void> restore() async {
     try {
+      if (!store.loaded) await store.load();
       session = await auth.restore();
+      if (session != null) {
+        await store.beginProfile(
+          userId: session!.userId,
+          suggestedName: session!.name,
+          email: session!.email,
+          provider: session!.provider,
+        );
+      }
     } catch (_) {
       authError = 'Your session could not be restored. Please log in again.';
     }
@@ -154,7 +159,8 @@ class _DishcraveAppState extends State<DishcraveApp> {
                 body: Center(child: CircularProgressIndicator()),
               );
             }
-            if (session != null || store.previewSession) {
+            if (store.replayIntro) return const OnboardingScreen();
+            if (session != null) {
               if (store.profilePending && !store.profileComplete) {
                 return ProfileSetupFlow(
                   key: const ValueKey('profile-setup'),
