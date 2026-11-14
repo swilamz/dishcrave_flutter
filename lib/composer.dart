@@ -1,4 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+import 'interface_labels.dart';
+
 import 'dart:io';
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -6,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import 'data.dart';
+import 'post_management.dart' show confirmedPublications, publicationSignals;
 import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
@@ -37,17 +48,107 @@ class CreateScreen extends StatefulWidget {
   State<CreateScreen> createState() => _CreateScreenState();
 }
 
-class _CreateScreenState extends State<CreateScreen> {
+class _CreateScreenState extends State<CreateScreen>
+    with WidgetsBindingObserver {
   final caption = TextEditingController(),
       location = TextEditingController(),
       tags = TextEditingController();
   final media = <PostMedia>[];
   bool busy = false, previewing = false;
+  String? draftPostId;
+  Timer? draftTimer;
+  String? draftOwner;
+  bool draftLoaded = false, restoringDraft = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final owner = SocialScope.of(context).profileUserId;
+    if (!draftLoaded || draftOwner != owner) {
+      restoringDraft = true;
+      draftTimer?.cancel();
+      caption.clear();
+      tags.clear();
+      location.clear();
+      media.clear();
+      draftPostId = null;
+      category = 'Pasta';
+      restaurantId = null;
+      businessRestaurantId = null;
+      restoringDraft = false;
+      draftOwner = owner;
+      draftLoaded = true;
+      restoreDraft(owner);
+    }
+  }
+
+  Future<void> restoreDraft(String? owner) async {
+    if (owner == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('mediaDraft.$owner');
+    if (!mounted || owner != draftOwner || raw == null) return;
+    try {
+      final value = jsonDecode(raw) as Map<String, dynamic>;
+      restoringDraft = true;
+      setState(() {
+        draftPostId = value['id'];
+        caption.text = value['caption'] ?? '';
+        tags.text = value['tags'] ?? '';
+        location.text = value['location'] ?? '';
+        category = value['category'] ?? 'Pasta';
+        restaurantId = value['restaurantId'];
+        businessRestaurantId = value['businessRestaurantId'];
+        media
+          ..clear()
+          ..addAll(
+            (value['media'] as List).map(
+              (m) => PostMedia.fromJson(Map<String, dynamic>.from(m)),
+            ),
+          );
+      });
+      restoringDraft = false;
+    } catch (_) {
+      restoringDraft = false;
+      /* An unreadable draft must not block creating a new one. */
+    }
+  }
+
+  void saveDraft({bool immediately = false}) {
+    if (restoringDraft) return;
+    draftTimer?.cancel();
+    final owner = draftOwner;
+    if (owner == null) return;
+    final snapshot = jsonEncode({
+      'id': draftPostId,
+      'caption': caption.text,
+      'tags': tags.text,
+      'location': location.text,
+      'category': category,
+      'restaurantId': restaurantId,
+      'businessRestaurantId': businessRestaurantId,
+      'media': media.map((m) => m.toJson()).toList(),
+    });
+    Future<void> write() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('mediaDraft.$owner', snapshot);
+    }
+
+    if (immediately) {
+      unawaited(write());
+    } else {
+      draftTimer = Timer(const Duration(milliseconds: 400), write);
+    }
+  }
+
   String category = 'Pasta';
   int? restaurantId;
+  String? businessRestaurantId;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    caption.addListener(saveDraft);
+    tags.addListener(saveDraft);
+    location.addListener(saveDraft);
     recover();
   }
 
@@ -62,10 +163,7 @@ class _CreateScreenState extends State<CreateScreen> {
       }
     } catch (_) {
       if (mounted) {
-        notice(
-          context,
-          'Could not recover your media. Please select it again.',
-        );
+        notice(context, AppLocalizations.of(context).completion18);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -73,7 +171,20 @@ class _CreateScreenState extends State<CreateScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      saveDraft(immediately: true);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    saveDraft(immediately: true);
+    caption.removeListener(saveDraft);
+    tags.removeListener(saveDraft);
+    location.removeListener(saveDraft);
     caption.dispose();
     location.dispose();
     tags.dispose();
@@ -92,8 +203,10 @@ class _CreateScreenState extends State<CreateScreen> {
     final picked = files.take(remaining).toList();
     // Validate the entire batch before adding any of it to the draft.
     for (final file in picked) {
-      if (await file.length() > 100 * 1024 * 1024) {
-        throw StateError('Each file must be smaller than 100 MB.');
+      if (await file.length() > (isVideo(file) ? 100 : 15) * 1024 * 1024) {
+        throw StateError(
+          'Photos must be at most 15 MB; videos at most 100 MB.',
+        );
       }
       if (isVideo(file)) {
         final validation = VideoPlayerController.file(File(file.path));
@@ -121,7 +234,11 @@ class _CreateScreenState extends State<CreateScreen> {
       rethrow;
     }
     if (!mounted) return;
-    setState(() => media.addAll(additions));
+    setState(() {
+      draftPostId = null;
+      media.addAll(additions);
+    });
+    saveDraft();
     if (files.length > remaining) {
       notice(
         context,
@@ -139,9 +256,13 @@ class _CreateScreenState extends State<CreateScreen> {
       if (widget.mediaPicker != null) {
         final selected = await widget.mediaPicker!(remaining);
         if (mounted) {
-          setState(() => media.addAll(selected.take(remaining)));
+          setState(() {
+            draftPostId = null;
+            media.addAll(selected.take(remaining));
+          });
+          saveDraft();
           if (selected.length > remaining) {
-            notice(context, 'A post can have up to 6 photos and videos.');
+            notice(context, AppLocalizations.of(context).completion2);
           }
         }
       } else {
@@ -167,20 +288,24 @@ class _CreateScreenState extends State<CreateScreen> {
 
   Future<void> preview() async {
     if (media.isEmpty) {
-      notice(context, 'Choose a photo or video first.');
+      notice(context, AppLocalizations.of(context).completion11);
       return;
     }
     if (caption.text.trim().isEmpty) {
-      notice(context, 'Add a caption to tell your food story.');
+      notice(context, AppLocalizations.of(context).completion3);
       return;
     }
     FocusScope.of(context).unfocus();
     setState(() => previewing = true);
     final accepted = await showModalBottomSheet<bool>(
       context: context,
+      useSafeArea: true,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: cream,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           child: Padding(
@@ -189,7 +314,13 @@ class _CreateScreenState extends State<CreateScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('One last look', style: heading),
+                Text(
+                  AppLocalizations.of(context).previewHeading,
+                  style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1.1,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(18),
@@ -203,19 +334,24 @@ class _CreateScreenState extends State<CreateScreen> {
                 const SizedBox(height: 10),
                 Text(
                   '$category${restaurantId == null ? '' : '  ·  ${restaurants.firstWhere((r) => r.id == restaurantId).name}'}',
-                  style: const TextStyle(color: teal),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'This post will be saved in your local preview. It is not shared online.',
-                  style: TextStyle(color: muted, fontSize: 12),
+                Text(
+                  AppLocalizations.of(context).completion49,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Publish to preview'),
+                    child: Text(AppLocalizations.of(context).publishStory),
                   ),
                 ),
               ],
@@ -234,20 +370,28 @@ class _CreateScreenState extends State<CreateScreen> {
         .map((t) => t.startsWith('#') ? t : '#$t')
         .join(' ');
     final s = SocialScope.of(context);
+    draftPostId ??= 'post-${DateTime.now().microsecondsSinceEpoch}';
+    saveDraft();
     final saved = await s.publish(
       FoodPost(
-        id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+        id: draftPostId ??= 'post-${DateTime.now().microsecondsSinceEpoch}',
         author: 'me',
         attachments: List.of(media),
         caption:
             '${caption.text.trim()}${hashtags.isEmpty ? '' : '\n$hashtags'}',
         category: category,
         restaurantId: restaurantId,
+        businessRestaurantId: businessRestaurantId,
         location: location.text.trim(),
         local: true,
+        createdAt: DateTime.now(),
       ),
     );
     if (!mounted) return;
+    if (saved) {
+      confirmedPublications[draftPostId!] = DateTime.now();
+      publicationSignals.value++;
+    }
     if (!saved) {
       setState(() => busy = false);
       notice(context, s.error ?? 'Could not save your post. Please try again.');
@@ -255,25 +399,40 @@ class _CreateScreenState extends State<CreateScreen> {
     }
     setState(() {
       busy = false;
+      draftPostId = null;
       media.clear();
       caption.clear();
       tags.clear();
       location.clear();
       restaurantId = null;
+      businessRestaurantId = null;
     });
-    notice(context, s.error ?? 'Your story is published in this preview.');
+    notice(context, s.error ?? 'Your story is published.');
+    draftTimer?.cancel();
+    if (draftOwner != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('mediaDraft.$draftOwner');
+    }
     widget.onPublished();
   }
 
   @override
   Widget build(BuildContext context) => ListView(
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
     children: [
-      const Text('A story worth sharing.', style: heading),
+      Text(
+        AppLocalizations.of(context).storyHeading,
+        style: Theme.of(context).textTheme.headlineMedium!
+            .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
+      ),
       const SizedBox(height: 8),
-      const Text(
-        'The first bite. The perfect light. Your point of view.',
-        style: TextStyle(color: muted, height: 1.5),
+      Text(
+        AppLocalizations.of(context).storyBody,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          height: 1.5,
+        ),
       ),
       const SizedBox(height: 24),
       ClipRRect(
@@ -282,7 +441,7 @@ class _CreateScreenState extends State<CreateScreen> {
           height: media.isEmpty ? null : 280,
           child: media.isEmpty
               ? ColoredBox(
-                  color: soft,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
@@ -292,14 +451,14 @@ class _CreateScreenState extends State<CreateScreen> {
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        BrandIcon(
                           Icons.add_photo_alternate_outlined,
                           size: 45,
-                          color: teal,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         const SizedBox(height: 14),
-                        const Text(
-                          'What’s on your table?',
+                        Text(
+                          AppLocalizations.of(context).ui94,
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w600,
@@ -307,19 +466,23 @@ class _CreateScreenState extends State<CreateScreen> {
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 7),
-                        const Text(
-                          'Up to 6 photos and videos, in any mix',
-                          style: TextStyle(color: muted),
+                        Text(
+                          AppLocalizations.of(context).sixMedia,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 18),
                         OutlinedButton.icon(
                           onPressed: busy ? null : pick,
-                          icon: const Icon(
+                          icon: const BrandIcon(
                             Icons.collections_outlined,
                             size: 18,
                           ),
-                          label: const Text('Choose media'),
+                          label: Text(AppLocalizations.of(context).chooseMedia),
                         ),
                       ],
                     ),
@@ -330,7 +493,13 @@ class _CreateScreenState extends State<CreateScreen> {
                   active: widget.active && !previewing && !busy,
                   onRemove: busy
                       ? null
-                      : (index) => setState(() => media.removeAt(index)),
+                      : (index) {
+                          setState(() {
+                            draftPostId = null;
+                            media.removeAt(index);
+                          });
+                          saveDraft();
+                        },
                 ),
         ),
       ),
@@ -342,81 +511,223 @@ class _CreateScreenState extends State<CreateScreen> {
               Expanded(
                 child: Text(
                   '${media.length}/6 selected',
-                  style: const TextStyle(color: muted, fontSize: 13),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
                 ),
               ),
               TextButton.icon(
                 onPressed: busy || media.length == maxPostMedia ? null : pick,
-                icon: const Icon(Icons.add, size: 18),
+                icon: const BrandIcon(Icons.add, size: 18),
                 label: Text(
-                  media.length == maxPostMedia ? 'Limit reached' : 'Add more',
+                  media.length == maxPostMedia
+                      ? AppLocalizations.of(context).limitReached
+                      : AppLocalizations.of(context).addMore,
                 ),
               ),
             ],
           ),
         ),
+      if (media.length > 1) ...[
+        Text(
+          AppLocalizations.of(context).reorder,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 12,
+          ),
+        ),
+        SizedBox(
+          height: 80,
+          child: ReorderableListView.builder(
+            scrollDirection: Axis.horizontal,
+            buildDefaultDragHandles: false,
+            itemCount: media.length,
+            onReorderItem: (oldIndex, newIndex) {
+              if (busy) return;
+              setState(() {
+                final item = media.removeAt(oldIndex);
+                media.insert(newIndex, item);
+                draftPostId = null;
+              });
+              saveDraft();
+            },
+            itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
+              key: ValueKey(media[i].path),
+              index: i,
+              enabled: !busy,
+              child: Container(
+                width: 68,
+                margin: const EdgeInsetsDirectional.only(
+                  end: 8,
+                  top: 8,
+                  bottom: 8,
+                ),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (media[i].video)
+                      BrandIcon(
+                        Icons.videocam_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      )
+                    else
+                      FoodImage(media[i].path),
+                    Positioned(
+                      left: 4,
+                      bottom: 4,
+                      child: CircleAvatar(
+                        radius: 9,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        child: Text(
+                          '${i + 1}',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
       const SizedBox(height: 20),
       TextField(
+        enabled: !busy,
         controller: caption,
         maxLines: 3,
         maxLength: 2000,
-        decoration: const InputDecoration(
-          labelText: 'Your story',
-          hintText: 'Tell us what made it memorable…',
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context).ui99,
+          hintText: AppLocalizations.of(context).ui84,
         ),
       ),
       const SizedBox(height: 12),
       TextField(
+        enabled: !busy,
         controller: tags,
+        textInputAction: TextInputAction.next,
         maxLength: 200,
-        decoration: const InputDecoration(
-          labelText: 'Hashtags',
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context).hashtags,
           hintText: '#Pastalovers #HiddenGems',
         ),
       ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         initialValue: category,
-        decoration: const InputDecoration(labelText: 'Food category'),
-        items: [
-          'Pasta',
-          'Burgers',
-          'Pizza',
-          'Sushi',
-          'Dessert',
-          'Coffee',
-          'Other',
-        ].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-        onChanged: (v) => setState(() => category = v!),
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context).foodCategory,
+        ),
+        items:
+            ['Pasta', 'Burgers', 'Pizza', 'Sushi', 'Dessert', 'Coffee', 'Other']
+                .map(
+                  (v) => DropdownMenuItem(
+                    value: v,
+                    child: Text(categoryLabel(context, v)),
+                  ),
+                )
+                .toList(),
+        onChanged: busy
+            ? null
+            : (v) {
+                setState(() => category = v!);
+                saveDraft();
+              },
       ),
       const SizedBox(height: 16),
+      if (SocialScope.of(context).cloudSocial != null)
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('restaurants')
+              .limit(50)
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) return const SizedBox.shrink();
+            final docs = snapshot.data!.docs;
+            return DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: docs.any((d) => d.id == businessRestaurantId)
+                  ? businessRestaurantId
+                  : null,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).bizName,
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: '',
+                  child: Text(AppLocalizations.of(context).noRestaurant),
+                ),
+                for (final d in docs)
+                  DropdownMenuItem(
+                    value: d.id,
+                    child: Text(
+                      d.data()['name'],
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: busy
+                  ? null
+                  : (v) {
+                      setState(() => businessRestaurantId = v == '' ? null : v);
+                      saveDraft();
+                    },
+            );
+          },
+        ),
       DropdownButtonFormField<int>(
         key: ValueKey(restaurantId),
         initialValue: restaurantId,
-        decoration: const InputDecoration(
-          labelText: 'Tag a restaurant (optional)',
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context).ui79,
         ),
         items: [
-          const DropdownMenuItem<int>(value: -1, child: Text('No restaurant')),
+          DropdownMenuItem<int>(
+            value: -1,
+            child: Text(AppLocalizations.of(context).noRestaurant),
+          ),
           ...restaurants.map(
             (r) => DropdownMenuItem(value: r.id, child: Text(r.name)),
           ),
         ],
-        onChanged: (v) => setState(() => restaurantId = v == -1 ? null : v),
+        onChanged: busy
+            ? null
+            : (v) {
+                setState(() => restaurantId = v == -1 ? null : v);
+                saveDraft();
+              },
       ),
       const SizedBox(height: 16),
       TextField(
+        enabled: !busy,
         controller: location,
+        textInputAction: TextInputAction.done,
         maxLength: 100,
-        decoration: const InputDecoration(
-          labelText: 'Location (optional)',
-          hintText: 'Neighborhood or city',
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context).ui39,
+          hintText: AppLocalizations.of(context).ui45,
         ),
       ),
       const SizedBox(height: 16),
+      if (busy)
+        LinearProgressIndicator(value: SocialScope.of(context).uploadProgress),
       FilledButton(
         onPressed: busy ? null : preview,
-        child: Text(busy ? 'Preparing your story…' : 'Preview post'),
+        child: Text(
+          busy
+              ? AppLocalizations.of(context).preparing
+              : AppLocalizations.of(context).previewPost,
+        ),
       ),
     ],
   );

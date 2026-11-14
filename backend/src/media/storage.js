@@ -1,0 +1,67 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdir, chmod, statfs, rm, readdir, stat, open, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { MediaError } from './config.js';
+
+export async function openStorage(config) {
+  await mkdir(config.root, { recursive: true, mode: 0o700 });
+  await chmod(config.root, 0o700);
+  const lock = path.join(config.root, '.server.lock');
+  try {
+    const pid = Number(await readFile(lock, 'utf8'));
+    try { process.kill(pid, 0); throw new MediaError(503, 'Media storage is already in use'); }
+    catch (e) { if (e.code !== 'ESRCH') throw e; }
+    await rm(lock);
+  } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const handle = await open(lock, 'wx', 0o600);
+  await handle.writeFile(String(process.pid)); await handle.close();
+  for (const dir of ['posts', 'temporary', 'logs']) await mkdir(path.join(config.root, dir), { recursive: true, mode: 0o700 });
+  const db = new DatabaseSync(path.join(config.root, 'index.sqlite'));
+  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
+    CREATE TABLE IF NOT EXISTS media (
+      id TEXT PRIMARY KEY, uid TEXT NOT NULL, post TEXT NOT NULL, slot INTEGER NOT NULL,
+      state TEXT NOT NULL, type TEXT, mime TEXT, digest TEXT, bytes INTEGER,
+      created INTEGER NOT NULL, UNIQUE(uid,post,slot));`);
+  const get = id => db.prepare('SELECT * FROM media WHERE id=?').get(id);
+  const forPost = (uid, post) => db.prepare('SELECT * FROM media WHERE uid=? AND post=? ORDER BY slot').all(uid, post);
+  const file = (id, thumb = false) => {
+    const filename = `${id}${thumb ? '.thumb.jpg' : '.media'}`;
+    const legacy = path.join(config.root, 'posts', filename);
+    const row = get(id);
+    // Hash the verified UID: no client-controlled path segments. Retain legacy paths.
+    if (!row?.post.startsWith('avatar-') || existsSync(legacy)) return legacy;
+    const folder = path.join(config.root, 'avatars', createHash('sha256').update(row.uid).digest('hex'));
+    mkdirSync(folder, {recursive:true,mode:0o700});
+    return path.join(folder,filename);
+  };
+  async function remove(row) {
+    await rm(file(row.id), { force: true });
+    await rm(file(row.id, true), { force: true });
+    db.prepare('DELETE FROM media WHERE id=?').run(row.id);
+  }
+  async function stats() {
+    const space = await statfs(config.root);
+    const stored = db.prepare('SELECT COALESCE(SUM(bytes),0) AS bytes, COUNT(*) AS count FROM media').get();
+    return { freeBytes: space.bavail * space.bsize, indexedBytes: stored.bytes, files: stored.count };
+  }
+  async function capacity() {
+    if ((await stats()).freeBytes < config.minFree + config.videoBytes * config.concurrency * 2) {
+      throw new MediaError(507, 'MacBook storage is low. Free space or back up media before uploading.');
+    }
+  }
+  // Only never-published staging entries expire. A publishing entry is pinned:
+  // Firestore may have committed even if the server lost its response.
+  async function cleanup(now = Date.now()) {
+    for (const row of db.prepare("SELECT * FROM media WHERE state IN ('uploading','ready') AND created<?").all(now - config.retention)) await remove(row);
+    for (const name of await readdir(path.join(config.root, 'temporary'))) {
+      const target = path.join(config.root, 'temporary', name);
+      if ((await stat(target)).mtimeMs < now - config.retention) await rm(target, { force: true });
+    }
+  }
+  // A lock guarantees no other server is processing these after a restart.
+  for (const row of db.prepare("SELECT * FROM media WHERE state='uploading'").all()) await remove(row);
+  return { db, get, forPost, file, remove, stats, capacity, cleanup,
+    async close() { db.close(); await rm(lock, { force: true }); } };
+}

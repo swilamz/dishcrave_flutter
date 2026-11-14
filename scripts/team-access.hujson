@@ -1,0 +1,9 @@
+// REVIEW/MERGE ONLY. Do not replace unrelated existing tailnet policy.
+// Actual server identity observed on 14 November 2026.
+// Remove or narrow any overlapping wildcard allow rules: grants are additive.
+{
+  "hosts": {"dishcrave-media": "100.119.108.21"},
+  "grants": [
+    {"src": ["autogroup:shared"], "dst": ["dishcrave-media"], "ip": ["tcp:443"]}
+  ]
+}

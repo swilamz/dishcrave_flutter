@@ -1,0 +1,1768 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get home => 'الرئيسية';
+
+  @override
+  String get explore => 'استكشف';
+
+  @override
+  String get create => 'إنشاء';
+
+  @override
+  String get activity => 'النشاط';
+
+  @override
+  String get profile => 'الملف الشخصي';
+
+  @override
+  String get forYou => 'لك';
+
+  @override
+  String get following => 'أتابعهم';
+
+  @override
+  String get follow => 'متابعة';
+
+  @override
+  String get settings => 'الإعدادات';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get appearance => 'المظهر';
+
+  @override
+  String get light => 'فاتح';
+
+  @override
+  String get dark => 'داكن';
+
+  @override
+  String get system => 'حسب النظام';
+
+  @override
+  String get preferences => 'التفضيلات';
+
+  @override
+  String get account => 'الحساب';
+
+  @override
+  String get notifications => 'الإشعارات';
+
+  @override
+  String get permissions => 'الأذونات';
+
+  @override
+  String get privacy => 'الخصوصية';
+
+  @override
+  String get editProfile => 'تعديل الملف الشخصي';
+
+  @override
+  String get editPost => 'تعديل المنشور';
+
+  @override
+  String get deletePost => 'حذف المنشور';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get saveChanges => 'حفظ التغييرات';
+
+  @override
+  String get saving => 'جارٍ الحفظ…';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get caption => 'الوصف';
+
+  @override
+  String get location => 'الموقع';
+
+  @override
+  String get posts => 'المنشورات';
+
+  @override
+  String get saved => 'المحفوظات';
+
+  @override
+  String get places => 'الأماكن';
+
+  @override
+  String get comments => 'حول المائدة';
+
+  @override
+  String get reply => 'رد';
+
+  @override
+  String get addComment => 'أضف تعليقًا…';
+
+  @override
+  String get writeReply => 'اكتب ردًا…';
+
+  @override
+  String get conversation => 'شارك في الحوار';
+
+  @override
+  String get viewComments => 'عرض التعليقات والردود';
+
+  @override
+  String get startConversation => 'ابدأ الحوار';
+
+  @override
+  String get sendComment => 'إرسال التعليق';
+
+  @override
+  String get likeComment => 'إعجاب بالتعليق';
+
+  @override
+  String get unlikeComment => 'إلغاء الإعجاب بالتعليق';
+
+  @override
+  String get likePost => 'إعجاب بالمنشور';
+
+  @override
+  String get unlikePost => 'إلغاء الإعجاب بالمنشور';
+
+  @override
+  String get sharePost => 'مشاركة المنشور';
+
+  @override
+  String get savePost => 'حفظ المنشور';
+
+  @override
+  String get unsavePost => 'إلغاء حفظ المنشور';
+
+  @override
+  String get postOptions => 'خيارات المنشور';
+
+  @override
+  String get yourStory => 'تجربتك مع الطعام';
+
+  @override
+  String get skip => 'تخطَّ';
+
+  @override
+  String get continueButton => 'متابعة';
+
+  @override
+  String get login => 'تسجيل الدخول';
+
+  @override
+  String get logout => 'تسجيل الخروج';
+
+  @override
+  String get createAccount => 'إنشاء حساب';
+
+  @override
+  String get email => 'البريد الإلكتروني';
+
+  @override
+  String get password => 'كلمة المرور';
+
+  @override
+  String get name => 'الاسم';
+
+  @override
+  String get username => 'اسم المستخدم';
+
+  @override
+  String get bio => 'نبذة عنك';
+
+  @override
+  String get changePhoto => 'تغيير الصورة';
+
+  @override
+  String get google => 'المتابعة باستخدام Google';
+
+  @override
+  String get apple => 'المتابعة باستخدام Apple';
+
+  @override
+  String get guest => 'المتابعة كضيف';
+
+  @override
+  String get forgot => 'نسيت كلمة المرور؟';
+
+  @override
+  String get chooseMedia => 'اختيار صور وفيديوهات';
+
+  @override
+  String get addMore => 'إضافة المزيد';
+
+  @override
+  String get previewPost => 'معاينة المنشور';
+
+  @override
+  String get publishStory => 'نشر التجربة';
+
+  @override
+  String get foodCategory => 'فئة الطعام';
+
+  @override
+  String get hashtags => 'الوسوم';
+
+  @override
+  String get all => 'الكل';
+
+  @override
+  String get pasta => 'مكرونة';
+
+  @override
+  String get pizza => 'بيتزا';
+
+  @override
+  String get burgers => 'برجر';
+
+  @override
+  String get sushi => 'سوشي';
+
+  @override
+  String get dessert => 'حلويات';
+
+  @override
+  String get coffee => 'قهوة';
+
+  @override
+  String get other => 'أخرى';
+
+  @override
+  String get deleteTitle => 'حذف هذا المنشور؟';
+
+  @override
+  String get deleteWarning =>
+      'سيُحذف المنشور وتعليقاته وصوره وفيديوهاته. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get editWindow => 'متاح خلال أول ١٠ دقائق بعد النشر';
+
+  @override
+  String get deleted => 'تم حذف المنشور.';
+
+  @override
+  String get noRecent => 'لا توجد منشورات حديثة';
+
+  @override
+  String get newStories => 'ستظهر تجارب الطعام الجديدة هنا.';
+
+  @override
+  String get profileUnavailable => 'هذا الملف الشخصي غير متاح.';
+
+  @override
+  String get justNow => 'الآن';
+
+  @override
+  String get yesterday => 'أمس';
+
+  @override
+  String minutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $count دقيقة',
+      many: 'منذ $count دقيقة',
+      few: 'منذ $count دقائق',
+      two: 'منذ دقيقتين',
+      one: 'منذ دقيقة',
+      zero: 'الآن',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $count ساعة',
+      few: 'منذ $count ساعات',
+      two: 'منذ ساعتين',
+      one: 'منذ ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $count يومًا',
+      few: 'منذ $count أيام',
+      two: 'منذ يومين',
+      one: 'أمس',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ui0 => 'إضافة';
+
+  @override
+  String get ui1 => 'إضافة صنف';
+
+  @override
+  String get ui2 => 'إضافة صنف يدويًا';
+
+  @override
+  String get ui3 => 'إضافة صور';
+
+  @override
+  String get ui4 => 'المبلغ المدفوع (جنيه مصري، اختياري)';
+
+  @override
+  String get ui5 => 'جارٍ تحليل القائمة…';
+
+  @override
+  String get ui6 => 'على المائدة';
+
+  @override
+  String get ui7 => 'هاتف النشاط التجاري';
+
+  @override
+  String get ui8 => 'اسم مستخدم النشاط التجاري';
+
+  @override
+  String get ui9 => 'الكاميرا والصور والإشعارات.';
+
+  @override
+  String get ui10 => 'إلغاء الرد';
+
+  @override
+  String get ui11 => 'الفئة';
+
+  @override
+  String get ui12 => 'التواصل لخدمات الطعام والمناسبات';
+
+  @override
+  String get ui13 => 'اختر مطعمًا ورشّح وجبة';
+
+  @override
+  String get ui14 => 'اختيار من الصور';
+
+  @override
+  String get ui15 => 'مسح البحث';
+
+  @override
+  String get ui16 => 'امسح البحث أو اختر فئة أخرى.';
+
+  @override
+  String get ui17 => 'أغلق هذه النافذة وحاول مجددًا.';
+
+  @override
+  String get ui18 => 'التعليق على المنشور';
+
+  @override
+  String get ui19 => 'التعليقات غير متاحة';
+
+  @override
+  String get ui20 => 'المتابعة برقم الهاتف';
+
+  @override
+  String get ui21 => 'تعذّر تحميل التعليقات';
+
+  @override
+  String get ui22 => 'رمز الدولة';
+
+  @override
+  String get ui23 => 'إنشاء حساب';
+
+  @override
+  String get ui24 => 'إنشاء منشور طعام';
+
+  @override
+  String get ui25 => 'اكتشف صُنّاع المحتوى';
+
+  @override
+  String get ui26 => 'اكتشف الطعام';
+
+  @override
+  String get ui27 => 'الاسم الظاهر';
+
+  @override
+  String get ui28 => 'تم';
+
+  @override
+  String get ui29 => 'تعديل الصنف';
+
+  @override
+  String get ui30 => 'تابع بعض صُنّاع المحتوى لتظهر تجاربهم هنا.';
+
+  @override
+  String get ui31 => 'المتابعون والإعجابات والتعليقات. اختياري.';
+
+  @override
+  String get ui32 => 'تجربة طعام';
+
+  @override
+  String get ui33 => 'طعام، أشخاص، أماكن…';
+
+  @override
+  String get ui34 => 'طعام رائع.\nأجمل معًا.';
+
+  @override
+  String get ui35 => 'إنجازات أو جوائز';
+
+  @override
+  String get ui36 => 'رابط إنستغرام أو حساب اجتماعي آخر';
+
+  @override
+  String get ui37 => 'احتفظ بأماكنك المفضلة';
+
+  @override
+  String get ui38 => 'لنبدأ الإعداد! 🚀';
+
+  @override
+  String get ui39 => 'الموقع (اختياري)';
+
+  @override
+  String get ui40 => 'اجعل هذه المساحة تناسب ذوقك';
+
+  @override
+  String get ui41 => 'تحديد الكل كمقروء';
+
+  @override
+  String get ui42 => 'ربما لاحقًا';
+
+  @override
+  String get ui43 =>
+      'الوسائط غير متاحة. اتصل بـ Tailscale للوصول مع الفريق، أو بشبكة Wi-Fi الخاصة بالماك للوصول المحلي.';
+
+  @override
+  String get ui44 => 'تم تحديث القائمة!';
+
+  @override
+  String get ui45 => 'الحي أو المدينة';
+
+  @override
+  String get ui46 => 'لم نعثر على صُنّاع محتوى';
+
+  @override
+  String get ui47 => 'لا توجد نتائج قريبة';
+
+  @override
+  String get ui48 => 'لم نعثر على أماكن';
+
+  @override
+  String get ui49 => 'لا يوجد شيء هنا بعد';
+
+  @override
+  String get ui50 => 'الاسم الرسمي للنشاط التجاري';
+
+  @override
+  String get ui51 => 'الموقع الإلكتروني الرسمي';
+
+  @override
+  String get ui52 => 'على هذا الهاتف';
+
+  @override
+  String get ui53 => 'فتح الفيديو';
+
+  @override
+  String get ui54 => 'تفضيل آخر';
+
+  @override
+  String get ui55 => 'كلمة المالك';
+
+  @override
+  String get ui56 => 'رقم الهاتف';
+
+  @override
+  String get ui57 => 'السعر (جنيه مصري)';
+
+  @override
+  String get ui58 => 'إعدادات الملف الشخصي';
+
+  @override
+  String get ui59 => 'البريد الإلكتروني العام للنشاط';
+
+  @override
+  String get ui60 => 'بريد التواصل العام';
+
+  @override
+  String get ui61 => 'إعادة إرسال الرمز';
+
+  @override
+  String get ui62 => 'رابط الحجز أو الطلب';
+
+  @override
+  String get ui63 => 'حفظ';
+
+  @override
+  String get ui64 => 'احفظ مطعمًا أثناء الاستكشاف.';
+
+  @override
+  String get ui65 => 'حفظ التوصية';
+
+  @override
+  String get ui66 => 'مسح مجددًا';
+
+  @override
+  String get ui67 => 'مسح القائمة';
+
+  @override
+  String get ui68 => 'امسح قائمتك';
+
+  @override
+  String get ui69 => 'إرسال رمز التحقق';
+
+  @override
+  String get ui70 => 'شارك حتى ست صور وفيديوهات';
+
+  @override
+  String get ui71 => 'شارك تجربتك';
+
+  @override
+  String get ui72 => 'نبذة قصيرة';
+
+  @override
+  String get ui73 => 'سجّل الدخول للمشاركة في الحوار.';
+
+  @override
+  String get ui74 => 'تسجيل الخروج من Dishcrave؟';
+
+  @override
+  String get ui75 => 'الطبق المميز';
+
+  @override
+  String get ui76 => 'رابط اجتماعي';
+
+  @override
+  String get ui77 => 'البقاء';
+
+  @override
+  String get ui78 => 'عنوان الشارع';
+
+  @override
+  String get ui79 => 'إضافة مطعم (اختياري)';
+
+  @override
+  String get ui80 => 'الشعار التعريفي';
+
+  @override
+  String get ui81 => 'التقاط صورة';
+
+  @override
+  String get ui82 => 'اضغط على إنشاء لمشاركة أول صورة أو فيديو لطعامك.';
+
+  @override
+  String get ui83 => 'اضغط لتقييم هذه الوجبة';
+
+  @override
+  String get ui84 => 'ما الذي جعل هذه التجربة مميزة؟';
+
+  @override
+  String get ui85 => 'أخبرنا بتفضيلك الآخر';
+
+  @override
+  String get ui86 => 'جرّب مطبخًا آخر أو امسح البحث.';
+
+  @override
+  String get ui87 => 'جرّب اسمًا أو اسم مستخدم آخر.';
+
+  @override
+  String get ui88 => 'جرّب بحثًا آخر أو شارك اكتشافك الخاص.';
+
+  @override
+  String get ui89 => 'تحقّق';
+
+  @override
+  String get ui90 => 'موقع إلكتروني أو مدونة طعام';
+
+  @override
+  String get ui91 => 'ما الذي تحبه؟';
+
+  @override
+  String get ui92 => 'ما نوع هذا المكان؟';
+
+  @override
+  String get ui93 => 'بماذا تنصح؟';
+
+  @override
+  String get ui94 => 'ماذا على مائدتك؟';
+
+  @override
+  String get ui95 => 'أي وجبة؟';
+
+  @override
+  String get ui96 => 'كتابة تقييم مطعم';
+
+  @override
+  String get ui97 =>
+      'يمكنك العودة بالحساب نفسه. التجارب المحفوظة على هذا الهاتف ستبقى هنا.';
+
+  @override
+  String get ui98 => 'توصيتك تهمنا';
+
+  @override
+  String get ui99 => 'تجربتك';
+
+  @override
+  String get ui100 => 'مائدتك وتجاربك';
+
+  @override
+  String get ui101 => 'هدوء قليل في الوقت الحالي';
+
+  @override
+  String get ui102 => 'ماسح قوائم الطعام الذكي';
+
+  @override
+  String get ui103 => 'الخريطة';
+
+  @override
+  String get ui104 => 'الرائج';
+
+  @override
+  String get ui105 => 'صُنّاع المحتوى';
+
+  @override
+  String get onboardDiscoverTitle => 'عالم يستحق\nأن تتذوقه.';
+
+  @override
+  String get onboardShareTitle => 'وراء كل طبق\nحكاية.';
+
+  @override
+  String get onboardConnectTitle => 'اعثر على من\nيشاركونك شغفك.';
+
+  @override
+  String get onboardExploreTitle => 'اتبع\nشهيتك.';
+
+  @override
+  String get onboardDiscoverBody =>
+      'اكتشف أطباقًا مميزة وأماكن خفية في حيّك والحكايات وراء كل طبق.';
+
+  @override
+  String get onboardShareBody =>
+      'التقط أول لقمة وشارك صورك وفيديوهاتك والأماكن التي أحببتها.';
+
+  @override
+  String get onboardConnectBody =>
+      'تابع محبّي الطعام وصُنّاع المحتوى. هناك دائمًا مكان لك على مائدتنا.';
+
+  @override
+  String get onboardExploreBody =>
+      'احفظ أطباقك المفضلة واستكشف مطابخ جديدة. دع فضولك يقودك إلى مذاق رائع.';
+
+  @override
+  String get storyHeading => 'تجربة تستحق المشاركة.';
+
+  @override
+  String get storyBody => 'أول لقمة. أجمل ضوء. رؤيتك الخاصة.';
+
+  @override
+  String get sixMedia => 'حتى ٦ صور وفيديوهات بأي ترتيب';
+
+  @override
+  String get reorder => 'اسحب لترتيب صور تجربتك';
+
+  @override
+  String get previewHeading => 'نظرة أخيرة';
+
+  @override
+  String get preparing => 'جارٍ تجهيز منشورك…';
+
+  @override
+  String get foodStory => 'تجربة طعام';
+
+  @override
+  String get noRestaurant => 'بدون مطعم';
+
+  @override
+  String get limitReached => 'وصلت إلى الحد الأقصى';
+
+  @override
+  String get accountInfo =>
+      'يُحفظ اسمك ونوع حسابك وتفضيلاتك مع حساب Dishcrave عند تسجيل الدخول.';
+
+  @override
+  String get privacyInfo =>
+      'تفاصيل حسابك خاصة. تُشارك المنشورات والتعليقات مع أعضاء المجتمع المسجّلين.';
+
+  @override
+  String get discoverBadge => 'اكتشف شيئًا لذيذًا';
+
+  @override
+  String get shareBadge => 'شارك لحظة جميلة';
+
+  @override
+  String get connectBadge => 'الطعام الجميل يجمعنا';
+
+  @override
+  String get exploreBadge => 'مذاقك المفضل التالي ينتظرك';
+
+  @override
+  String get deleteFailure => 'تعذّر حذف المنشور. حاول مجددًا.';
+
+  @override
+  String get profileFailure => 'تعذّر الحفظ. تعديلاتك ما زالت موجودة.';
+
+  @override
+  String get editExpired =>
+      'انتهت فترة التعديل البالغة ١٠ دقائق. تم الاحتفاظ بنصك.';
+
+  @override
+  String get editConflict =>
+      'تم تعديل المنشور على جهاز آخر. انسخ تعديلاتك ثم افتح أحدث نسخة.';
+
+  @override
+  String get mediaNetwork =>
+      'تعذّر الاتصال بجهاز MacBook. شغّل خادم الوسائط ووصل الجهازين بشبكة واي فاي واحدة.';
+
+  @override
+  String get sendFailure => 'تعذّر الإرسال. نصك ما زال موجودًا؛ حاول مجددًا.';
+
+  @override
+  String get likeFailure => 'تعذّر حفظ الإعجاب. حاول مجددًا.';
+
+  @override
+  String get followers => 'المتابعون';
+
+  @override
+  String get replayIntro => 'عرض المقدمة مجددًا';
+
+  @override
+  String likesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count إعجابًا',
+      few: '$count إعجابات',
+      two: 'إعجابان',
+      one: 'إعجاب واحد',
+      zero: 'لا إعجابات بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get completion0 =>
+      'تساعدنا بعض الأذونات على تقديم تجربة أفضل. القرار لك دائمًا!';
+
+  @override
+  String get completion1 => 'مكان يجمعنا لنكتشف ونعود للقمة أخرى.';
+
+  @override
+  String get completion2 =>
+      'يمكن أن يحتوي المنشور على ٦ صور وفيديوهات كحد أقصى.';
+
+  @override
+  String get completion3 => 'أضف وصفًا لتحكي تجربتك مع الطعام.';
+
+  @override
+  String get completion4 => 'إضافة صورة غلاف';
+
+  @override
+  String get completion5 => 'حول مائدتك.';
+
+  @override
+  String get completion6 => 'اسأل عن الطبق أو شارك توصية.';
+
+  @override
+  String get completion7 =>
+      'كن أول من يكتب تقييمًا. تُحفظ التقييمات على هذا الهاتف حاليًا.';
+
+  @override
+  String get completion8 => 'شاركنا شيئًا على المائدة';
+
+  @override
+  String get completion9 => 'تعذّر حفظ التغييرات على هذا الجهاز.';
+
+  @override
+  String get completion10 =>
+      'راجع بريدك الإلكتروني لمعرفة خطوات إعادة تعيين كلمة المرور.';
+
+  @override
+  String get completion11 => 'اختر صورة أو فيديو أولًا.';
+
+  @override
+  String get completion12 => 'اختر الوجبة التي تقيّمها.';
+
+  @override
+  String get completion13 => 'امسح البحث أو اختر فئة أخرى.';
+
+  @override
+  String get completion14 =>
+      'جارٍ تحميل منشورات المجتمع. اسحب لأسفل للمحاولة مجددًا إذا انقطع الاتصال.';
+
+  @override
+  String get completion15 => 'حوارات وعلاقات ولحظات جميلة.';
+
+  @override
+  String get completion16 =>
+      'تعذّر الوصول إلى الكاميرا أو الصور. راجع الأذونات في الإعدادات.';
+
+  @override
+  String get completion17 => 'تعذّر فتح الصور. راجع إذن الوصول في الإعدادات.';
+
+  @override
+  String get completion18 => 'تعذّر استعادة الوسائط. اخترها مجددًا.';
+
+  @override
+  String get completion19 => 'تجريبي';
+
+  @override
+  String get completion20 => 'حي تجريبي · مواقع توضيحية';
+
+  @override
+  String get completion21 =>
+      'كل هذه الأذونات اختيارية. يمكنك استخدام Dishcrave دون تفعيلها.';
+
+  @override
+  String get completion22 => 'أدخل مبلغًا صحيحًا.';
+
+  @override
+  String get completion23 => 'ناقد خيالي · منشور تجريبي';
+
+  @override
+  String get completion24 =>
+      'اعثر على من يشاركونك شغفك. شارك مائدتك.\nعالم من المذاقات ينتظرك.';
+
+  @override
+  String get completion25 => 'اتبع شهيتك.';
+
+  @override
+  String get completion26 => 'الذوق الجميل يأخذك لأماكن جديدة.';
+
+  @override
+  String get completion27 => 'لنجعل Dishcrave أجمل! 🍔✨';
+
+  @override
+  String get completion28 =>
+      'ستظهر هنا تفاعلات المجتمع. تجد تحديثات النشر المحلية ضمن الكل.';
+
+  @override
+  String get completion29 => 'أصناف القائمة · الأسعار بالجنيه المصري';
+
+  @override
+  String get completion30 => 'أماكن قريبة';
+
+  @override
+  String get completion31 => 'لا توجد نتائج قريبة';
+
+  @override
+  String get completion32 => 'فتح الفيديو';
+
+  @override
+  String get completion33 => 'أو المتابعة باستخدام';
+
+  @override
+  String get completion34 =>
+      'يستخرج الذكاء الاصطناعي الأصناف والفئات\nوالأسعار من قائمتك.';
+
+  @override
+  String get completion35 => 'مكان تجريبي';
+
+  @override
+  String get completion36 => 'مسح القائمة بالذكاء الاصطناعي';
+
+  @override
+  String get completion37 => 'اختر صنفًا واحدًا على الأقل لإضافته.';
+
+  @override
+  String get completion38 => 'المشاركة غير متاحة. حاول مجددًا.';
+
+  @override
+  String get completion39 => 'سجّل الدخول\nبرقم هاتفك.';
+
+  @override
+  String get completion40 =>
+      'يدعم القوائم المطبوعة والمكتوبة يدويًا\nوالقوائم الرقمية.';
+
+  @override
+  String get completion41 =>
+      'اسحب لأعلى هنا لتحديث مزيج المنشورات الرائجة والجديدة.';
+
+  @override
+  String get completion42 =>
+      'صوّر قائمة مطعمك ليستخرج الذكاء الاصطناعي الأصناف والأسعار تلقائيًا.';
+
+  @override
+  String get completion43 => 'أضف صنفًا لم يتعرّف عليه الماسح';
+
+  @override
+  String get completion44 => 'تحقّق من\nرقم هاتفك.';
+
+  @override
+  String get completion45 => 'أين أكلت؟';
+
+  @override
+  String get completion46 => 'اكتب بعض الكلمات عن تجربتك.';
+
+  @override
+  String get completion47 =>
+      'تُحفظ تفاصيل نشاطك مع ملفك في Dishcrave. تظل الصفحة غير موثقة حتى نؤكدها.';
+
+  @override
+  String get completion48 => 'تساعد اختياراتك في تخصيص المنشورات المقترحة لك.';
+
+  @override
+  String get completion49 =>
+      'تُحفظ الوسائط على جهاز MacBook. أبقِ الجهازين على شبكة واي فاي واحدة أثناء النشر.';
+
+  @override
+  String get completion50 => 'أهلًا بمحب الطعام! 👋';
+
+  @override
+  String get completion51 =>
+      'قبل أن نكتشف المذاقات الجميلة معًا، لنتعرّف عليك.';
+
+  @override
+  String get completion52 => 'ما الذي يناسب ذوقك؟ 🍽️';
+
+  @override
+  String get completion53 => 'لكل محب للطعام حكاية. كيف ستستخدم Dishcrave؟';
+
+  @override
+  String get completion54 => 'لنُضف شخصيتك إلى ذوقك ✨';
+
+  @override
+  String get completion55 =>
+      'اسمك وصورتك موجودان بالفعل. عدّل ما تشاء ليعبّر عنك.';
+
+  @override
+  String get completion56 => 'ما المذاقات التي تحبها؟ 🌮';
+
+  @override
+  String get completion57 => 'اختر ما تحب. يمكنك تعديل اختياراتك لاحقًا.';
+
+  @override
+  String get completion58 => 'ما أسلوبك في تقييم الطعام؟ ⭐';
+
+  @override
+  String get completion59 => 'هذا يصف أسلوبك ولا يقيّد تقييمك الصادق.';
+
+  @override
+  String get completion60 => 'أين تبدأ رحلتك مع الطعام؟ 📍';
+
+  @override
+  String get completion61 => 'ابحث عن مدينة أو حي. لا نطلب الوصول إلى موقعك.';
+
+  @override
+  String get completion62 => 'ابقَ على تواصل 🔗';
+
+  @override
+  String get completion63 =>
+      'أضف الروابط التي تريد مشاركتها. يبقى بريد تسجيل الدخول خاصًا.';
+
+  @override
+  String get completion64 => 'لنضع مكانك على الخريطة! 📍';
+
+  @override
+  String get completion65 => 'يبقى حسابك الشخصي منفصلًا عن نشاطك التجاري.';
+
+  @override
+  String get completion66 => 'ماذا تقدّم؟ 🍕';
+
+  @override
+  String get completion67 => 'أخبر الزوار بما ينتظرهم قبل الزيارة.';
+
+  @override
+  String get completion68 => 'ساعد محبي الطعام في العثور عليك! 🗺️';
+
+  @override
+  String get completion69 =>
+      'ابدأ بالعنوان ومواعيد العمل. ستتوفر علامة الخريطة مع خدمة المطاعم.';
+
+  @override
+  String get completion70 => 'وراء كل لقمة جميلة حكاية ❤️';
+
+  @override
+  String get completion71 => 'أخبر الجميع بما يميز مكانك.';
+
+  @override
+  String get completion72 => 'لنساعد الناس على زيارتك! 🚀';
+
+  @override
+  String get completion73 =>
+      'تفتح الروابط موقعك أو صفحة الحجز. الحجز داخل Dishcrave غير متاح حاليًا.';
+
+  @override
+  String get completion74 => 'المطابخ المفضلة';
+
+  @override
+  String get completion75 => 'التفضيلات الغذائية';
+
+  @override
+  String get completion76 => 'نطاق الأسعار المفضل';
+
+  @override
+  String get completion77 => 'محب الطعام';
+
+  @override
+  String get completion78 => 'صاحب النشاط التجاري';
+
+  @override
+  String get completion79 => 'أنا هنا من أجل الطعام!';
+
+  @override
+  String get completion80 => 'أقدّم شيئًا مميزًا!';
+
+  @override
+  String get completion81 =>
+      'أحب اكتشاف الأماكن المميزة ومشاركة التقييمات الصادقة والعثور على مذاقي المفضل التالي.';
+
+  @override
+  String get completion82 =>
+      'أملك مطعمًا أو مقهى أو مخبزًا أو نشاطًا غذائيًا وأريد أن يكتشف الناس ما يميّزه.';
+
+  @override
+  String get completion83 => 'لنكمل معًا';
+
+  @override
+  String get completion84 => 'الانتقال إلى لوحة النشاط التجاري';
+
+  @override
+  String get completion85 => 'لنستكشف 🍔';
+
+  @override
+  String get completion86 => 'ناقد طعام';
+
+  @override
+  String get completion87 => 'تعديل تفضيلات الطعام';
+
+  @override
+  String get completion88 => 'تعديل تفاصيل النشاط التجاري';
+
+  @override
+  String get completion89 =>
+      'تفضيلات الطعام جزء من ملفك في Dishcrave. حدّث ذوقك في أي وقت!';
+
+  @override
+  String get option0 => 'إيطالي';
+
+  @override
+  String get option1 => 'مصري';
+
+  @override
+  String get option2 => 'آسيوي';
+
+  @override
+  String get option3 => 'ياباني';
+
+  @override
+  String get option4 => 'مكسيكي';
+
+  @override
+  String get option5 => 'أمريكي';
+
+  @override
+  String get option6 => 'مأكولات بحرية';
+
+  @override
+  String get option7 => 'أكلات الشارع';
+
+  @override
+  String get option8 => 'حلويات';
+
+  @override
+  String get option9 => 'مخبز';
+
+  @override
+  String get option10 => 'مشويات';
+
+  @override
+  String get option11 => 'كل الأطعمة تناسبني!';
+
+  @override
+  String get option12 => 'نباتي';
+
+  @override
+  String get option13 => 'نباتي صرف';
+
+  @override
+  String get option14 => 'حلال';
+
+  @override
+  String get option15 => 'خالٍ من الغلوتين';
+
+  @override
+  String get option16 => 'المذاق والجودة';
+
+  @override
+  String get option17 => 'القيمة مقابل السعر';
+
+  @override
+  String get option18 => 'التقديم';
+
+  @override
+  String get option19 => 'الأجواء';
+
+  @override
+  String get option20 => 'الخدمة';
+
+  @override
+  String get option21 => 'أماكن خفية مميزة';
+
+  @override
+  String get option22 => 'حجم الوجبة';
+
+  @override
+  String get option23 => 'صريح تمامًا 🎯';
+
+  @override
+  String get option24 => 'تقول رأيك في الطبق بكل صدق.';
+
+  @override
+  String get option25 => 'روح إيجابية ✨';
+
+  @override
+  String get option26 => 'تبحث عمّا يستحق التجربة.';
+
+  @override
+  String get option27 => 'حكّاء يهتم بالتفاصيل 📖';
+
+  @override
+  String get option28 => 'تروي تجربة الوجبة بكل تفاصيلها.';
+
+  @override
+  String get option29 => 'سريع وبسيط ⚡';
+
+  @override
+  String get option30 => 'بضع كلمات صادقة ثم اللقمة التالية.';
+
+  @override
+  String get option31 => 'وجبات اقتصادية';
+
+  @override
+  String get option32 => 'طعام يومي';
+
+  @override
+  String get option33 => 'دلّل نفسك';
+
+  @override
+  String get option34 => 'مطاعم فاخرة';
+
+  @override
+  String get option35 => 'مطعم';
+
+  @override
+  String get option36 => 'مقهى';
+
+  @override
+  String get option37 => 'عربة طعام';
+
+  @override
+  String get option38 => 'كشك طعام';
+
+  @override
+  String get option39 => 'دافئ وهادئ';
+
+  @override
+  String get option40 => 'سهرة رومانسية';
+
+  @override
+  String get option41 => 'مناسب للعائلات';
+
+  @override
+  String get option42 => 'عصري واجتماعي';
+
+  @override
+  String get option43 => 'جلسات خارجية';
+
+  @override
+  String get option44 => 'وجبات سريعة';
+
+  @override
+  String get option45 => 'تناول الطعام بالمكان';
+
+  @override
+  String get option46 => 'استلام الطلب';
+
+  @override
+  String get option47 => 'توصيل';
+
+  @override
+  String get option48 => 'حجوزات';
+
+  @override
+  String get option49 => 'الاثنين';
+
+  @override
+  String get option50 => 'الثلاثاء';
+
+  @override
+  String get option51 => 'الأربعاء';
+
+  @override
+  String get option52 => 'الخميس';
+
+  @override
+  String get option53 => 'الجمعة';
+
+  @override
+  String get option54 => 'السبت';
+
+  @override
+  String get option55 => 'الأحد';
+
+  @override
+  String get option56 => 'أضف الاسم الذي تريد أن يعرفك الناس به.';
+
+  @override
+  String get option57 =>
+      'اختر اسم مستخدم من ٣ إلى ٢٤ حرفًا أو رقمًا أو نقطة أو شرطة سفلية.';
+
+  @override
+  String get option58 => 'أدخل بريدًا إلكترونيًا صحيحًا أو اتركه فارغًا.';
+
+  @override
+  String get option59 => 'اختر كيف ستستخدم Dishcrave.';
+
+  @override
+  String get option60 => 'أضف اسم نشاطك التجاري.';
+
+  @override
+  String get option61 =>
+      'اختر اسم مستخدم للنشاط من ٣ إلى ٢٤ حرفًا أو رقمًا أو نقطة أو شرطة سفلية.';
+
+  @override
+  String get option62 => 'أدخل رقم هاتف صحيحًا.';
+
+  @override
+  String get option63 => 'أدخل اسمك.';
+
+  @override
+  String get option64 => 'أدخل بريدًا إلكترونيًا صحيحًا.';
+
+  @override
+  String get option65 => 'استخدم ٨ أحرف على الأقل.';
+
+  @override
+  String get option66 => 'إظهار كلمة المرور';
+
+  @override
+  String get option67 => 'إخفاء كلمة المرور';
+
+  @override
+  String get option68 => 'أدخل اسمك';
+
+  @override
+  String get option69 =>
+      'استخدم من ٣ إلى ٢٤ حرفًا أو رقمًا أو نقطة أو شرطة سفلية.';
+
+  @override
+  String get option70 => 'صورة الملف الشخصي';
+
+  @override
+  String get option71 => 'شعار النشاط التجاري';
+
+  @override
+  String get option72 => 'صورة الغلاف';
+
+  @override
+  String get option73 => 'صور النشاط التجاري';
+
+  @override
+  String get option74 => 'ما الذي يهمك؟';
+
+  @override
+  String get option75 => 'مواعيد العمل';
+
+  @override
+  String get option76 => 'الخدمات';
+
+  @override
+  String get option77 => 'العنوان';
+
+  @override
+  String get option78 => 'المدينة';
+
+  @override
+  String get option79 => 'الحي';
+
+  @override
+  String get static0 => '١٢:٠٠–٢٣:٠٠ أو مغلق';
+
+  @override
+  String get static1 =>
+      'أبحث عن أفضل برجر في المدينة 🍔 | مذاق صادق وليالٍ جميلة.';
+
+  @override
+  String get static2 => 'سعادة مخبوزة طازجة كل يوم 🥐';
+
+  @override
+  String get static3 => 'عاشق محترف للبيتزا 🍕';
+
+  @override
+  String get static4 =>
+      'هذه النسخة غير متصلة بخدمة تسجيل الدخول. تعذّر إنشاء الحساب.';
+
+  @override
+  String get static5 =>
+      'هذا مطعم تجريبي من مجموعة Dishcrave. تصفّح تجارب الطعام واحفظه للإلهام. ستتوفر المواقع الموثقة ومواعيد العمل وتقييمات المجتمع مع خدمة المطاعم.';
+
+  @override
+  String get static6 =>
+      'سنرسل إليك رمز تحقق. تتطلب الرسائل الفعلية خطة Firebase مدفوعة؛ يمكنك حاليًا تجربة الرقم 1000000000 والرمز 123456.';
+
+  @override
+  String get remaining0 => 'تفاصيل النشاط التجاري';
+
+  @override
+  String get remaining1 => 'تفضيلات الطعام';
+
+  @override
+  String get remaining2 => 'نطاق الأسعار';
+
+  @override
+  String get remaining3 => 'ما الذي يهمك؟';
+
+  @override
+  String get remaining4 => 'أسلوب التقييم';
+
+  @override
+  String get remaining5 => 'نوع النشاط التجاري';
+
+  @override
+  String get remaining6 => 'فئة الطعام';
+
+  @override
+  String get remaining7 => 'مواعيد العمل';
+
+  @override
+  String get remaining8 => 'مدينة النشاط التجاري';
+
+  @override
+  String get remaining9 => 'المنطقة';
+
+  @override
+  String get remaining10 => 'التواصل';
+
+  @override
+  String get remaining11 => 'أسلوبك';
+
+  @override
+  String get remaining12 => 'روابطك';
+
+  @override
+  String get remaining13 => 'الصور';
+
+  @override
+  String get remaining14 => 'النشاط التجاري غير موثّق';
+
+  @override
+  String get remaining15 => 'المدينة أو الحي';
+
+  @override
+  String get last0 => 'نشاط تجاري';
+
+  @override
+  String get last1 => 'مكان لك على المائدة.';
+
+  @override
+  String get last2 => 'عُد إلى حسابك.';
+
+  @override
+  String get last3 => 'أهلًا بعودتك.';
+
+  @override
+  String get last4 => 'ابدأ حكايتك مع الطعام.';
+
+  @override
+  String get last5 =>
+      'أدخل بريد حسابك للحصول على رابط إعادة تعيين كلمة المرور.';
+
+  @override
+  String get last6 => 'اكتشافك التالي ينتظرك.';
+
+  @override
+  String get last7 => 'إرسال رابط إعادة التعيين';
+
+  @override
+  String get last8 => 'إنشاء حساب';
+
+  @override
+  String get last9 => 'التحقق من الهاتف';
+
+  @override
+  String get last10 => 'البريد الإلكتروني';
+
+  @override
+  String get last11 => 'اسم المستخدم غير متاح';
+
+  @override
+  String get last12 => 'تعذّر حفظ ملفك الشخصي. تفاصيلك ما زالت موجودة.';
+
+  @override
+  String replyingTo(String name) {
+    return 'الرد على $name';
+  }
+
+  @override
+  String hostedBy(String name) {
+    return 'يدير النشاط $name. يبقى النشاط غير موثّق حتى تؤكده Dishcrave.';
+  }
+
+  @override
+  String get closerLook => 'يستحق نظرة أقرب';
+
+  @override
+  String get bizDashboard => 'لوحة الأعمال';
+
+  @override
+  String get bizSetup => 'إعداد مطعمك';
+
+  @override
+  String get bizName => 'اسم المطعم';
+
+  @override
+  String get bizCategory => 'نوع النشاط';
+
+  @override
+  String get bizDescription => 'الوصف';
+
+  @override
+  String get bizEmail => 'البريد الإلكتروني للنشاط';
+
+  @override
+  String get bizPhone => 'رقم هاتف النشاط';
+
+  @override
+  String get bizApplicant => 'اسم المالك أو المدير';
+
+  @override
+  String get bizAddress => 'عنوان المطعم';
+
+  @override
+  String get bizLocation => 'الموقع';
+
+  @override
+  String get bizEvidence =>
+      'إثبات الملكية: بيانات التسجيل أو مرجع تجاري يمكن التحقق منه';
+
+  @override
+  String get bizHours => 'مواعيد العمل';
+
+  @override
+  String get bizLogo => 'اختيار شعار المطعم';
+
+  @override
+  String get bizCover => 'اختيار صورة الغلاف';
+
+  @override
+  String get bizMenus => 'اختيار صور القائمة (حتى ٦)';
+
+  @override
+  String get bizReview => 'مراجعة الطلب';
+
+  @override
+  String get bizSubmit => 'إرسال للتحقق';
+
+  @override
+  String get bizDraft => 'حفظ المسودة';
+
+  @override
+  String get bizAlmost => 'أوشكت على الانتهاء!';
+
+  @override
+  String get bizSubmitted => 'تم إنشاء ملف نشاطك وإرساله للتحقق.';
+
+  @override
+  String get bizPending => 'التحقق قيد الانتظار';
+
+  @override
+  String get bizApproved => 'تم التحقق';
+
+  @override
+  String get bizRejected => 'مرفوض';
+
+  @override
+  String get bizChanges => 'مطلوب تعديلات';
+
+  @override
+  String get bizGo => 'الانتقال إلى لوحة الأعمال';
+
+  @override
+  String get bizGreeting => 'إليك أداء مطعمك.';
+
+  @override
+  String get bizViews => 'زيارات الملف';
+
+  @override
+  String get bizSaves => 'حفظ المطعم';
+
+  @override
+  String get bizTagged => 'المنشورات المشار فيها للمطعم';
+
+  @override
+  String get bizDirections => 'طلبات الاتجاهات';
+
+  @override
+  String get bizMentions => 'الإشارات الأخيرة';
+
+  @override
+  String get bizTop => 'أفضل المنشورات';
+
+  @override
+  String get bizFeedback => 'آراء العملاء';
+
+  @override
+  String get bizEdit => 'تعديل ملف المطعم';
+
+  @override
+  String get bizMenu => 'القائمة';
+
+  @override
+  String get bizPhotos => 'صور المطعم';
+
+  @override
+  String get bizNoData => 'لا يوجد نشاط بعد';
+
+  @override
+  String get bizLoadError => 'تعذر تحميل هذه المعلومات. حاول مجددًا.';
+
+  @override
+  String get bizSaveError =>
+      'تعذر الحفظ. تحقق من البيانات والاتصال ثم حاول مجددًا.';
+
+  @override
+  String get bizRequired => 'يرجى إكمال هذا الحقل';
+
+  @override
+  String get bizMediaRequired => 'اختر شعارًا وصورة غلاف قبل الإرسال.';
+
+  @override
+  String get bizAdmin => 'التحقق من الأنشطة';
+
+  @override
+  String get bizApprove => 'موافقة';
+
+  @override
+  String get bizReject => 'رفض';
+
+  @override
+  String get bizRequestChanges => 'طلب تعديلات';
+
+  @override
+  String get bizNote => 'ملاحظات القرار';
+
+  @override
+  String get bizFollowers => 'المتابعون';
+
+  @override
+  String get bizFollow => 'متابعة';
+
+  @override
+  String get bizUnfollow => 'إلغاء المتابعة';
+
+  @override
+  String get bizLoadMore => 'تحميل المزيد';
+
+  @override
+  String get bizNewFollower => 'بدأ بمتابعتك';
+
+  @override
+  String get bizRestaurantFollower => 'بدأ بمتابعة';
+
+  @override
+  String get bizNotifications => 'تفضيلات الإشعارات';
+
+  @override
+  String get bizPushUnavailable =>
+      'إشعارات الهاتف غير مهيأة. تظل إشعارات النشاط متاحة.';
+
+  @override
+  String get bizRestaurantFollowers => 'متابعو المطعم الجدد';
+
+  @override
+  String get bizVerificationUpdates => 'تحديثات التحقق';
+
+  @override
+  String get bizCompletion => 'اكتمال الملف';
+
+  @override
+  String get bizSave => 'حفظ';
+
+  @override
+  String get bizCancel => 'إلغاء';
+
+  @override
+  String get bizProfile => 'ملف المطعم';
+
+  @override
+  String get bizDiscover => 'اكتشف المطاعم';
+
+  @override
+  String get bizDays => 'أيام';
+
+  @override
+  String get bizComments => 'التعليقات والردود';
+
+  @override
+  String get bizLikes => 'إعجابات المنشورات';
+
+  @override
+  String get bizEmptyFollowing => 'تابع الأشخاص والمطاعم لبناء مجتمعك.';
+
+  @override
+  String get bizVerificationUpdate => 'تم تحديث حالة التحقق من مطعمك';
+
+  @override
+  String get bizMentionNotification => 'أشار إلى مطعمك';
+
+  @override
+  String get bizReviewNotification => 'كتب تقييمًا لمطعمك';
+
+  @override
+  String get googleSignInFailed =>
+      'تعذر إكمال تسجيل الدخول باستخدام Google. حاول مجددًا.';
+
+  @override
+  String get bizDraftStatus => 'مسودة خاصة';
+
+  @override
+  String get bizDraftHint =>
+      'أكمل بيانات مطعمك وأرسلها للتحقق. تظل مسودتك خاصة، وتبدأ الإحصاءات بعد إرسال الطلب.';
+
+  @override
+  String get bizValidEmail => 'أدخل بريدًا إلكترونيًا صالحًا للنشاط.';
+
+  @override
+  String get bizValidPhone => 'أدخل رقم هاتف صالحًا للنشاط.';
+
+  @override
+  String get bizMoreDetails => 'يرجى إضافة تفاصيل أكثر.';
+
+  @override
+  String get emailDelivery => 'حالة رسائل البريد';
+
+  @override
+  String get emailPublicReason => 'رسالة لصاحب النشاط التجاري';
+
+  @override
+  String get emailPrivateNotes => 'ملاحظات خاصة للمسؤول (لا تُرسل بالبريد)';
+
+  @override
+  String get emailVerifyTitle => 'أكّد بريدك الإلكتروني لتلقي تحديثات الطلب';
+
+  @override
+  String get emailVerifyBody =>
+      'حفظنا طلبك. أضف بريد تسجيل الدخول وأكّده لتلقي تحديثات المراجعة. بريد التواصل الخاص بالنشاط منفصل عن بريد حسابك.';
+
+  @override
+  String get emailVerifySend => 'إرسال رسالة تأكيد البريد';
+
+  @override
+  String get emailVerifyCheck => 'أكدت بريدي الإلكتروني';
+
+  @override
+  String get emailVerifyNew => 'عنوان البريد الإلكتروني';
+
+  @override
+  String get emailVerifySent => 'راجع صندوق بريدك، ثم عُد إلى هنا للتأكيد.';
+
+  @override
+  String get emailVerifyError =>
+      'تعذر تأكيد البريد. حاول مجددًا أو أعد تسجيل الدخول إذا طُلب منك ذلك.';
+
+  @override
+  String get emailVerifyStill =>
+      'لم يتم تأكيد بريدك بعد. افتح رابط التأكيد أولًا.';
+
+  @override
+  String get emailStatusQueued => 'في قائمة الإرسال';
+
+  @override
+  String get emailStatusBlocked => 'يلزم إكمال الإعداد أو تأكيد البريد';
+
+  @override
+  String get emailStatusSending => 'جارٍ الإرسال';
+
+  @override
+  String get emailStatusRetry => 'بانتظار إعادة المحاولة';
+
+  @override
+  String get emailStatusAccepted => 'قبله مزود البريد';
+
+  @override
+  String get emailStatusSent => 'أرسله مزود البريد';
+
+  @override
+  String get emailStatusDelivered => 'تم التسليم بتأكيد المزود';
+
+  @override
+  String get emailStatusFailed => 'فشل الإرسال';
+
+  @override
+  String get emailStatusReview => 'يحتاج إلى مراجعة المسؤول';
+
+  @override
+  String get emailStatusSuperseded => 'طلب سابق أو مستبدل';
+
+  @override
+  String get emailStatusBounced => 'تعذر تسليم الرسالة';
+
+  @override
+  String get emailStatusComplained => 'أُبلغ عنه كبريد مزعج';
+
+  @override
+  String get emailDeliveryInfo =>
+      'قبول مزود البريد للرسالة لا يؤكد تسليمها. افتح السجل لعرض الحدث والمحاولات.';
+
+  @override
+  String get emailAttempts => 'المحاولات';
+
+  @override
+  String get emailProviderId => 'معرّف الرسالة لدى المزود';
+
+  @override
+  String get emailNoRecords => 'لا توجد سجلات بريد بعد.';
+
+  @override
+  String get emailTypeAdmin => 'طلب مراجعة للمسؤول';
+
+  @override
+  String get emailTypePending => 'تأكيد استلام طلب المالك';
+
+  @override
+  String get emailTypeApproved => 'موافقة للمالك';
+
+  @override
+  String get emailTypeRejected => 'رفض للمالك';
+
+  @override
+  String get emailTypeChanges => 'طلب تعديلات من المالك';
+
+  @override
+  String get emailActivityPending => 'طلب توثيق نشاطك التجاري قيد المراجعة.';
+
+  @override
+  String get emailActivityAdmin => 'طلب جديد لتوثيق نشاط تجاري';
+
+  @override
+  String get emailActivityApproved => 'تهانينا! أصبح مطعمك موثقًا.';
+
+  @override
+  String get emailActivityRejected =>
+      'لم تتم الموافقة على طلب توثيق نشاطك التجاري.';
+
+  @override
+  String get emailActivityChanges => 'نحتاج إلى معلومات إضافية عن مطعمك.';
+
+  @override
+  String get emailStatusOpened => 'فُتحت الرسالة بحسب المزود';
+
+  @override
+  String get emailStatusClicked => 'فُتح الرابط بحسب المزود';
+
+  @override
+  String get mediaVideoUnavailable =>
+      'الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا.';
+}

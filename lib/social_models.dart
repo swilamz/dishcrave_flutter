@@ -57,7 +57,13 @@ class FoodPost {
     required this.caption,
     required this.category,
     this.restaurantId,
+    this.businessRestaurantId,
     this.location = '',
+    this.createdAt,
+    this.revision = 0,
+    this.demo = false,
+    this.authorName = '',
+    this.authorHandle = '',
     this.likes = 0,
     this.local = false,
   }) : attachments = List.unmodifiable(
@@ -69,30 +75,51 @@ class FoodPost {
       throw ArgumentError('A post must contain 1–6 photos or videos.');
     }
   }
-  final String id, author, caption, category, location;
+  final String id,
+      author,
+      caption,
+      category,
+      location,
+      authorName,
+      authorHandle;
+  final DateTime? createdAt;
+  final int revision;
+  final bool demo;
   final List<PostMedia> attachments;
   // Cover getters preserve compatibility with existing grids and legacy posts.
   String get media => attachments.first.path;
   bool get video => attachments.first.video;
   final int? restaurantId;
+  final String? businessRestaurantId;
   final bool local;
   final int likes;
   Map<String, dynamic> toJson() => {
     'id': id,
+    'revision': revision,
+    'createdAt': createdAt?.toUtc().toIso8601String(),
+    'demo': demo,
     'author': author,
+    'authorName': authorName,
+    'authorHandle': authorHandle,
     'media': media,
     'video': video,
     'attachments': attachments.map((item) => item.toJson()).toList(),
     'caption': caption,
     'category': category,
     'restaurantId': restaurantId,
+    'businessRestaurantId': businessRestaurantId,
     'location': location,
     'likes': likes,
     'local': local,
   };
   factory FoodPost.fromJson(Map<String, dynamic> j) => FoodPost(
     id: j['id'],
+    revision: j['revision'] ?? 0,
+    createdAt: DateTime.tryParse(j['createdAt'] ?? ''),
+    demo: j['demo'] == true,
     author: j['author'],
+    authorName: j['authorName'] ?? '',
+    authorHandle: j['authorHandle'] ?? '',
     media: j['media'],
     video: j['video'] ?? false,
     attachments: (j['attachments'] as List?)
@@ -101,6 +128,7 @@ class FoodPost {
     caption: j['caption'],
     category: j['category'],
     restaurantId: j['restaurantId'],
+    businessRestaurantId: j['businessRestaurantId'],
     location: j['location'] ?? '',
     likes: j['likes'] ?? 0,
     local: j['local'] ?? true,
@@ -174,5 +202,23 @@ String restaurantPhoto(int id) {
   ];
   return 'assets/food/${list[id.clamp(0, list.length - 1)]}.jpg';
 }
+
 Restaurant? placeFor(FoodPost post) =>
     restaurants.where((r) => r.id == post.restaurantId).firstOrNull;
+
+final criticDemo = FoodPost(
+  id: 'demo-critic-nadia',
+  author: 'demo-nadia',
+  authorName: 'Nadia Mansour',
+  authorHandle: 'nadia.at.the.table',
+  demo: true,
+  createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+  attachments: const [
+    PostMedia('assets/food/pasta.jpg'),
+    PostMedia('assets/food/pizza.jpg'),
+    PostMedia('assets/food/dessert.jpg'),
+  ],
+  caption: 'The pasta had just enough bite, the pizza came with beautifully blistered edges, and we still found room for dessert. I would come back for the pasta alone. What would you order first?',
+  category: 'Pasta',
+  restaurantId: 0,
+);

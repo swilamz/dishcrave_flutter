@@ -1,25 +1,63 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "dishcrave_flutter",
-            "request": "launch",
-            "type": "dart"
-        },
-        {
-            "name": "dishcrave_flutter (profile mode)",
-            "request": "launch",
-            "type": "dart",
-            "flutterMode": "profile"
-        },
-        {
-            "name": "dishcrave_flutter (release mode)",
-            "request": "launch",
-            "type": "dart",
-            "flutterMode": "release"
-        }
-    ]
+  "version": "0.2.0",
+  "inputs": [
+    {
+      "id": "mediaServer",
+      "type": "promptString",
+      "description": "Local MacBook media URL (LAN hostname or current IP)",
+      "default": "http://boddas-mac.local:8080"
+    },
+    {
+      "id": "teamMediaServer",
+      "type": "promptString",
+      "description": "Private HTTPS URL from tailscale serve status",
+      "default": "https://boddas-mac.tail3ba59b.ts.net"
+    }
+  ],
+  "configurations": [
+    {
+      "name": "Dishcrave \u2014 local media (debug)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "debug",
+      "toolArgs": [
+        "--dart-define=MEDIA_SERVER_BASE_URL=${input:mediaServer}"
+      ]
+    },
+    {
+      "name": "Dishcrave \u2014 Tailscale team (debug)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "debug",
+      "toolArgs": [
+        "--dart-define=MEDIA_SERVER_BASE_URL=${input:teamMediaServer}"
+      ]
+    },
+    {
+      "name": "Dishcrave \u2014 Tailscale team (profile)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "profile",
+      "toolArgs": [
+        "--dart-define=MEDIA_SERVER_BASE_URL=${input:teamMediaServer}"
+      ]
+    },
+    {
+      "name": "dishcrave_flutter",
+      "request": "launch",
+      "type": "dart"
+    },
+    {
+      "name": "dishcrave_flutter (profile mode)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "profile"
+    },
+    {
+      "name": "dishcrave_flutter (release mode)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "release"
+    }
+  ]
 }

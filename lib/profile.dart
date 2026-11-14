@@ -1,7 +1,19 @@
+import 'social_connections.dart';
+import 'business.dart';
+
+import 'package:firebase_auth/firebase_auth.dart';
+
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+import 'interface_labels.dart';
+import 'app_preferences.dart';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'data.dart';
+import 'permissions_intro.dart';
+import 'profile_setup.dart';
 import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
@@ -11,15 +23,16 @@ import 'menu_scanner.dart';
 import 'composer.dart';
 import 'ios_refresh.dart';
 
-void openCreator(BuildContext context, Creator creator) => Navigator.push(
-  context,
-  MaterialPageRoute<void>(
-    builder: (_) => Scaffold(
-      appBar: AppBar(title: Text('@${creator.handle}')),
-      body: CreatorProfile(creator),
-    ),
-  ),
-);
+Future<void> openCreator(BuildContext context, Creator creator) =>
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text('@${creator.handle}')),
+          body: CreatorProfile(creator),
+        ),
+      ),
+    );
 
 class CreatorProfile extends StatelessWidget {
   const CreatorProfile(this.creator, {super.key});
@@ -36,23 +49,35 @@ class CreatorProfile extends StatelessWidget {
             children: [
               Avatar(creator.name, size: 86),
               const SizedBox(height: 16),
-              Text(creator.name, style: heading),
+              Text(
+                creator.name,
+                style: Theme.of(context).textTheme.headlineMedium!
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
+              ),
               const SizedBox(height: 8),
               Text(
                 creator.bio,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: muted, height: 1.5),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
               ),
               const SizedBox(height: 10),
               Text(
                 '${posts.length} food stories · Sample creator',
-                style: const TextStyle(color: muted, fontSize: 12),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => s.toggle(s.following, creator.id),
                 child: Text(
-                  s.following.contains(creator.id) ? 'Following' : 'Follow',
+                  s.following.contains(creator.id)
+                      ? AppLocalizations.of(context).following
+                      : AppLocalizations.of(context).follow,
                 ),
               ),
             ],
@@ -65,8 +90,8 @@ class CreatorProfile extends StatelessWidget {
 }
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, required this.onSignOut});
-  final Future<void> Function() onSignOut;
+  const ProfileScreen({super.key, this.onSignOut});
+  final Future<void> Function()? onSignOut;
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -75,15 +100,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String section = 'Posts';
   void connections(bool following) {
     final s = SocialScope.of(context);
+    if (s.cloudSocial != null && s.profileUserId != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              ConnectionsScreen(uid: s.profileUserId!, following: following),
+        ),
+      );
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
       showDragHandle: true,
       builder: (_) => SafeArea(
         child: SizedBox(
           height: 360,
           child: Column(
             children: [
-              Text(following ? 'Following' : 'Followers', style: heading),
+              Text(
+                following
+                    ? AppLocalizations.of(context).following
+                    : 'Followers',
+                style: Theme.of(context).textTheme.headlineMedium!
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
+              ),
               Expanded(
                 child: !following || s.following.isEmpty
                     ? EmptyState(
@@ -97,7 +142,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             .where((c) => s.following.contains(c.id))
                             .map(
                               (c) => ListTile(
-                                leading: Avatar(c.name),
+                                leading: Avatar(
+                                  c.name,
+                                  onTap: () => openCreator(context, c),
+                                ),
                                 title: Text(c.name),
                                 subtitle: Text('@${c.handle}'),
                                 onTap: () {
@@ -116,6 +164,133 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _openProfileMenu(BuildContext context, SocialStore s) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _menuRow(
+                  sheetContext,
+                  'settings',
+                  Icons.settings_outlined,
+                  'Settings',
+                ),
+                _menuRow(
+                  sheetContext,
+                  'edit',
+                  Icons.person_outline,
+                  'Edit profile',
+                ),
+                if (s.accountKind == 'business')
+                  _menuRow(
+                    sheetContext,
+                    'scanner',
+                    Icons.auto_awesome,
+                    'Scan a Menu with AI',
+                  ),
+                _menuRow(
+                  sheetContext,
+                  'intro',
+                  Icons.replay,
+                  'Replay introduction',
+                ),
+                const Divider(height: 18),
+                if (widget.onSignOut != null)
+                  _menuRow(
+                    sheetContext,
+                    'signout',
+                    Icons.logout,
+                    'Sign out',
+                    color: Theme.of(context).colorScheme.tertiary,
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!context.mounted || action == null) return;
+    switch (action) {
+      case 'settings':
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const DishcraveSettings()),
+        );
+      case 'edit':
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()),
+        );
+      case 'scanner':
+        if (s.accountKind != 'business') return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const MenuScannerScreen()),
+        );
+      case 'intro':
+        await s.resetOnboarding();
+      case 'signout':
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(AppLocalizations.of(context).ui74),
+            content: Text(AppLocalizations.of(context).ui97),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(AppLocalizations.of(context).ui77),
+              ),
+              TextButton(
+                key: const ValueKey('confirm-sign-out'),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(
+                  AppLocalizations.of(context).logout,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.tertiary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true) await widget.onSignOut?.call();
+    }
+  }
+
+  Widget _menuRow(
+    BuildContext sheetContext,
+    String value,
+    IconData icon,
+    String label, {
+    Color? color,
+  }) {
+    return ListTile(
+      key: ValueKey('menu-$value'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      leading: BrandIcon(icon, color: color),
+      title: Text(switch (value) {
+        'settings' => AppLocalizations.of(context).settings,
+        'edit' => AppLocalizations.of(context).editProfile,
+        'signout' => AppLocalizations.of(context).logout,
+        'intro' => AppLocalizations.of(context).replayIntro,
+        'scanner' => AppLocalizations.of(context).completion36,
+        _ => label,
+      }, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+      onTap: () => Navigator.pop(sheetContext, value),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
@@ -129,65 +304,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Expanded(
                 child: Text(
                   '@${s.handle}',
+                  textDirection: TextDirection.ltr,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 20,
                   ),
                 ),
               ),
-              PopupMenuButton<String>(
-                tooltip: 'Profile settings',
-                onSelected: (v) async {
-                  if (v == 'logout') {
-                    await widget.onSignOut();
-                  } else if (v == 'onboarding') {
-                    await s.resetOnboarding();
-                  } else if (v == 'scanner') {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const MenuScannerScreen(),
-                      ),
-                    );
-                  } else {
-                    showDialog<void>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: const Text('Your local preview'),
-                        content: const Text(
-                          'Your posts, profile, saves and interactions stay on this device. Online accounts, uploads and community notifications require a backend. The discovery collection contains fictional creators and sample places.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(c),
-                            child: const Text('Got it'),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(
-                    value: 'scanner',
-                    child: Row(
-                      children: [
-                        Icon(Icons.auto_awesome, size: 18, color: teal),
-                        SizedBox(width: 10),
-                        Text('AI Menu Scanner'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'about',
-                    child: Text('About this preview'),
-                  ),
-                  const PopupMenuItem(
-                    value: 'onboarding',
-                    child: Text('Replay introduction'),
-                  ),
-                  const PopupMenuItem(value: 'logout', child: Text('Sign out')),
-                ],
+              IconButton(
+                key: const ValueKey('profile-menu'),
+                tooltip: AppLocalizations.of(context).ui58,
+                onPressed: () => _openProfileMenu(context, s),
+                icon: BrandIcon(
+                  Icons.more_horiz,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
               ),
             ],
           ),
@@ -199,7 +330,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Row(
                 children: [
-                  Avatar(s.name, photo: s.avatar, size: 82),
+                  s.remotePosts != null && s.profileUserId != null
+                      ? UserAvatar(
+                          s.profileUserId!,
+                          s.name,
+                          size: 82,
+                          onTap: () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const EditProfileScreen(),
+                            ),
+                          ),
+                        )
+                      : Avatar(
+                          s.name,
+                          photo: s.avatar,
+                          size: 82,
+                          onTap: () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const EditProfileScreen(),
+                            ),
+                          ),
+                        ),
                   const SizedBox(width: 18),
                   Expanded(
                     child: Row(
@@ -210,14 +363,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         Expanded(
                           child: stat(
-                            '0',
+                            '${s.followerCount}',
                             'Followers',
                             () => connections(false),
                           ),
                         ),
                         Expanded(
                           child: stat(
-                            '${s.following.length}',
+                            '${s.following.length + s.followedRestaurants.length}',
                             'Following',
                             () => connections(true),
                           ),
@@ -236,7 +389,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(s.bio, style: const TextStyle(color: muted, height: 1.5)),
+              Text(
+                s.bio,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+              if (s.profileComplete) ...[
+                const SizedBox(height: 14),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.accountKind == 'business'
+                              ? AppLocalizations.of(context).last0
+                              : AppLocalizations.of(context).completion86,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          s.accountKind == 'business'
+                              ? AppLocalizations.of(context).hostedBy(
+                                  s.draft.displayName.isEmpty
+                                      ? s.name
+                                      : s.draft.displayName,
+                                )
+                              : AppLocalizations.of(context).completion89,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            height: 1.4,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    const ProfilePreferencesScreen(),
+                              ),
+                            ),
+                            child: Text(
+                              s.accountKind == 'business'
+                                  ? AppLocalizations.of(context).completion88
+                                  : AppLocalizations.of(context).completion87,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -247,43 +468,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       builder: (_) => const EditProfileScreen(),
                     ),
                   ),
-                  child: const Text('Edit profile'),
+                  child: Text(AppLocalizations.of(context).editProfile),
                 ),
               ),
               const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: soft,
-                    foregroundColor: teal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
+              if (s.accountKind == 'business')
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonal(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                     ),
-                  ),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const MenuScannerScreen(),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MenuScannerScreen(),
+                      ),
                     ),
-                  ),
-                  child: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.auto_awesome, size: 18),
-                        SizedBox(width: 8),
-                        Text(
-                          'Scan Menu with AI · For Owners',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ],
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          BrandIcon(Icons.auto_awesome, size: 18),
+                          SizedBox(width: 8),
+                          Text(
+                            AppLocalizations.of(context).completion36,
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
               const SizedBox(height: 20),
               Row(
                 children: ['Posts', 'Saved', 'Places']
@@ -292,9 +516,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: TextButton(
                           onPressed: () => setState(() => section = v),
                           child: Text(
-                            v,
+                            discoveryLabel(context, v),
                             style: TextStyle(
-                              color: section == v ? teal : muted,
+                              color: section == v
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                               fontWeight: section == v
                                   ? FontWeight.w700
                                   : FontWeight.w400,
@@ -311,19 +539,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         if (section == 'Posts')
           s.ownPosts.isEmpty
-              ? const EmptyState(
-                  'Your table, your stories',
-                  'Tap Create to share your first food photo or video.',
+              ? EmptyState(
+                  AppLocalizations.of(context).ui100,
+                  AppLocalizations.of(context).ui82,
                   icon: Icons.camera_alt_outlined,
                 )
               : PhotoGrid(s.ownPosts),
         if (section == 'Saved')
           PhotoGrid(s.posts.where((p) => s.savedPosts.contains(p.id)).toList()),
+        if (section == 'Places' && s.cloudSocial != null)
+          const SavedBusinessPlaces(),
         if (section == 'Places')
           s.savedRestaurants.isEmpty
-              ? const EmptyState(
-                  'Keep the good places close',
-                  'Save a restaurant while you explore.',
+              ? EmptyState(
+                  AppLocalizations.of(context).ui37,
+                  AppLocalizations.of(context).ui64,
                 )
               : Padding(
                   padding: const EdgeInsets.all(20),
@@ -353,8 +583,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              label,
-              style: const TextStyle(fontSize: 11, color: muted),
+              discoveryLabel(context, label),
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -410,10 +643,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     } catch (_) {
       if (mounted) {
-        notice(
-          context,
-          'Could not open your photo library. Check access in Settings.',
-        );
+        notice(context, AppLocalizations.of(context).completion17);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -424,7 +654,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit profile')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).editProfile)),
       body: Form(
         key: form,
         child: ListView(
@@ -433,41 +663,52 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Center(child: Avatar(name.text, photo: photo, size: 92)),
             TextButton(
               onPressed: busy ? null : pick,
-              child: const Text('Change photo'),
+              child: Text(AppLocalizations.of(context).changePhoto),
             ),
             const SizedBox(height: 20),
             TextFormField(
               controller: name,
               maxLength: 40,
-              decoration: const InputDecoration(labelText: 'Name'),
-              validator: (v) => v!.trim().isEmpty ? 'Enter your name.' : null,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).name,
+              ),
+              validator: (v) => v!.trim().isEmpty
+                  ? AppLocalizations.of(context).option63
+                  : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: handle,
               maxLength: 24,
-              decoration: const InputDecoration(labelText: 'Username'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).username,
+              ),
               validator: (v) =>
                   RegExp(r'^[a-zA-Z0-9_.]{3,24}$').hasMatch(v ?? '')
                   ? null
-                  : 'Use 3–24 letters, numbers, dots or underscores.',
+                  : AppLocalizations.of(context).option69,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: bio,
               maxLines: 3,
               maxLength: 160,
-              decoration: const InputDecoration(labelText: 'Bio'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).bio,
+              ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'What do you love?',
+            Text(
+              AppLocalizations.of(context).ui91,
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Your choices shape the For you feed.',
-              style: TextStyle(color: muted, fontSize: 13),
+            Text(
+              AppLocalizations.of(context).completion48,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 13,
+              ),
             ),
             Wrap(
               spacing: 8,
@@ -475,7 +716,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ['Pasta', 'Pizza', 'Burgers', 'Sushi', 'Dessert', 'Coffee']
                       .map(
                         (c) => FilterChip(
-                          label: Text(c),
+                          label: Text(categoryLabel(context, c)),
                           selected: s.interests.contains(c),
                           onSelected: (_) => s.toggle(s.interests, c),
                         ),
@@ -486,21 +727,195 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             FilledButton(
               onPressed: busy
                   ? null
-                  : () {
+                  : () async {
                       if (form.currentState!.validate()) {
-                        s.updateProfile(
+                        setState(() => busy = true);
+                        final saved = await s.updateProfile(
                           name.text,
                           handle.text,
                           bio.text,
                           photo,
                         );
-                        Navigator.pop(context);
+                        if (!context.mounted) return;
+                        setState(() => busy = false);
+                        if (saved) {
+                          Navigator.pop(context);
+                        } else {
+                          notice(
+                            context,
+                            s.error ??
+                                "Could not save. Your changes are still here.",
+                          );
+                        }
                       }
                     },
-              child: const Text('Save changes'),
+              child: Text(
+                busy
+                    ? AppLocalizations.of(context).saving
+                    : AppLocalizations.of(context).saveChanges,
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class DishcraveSettings extends StatelessWidget {
+  const DishcraveSettings({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(AppLocalizations.of(context).settings)),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          FutureBuilder<IdTokenResult>(
+            future: SocialScope.of(context).cloudSocial == null
+                ? null
+                : FirebaseAuth.instance.currentUser?.getIdTokenResult(true),
+            builder: (context, snapshot) =>
+                snapshot.data?.claims?['admin'] == true
+                ? ListTile(
+                    leading: const BrandIcon(Icons.verified_user_outlined),
+                    title: Text(AppLocalizations.of(context).bizAdmin),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const BusinessAdminScreen(),
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          ListTile(
+            leading: const BrandIcon(Icons.person_outline),
+            title: Text(AppLocalizations.of(context).editProfile),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const EditProfileScreen(),
+              ),
+            ),
+          ),
+
+          Text(
+            AppLocalizations.of(context).preferences,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          ListTile(
+            leading: const BrandIcon(Icons.language),
+            title: Text(AppLocalizations.of(context).language),
+            subtitle: Text(
+              Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'العربية'
+                  : 'English',
+            ),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              builder: (c) => SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final lang in ['en', 'ar'])
+                      ListTile(
+                        title: Text(lang == 'en' ? 'English' : 'العربية'),
+                        trailing:
+                            AppPreferences.instance.locale.languageCode == lang
+                            ? const BrandIcon(Icons.check)
+                            : null,
+                        onTap: () {
+                          AppPreferences.instance.setLocale(lang);
+                          Navigator.pop(c);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const BrandIcon(Icons.contrast),
+            title: Text(AppLocalizations.of(context).appearance),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              builder: (c) => SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final mode in ThemeMode.values)
+                      ListTile(
+                        title: Text(switch (mode) {
+                          ThemeMode.light => AppLocalizations.of(c).light,
+                          ThemeMode.dark => AppLocalizations.of(c).dark,
+                          ThemeMode.system => AppLocalizations.of(c).system,
+                        }),
+                        trailing: AppPreferences.instance.mode == mode
+                            ? const BrandIcon(Icons.check)
+                            : null,
+                        onTap: () {
+                          AppPreferences.instance.setMode(mode);
+                          Navigator.pop(c);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          Text(
+            AppLocalizations.of(context).accountInfo,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ListTile(
+            leading: BrandIcon(
+              Icons.notifications_none,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            title: Text(AppLocalizations.of(context).notifications),
+            subtitle: Text(AppLocalizations.of(context).ui31),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const NotificationPreferencesScreen(),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: BrandIcon(
+              Icons.privacy_tip_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            title: Text(AppLocalizations.of(context).permissions),
+            subtitle: Text(AppLocalizations.of(context).ui9),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const PermissionsSettings(),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: BrandIcon(
+              Icons.lock_outline,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            title: Text(AppLocalizations.of(context).privacy),
+            subtitle: Text(AppLocalizations.of(context).privacyInfo),
+            isThreeLine: true,
+          ),
+        ],
       ),
     );
   }

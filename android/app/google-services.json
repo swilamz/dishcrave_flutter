@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1056700698090",
+    "project_id": "dishcrave-app",
+    "storage_bucket": "dishcrave-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1056700698090:android:d159735a360c1955177693",
+        "android_client_info": {
+          "package_name": "com.dishcrave.dishcrave_flutter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBAWugJiS_qR8_jBT85CRzTqpspK7faYIg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

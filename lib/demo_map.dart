@@ -1,3 +1,6 @@
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import 'data.dart';
@@ -19,9 +22,9 @@ class _NearbyDemoMapState extends State<NearbyDemoMap> {
         widget.places.where((r) => r.id == selected).firstOrNull ??
         widget.places.firstOrNull;
     if (place == null) {
-      return const EmptyState(
-        'No nearby matches',
-        'Clear the search or choose another category.',
+      return EmptyState(
+        AppLocalizations.of(context).completion31,
+        AppLocalizations.of(context).completion13,
       );
     }
     return Padding(
@@ -29,11 +32,18 @@ class _NearbyDemoMapState extends State<NearbyDemoMap> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Nearby tables', style: heading),
+          Text(
+            AppLocalizations.of(context).completion30,
+            style: Theme.of(context).textTheme.headlineMedium!
+                .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
+          ),
           const SizedBox(height: 6),
-          const Text(
-            'Demo neighborhood · Illustrative locations',
-            style: TextStyle(color: muted, fontSize: 12),
+          Text(
+            AppLocalizations.of(context).completion20,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 12,
+            ),
           ),
           const SizedBox(height: 14),
           ClipRRect(
@@ -44,14 +54,22 @@ class _NearbyDemoMapState extends State<NearbyDemoMap> {
                 builder: (context, box) => Stack(
                   children: [
                     Positioned.fill(
-                      child: CustomPaint(painter: _NeighborhoodPainter()),
+                      child: CustomPaint(
+                        painter: _NeighborhoodPainter(
+                          Theme.of(context).colorScheme,
+                        ),
+                      ),
                     ),
-                    const Align(
+                    Align(
                       alignment: Alignment.center,
                       child: CircleAvatar(
                         radius: 13,
-                        backgroundColor: cream,
-                        child: Icon(Icons.my_location, color: teal, size: 21),
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+                        child: BrandIcon(
+                          Icons.my_location,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 21,
+                        ),
                       ),
                     ),
                     ...widget.places.map((r) {
@@ -75,22 +93,34 @@ class _NearbyDemoMapState extends State<NearbyDemoMap> {
                             child: Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: place.id == r.id ? teal : cream,
+                                color: place.id == r.id
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).colorScheme.surface,
                                 borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: teal),
+                                border: Border.all(
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  BrandIcon(
                                     Icons.restaurant,
                                     size: 16,
-                                    color: place.id == r.id ? cream : teal,
+                                    color: place.id == r.id
+                                        ? Theme.of(context).colorScheme.surface
+                                        : Theme.of(context).colorScheme.primary,
                                   ),
                                   Text(
                                     ' ${r.rating}',
                                     style: TextStyle(
-                                      color: place.id == r.id ? cream : teal,
+                                      color: place.id == r.id
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .surface
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .primary,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -113,7 +143,10 @@ class _NearbyDemoMapState extends State<NearbyDemoMap> {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             subtitle: Text(place.cuisine),
-            trailing: const Icon(Icons.chevron_right, color: teal),
+            trailing: BrandIcon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             onTap: () => openRestaurant(context, place),
           ),
         ],
@@ -123,10 +156,12 @@ class _NearbyDemoMapState extends State<NearbyDemoMap> {
 }
 
 class _NeighborhoodPainter extends CustomPainter {
+  _NeighborhoodPainter(this.colors);
+  final ColorScheme colors;
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(soft, BlendMode.src);
-    final park = Paint()..color = olive.withValues(alpha: .2);
+    canvas.drawColor(colors.surfaceContainerHighest, BlendMode.src);
+    final park = Paint()..color = colors.secondary.withValues(alpha: .2);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(size.width * .55, 40, 100, 90),
@@ -135,7 +170,7 @@ class _NeighborhoodPainter extends CustomPainter {
       park,
     );
     final river = Paint()
-      ..color = teal.withValues(alpha: .17)
+      ..color = colors.primary.withValues(alpha: .17)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 38;
     canvas.drawPath(
@@ -152,7 +187,7 @@ class _NeighborhoodPainter extends CustomPainter {
       river,
     );
     final roads = Paint()
-      ..color = cream
+      ..color = colors.surface
       ..strokeWidth = 9;
     for (var i = -4; i < 10; i++) {
       canvas.drawLine(
@@ -169,5 +204,6 @@ class _NeighborhoodPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _NeighborhoodPainter oldDelegate) =>
+      colors != oldDelegate.colors;
 }

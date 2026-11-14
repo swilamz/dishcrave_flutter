@@ -1,0 +1,172 @@
+// Threaded comments: uid/name/text/parentId/createdAt; immutable, max 1000 chars.
+// Comment likes: deterministic UID document containing only createdAt.
+// publicProfiles: server-owned avatarId/updatedAt, readable by signed-in users.
+// Posts: trusted media server writes verified media IDs, authorUid, public author
+// name/handle, caption, category, restaurantId, location, createdAt and publishKey.
+// Private user documents remain readable only by their owner.
+// Email preference: {locale: en|ar}; owner-only, strict schema.
+// businessEmailOutbox: trusted immutable event snapshot, recipient, type,
+// provider delivery status/attempts/timestamps; admin read, server writes only.
+// businessVerificationAudit: internal administrator notes; admin read only.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isValidProfile(data) {
+      return data.keys().hasOnly([
+          'email',
+          'displayName',
+          'handle',
+          'provider',
+          'profileComplete',
+          'accountKind',
+          'draft',
+          'updatedAt'
+        ])
+        && data.email is string
+        && data.email.size() < 320
+        && data.displayName is string
+        && data.displayName.size() < 120
+        && data.handle is string
+        && data.handle.size() < 64
+        && data.provider is string
+        && data.provider.size() < 40
+        && data.profileComplete is bool
+        && data.accountKind is string
+        && data.accountKind.size() < 20
+        && data.draft is map
+        && data.draft.size() < 120
+        && data.updatedAt is timestamp;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    // Interactions contain only uid, postId, kind, text and server timestamp.
+    function isValidInteraction(data) {
+      return data.keys().hasOnly(['uid','postId','kind','text','createdAt'])
+        && data.uid == request.auth.uid
+        && data.postId is string && data.postId.size() >= 8 && data.postId.size() <= 100
+        && exists(/databases/$(database)/documents/posts/$(data.postId))
+        && data.kind in ['like','comment']
+        && data.text is string && data.text.size() <= 1000
+        && (data.kind == 'like' ? data.text == '' : data.text.size() > 0)
+        && data.createdAt == request.time;
+    }
+    match /postInteractions/{interactionId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && isValidInteraction(request.resource.data)
+        && (request.resource.data.kind == 'like'
+          ? interactionId == request.auth.uid + '_' + request.resource.data.postId + '_like'
+          : !exists(/databases/$(database)/documents/postInteractions/$(interactionId)));
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    function isValidSave(data) {
+      return data.keys().hasOnly(['createdAt']) && data.createdAt == request.time;
+    }
+    match /users/{userId}/savedPosts/{postId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && exists(/databases/$(database)/documents/posts/$(postId))
+        && isValidSave(request.resource.data);
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+    function validComment(data, postId) {
+      return data.keys().hasOnly(['uid','name','text','parentId','createdAt'])
+        && data.uid == request.auth.uid
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 64
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+        && data.createdAt == request.time
+        && exists(/databases/$(database)/documents/posts/$(postId))
+        && (data.parentId == null || (data.parentId is string && data.parentId.size() <= 100
+          && get(/databases/$(database)/documents/posts/$(postId)/comments/$(data.parentId)).data.parentId == null));
+    }
+    match /posts/{postId}/comments/{commentId} {
+      allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
+      allow create: if signedIn() && validComment(request.resource.data, postId);
+      allow update: if false; // Immutable comments; retries read the existing document.
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      match /likes/{uid} {
+        allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
+        allow create, update: if signedIn() && uid == request.auth.uid
+          && exists(/databases/$(database)/documents/posts/$(postId)/comments/$(commentId))
+          && isValidSave(request.resource.data);
+        allow delete: if signedIn() && uid == request.auth.uid;
+      }
+    }
+    match /posts/{postId} {
+      allow read: if signedIn();
+      // Admin publish validates disk ownership and completion. Clients cannot
+      // forge post metadata, change authors, or attach arbitrary media IDs.
+      allow write: if false;
+    }
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    // Social edges, counters, restaurant membership and verification are
+    // written only by the authenticated trusted server transaction.
+    match /users/{uid}/following/{target} { allow read: if signedIn(); allow write: if false; }
+    match /users/{uid}/followers/{actor} { allow read: if signedIn(); allow write: if false; }
+    match /users/{uid}/savedRestaurants/{target} { allow read: if signedIn() && request.auth.uid == uid; allow write: if false; }
+    match /users/{uid}/followingRestaurants/{target} { allow read: if signedIn() && request.auth.uid == uid; allow write: if false; }
+    function validReadState(data) {
+      return data.read is bool && data.read == true
+        && data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+    match /users/{uid}/socialCounters/{id} { allow read: if signedIn() && request.auth.uid == uid; allow write: if false; }
+    match /users/{uid}/notifications/{id} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow update: if false; // Authenticated server updates read state and unread counter atomically.
+      allow create, delete: if false;
+    }
+    function validNotificationPreferences(data) {
+      return data.keys().hasOnly(['followers','comments','likes','restaurantFollowers','mentions','reviews','verification','push'])
+        && data.followers is bool && data.comments is bool && data.likes is bool
+        && data.restaurantFollowers is bool && data.mentions is bool && data.reviews is bool
+        && data.verification is bool && data.push is bool;
+    }
+    match /users/{uid}/preferences/notifications {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && validNotificationPreferences(request.resource.data);
+    }
+    function validEmailPreference(data) {
+      return data.keys().hasOnly(['locale']) && data.keys().hasAll(['locale']) && data.locale in ['en','ar'];
+    }
+    match /users/{uid}/preferences/email {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && validEmailPreference(request.resource.data);
+    }
+    match /businessEmailOutbox/{id} {
+      allow read: if signedIn() && request.auth.token.admin == true;
+      allow write: if false;
+    }
+    match /businessVerificationAudit/{id} {
+      allow read: if signedIn() && request.auth.token.admin == true;
+      allow write: if false;
+    }
+    function manager(rid) {
+      return signedIn() && request.auth.uid in get(/databases/$(database)/documents/restaurants/$(rid)).data.managerUids;
+    }
+    match /restaurants/{rid} {
+      allow read: if signedIn(); allow write: if false;
+      match /followers/{uid} { allow read: if signedIn(); allow write: if false; }
+      match /reviews/{uid} { allow read: if signedIn(); allow write: if false; }
+      match /dailyMetrics/{day} { allow read: if manager(rid); allow write: if false; }
+    }
+    match /businessApplications/{id} {
+      allow get: if signedIn() && (id == request.auth.uid || request.auth.token.admin == true);
+      allow list: if signedIn() && request.auth.token.admin == true;
+      allow write: if false;
+      match /decisions/{decision} { allow read: if signedIn() && (request.auth.uid == id || request.auth.token.admin == true); allow write: if false; }
+    }
+    match /users/{userId} {
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && isValidProfile(request.resource.data);
+      allow delete: if false;
+    }
+  }
+}

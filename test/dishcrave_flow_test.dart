@@ -1,8 +1,12 @@
+import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/main.dart';
 import 'package:dishcrave_flutter/composer.dart';
 import 'package:dishcrave_flutter/auth.dart';
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:dishcrave_flutter/social_models.dart';
+
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,9 +25,21 @@ class FakeAuth implements AuthRepository {
     String password,
   ) async => session = AuthSession('test', name);
   @override
+  Future<AuthSession> signInWithGoogle() async => session = const AuthSession(
+    'google',
+    'Google food lover',
+    provider: 'google',
+  );
+  @override
+  Future<AuthSession> signInWithApple() async => session = const AuthSession(
+    'apple',
+    'Apple food lover',
+    provider: 'apple',
+  );
+  @override
   Future<void> resetPassword(String email) async {}
   @override
-  Future<void> sendPhoneCode(String phone) async {}
+  Future<AuthSession?> sendPhoneCode(String phone) async => null;
   @override
   Future<AuthSession> verifyPhoneCode(String phone, String code) async =>
       session = const AuthSession('test-phone', 'Phone food lover');
@@ -33,13 +49,31 @@ class FakeAuth implements AuthRepository {
   }
 }
 
+Future<void> finishReviewerSetup(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('setup-next')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('kind-reviewer')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('setup-next')));
+  await tester.pumpAndSettle();
+  while (find.byKey(const ValueKey('setup-skip')).evaluate().isNotEmpty) {
+    await tester.tap(find.byKey(const ValueKey('setup-skip')));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byKey(const ValueKey('setup-next')));
+  await tester.pumpAndSettle();
+}
+
 Future<void> launch(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
   Size size = const Size(402, 874),
   AuthRepository? auth,
 }) async {
-  SharedPreferences.setMockInitialValues(preferences);
+  SharedPreferences.setMockInitialValues({
+    'permissions.introSeen': true,
+    ...preferences,
+  });
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -48,6 +82,34 @@ Future<void> launch(
   await tester.pump();
   await tester.pump(const Duration(seconds: 2));
   await tester.pumpAndSettle();
+}
+
+Future<void> launchSignedIn(
+  WidgetTester tester, {
+  Size size = const Size(402, 874),
+  String role = 'reviewer',
+}) {
+  final auth = FakeAuth()
+    ..session = const AuthSession('test', 'Test food lover');
+  return launch(
+    tester,
+    size: size,
+    auth: auth,
+    preferences: {
+      'social.onboarding': true,
+      'social.state': jsonEncode({
+        'name': 'Test food lover',
+        'handle': 'test.table',
+        'bio': 'Hungry',
+        'avatar': '',
+        'profileComplete': true,
+        'profilePending': false,
+        'profileUserId': 'test',
+        'accountKind': role,
+        'draft': {'kind': role},
+      }),
+    },
+  );
 }
 
 void main() {
@@ -59,7 +121,6 @@ void main() {
     await first.load();
     expect(first.savedRestaurants, {0, 2});
     await first.finishOnboarding();
-    await first.startPreview();
     first.toggle(first.liked, 'pasta');
     first.toggle(first.savedPosts, 'pasta');
     first.toggle(first.following, 'maya');
@@ -79,7 +140,7 @@ void main() {
     await first.persist();
     final restored = SocialStore();
     await restored.load();
-    expect(restored.previewSession, true);
+    expect(restored.onboardingDone, true);
     expect(restored.onboardingDone, true);
     expect(restored.name, 'Amina');
     expect(restored.liked, contains('pasta'));
@@ -91,7 +152,8 @@ void main() {
     await restored.signOut();
     final loggedOut = SocialStore();
     await loggedOut.load();
-    expect(loggedOut.previewSession, false);
+    expect(loggedOut.profileUserId, isNull);
+    expect(loggedOut.name, 'Food lover');
     expect(loggedOut.onboardingDone, true);
     first.dispose();
     restored.dispose();
@@ -160,6 +222,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
+    expect(find.text('Hey there, foodie! 👋'), findsOneWidget);
+    await finishReviewerSetup(tester);
     expect(find.byKey(const ValueKey('nav-Home')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(DishcraveApp(auth: auth));
@@ -171,10 +235,7 @@ void main() {
   testWidgets('preview feed likes saves follows and comments work', (
     tester,
   ) async {
-    await launch(
-      tester,
-      preferences: {'social.onboarding': true, 'social.previewSession': true},
-    );
+    await launchSignedIn(tester);
     await tester.tap(find.byTooltip('Like post').first);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Unlike post'), findsOneWidget);
@@ -204,14 +265,14 @@ void main() {
     tester,
   ) async {
     for (final size in [const Size(320, 568), const Size(834, 1194)]) {
-      await launch(
-        tester,
-        preferences: {'social.onboarding': true, 'social.previewSession': true},
-        size: size,
-      );
+      await launchSignedIn(tester, size: size);
       for (final tab in ['Explore', 'Create', 'Activity', 'Profile', 'Home']) {
         await tester.tap(find.byKey(ValueKey('nav-$tab')));
         await tester.pumpAndSettle();
+        if (tab == 'Create') {
+          await tester.tap(find.text('Create food post'));
+          await tester.pumpAndSettle();
+        }
       }
       await tester.pumpWidget(const SizedBox());
     }
@@ -231,6 +292,8 @@ void main() {
         SocialScope(
           store: store,
           child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: CreateScreen(
                 mediaPicker: (_) async => [
@@ -256,8 +319,8 @@ void main() {
       await tester.tap(find.text('Preview post'));
       await tester.pumpAndSettle();
       expect(find.text('One last look'), findsOneWidget);
-      await tester.ensureVisible(find.text('Publish to preview'));
-      await tester.tap(find.text('Publish to preview'));
+      await tester.ensureVisible(find.text('Publish story'));
+      await tester.tap(find.text('Publish story'));
       await tester.pumpAndSettle();
       expect(published, true);
       expect(store.ownPosts.single.caption, 'Pizza with friends');

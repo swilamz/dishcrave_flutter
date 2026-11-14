@@ -1,3 +1,7 @@
+import 'public_profile.dart';
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import 'data.dart';
@@ -39,11 +43,15 @@ class PlaceCard extends StatelessWidget {
                       child: IconButton.filled(
                         tooltip: 'Save ${place.name}',
                         style: IconButton.styleFrom(
-                          backgroundColor: cream,
-                          foregroundColor: teal,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .surface,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
                         ),
                         onPressed: () => s.savePlace(place.id),
-                        icon: Icon(
+                        icon: BrandIcon(
                           s.savedRestaurants.contains(place.id)
                               ? Icons.bookmark
                               : Icons.bookmark_border,
@@ -61,7 +69,10 @@ class PlaceCard extends StatelessWidget {
             ),
             Text(
               '${place.cuisine}  ·  ★ ${place.rating}',
-              style: const TextStyle(color: muted, fontSize: 12),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
           ],
         ),
@@ -86,12 +97,12 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
     final reviews = s.reviews['${r.id}'] ?? [];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('At the table'),
+        title: Text(AppLocalizations.of(context).ui6),
         actions: [
           IconButton(
             tooltip: 'Save ${r.name}',
             onPressed: () => s.savePlace(r.id),
-            icon: Icon(
+            icon: BrandIcon(
               s.savedRestaurants.contains(r.id)
                   ? Icons.bookmark
                   : Icons.bookmark_border,
@@ -107,24 +118,36 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(r.name, style: heading),
+                Text(
+                  r.name,
+                  style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1.1,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Text(
                   '${r.cuisine}  ·  ★ ${r.rating}',
-                  style: const TextStyle(
-                    color: teal,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'A place to gather, discover, and come back for one more bite.',
-                  style: TextStyle(color: muted, height: 1.5),
+                Text(
+                  AppLocalizations.of(context).completion1,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'Sample place · Community preview',
-                  style: TextStyle(color: muted, fontSize: 11),
+                Text(
+                  AppLocalizations.of(context).completion35,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 11,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Row(
@@ -136,7 +159,11 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                             child: Text(
                               v,
                               style: TextStyle(
-                                color: section == v ? teal : muted,
+                                color: section == v
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                 fontWeight: section == v
                                     ? FontWeight.bold
                                     : FontWeight.normal,
@@ -156,10 +183,13 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Menu items · Prices in EGP',
-                      style: TextStyle(color: muted, fontSize: 12),
+                      AppLocalizations.of(context).completion29,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                   TextButton.icon(
@@ -175,8 +205,8 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                       );
                       if (mounted) setState(() {});
                     },
-                    icon: const Icon(Icons.auto_awesome, size: 16),
-                    label: const Text('Scan menu'),
+                    icon: const BrandIcon(Icons.auto_awesome, size: 16),
+                    label: Text(AppLocalizations.of(context).ui67),
                   ),
                 ],
               ),
@@ -191,16 +221,20 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                   meal.name,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: const Text('Tap to review this meal'),
+                subtitle: Text(AppLocalizations.of(context).ui83),
                 trailing: Text(
                   'EGP ${meal.price.toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    color: teal,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 onTap: () => showModalBottomSheet<void>(
                   context: context,
+                  useSafeArea: true,
+                  sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+                      ? AnimationStyle.noAnimation
+                      : null,
                   isScrollControlled: true,
                   showDragHandle: true,
                   builder: (_) => ReviewSheet(r, initialMeal: meal),
@@ -214,18 +248,22 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
               child: FilledButton.icon(
                 onPressed: () => showModalBottomSheet<void>(
                   context: context,
+                  useSafeArea: true,
+                  sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+                      ? AnimationStyle.noAnimation
+                      : null,
                   isScrollControlled: true,
                   showDragHandle: true,
                   builder: (_) => ReviewSheet(r),
                 ),
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Share your experience'),
+                icon: const BrandIcon(Icons.edit_outlined, size: 18),
+                label: Text(AppLocalizations.of(context).ui71),
               ),
             ),
             if (reviews.isEmpty)
-              const EmptyState(
-                'Your recommendation matters',
-                'Be the first to add a review in this local preview.',
+              EmptyState(
+                AppLocalizations.of(context).ui98,
+                AppLocalizations.of(context).completion7,
               ),
             ...reviews.map(
               (review) => ListTile(
@@ -233,7 +271,13 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                   horizontal: 24,
                   vertical: 10,
                 ),
-                leading: Avatar(review['name']),
+                leading: review['uid'] != null && s.remotePosts != null
+                    ? UserAvatar(
+                        review['uid'],
+                        review['name'],
+                        onTap: () => openUserProfile(context, review['uid']),
+                      )
+                    : Avatar(review['name']),
                 title: Text(
                   '${review['name']}  ·  ${'★' * (review['rating'] as int)}',
                 ),
@@ -254,11 +298,14 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
             ),
           ],
           if (section == 'About')
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(24),
               child: Text(
-                'This is a sample restaurant from the original Dishcrave collection. Browse food stories and save it for inspiration. Verified locations, opening hours, and live community ratings will arrive with the restaurant service.',
-                style: TextStyle(height: 1.6, color: muted),
+                AppLocalizations.of(context).static5,
+                style: TextStyle(
+                  height: 1.6,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           const SizedBox(height: 30),
@@ -326,9 +373,9 @@ class _ReviewSheetState extends State<ReviewSheet> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 onPressed: () => setState(() => rating = i + 1),
-                icon: Icon(
+                icon: BrandIcon(
                   i < rating ? Icons.star : Icons.star_border,
-                  color: rust,
+                  color: Theme.of(context).colorScheme.tertiary,
                 ),
               ),
             ),
@@ -336,7 +383,9 @@ class _ReviewSheetState extends State<ReviewSheet> {
           DropdownButtonFormField<int>(
             initialValue: meal?.id,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Which meal?'),
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).ui95,
+            ),
             items: menuFor(widget.place.id)
                 .map(
                   (m) => DropdownMenuItem(
@@ -354,8 +403,8 @@ class _ReviewSheetState extends State<ReviewSheet> {
           TextField(
             controller: paid,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Amount paid (EGP, optional)',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).ui4,
             ),
           ),
           const SizedBox(height: 14),
@@ -363,25 +412,25 @@ class _ReviewSheetState extends State<ReviewSheet> {
             controller: input,
             maxLength: 1000,
             maxLines: 3,
-            decoration: const InputDecoration(
-              hintText: 'What would you recommend?',
+            decoration: InputDecoration(
+              hintText: AppLocalizations.of(context).ui93,
             ),
           ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () {
               if (input.text.trim().isEmpty) {
-                notice(context, 'Write a few words about your experience.');
+                notice(context, AppLocalizations.of(context).completion46);
                 return;
               }
               final amount = double.tryParse(paid.text.trim());
               if (paid.text.trim().isNotEmpty &&
                   (amount == null || !amount.isFinite || amount < 0)) {
-                notice(context, 'Enter a valid amount paid.');
+                notice(context, AppLocalizations.of(context).completion22);
                 return;
               }
               if (meal == null) {
-                notice(context, 'Choose the meal you are reviewing.');
+                notice(context, AppLocalizations.of(context).completion12);
                 return;
               }
               SocialScope.of(context).review(
@@ -393,7 +442,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
               );
               Navigator.pop(context);
             },
-            child: const Text('Save recommendation'),
+            child: Text(AppLocalizations.of(context).ui65),
           ),
         ],
       ),

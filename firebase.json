@@ -1,0 +1,78 @@
+{
+  "firestore": {
+    "database": "(default)",
+    "location": "europe-west1",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Dishcrave",
+        "supportEmail": "abdoswilam79@gmail.com"
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "verification",
+      "runtime": "nodejs22",
+      "predeploy": [
+        "npm --prefix backend run functions:build"
+      ],
+      "ignore": [
+        "node_modules",
+        ".git",
+        ".env*"
+      ]
+    }
+  ],
+  "hosting": {
+    "site": "dishcrave-app",
+    "public": "verification_portal",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "no-referrer"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          }
+        ]
+      },
+      {
+        "source": "**/*.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          }
+        ]
+      },
+      {
+        "source": "**/*.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ]
+  }
+}

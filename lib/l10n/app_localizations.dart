@@ -1,0 +1,3446 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ar.dart';
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
+
+  /// No description provided for @home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home;
+
+  /// No description provided for @explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get explore;
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get activity;
+
+  /// No description provided for @profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profile;
+
+  /// No description provided for @forYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get forYou;
+
+  /// No description provided for @following.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get following;
+
+  /// No description provided for @follow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get follow;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @light.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get light;
+
+  /// No description provided for @dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get dark;
+
+  /// No description provided for @system.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get system;
+
+  /// No description provided for @preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get preferences;
+
+  /// No description provided for @account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get account;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @permissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get permissions;
+
+  /// No description provided for @privacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get privacy;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfile;
+
+  /// No description provided for @editPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit post'**
+  String get editPost;
+
+  /// No description provided for @deletePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete post'**
+  String get deletePost;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// No description provided for @saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get saving;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @caption.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get caption;
+
+  /// No description provided for @location.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get location;
+
+  /// No description provided for @posts.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get posts;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @places.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get places;
+
+  /// No description provided for @comments.
+  ///
+  /// In en, this message translates to:
+  /// **'Around the table'**
+  String get comments;
+
+  /// No description provided for @reply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get reply;
+
+  /// No description provided for @addComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment…'**
+  String get addComment;
+
+  /// No description provided for @writeReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply…'**
+  String get writeReply;
+
+  /// No description provided for @conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the conversation'**
+  String get conversation;
+
+  /// No description provided for @viewComments.
+  ///
+  /// In en, this message translates to:
+  /// **'View comments & replies'**
+  String get viewComments;
+
+  /// No description provided for @startConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the conversation'**
+  String get startConversation;
+
+  /// No description provided for @sendComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Send comment'**
+  String get sendComment;
+
+  /// No description provided for @likeComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Like comment'**
+  String get likeComment;
+
+  /// No description provided for @unlikeComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlike comment'**
+  String get unlikeComment;
+
+  /// No description provided for @likePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Like post'**
+  String get likePost;
+
+  /// No description provided for @unlikePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlike post'**
+  String get unlikePost;
+
+  /// No description provided for @sharePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Share post'**
+  String get sharePost;
+
+  /// No description provided for @savePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Save post'**
+  String get savePost;
+
+  /// No description provided for @unsavePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsave post'**
+  String get unsavePost;
+
+  /// No description provided for @postOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Post options'**
+  String get postOptions;
+
+  /// No description provided for @yourStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Your food story'**
+  String get yourStory;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @continueButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueButton;
+
+  /// No description provided for @login.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get login;
+
+  /// No description provided for @logout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get logout;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @username.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get username;
+
+  /// No description provided for @bio.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio'**
+  String get bio;
+
+  /// No description provided for @changePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get changePhoto;
+
+  /// No description provided for @google.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get google;
+
+  /// No description provided for @apple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get apple;
+
+  /// No description provided for @guest.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as guest'**
+  String get guest;
+
+  /// No description provided for @forgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgot;
+
+  /// No description provided for @chooseMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose media'**
+  String get chooseMedia;
+
+  /// No description provided for @addMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add more'**
+  String get addMore;
+
+  /// No description provided for @previewPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview post'**
+  String get previewPost;
+
+  /// No description provided for @publishStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish story'**
+  String get publishStory;
+
+  /// No description provided for @foodCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Food category'**
+  String get foodCategory;
+
+  /// No description provided for @hashtags.
+  ///
+  /// In en, this message translates to:
+  /// **'Hashtags'**
+  String get hashtags;
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// No description provided for @pasta.
+  ///
+  /// In en, this message translates to:
+  /// **'Pasta'**
+  String get pasta;
+
+  /// No description provided for @pizza.
+  ///
+  /// In en, this message translates to:
+  /// **'Pizza'**
+  String get pizza;
+
+  /// No description provided for @burgers.
+  ///
+  /// In en, this message translates to:
+  /// **'Burgers'**
+  String get burgers;
+
+  /// No description provided for @sushi.
+  ///
+  /// In en, this message translates to:
+  /// **'Sushi'**
+  String get sushi;
+
+  /// No description provided for @dessert.
+  ///
+  /// In en, this message translates to:
+  /// **'Dessert'**
+  String get dessert;
+
+  /// No description provided for @coffee.
+  ///
+  /// In en, this message translates to:
+  /// **'Coffee'**
+  String get coffee;
+
+  /// No description provided for @other.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get other;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this post?'**
+  String get deleteTitle;
+
+  /// No description provided for @deleteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your post, comments and media will be removed. This cannot be undone.'**
+  String get deleteWarning;
+
+  /// No description provided for @editWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Available for 10 minutes after publishing'**
+  String get editWindow;
+
+  /// No description provided for @deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Post deleted.'**
+  String get deleted;
+
+  /// No description provided for @noRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent posts'**
+  String get noRecent;
+
+  /// No description provided for @newStories.
+  ///
+  /// In en, this message translates to:
+  /// **'New food stories will appear here.'**
+  String get newStories;
+
+  /// No description provided for @profileUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is unavailable.'**
+  String get profileUnavailable;
+
+  /// No description provided for @justNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get justNow;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// No description provided for @minutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} minutes ago'**
+  String minutesAgo(int count);
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hours ago'**
+  String hoursAgo(int count);
+
+  /// No description provided for @daysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days ago'**
+  String daysAgo(int count);
+
+  /// No description provided for @ui0.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get ui0;
+
+  /// No description provided for @ui1.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get ui1;
+
+  /// No description provided for @ui2.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item manually'**
+  String get ui2;
+
+  /// No description provided for @ui3.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get ui3;
+
+  /// No description provided for @ui4.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount paid (EGP, optional)'**
+  String get ui4;
+
+  /// No description provided for @ui5.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing your menu…'**
+  String get ui5;
+
+  /// No description provided for @ui6.
+  ///
+  /// In en, this message translates to:
+  /// **'At the table'**
+  String get ui6;
+
+  /// No description provided for @ui7.
+  ///
+  /// In en, this message translates to:
+  /// **'Business phone'**
+  String get ui7;
+
+  /// No description provided for @ui8.
+  ///
+  /// In en, this message translates to:
+  /// **'Business username'**
+  String get ui8;
+
+  /// No description provided for @ui9.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera, photos, and notifications.'**
+  String get ui9;
+
+  /// No description provided for @ui10.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel reply'**
+  String get ui10;
+
+  /// No description provided for @ui11.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get ui11;
+
+  /// No description provided for @ui12.
+  ///
+  /// In en, this message translates to:
+  /// **'Catering or events contact'**
+  String get ui12;
+
+  /// No description provided for @ui13.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a place and recommend a meal'**
+  String get ui13;
+
+  /// No description provided for @ui14.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get ui14;
+
+  /// No description provided for @ui15.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get ui15;
+
+  /// No description provided for @ui16.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search or choose another category.'**
+  String get ui16;
+
+  /// No description provided for @ui17.
+  ///
+  /// In en, this message translates to:
+  /// **'Close this sheet and try again.'**
+  String get ui17;
+
+  /// No description provided for @ui18.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment on post'**
+  String get ui18;
+
+  /// No description provided for @ui19.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments unavailable'**
+  String get ui19;
+
+  /// No description provided for @ui20.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with phone'**
+  String get ui20;
+
+  /// No description provided for @ui21.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load comments'**
+  String get ui21;
+
+  /// No description provided for @ui22.
+  ///
+  /// In en, this message translates to:
+  /// **'Country code'**
+  String get ui22;
+
+  /// No description provided for @ui23.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get ui23;
+
+  /// No description provided for @ui24.
+  ///
+  /// In en, this message translates to:
+  /// **'Create food post'**
+  String get ui24;
+
+  /// No description provided for @ui25.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover creators'**
+  String get ui25;
+
+  /// No description provided for @ui26.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover food'**
+  String get ui26;
+
+  /// No description provided for @ui27.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get ui27;
+
+  /// No description provided for @ui28.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get ui28;
+
+  /// No description provided for @ui29.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit item'**
+  String get ui29;
+
+  /// No description provided for @ui30.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow a few creators to see their food stories here.'**
+  String get ui30;
+
+  /// No description provided for @ui31.
+  ///
+  /// In en, this message translates to:
+  /// **'Followers, likes, and comments. Optional.'**
+  String get ui31;
+
+  /// No description provided for @ui32.
+  ///
+  /// In en, this message translates to:
+  /// **'Food story'**
+  String get ui32;
+
+  /// No description provided for @ui33.
+  ///
+  /// In en, this message translates to:
+  /// **'Food, people, places…'**
+  String get ui33;
+
+  /// No description provided for @ui34.
+  ///
+  /// In en, this message translates to:
+  /// **'Good food.\nBetter together.'**
+  String get ui34;
+
+  /// No description provided for @ui35.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights or awards'**
+  String get ui35;
+
+  /// No description provided for @ui36.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram or other social link'**
+  String get ui36;
+
+  /// No description provided for @ui37.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the good places close'**
+  String get ui37;
+
+  /// No description provided for @ui38.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s Set Things Up! 🚀'**
+  String get ui38;
+
+  /// No description provided for @ui39.
+  ///
+  /// In en, this message translates to:
+  /// **'Location (optional)'**
+  String get ui39;
+
+  /// No description provided for @ui40.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this feed your own'**
+  String get ui40;
+
+  /// No description provided for @ui41.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get ui41;
+
+  /// No description provided for @ui42.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe Later'**
+  String get ui42;
+
+  /// No description provided for @ui43.
+  ///
+  /// In en, this message translates to:
+  /// **'Media unavailable. Connect to Tailscale for team access, or the MacBook’s Wi-Fi for local access.'**
+  String get ui43;
+
+  /// No description provided for @ui44.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu updated!'**
+  String get ui44;
+
+  /// No description provided for @ui45.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighborhood or city'**
+  String get ui45;
+
+  /// No description provided for @ui46.
+  ///
+  /// In en, this message translates to:
+  /// **'No creators found'**
+  String get ui46;
+
+  /// No description provided for @ui47.
+  ///
+  /// In en, this message translates to:
+  /// **'No nearby matches'**
+  String get ui47;
+
+  /// No description provided for @ui48.
+  ///
+  /// In en, this message translates to:
+  /// **'No places found'**
+  String get ui48;
+
+  /// No description provided for @ui49.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get ui49;
+
+  /// No description provided for @ui50.
+  ///
+  /// In en, this message translates to:
+  /// **'Official business name'**
+  String get ui50;
+
+  /// No description provided for @ui51.
+  ///
+  /// In en, this message translates to:
+  /// **'Official website'**
+  String get ui51;
+
+  /// No description provided for @ui52.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get ui52;
+
+  /// No description provided for @ui53.
+  ///
+  /// In en, this message translates to:
+  /// **'Open video'**
+  String get ui53;
+
+  /// No description provided for @ui54.
+  ///
+  /// In en, this message translates to:
+  /// **'Other preference'**
+  String get ui54;
+
+  /// No description provided for @ui55.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner\'s note'**
+  String get ui55;
+
+  /// No description provided for @ui56.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get ui56;
+
+  /// No description provided for @ui57.
+  ///
+  /// In en, this message translates to:
+  /// **'Price (EGP)'**
+  String get ui57;
+
+  /// No description provided for @ui58.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile settings'**
+  String get ui58;
+
+  /// No description provided for @ui59.
+  ///
+  /// In en, this message translates to:
+  /// **'Public business email'**
+  String get ui59;
+
+  /// No description provided for @ui60.
+  ///
+  /// In en, this message translates to:
+  /// **'Public contact email'**
+  String get ui60;
+
+  /// No description provided for @ui61.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get ui61;
+
+  /// No description provided for @ui62.
+  ///
+  /// In en, this message translates to:
+  /// **'Reservation or ordering link'**
+  String get ui62;
+
+  /// No description provided for @ui63.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get ui63;
+
+  /// No description provided for @ui64.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a restaurant while you explore.'**
+  String get ui64;
+
+  /// No description provided for @ui65.
+  ///
+  /// In en, this message translates to:
+  /// **'Save recommendation'**
+  String get ui65;
+
+  /// No description provided for @ui66.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get ui66;
+
+  /// No description provided for @ui67.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan menu'**
+  String get ui67;
+
+  /// No description provided for @ui68.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan your menu'**
+  String get ui68;
+
+  /// No description provided for @ui69.
+  ///
+  /// In en, this message translates to:
+  /// **'Send verification code'**
+  String get ui69;
+
+  /// No description provided for @ui70.
+  ///
+  /// In en, this message translates to:
+  /// **'Share up to six photos and videos'**
+  String get ui70;
+
+  /// No description provided for @ui71.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your experience'**
+  String get ui71;
+
+  /// No description provided for @ui72.
+  ///
+  /// In en, this message translates to:
+  /// **'Short bio'**
+  String get ui72;
+
+  /// No description provided for @ui73.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to join the conversation.'**
+  String get ui73;
+
+  /// No description provided for @ui74.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of Dishcrave?'**
+  String get ui74;
+
+  /// No description provided for @ui75.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature dish'**
+  String get ui75;
+
+  /// No description provided for @ui76.
+  ///
+  /// In en, this message translates to:
+  /// **'Social link'**
+  String get ui76;
+
+  /// No description provided for @ui77.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get ui77;
+
+  /// No description provided for @ui78.
+  ///
+  /// In en, this message translates to:
+  /// **'Street address'**
+  String get ui78;
+
+  /// No description provided for @ui79.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag a restaurant (optional)'**
+  String get ui79;
+
+  /// No description provided for @ui80.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagline'**
+  String get ui80;
+
+  /// No description provided for @ui81.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get ui81;
+
+  /// No description provided for @ui82.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Create to share your first food photo or video.'**
+  String get ui82;
+
+  /// No description provided for @ui83.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to review this meal'**
+  String get ui83;
+
+  /// No description provided for @ui84.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what made it memorable…'**
+  String get ui84;
+
+  /// No description provided for @ui85.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us your other preference'**
+  String get ui85;
+
+  /// No description provided for @ui86.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different cuisine or clear your search.'**
+  String get ui86;
+
+  /// No description provided for @ui87.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another name or username.'**
+  String get ui87;
+
+  /// No description provided for @ui88.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another search, or share a food discovery of your own.'**
+  String get ui88;
+
+  /// No description provided for @ui89.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get ui89;
+
+  /// No description provided for @ui90.
+  ///
+  /// In en, this message translates to:
+  /// **'Website or food blog'**
+  String get ui90;
+
+  /// No description provided for @ui91.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you love?'**
+  String get ui91;
+
+  /// No description provided for @ui92.
+  ///
+  /// In en, this message translates to:
+  /// **'What kind of place is it?'**
+  String get ui92;
+
+  /// No description provided for @ui93.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you recommend?'**
+  String get ui93;
+
+  /// No description provided for @ui94.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s on your table?'**
+  String get ui94;
+
+  /// No description provided for @ui95.
+  ///
+  /// In en, this message translates to:
+  /// **'Which meal?'**
+  String get ui95;
+
+  /// No description provided for @ui96.
+  ///
+  /// In en, this message translates to:
+  /// **'Write restaurant review'**
+  String get ui96;
+
+  /// No description provided for @ui97.
+  ///
+  /// In en, this message translates to:
+  /// **'You can sign back in with the same account. Stories saved only on this phone stay here.'**
+  String get ui97;
+
+  /// No description provided for @ui98.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recommendation matters'**
+  String get ui98;
+
+  /// No description provided for @ui99.
+  ///
+  /// In en, this message translates to:
+  /// **'Your story'**
+  String get ui99;
+
+  /// No description provided for @ui100.
+  ///
+  /// In en, this message translates to:
+  /// **'Your table, your stories'**
+  String get ui100;
+
+  /// No description provided for @ui101.
+  ///
+  /// In en, this message translates to:
+  /// **'A little quiet, for now'**
+  String get ui101;
+
+  /// No description provided for @ui102.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Menu Scanner'**
+  String get ui102;
+
+  /// No description provided for @ui103.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get ui103;
+
+  /// No description provided for @ui104.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending'**
+  String get ui104;
+
+  /// No description provided for @ui105.
+  ///
+  /// In en, this message translates to:
+  /// **'Creators'**
+  String get ui105;
+
+  /// No description provided for @onboardDiscoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A world worth\ntasting.'**
+  String get onboardDiscoverTitle;
+
+  /// No description provided for @onboardShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every plate\nhas a story.'**
+  String get onboardShareTitle;
+
+  /// No description provided for @onboardConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your\nkind of people.'**
+  String get onboardConnectTitle;
+
+  /// No description provided for @onboardExploreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow your\ncravings.'**
+  String get onboardExploreTitle;
+
+  /// No description provided for @onboardDiscoverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover extraordinary food, little neighborhood gems, and the stories behind every plate.'**
+  String get onboardDiscoverBody;
+
+  /// No description provided for @onboardShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture the first bite. Share your photos, videos, and the places you can’t stop talking about.'**
+  String get onboardShareBody;
+
+  /// No description provided for @onboardConnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow curious eaters and passionate creators. There’s always room for one more at this table.'**
+  String get onboardConnectBody;
+
+  /// No description provided for @onboardExploreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the dishes you love. Explore new cuisines. Let a little curiosity lead you somewhere delicious.'**
+  String get onboardExploreBody;
+
+  /// No description provided for @storyHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'A story worth sharing.'**
+  String get storyHeading;
+
+  /// No description provided for @storyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The first bite. The perfect light. Your point of view.'**
+  String get storyBody;
+
+  /// No description provided for @sixMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 6 photos and videos, in any mix'**
+  String get sixMedia;
+
+  /// No description provided for @reorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to arrange your story'**
+  String get reorder;
+
+  /// No description provided for @previewHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'One last look'**
+  String get previewHeading;
+
+  /// No description provided for @preparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your story…'**
+  String get preparing;
+
+  /// No description provided for @foodStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Food story'**
+  String get foodStory;
+
+  /// No description provided for @noRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurant'**
+  String get noRestaurant;
+
+  /// No description provided for @limitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit reached'**
+  String get limitReached;
+
+  /// No description provided for @accountInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name, role, and tastes are saved with your Dishcrave account when you are signed in.'**
+  String get accountInfo;
+
+  /// No description provided for @privacyInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile is private. Published posts and comments are shared with signed-in community members.'**
+  String get privacyInfo;
+
+  /// No description provided for @discoverBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover something delicious'**
+  String get discoverBadge;
+
+  /// No description provided for @shareBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a little joy'**
+  String get shareBadge;
+
+  /// No description provided for @connectBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Good food brings us together'**
+  String get connectBadge;
+
+  /// No description provided for @exploreBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next favorite awaits'**
+  String get exploreBadge;
+
+  /// No description provided for @deleteFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete this post. Please retry.'**
+  String get deleteFailure;
+
+  /// No description provided for @profileFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Your changes are still here.'**
+  String get profileFailure;
+
+  /// No description provided for @editExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The ten-minute editing period has ended. Your text has been preserved.'**
+  String get editExpired;
+
+  /// No description provided for @editConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This post changed on another device. Copy your changes, then reopen the latest version.'**
+  String get editConflict;
+
+  /// No description provided for @mediaNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach your MacBook. Start the media server and connect both devices to the same Wi-Fi.'**
+  String get mediaNetwork;
+
+  /// No description provided for @sendFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send. Your text is still here; try again.'**
+  String get sendFailure;
+
+  /// No description provided for @likeFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this like. Try again.'**
+  String get likeFailure;
+
+  /// No description provided for @followers.
+  ///
+  /// In en, this message translates to:
+  /// **'Followers'**
+  String get followers;
+
+  /// No description provided for @replayIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay introduction'**
+  String get replayIntro;
+
+  /// No description provided for @likesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 like} other {{count} likes}}'**
+  String likesCount(int count);
+
+  /// No description provided for @completion0.
+  ///
+  /// In en, this message translates to:
+  /// **'A few little permissions help us serve up the best experience. You\'re always in control!'**
+  String get completion0;
+
+  /// No description provided for @completion1.
+  ///
+  /// In en, this message translates to:
+  /// **'A place to gather, discover, and come back for one more bite.'**
+  String get completion1;
+
+  /// No description provided for @completion2.
+  ///
+  /// In en, this message translates to:
+  /// **'A post can have up to 6 photos and videos.'**
+  String get completion2;
+
+  /// No description provided for @completion3.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a caption to tell your food story.'**
+  String get completion3;
+
+  /// No description provided for @completion4.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a cover photo'**
+  String get completion4;
+
+  /// No description provided for @completion5.
+  ///
+  /// In en, this message translates to:
+  /// **'Around your table.'**
+  String get completion5;
+
+  /// No description provided for @completion6.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about the dish or share a recommendation.'**
+  String get completion6;
+
+  /// No description provided for @completion7.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to add a review. Reviews stay on this phone until places are connected.'**
+  String get completion7;
+
+  /// No description provided for @completion8.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring something to the table'**
+  String get completion8;
+
+  /// No description provided for @completion9.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes could not be saved on this device.'**
+  String get completion9;
+
+  /// No description provided for @completion10.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email for password reset instructions.'**
+  String get completion10;
+
+  /// No description provided for @completion11.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo or video first.'**
+  String get completion11;
+
+  /// No description provided for @completion12.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the meal you are reviewing.'**
+  String get completion12;
+
+  /// No description provided for @completion13.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search or choose another category.'**
+  String get completion13;
+
+  /// No description provided for @completion14.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to community posts. Pull down to retry if your connection was interrupted.'**
+  String get completion14;
+
+  /// No description provided for @completion15.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations, connections, and little moments.'**
+  String get completion15;
+
+  /// No description provided for @completion16.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not access camera or photos. Check permissions in Settings.'**
+  String get completion16;
+
+  /// No description provided for @completion17.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open your photo library. Check access in Settings.'**
+  String get completion17;
+
+  /// No description provided for @completion18.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not recover your media. Please select it again.'**
+  String get completion18;
+
+  /// No description provided for @completion19.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo'**
+  String get completion19;
+
+  /// No description provided for @completion20.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo neighborhood · Illustrative locations'**
+  String get completion20;
+
+  /// No description provided for @completion21.
+  ///
+  /// In en, this message translates to:
+  /// **'Each of these is optional. Dishcrave still opens if you leave them off.'**
+  String get completion21;
+
+  /// No description provided for @completion22.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount paid.'**
+  String get completion22;
+
+  /// No description provided for @completion23.
+  ///
+  /// In en, this message translates to:
+  /// **'Fictional critic · Demo post'**
+  String get completion23;
+
+  /// No description provided for @completion24.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your people. Share your table.\nThere’s a whole world to taste.'**
+  String get completion24;
+
+  /// No description provided for @completion25.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow your appetite.'**
+  String get completion25;
+
+  /// No description provided for @completion26.
+  ///
+  /// In en, this message translates to:
+  /// **'Good taste takes you places.'**
+  String get completion26;
+
+  /// No description provided for @completion27.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s Make Dishcrave Even Better! 🍔✨'**
+  String get completion27;
+
+  /// No description provided for @completion28.
+  ///
+  /// In en, this message translates to:
+  /// **'Likes, comments, follows and mentions will arrive here when the community is connected. Your local publishing updates appear under All.'**
+  String get completion28;
+
+  /// No description provided for @completion29.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu items · Prices in EGP'**
+  String get completion29;
+
+  /// No description provided for @completion30.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby tables'**
+  String get completion30;
+
+  /// No description provided for @completion31.
+  ///
+  /// In en, this message translates to:
+  /// **'No nearby matches'**
+  String get completion31;
+
+  /// No description provided for @completion32.
+  ///
+  /// In en, this message translates to:
+  /// **'Open video'**
+  String get completion32;
+
+  /// No description provided for @completion33.
+  ///
+  /// In en, this message translates to:
+  /// **'Or continue with'**
+  String get completion33;
+
+  /// No description provided for @completion34.
+  ///
+  /// In en, this message translates to:
+  /// **'Our AI is reading items, categories,\nand prices from your menu.'**
+  String get completion34;
+
+  /// No description provided for @completion35.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample place'**
+  String get completion35;
+
+  /// No description provided for @completion36.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a Menu with AI'**
+  String get completion36;
+
+  /// No description provided for @completion37.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one item to add.'**
+  String get completion37;
+
+  /// No description provided for @completion38.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing is unavailable. Please try again.'**
+  String get completion38;
+
+  /// No description provided for @completion39.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with\nyour number.'**
+  String get completion39;
+
+  /// No description provided for @completion40.
+  ///
+  /// In en, this message translates to:
+  /// **'Supports printed menus, handwritten menus,\nand digital menu boards.'**
+  String get completion40;
+
+  /// No description provided for @completion41.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe up here for a fresh mix of trending and recent stories.'**
+  String get completion41;
+
+  /// No description provided for @completion42.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo of your restaurant menu and our AI will extract all items with prices automatically.'**
+  String get completion42;
+
+  /// No description provided for @completion43.
+  ///
+  /// In en, this message translates to:
+  /// **'Type in an item the scanner missed'**
+  String get completion43;
+
+  /// No description provided for @completion44.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your\nnumber.'**
+  String get completion44;
+
+  /// No description provided for @completion45.
+  ///
+  /// In en, this message translates to:
+  /// **'Where did you eat?'**
+  String get completion45;
+
+  /// No description provided for @completion46.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a few words about your experience.'**
+  String get completion46;
+
+  /// No description provided for @completion47.
+  ///
+  /// In en, this message translates to:
+  /// **'Your business details save with your Dishcrave profile. The page stays unverified until Dishcrave confirms it.'**
+  String get completion47;
+
+  /// No description provided for @completion48.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choices shape the For you feed.'**
+  String get completion48;
+
+  /// No description provided for @completion49.
+  ///
+  /// In en, this message translates to:
+  /// **'Your media is stored on your MacBook. Keep both devices on the same Wi-Fi while publishing.'**
+  String get completion49;
+
+  /// No description provided for @completion50.
+  ///
+  /// In en, this message translates to:
+  /// **'Hey there, foodie! 👋'**
+  String get completion50;
+
+  /// No description provided for @completion51.
+  ///
+  /// In en, this message translates to:
+  /// **'Before we start discovering delicious things together, let\'s get to know you.'**
+  String get completion51;
+
+  /// No description provided for @completion52.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s your flavor? 🍽️'**
+  String get completion52;
+
+  /// No description provided for @completion53.
+  ///
+  /// In en, this message translates to:
+  /// **'Every foodie has a story. How will you use Dishcrave?'**
+  String get completion53;
+
+  /// No description provided for @completion54.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s give your taste some personality ✨'**
+  String get completion54;
+
+  /// No description provided for @completion55.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name and photo already came with you. Change anything that doesn\'t feel like you.'**
+  String get completion55;
+
+  /// No description provided for @completion56.
+  ///
+  /// In en, this message translates to:
+  /// **'What makes your taste buds dance? 🌮'**
+  String get completion56;
+
+  /// No description provided for @completion57.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick as many as you like. You can change these later.'**
+  String get completion57;
+
+  /// No description provided for @completion58.
+  ///
+  /// In en, this message translates to:
+  /// **'What kind of food critic are you? ⭐'**
+  String get completion58;
+
+  /// No description provided for @completion59.
+  ///
+  /// In en, this message translates to:
+  /// **'This describes your style. It never blocks an honest review.'**
+  String get completion59;
+
+  /// No description provided for @completion60.
+  ///
+  /// In en, this message translates to:
+  /// **'Where does your food adventure begin? 📍'**
+  String get completion60;
+
+  /// No description provided for @completion61.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a city or neighborhood. Location access isn\'t required.'**
+  String get completion61;
+
+  /// No description provided for @completion62.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay connected 🔗'**
+  String get completion62;
+
+  /// No description provided for @completion63.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the links you want people to see. Your sign-in email stays private.'**
+  String get completion63;
+
+  /// No description provided for @completion64.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s put your spot on the map! 📍'**
+  String get completion64;
+
+  /// No description provided for @completion65.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal account stays separate from the business.'**
+  String get completion65;
+
+  /// No description provided for @completion66.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s cooking? 🍕'**
+  String get completion66;
+
+  /// No description provided for @completion67.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell people what to expect before they visit.'**
+  String get completion67;
+
+  /// No description provided for @completion68.
+  ///
+  /// In en, this message translates to:
+  /// **'Help foodies find you! 🗺️'**
+  String get completion68;
+
+  /// No description provided for @completion69.
+  ///
+  /// In en, this message translates to:
+  /// **'An address and hours are enough to start. A map pin arrives with the restaurant service.'**
+  String get completion69;
+
+  /// No description provided for @completion70.
+  ///
+  /// In en, this message translates to:
+  /// **'Every great bite has a story ❤️'**
+  String get completion70;
+
+  /// No description provided for @completion71.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell everyone what makes your place worth craving.'**
+  String get completion71;
+
+  /// No description provided for @completion72.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s get people through your door! 🚀'**
+  String get completion72;
+
+  /// No description provided for @completion73.
+  ///
+  /// In en, this message translates to:
+  /// **'Links open your own site or booking page. Dishcrave doesn\'t take reservations in the app yet.'**
+  String get completion73;
+
+  /// No description provided for @completion74.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite cuisines'**
+  String get completion74;
+
+  /// No description provided for @completion75.
+  ///
+  /// In en, this message translates to:
+  /// **'Dietary preferences'**
+  String get completion75;
+
+  /// No description provided for @completion76.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred price range'**
+  String get completion76;
+
+  /// No description provided for @completion77.
+  ///
+  /// In en, this message translates to:
+  /// **'The food critic'**
+  String get completion77;
+
+  /// No description provided for @completion78.
+  ///
+  /// In en, this message translates to:
+  /// **'The business owner'**
+  String get completion78;
+
+  /// No description provided for @completion79.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m here for the food!'**
+  String get completion79;
+
+  /// No description provided for @completion80.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m serving something special!'**
+  String get completion80;
+
+  /// No description provided for @completion81.
+  ///
+  /// In en, this message translates to:
+  /// **'I love discovering hidden gems, sharing honest reviews, and finding my next favorite bite.'**
+  String get completion81;
+
+  /// No description provided for @completion82.
+  ///
+  /// In en, this message translates to:
+  /// **'I own a restaurant, café, bakery, or food business and want people to discover what makes it special.'**
+  String get completion82;
+
+  /// No description provided for @completion83.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s keep going'**
+  String get completion83;
+
+  /// No description provided for @completion84.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to my business dashboard'**
+  String get completion84;
+
+  /// No description provided for @completion85.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s explore 🍔'**
+  String get completion85;
+
+  /// No description provided for @completion86.
+  ///
+  /// In en, this message translates to:
+  /// **'Food critic'**
+  String get completion86;
+
+  /// No description provided for @completion87.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit food personality'**
+  String get completion87;
+
+  /// No description provided for @completion88.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit business details'**
+  String get completion88;
+
+  /// No description provided for @completion89.
+  ///
+  /// In en, this message translates to:
+  /// **'Your food personality is part of your Dishcrave profile. Update your tastes anytime!'**
+  String get completion89;
+
+  /// No description provided for @option0.
+  ///
+  /// In en, this message translates to:
+  /// **'Italian'**
+  String get option0;
+
+  /// No description provided for @option1.
+  ///
+  /// In en, this message translates to:
+  /// **'Egyptian'**
+  String get option1;
+
+  /// No description provided for @option2.
+  ///
+  /// In en, this message translates to:
+  /// **'Asian'**
+  String get option2;
+
+  /// No description provided for @option3.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese'**
+  String get option3;
+
+  /// No description provided for @option4.
+  ///
+  /// In en, this message translates to:
+  /// **'Mexican'**
+  String get option4;
+
+  /// No description provided for @option5.
+  ///
+  /// In en, this message translates to:
+  /// **'American'**
+  String get option5;
+
+  /// No description provided for @option6.
+  ///
+  /// In en, this message translates to:
+  /// **'Seafood'**
+  String get option6;
+
+  /// No description provided for @option7.
+  ///
+  /// In en, this message translates to:
+  /// **'Street food'**
+  String get option7;
+
+  /// No description provided for @option8.
+  ///
+  /// In en, this message translates to:
+  /// **'Desserts'**
+  String get option8;
+
+  /// No description provided for @option9.
+  ///
+  /// In en, this message translates to:
+  /// **'Bakery'**
+  String get option9;
+
+  /// No description provided for @option10.
+  ///
+  /// In en, this message translates to:
+  /// **'Grill'**
+  String get option10;
+
+  /// No description provided for @option11.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything Goes!'**
+  String get option11;
+
+  /// No description provided for @option12.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetarian'**
+  String get option12;
+
+  /// No description provided for @option13.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegan'**
+  String get option13;
+
+  /// No description provided for @option14.
+  ///
+  /// In en, this message translates to:
+  /// **'Halal'**
+  String get option14;
+
+  /// No description provided for @option15.
+  ///
+  /// In en, this message translates to:
+  /// **'Gluten-free'**
+  String get option15;
+
+  /// No description provided for @option16.
+  ///
+  /// In en, this message translates to:
+  /// **'Taste & quality'**
+  String get option16;
+
+  /// No description provided for @option17.
+  ///
+  /// In en, this message translates to:
+  /// **'Value for money'**
+  String get option17;
+
+  /// No description provided for @option18.
+  ///
+  /// In en, this message translates to:
+  /// **'Presentation'**
+  String get option18;
+
+  /// No description provided for @option19.
+  ///
+  /// In en, this message translates to:
+  /// **'Atmosphere'**
+  String get option19;
+
+  /// No description provided for @option20.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get option20;
+
+  /// No description provided for @option21.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden gems'**
+  String get option21;
+
+  /// No description provided for @option22.
+  ///
+  /// In en, this message translates to:
+  /// **'Portion size'**
+  String get option22;
+
+  /// No description provided for @option23.
+  ///
+  /// In en, this message translates to:
+  /// **'Brutally honest 🎯'**
+  String get option23;
+
+  /// No description provided for @option24.
+  ///
+  /// In en, this message translates to:
+  /// **'You say what the plate deserves.'**
+  String get option24;
+
+  /// No description provided for @option25.
+  ///
+  /// In en, this message translates to:
+  /// **'Positive vibes ✨'**
+  String get option25;
+
+  /// No description provided for @option26.
+  ///
+  /// In en, this message translates to:
+  /// **'You look for what is worth craving.'**
+  String get option26;
+
+  /// No description provided for @option27.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed storyteller 📖'**
+  String get option27;
+
+  /// No description provided for @option28.
+  ///
+  /// In en, this message translates to:
+  /// **'You write the meal as a scene.'**
+  String get option28;
+
+  /// No description provided for @option29.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick & simple ⚡'**
+  String get option29;
+
+  /// No description provided for @option30.
+  ///
+  /// In en, this message translates to:
+  /// **'A few true lines, then the next bite.'**
+  String get option30;
+
+  /// No description provided for @option31.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget bites'**
+  String get option31;
+
+  /// No description provided for @option32.
+  ///
+  /// In en, this message translates to:
+  /// **'Casual dining'**
+  String get option32;
+
+  /// No description provided for @option33.
+  ///
+  /// In en, this message translates to:
+  /// **'Treat yourself'**
+  String get option33;
+
+  /// No description provided for @option34.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine dining'**
+  String get option34;
+
+  /// No description provided for @option35.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant'**
+  String get option35;
+
+  /// No description provided for @option36.
+  ///
+  /// In en, this message translates to:
+  /// **'Café'**
+  String get option36;
+
+  /// No description provided for @option37.
+  ///
+  /// In en, this message translates to:
+  /// **'Food truck'**
+  String get option37;
+
+  /// No description provided for @option38.
+  ///
+  /// In en, this message translates to:
+  /// **'Street stall'**
+  String get option38;
+
+  /// No description provided for @option39.
+  ///
+  /// In en, this message translates to:
+  /// **'Cozy & chill'**
+  String get option39;
+
+  /// No description provided for @option40.
+  ///
+  /// In en, this message translates to:
+  /// **'Date night'**
+  String get option40;
+
+  /// No description provided for @option41.
+  ///
+  /// In en, this message translates to:
+  /// **'Family-friendly'**
+  String get option41;
+
+  /// No description provided for @option42.
+  ///
+  /// In en, this message translates to:
+  /// **'Trendy & social'**
+  String get option42;
+
+  /// No description provided for @option43.
+  ///
+  /// In en, this message translates to:
+  /// **'Outdoor dining'**
+  String get option43;
+
+  /// No description provided for @option44.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick bites'**
+  String get option44;
+
+  /// No description provided for @option45.
+  ///
+  /// In en, this message translates to:
+  /// **'Dine-in'**
+  String get option45;
+
+  /// No description provided for @option46.
+  ///
+  /// In en, this message translates to:
+  /// **'Takeout'**
+  String get option46;
+
+  /// No description provided for @option47.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get option47;
+
+  /// No description provided for @option48.
+  ///
+  /// In en, this message translates to:
+  /// **'Reservations'**
+  String get option48;
+
+  /// No description provided for @option49.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get option49;
+
+  /// No description provided for @option50.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get option50;
+
+  /// No description provided for @option51.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get option51;
+
+  /// No description provided for @option52.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get option52;
+
+  /// No description provided for @option53.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get option53;
+
+  /// No description provided for @option54.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get option54;
+
+  /// No description provided for @option55.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get option55;
+
+  /// No description provided for @option56.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the name people should call you.'**
+  String get option56;
+
+  /// No description provided for @option57.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a username with 3–24 letters, numbers, dots, or underscores.'**
+  String get option57;
+
+  /// No description provided for @option58.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email, or leave it blank.'**
+  String get option58;
+
+  /// No description provided for @option59.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you will use Dishcrave.'**
+  String get option59;
+
+  /// No description provided for @option60.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the name on your sign.'**
+  String get option60;
+
+  /// No description provided for @option61.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a business username with 3–24 letters, numbers, dots, or underscores.'**
+  String get option61;
+
+  /// No description provided for @option62.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number.'**
+  String get option62;
+
+  /// No description provided for @option63.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name.'**
+  String get option63;
+
+  /// No description provided for @option64.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get option64;
+
+  /// No description provided for @option65.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters.'**
+  String get option65;
+
+  /// No description provided for @option66.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get option66;
+
+  /// No description provided for @option67.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get option67;
+
+  /// No description provided for @option68.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get option68;
+
+  /// No description provided for @option69.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 3–24 letters, numbers, dots or underscores.'**
+  String get option69;
+
+  /// No description provided for @option70.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo'**
+  String get option70;
+
+  /// No description provided for @option71.
+  ///
+  /// In en, this message translates to:
+  /// **'Business logo'**
+  String get option71;
+
+  /// No description provided for @option72.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover photo'**
+  String get option72;
+
+  /// No description provided for @option73.
+  ///
+  /// In en, this message translates to:
+  /// **'Business photos'**
+  String get option73;
+
+  /// No description provided for @option74.
+  ///
+  /// In en, this message translates to:
+  /// **'What matters to you'**
+  String get option74;
+
+  /// No description provided for @option75.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening hours'**
+  String get option75;
+
+  /// No description provided for @option76.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get option76;
+
+  /// No description provided for @option77.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get option77;
+
+  /// No description provided for @option78.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get option78;
+
+  /// No description provided for @option79.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighborhood'**
+  String get option79;
+
+  /// No description provided for @static0.
+  ///
+  /// In en, this message translates to:
+  /// **'12:00–23:00 or Closed'**
+  String get static0;
+
+  /// No description provided for @static1.
+  ///
+  /// In en, this message translates to:
+  /// **'Chasing the best burgers in town 🍔 | Honest bites, happy nights.'**
+  String get static1;
+
+  /// No description provided for @static2.
+  ///
+  /// In en, this message translates to:
+  /// **'Freshly baked happiness, served daily 🥐'**
+  String get static2;
+
+  /// No description provided for @static3.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional pizza enthusiast 🍕'**
+  String get static3;
+
+  /// No description provided for @static4.
+  ///
+  /// In en, this message translates to:
+  /// **'This build is not connected to Firebase yet, so sign-in cannot create an account.'**
+  String get static4;
+
+  /// No description provided for @static5.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a sample restaurant from the original Dishcrave collection. Browse food stories and save it for inspiration. Verified locations, opening hours, and live community ratings will arrive with the restaurant service.'**
+  String get static5;
+
+  /// No description provided for @static6.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ll send you a verification code. Real SMS needs a paid Firebase plan, so use the test number 1000000000 and code 123456 for now.'**
+  String get static6;
+
+  /// No description provided for @remaining0.
+  ///
+  /// In en, this message translates to:
+  /// **'Business details'**
+  String get remaining0;
+
+  /// No description provided for @remaining1.
+  ///
+  /// In en, this message translates to:
+  /// **'Food personality'**
+  String get remaining1;
+
+  /// No description provided for @remaining2.
+  ///
+  /// In en, this message translates to:
+  /// **'Price range'**
+  String get remaining2;
+
+  /// No description provided for @remaining3.
+  ///
+  /// In en, this message translates to:
+  /// **'What matters'**
+  String get remaining3;
+
+  /// No description provided for @remaining4.
+  ///
+  /// In en, this message translates to:
+  /// **'Review personality'**
+  String get remaining4;
+
+  /// No description provided for @remaining5.
+  ///
+  /// In en, this message translates to:
+  /// **'Business type'**
+  String get remaining5;
+
+  /// No description provided for @remaining6.
+  ///
+  /// In en, this message translates to:
+  /// **'Food category'**
+  String get remaining6;
+
+  /// No description provided for @remaining7.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get remaining7;
+
+  /// No description provided for @remaining8.
+  ///
+  /// In en, this message translates to:
+  /// **'Business city'**
+  String get remaining8;
+
+  /// No description provided for @remaining9.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get remaining9;
+
+  /// No description provided for @remaining10.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get remaining10;
+
+  /// No description provided for @remaining11.
+  ///
+  /// In en, this message translates to:
+  /// **'Your style'**
+  String get remaining11;
+
+  /// No description provided for @remaining12.
+  ///
+  /// In en, this message translates to:
+  /// **'Your links'**
+  String get remaining12;
+
+  /// No description provided for @remaining13.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get remaining13;
+
+  /// No description provided for @remaining14.
+  ///
+  /// In en, this message translates to:
+  /// **'Business stays unverified'**
+  String get remaining14;
+
+  /// No description provided for @remaining15.
+  ///
+  /// In en, this message translates to:
+  /// **'City or neighborhood'**
+  String get remaining15;
+
+  /// No description provided for @last0.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get last0;
+
+  /// No description provided for @last1.
+  ///
+  /// In en, this message translates to:
+  /// **'A seat at the table.'**
+  String get last1;
+
+  /// No description provided for @last2.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your way back.'**
+  String get last2;
+
+  /// No description provided for @last3.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back.'**
+  String get last3;
+
+  /// No description provided for @last4.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your food story.'**
+  String get last4;
+
+  /// No description provided for @last5.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account email to request a reset link.'**
+  String get last5;
+
+  /// No description provided for @last6.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next discovery is waiting.'**
+  String get last6;
+
+  /// No description provided for @last7.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset link'**
+  String get last7;
+
+  /// No description provided for @last8.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get last8;
+
+  /// No description provided for @last9.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone verification'**
+  String get last9;
+
+  /// No description provided for @last10.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get last10;
+
+  /// No description provided for @last11.
+  ///
+  /// In en, this message translates to:
+  /// **'Username unavailable'**
+  String get last11;
+
+  /// No description provided for @last12.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile could not be saved. Your details are still here.'**
+  String get last12;
+
+  /// No description provided for @replyingTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Replying to {name}'**
+  String replyingTo(String name);
+
+  /// No description provided for @hostedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosted by {name}. A business stays unverified until Dishcrave confirms it.'**
+  String hostedBy(String name);
+
+  /// No description provided for @closerLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth a closer look'**
+  String get closerLook;
+
+  /// No description provided for @bizDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get bizDashboard;
+
+  /// No description provided for @bizSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your restaurant'**
+  String get bizSetup;
+
+  /// No description provided for @bizName.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant name'**
+  String get bizName;
+
+  /// No description provided for @bizCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Business category'**
+  String get bizCategory;
+
+  /// No description provided for @bizDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get bizDescription;
+
+  /// No description provided for @bizEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Business email'**
+  String get bizEmail;
+
+  /// No description provided for @bizPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Business phone'**
+  String get bizPhone;
+
+  /// No description provided for @bizApplicant.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner or manager name'**
+  String get bizApplicant;
+
+  /// No description provided for @bizAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant address'**
+  String get bizAddress;
+
+  /// No description provided for @bizLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get bizLocation;
+
+  /// No description provided for @bizEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Ownership evidence: registration details or a verifiable business reference'**
+  String get bizEvidence;
+
+  /// No description provided for @bizHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening hours'**
+  String get bizHours;
+
+  /// No description provided for @bizLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose restaurant logo'**
+  String get bizLogo;
+
+  /// No description provided for @bizCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose cover photo'**
+  String get bizCover;
+
+  /// No description provided for @bizMenus.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose menu images (up to 6)'**
+  String get bizMenus;
+
+  /// No description provided for @bizReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review application'**
+  String get bizReview;
+
+  /// No description provided for @bizSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for verification'**
+  String get bizSubmit;
+
+  /// No description provided for @bizDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft'**
+  String get bizDraft;
+
+  /// No description provided for @bizAlmost.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re almost there!'**
+  String get bizAlmost;
+
+  /// No description provided for @bizSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your business profile has been created and submitted for verification.'**
+  String get bizSubmitted;
+
+  /// No description provided for @bizPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification pending'**
+  String get bizPending;
+
+  /// No description provided for @bizApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get bizApproved;
+
+  /// No description provided for @bizRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get bizRejected;
+
+  /// No description provided for @bizChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes requested'**
+  String get bizChanges;
+
+  /// No description provided for @bizGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Dashboard'**
+  String get bizGo;
+
+  /// No description provided for @bizGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Here’s how your restaurant is doing.'**
+  String get bizGreeting;
+
+  /// No description provided for @bizViews.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile views'**
+  String get bizViews;
+
+  /// No description provided for @bizSaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant saves'**
+  String get bizSaves;
+
+  /// No description provided for @bizTagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged posts'**
+  String get bizTagged;
+
+  /// No description provided for @bizDirections.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions taps'**
+  String get bizDirections;
+
+  /// No description provided for @bizMentions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent mentions'**
+  String get bizMentions;
+
+  /// No description provided for @bizTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top posts'**
+  String get bizTop;
+
+  /// No description provided for @bizFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer feedback'**
+  String get bizFeedback;
+
+  /// No description provided for @bizEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit restaurant profile'**
+  String get bizEdit;
+
+  /// No description provided for @bizMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get bizMenu;
+
+  /// No description provided for @bizPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant photos'**
+  String get bizPhotos;
+
+  /// No description provided for @bizNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity yet'**
+  String get bizNoData;
+
+  /// No description provided for @bizLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this information. Try again.'**
+  String get bizLoadError;
+
+  /// No description provided for @bizSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Check your details and connection, then retry.'**
+  String get bizSaveError;
+
+  /// No description provided for @bizRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please complete this field'**
+  String get bizRequired;
+
+  /// No description provided for @bizMediaRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a logo and cover image before submitting.'**
+  String get bizMediaRequired;
+
+  /// No description provided for @bizAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Business verification'**
+  String get bizAdmin;
+
+  /// No description provided for @bizApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get bizApprove;
+
+  /// No description provided for @bizReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get bizReject;
+
+  /// No description provided for @bizRequestChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Request changes'**
+  String get bizRequestChanges;
+
+  /// No description provided for @bizNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision note'**
+  String get bizNote;
+
+  /// No description provided for @bizFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Followers'**
+  String get bizFollowers;
+
+  /// No description provided for @bizFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get bizFollow;
+
+  /// No description provided for @bizUnfollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow'**
+  String get bizUnfollow;
+
+  /// No description provided for @bizLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get bizLoadMore;
+
+  /// No description provided for @bizNewFollower.
+  ///
+  /// In en, this message translates to:
+  /// **'started following you'**
+  String get bizNewFollower;
+
+  /// No description provided for @bizRestaurantFollower.
+  ///
+  /// In en, this message translates to:
+  /// **'started following'**
+  String get bizRestaurantFollower;
+
+  /// No description provided for @bizNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences'**
+  String get bizNotifications;
+
+  /// No description provided for @bizPushUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Push delivery is not configured. Activity notifications remain available.'**
+  String get bizPushUnavailable;
+
+  /// No description provided for @bizRestaurantFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'New restaurant followers'**
+  String get bizRestaurantFollowers;
+
+  /// No description provided for @bizVerificationUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification updates'**
+  String get bizVerificationUpdates;
+
+  /// No description provided for @bizCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile completion'**
+  String get bizCompletion;
+
+  /// No description provided for @bizSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get bizSave;
+
+  /// No description provided for @bizCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get bizCancel;
+
+  /// No description provided for @bizProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant profile'**
+  String get bizProfile;
+
+  /// No description provided for @bizDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover restaurants'**
+  String get bizDiscover;
+
+  /// No description provided for @bizDays.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get bizDays;
+
+  /// No description provided for @bizComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments and replies'**
+  String get bizComments;
+
+  /// No description provided for @bizLikes.
+  ///
+  /// In en, this message translates to:
+  /// **'Post likes'**
+  String get bizLikes;
+
+  /// No description provided for @bizEmptyFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow people and restaurants to build your community.'**
+  String get bizEmptyFollowing;
+
+  /// No description provided for @bizVerificationUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your restaurant verification was updated'**
+  String get bizVerificationUpdate;
+
+  /// No description provided for @bizMentionNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'tagged your restaurant'**
+  String get bizMentionNotification;
+
+  /// No description provided for @bizReviewNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'reviewed your restaurant'**
+  String get bizReviewNotification;
+
+  /// No description provided for @googleSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in could not be completed. Please try again.'**
+  String get googleSignInFailed;
+
+  /// No description provided for @bizDraftStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Private draft'**
+  String get bizDraftStatus;
+
+  /// No description provided for @bizDraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your restaurant details and submit for verification. Your draft stays private, and analytics begin after submission.'**
+  String get bizDraftHint;
+
+  /// No description provided for @bizValidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid business email.'**
+  String get bizValidEmail;
+
+  /// No description provided for @bizValidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid business phone number.'**
+  String get bizValidPhone;
+
+  /// No description provided for @bizMoreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Please provide more detail.'**
+  String get bizMoreDetails;
+
+  /// No description provided for @emailDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Email delivery'**
+  String get emailDelivery;
+
+  /// No description provided for @emailPublicReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Message for the business owner'**
+  String get emailPublicReason;
+
+  /// No description provided for @emailPrivateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Private administrator notes (not emailed)'**
+  String get emailPrivateNotes;
+
+  /// No description provided for @emailVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email for application updates'**
+  String get emailVerifyTitle;
+
+  /// No description provided for @emailVerifyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We saved your application. Add and verify your sign-in email to receive review updates. Your business contact email is separate.'**
+  String get emailVerifyBody;
+
+  /// No description provided for @emailVerifySend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send verification email'**
+  String get emailVerifySend;
+
+  /// No description provided for @emailVerifyCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I verified my email'**
+  String get emailVerifyCheck;
+
+  /// No description provided for @emailVerifyNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get emailVerifyNew;
+
+  /// No description provided for @emailVerifySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox, then return here to confirm.'**
+  String get emailVerifySent;
+
+  /// No description provided for @emailVerifyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify your email. Try again or sign in again if requested.'**
+  String get emailVerifyError;
+
+  /// No description provided for @emailVerifyStill.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email is not verified yet. Open the verification link first.'**
+  String get emailVerifyStill;
+
+  /// No description provided for @emailStatusQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get emailStatusQueued;
+
+  /// No description provided for @emailStatusBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup or verified email required'**
+  String get emailStatusBlocked;
+
+  /// No description provided for @emailStatusSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get emailStatusSending;
+
+  /// No description provided for @emailStatusRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to retry'**
+  String get emailStatusRetry;
+
+  /// No description provided for @emailStatusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted by email provider'**
+  String get emailStatusAccepted;
+
+  /// No description provided for @emailStatusSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent by provider'**
+  String get emailStatusSent;
+
+  /// No description provided for @emailStatusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered (provider confirmed)'**
+  String get emailStatusDelivered;
+
+  /// No description provided for @emailStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get emailStatusFailed;
+
+  /// No description provided for @emailStatusReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs administrator review'**
+  String get emailStatusReview;
+
+  /// No description provided for @emailStatusSuperseded.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical or superseded request'**
+  String get emailStatusSuperseded;
+
+  /// No description provided for @emailStatusBounced.
+  ///
+  /// In en, this message translates to:
+  /// **'Bounced'**
+  String get emailStatusBounced;
+
+  /// No description provided for @emailStatusComplained.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported as spam'**
+  String get emailStatusComplained;
+
+  /// No description provided for @emailDeliveryInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider acceptance is not delivery confirmation. Open a record to see its event and attempts.'**
+  String get emailDeliveryInfo;
+
+  /// No description provided for @emailAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempts'**
+  String get emailAttempts;
+
+  /// No description provided for @emailProviderId.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider message ID'**
+  String get emailProviderId;
+
+  /// No description provided for @emailNoRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'No email delivery records yet.'**
+  String get emailNoRecords;
+
+  /// No description provided for @emailTypeAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator review request'**
+  String get emailTypeAdmin;
+
+  /// No description provided for @emailTypePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner submission confirmation'**
+  String get emailTypePending;
+
+  /// No description provided for @emailTypeApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner approval'**
+  String get emailTypeApproved;
+
+  /// No description provided for @emailTypeRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner rejection'**
+  String get emailTypeRejected;
+
+  /// No description provided for @emailTypeChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner corrections requested'**
+  String get emailTypeChanges;
+
+  /// No description provided for @emailActivityPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your business verification request is pending review.'**
+  String get emailActivityPending;
+
+  /// No description provided for @emailActivityAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'New business verification request'**
+  String get emailActivityAdmin;
+
+  /// No description provided for @emailActivityApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Congratulations! Your restaurant is now verified.'**
+  String get emailActivityApproved;
+
+  /// No description provided for @emailActivityRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your business verification request was not approved.'**
+  String get emailActivityRejected;
+
+  /// No description provided for @emailActivityChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional information is needed for your restaurant.'**
+  String get emailActivityChanges;
+
+  /// No description provided for @emailStatusOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened (provider reported)'**
+  String get emailStatusOpened;
+
+  /// No description provided for @emailStatusClicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Link opened (provider reported)'**
+  String get emailStatusClicked;
+
+  /// No description provided for @mediaVideoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Video unavailable. Check Tailscale or your local connection, then retry.'**
+  String get mediaVideoUnavailable;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

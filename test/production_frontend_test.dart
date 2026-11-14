@@ -1,0 +1,174 @@
+import 'package:dishcrave_flutter/auth.dart';
+import 'package:dishcrave_flutter/main.dart';
+import 'package:dishcrave_flutter/profile_draft.dart';
+import 'package:dishcrave_flutter/profile_remote.dart';
+import 'package:dishcrave_flutter/social_models.dart';
+import 'package:dishcrave_flutter/social_screens.dart';
+import 'package:dishcrave_flutter/social_store.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'dishcrave_flow_test.dart';
+
+class _Directory implements ProfileDirectory {
+  _Directory(this.record, {this.fail = false});
+  ProfileRecord? record;
+  final bool fail;
+  int loads = 0;
+
+  @override
+  Future<bool> isHandleAvailable(String handle) async => true;
+
+  @override
+  Future<ProfileRecord?> load(String userId) async {
+    loads++;
+    if (fail) throw Exception('socket');
+    return record;
+  }
+
+  @override
+  Future<void> save({
+    required String userId,
+    required ProfileDraft draft,
+    required bool profileComplete,
+    required String accountKind,
+    required String displayName,
+    required String handle,
+  }) async {}
+}
+
+ProfileRecord _record({
+  required bool complete,
+  required String kind,
+  required String name,
+}) {
+  final draft = ProfileDraft()
+    ..displayName = name
+    ..kind = kind;
+  return ProfileRecord(
+    draft: draft,
+    profileComplete: complete,
+    accountKind: kind,
+    displayName: name,
+    handle: name.toLowerCase(),
+  );
+}
+
+void main() {
+  testWidgets('guest sign-in is not offered', (tester) async {
+    await launch(tester, preferences: {'social.onboarding': true});
+    expect(find.text('Continue as guest'), findsNothing);
+    expect(find.textContaining('local preview'), findsNothing);
+    expect(find.text('Create an account'), findsOneWidget);
+  });
+
+  testWidgets('a restored session loads the remote profile', (tester) async {
+    SharedPreferences.setMockInitialValues({'permissions.introSeen': true});
+    final directory = _Directory(
+      _record(complete: true, kind: 'reviewer', name: 'Nour'),
+    );
+    final auth = FakeAuth()
+      ..session = const AuthSession('uid-nour', 'Nour', provider: 'google');
+    final store = SocialStore(directory: directory);
+    await tester.pumpWidget(
+      DishcraveApp(auth: auth, directory: directory, store: store),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(directory.loads, 1);
+    await tester.tap(find.byKey(const ValueKey('nav-Profile')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nour'), findsWidgets);
+    expect(find.text('Scan Menu with AI · For Owners'), findsNothing);
+    expect(find.text('Scan a Menu with AI'), findsNothing);
+  });
+
+  test('a failed profile load does not mark onboarding complete', () async {
+    SharedPreferences.setMockInitialValues({
+      'social.state': '{"name":"Old","handle":"old","bio":"","avatar":"","profileComplete":true,"profilePending":false,"profileUserId":"uid","accountKind":"reviewer","draft":{}}',
+    });
+    final store = SocialStore(directory: _Directory(null, fail: true));
+    await store.load();
+    expect(store.profileComplete, isTrue);
+    await store.beginProfile(userId: 'uid', suggestedName: 'Old');
+    expect(store.profileComplete, isFalse);
+    expect(store.profilePending, isTrue);
+    expect(store.error, contains('lost the connection'));
+    store.dispose();
+  });
+
+  test('switching accounts clears the previous profile', () async {
+    final store = SocialStore(
+      directory: _Directory(
+        _record(complete: true, kind: 'business', name: 'Kitchen'),
+      ),
+    );
+    await store.beginProfile(userId: 'owner', suggestedName: 'Kitchen');
+    final next = SocialStore(
+      directory: _Directory(
+        _record(complete: false, kind: 'reviewer', name: 'Guest'),
+      ),
+    );
+    next.profileUserId = 'owner';
+    next.name = 'Kitchen';
+    next.ownPosts.add(
+      FoodPost(
+        id: 'secret',
+        author: 'owner',
+        media: 'assets/food/pasta.jpg',
+        caption: 'Private',
+        category: 'Pasta',
+      ),
+    );
+    await next.beginProfile(userId: 'diner', suggestedName: 'Guest');
+    expect(next.name, 'Guest');
+    expect(next.accountKind, 'reviewer');
+    expect(next.profileComplete, isFalse);
+    expect(next.ownPosts, isEmpty);
+    store.dispose();
+    next.dispose();
+  });
+
+  testWidgets('profile menu confirms before signing out', (tester) async {
+    await launchSignedIn(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-Profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('About this preview'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('menu-settings')));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsWidgets);
+    expect(find.text('Permissions'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-signout')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out of Dishcrave?'), findsOneWidget);
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('nav-Profile')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('profile-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-signout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-sign-out')));
+    await tester.pumpAndSettle();
+    expect(find.text('Create an account'), findsOneWidget);
+  });
+
+  testWidgets('tapping Home again returns to the top', (tester) async {
+    await launchSignedIn(tester);
+    final state = tester.state<HomeFeedState>(find.byType(HomeFeed));
+    state.scroll.jumpTo(240);
+    await tester.pump();
+    expect(state.scroll.offset, 240);
+    await tester.tap(find.byKey(const ValueKey('nav-Home')));
+    await tester.pumpAndSettle();
+    expect(state.scroll.offset, 0);
+  });
+}

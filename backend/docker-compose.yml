@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dishcrave
+      POSTGRES_PASSWORD: dishcrave
+      POSTGRES_DB: dishcrave
+    ports:
+      - "5432:5432"
+    volumes:
+      - dishcrave_pg:/var/lib/postgresql/data
+
+volumes:
+  dishcrave_pg:

@@ -1,6 +1,8 @@
+import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
-import 'data.dart';
 import 'widgets.dart';
 import 'social_store.dart';
 
@@ -58,7 +60,7 @@ class _BrandSplashState extends State<BrandSplash>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: cream,
+    backgroundColor: Theme.of(context).colorScheme.surface,
     body: SafeArea(
       child: Center(
         child: FadeTransition(
@@ -134,7 +136,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const Spacer(),
                 TextButton(
                   onPressed: busy ? null : finish,
-                  child: const Text('Skip'),
+                  child: Text(AppLocalizations.of(context).skip),
                 ),
               ],
             ),
@@ -188,13 +190,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         vertical: 9,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: cream,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onPrimary,
                                         borderRadius: BorderRadius.circular(24),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
+                                          BrandIcon(
                                             [
                                               Icons.explore_outlined,
                                               Icons.camera_alt_outlined,
@@ -202,19 +206,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                               Icons.bookmark_border,
                                             ][i],
                                             size: 18,
-                                            color: teal,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
                                           ),
                                           const SizedBox(width: 8),
                                           Text(
                                             [
-                                              'Discover something delicious',
-                                              'Share a little joy',
-                                              'Good food brings us together',
-                                              'Your next favorite awaits',
+                                              AppLocalizations.of(context)
+                                                  .discoverBadge,
+                                              AppLocalizations.of(context)
+                                                  .shareBadge,
+                                              AppLocalizations.of(context)
+                                                  .connectBadge,
+                                              AppLocalizations.of(context)
+                                                  .exploreBadge,
                                             ][i],
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
-                                              color: teal,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
@@ -236,20 +248,42 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  item.$2,
+                                  [
+                                    AppLocalizations.of(context)
+                                        .onboardDiscoverTitle,
+                                    AppLocalizations.of(context)
+                                        .onboardShareTitle,
+                                    AppLocalizations.of(context)
+                                        .onboardConnectTitle,
+                                    AppLocalizations.of(context)
+                                        .onboardExploreTitle,
+                                  ][i],
                                   style: TextStyle(
                                     fontFamily: 'Georgia',
                                     fontSize: box.maxHeight < 580 ? 34 : 43,
                                     height: 1.08,
                                     letterSpacing: -1.5,
-                                    color: teal,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
                                 Text(
-                                  item.$3,
-                                  style: const TextStyle(
-                                    color: muted,
+                                  [
+                                    AppLocalizations.of(context)
+                                        .onboardDiscoverBody,
+                                    AppLocalizations.of(context)
+                                        .onboardShareBody,
+                                    AppLocalizations.of(context)
+                                        .onboardConnectBody,
+                                    AppLocalizations.of(context)
+                                        .onboardExploreBody,
+                                  ][i],
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                     fontSize: 15,
                                     height: 1.5,
                                   ),
@@ -277,7 +311,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     width: i == page ? 28 : 7,
                     height: 7,
                     decoration: BoxDecoration(
-                      color: i == page ? teal : teal.withValues(alpha: .18),
+                      color: i == page
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.primary
+                                .withValues(alpha: .18),
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),
@@ -307,9 +344,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(page == 3 ? 'Find my table' : 'Continue'),
+                          Text(
+                            page == 3
+                                ? 'Find my table'
+                                : AppLocalizations.of(context).continueButton,
+                          ),
                           const SizedBox(width: 14),
-                          const Icon(Icons.arrow_forward, size: 18),
+                          const BrandIcon(Icons.arrow_forward, size: 18),
                         ],
                       ),
                     ),

@@ -1,0 +1,1757 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get home => 'Home';
+
+  @override
+  String get explore => 'Explore';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get activity => 'Activity';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get forYou => 'For you';
+
+  @override
+  String get following => 'Following';
+
+  @override
+  String get follow => 'Follow';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get light => 'Light';
+
+  @override
+  String get dark => 'Dark';
+
+  @override
+  String get system => 'System default';
+
+  @override
+  String get preferences => 'Preferences';
+
+  @override
+  String get account => 'Account';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get permissions => 'Permissions';
+
+  @override
+  String get privacy => 'Privacy';
+
+  @override
+  String get editProfile => 'Edit profile';
+
+  @override
+  String get editPost => 'Edit post';
+
+  @override
+  String get deletePost => 'Delete post';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get saving => 'Saving…';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get caption => 'Caption';
+
+  @override
+  String get location => 'Location';
+
+  @override
+  String get posts => 'Posts';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get places => 'Places';
+
+  @override
+  String get comments => 'Around the table';
+
+  @override
+  String get reply => 'Reply';
+
+  @override
+  String get addComment => 'Add a comment…';
+
+  @override
+  String get writeReply => 'Write a reply…';
+
+  @override
+  String get conversation => 'Join the conversation';
+
+  @override
+  String get viewComments => 'View comments & replies';
+
+  @override
+  String get startConversation => 'Start the conversation';
+
+  @override
+  String get sendComment => 'Send comment';
+
+  @override
+  String get likeComment => 'Like comment';
+
+  @override
+  String get unlikeComment => 'Unlike comment';
+
+  @override
+  String get likePost => 'Like post';
+
+  @override
+  String get unlikePost => 'Unlike post';
+
+  @override
+  String get sharePost => 'Share post';
+
+  @override
+  String get savePost => 'Save post';
+
+  @override
+  String get unsavePost => 'Unsave post';
+
+  @override
+  String get postOptions => 'Post options';
+
+  @override
+  String get yourStory => 'Your food story';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get continueButton => 'Continue';
+
+  @override
+  String get login => 'Log in';
+
+  @override
+  String get logout => 'Sign out';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get username => 'Username';
+
+  @override
+  String get bio => 'Bio';
+
+  @override
+  String get changePhoto => 'Change photo';
+
+  @override
+  String get google => 'Continue with Google';
+
+  @override
+  String get apple => 'Continue with Apple';
+
+  @override
+  String get guest => 'Continue as guest';
+
+  @override
+  String get forgot => 'Forgot password?';
+
+  @override
+  String get chooseMedia => 'Choose media';
+
+  @override
+  String get addMore => 'Add more';
+
+  @override
+  String get previewPost => 'Preview post';
+
+  @override
+  String get publishStory => 'Publish story';
+
+  @override
+  String get foodCategory => 'Food category';
+
+  @override
+  String get hashtags => 'Hashtags';
+
+  @override
+  String get all => 'All';
+
+  @override
+  String get pasta => 'Pasta';
+
+  @override
+  String get pizza => 'Pizza';
+
+  @override
+  String get burgers => 'Burgers';
+
+  @override
+  String get sushi => 'Sushi';
+
+  @override
+  String get dessert => 'Dessert';
+
+  @override
+  String get coffee => 'Coffee';
+
+  @override
+  String get other => 'Other';
+
+  @override
+  String get deleteTitle => 'Delete this post?';
+
+  @override
+  String get deleteWarning =>
+      'Your post, comments and media will be removed. This cannot be undone.';
+
+  @override
+  String get editWindow => 'Available for 10 minutes after publishing';
+
+  @override
+  String get deleted => 'Post deleted.';
+
+  @override
+  String get noRecent => 'No recent posts';
+
+  @override
+  String get newStories => 'New food stories will appear here.';
+
+  @override
+  String get profileUnavailable => 'This profile is unavailable.';
+
+  @override
+  String get justNow => 'Just now';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String minutesAgo(int count) {
+    return '$count minutes ago';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return '$count hours ago';
+  }
+
+  @override
+  String daysAgo(int count) {
+    return '$count days ago';
+  }
+
+  @override
+  String get ui0 => 'Add';
+
+  @override
+  String get ui1 => 'Add item';
+
+  @override
+  String get ui2 => 'Add item manually';
+
+  @override
+  String get ui3 => 'Add photos';
+
+  @override
+  String get ui4 => 'Amount paid (EGP, optional)';
+
+  @override
+  String get ui5 => 'Analyzing your menu…';
+
+  @override
+  String get ui6 => 'At the table';
+
+  @override
+  String get ui7 => 'Business phone';
+
+  @override
+  String get ui8 => 'Business username';
+
+  @override
+  String get ui9 => 'Camera, photos, and notifications.';
+
+  @override
+  String get ui10 => 'Cancel reply';
+
+  @override
+  String get ui11 => 'Category';
+
+  @override
+  String get ui12 => 'Catering or events contact';
+
+  @override
+  String get ui13 => 'Choose a place and recommend a meal';
+
+  @override
+  String get ui14 => 'Choose from gallery';
+
+  @override
+  String get ui15 => 'Clear search';
+
+  @override
+  String get ui16 => 'Clear the search or choose another category.';
+
+  @override
+  String get ui17 => 'Close this sheet and try again.';
+
+  @override
+  String get ui18 => 'Comment on post';
+
+  @override
+  String get ui19 => 'Comments unavailable';
+
+  @override
+  String get ui20 => 'Continue with phone';
+
+  @override
+  String get ui21 => 'Could not load comments';
+
+  @override
+  String get ui22 => 'Country code';
+
+  @override
+  String get ui23 => 'Create an account';
+
+  @override
+  String get ui24 => 'Create food post';
+
+  @override
+  String get ui25 => 'Discover creators';
+
+  @override
+  String get ui26 => 'Discover food';
+
+  @override
+  String get ui27 => 'Display name';
+
+  @override
+  String get ui28 => 'Done';
+
+  @override
+  String get ui29 => 'Edit item';
+
+  @override
+  String get ui30 => 'Follow a few creators to see their food stories here.';
+
+  @override
+  String get ui31 => 'Followers, likes, and comments. Optional.';
+
+  @override
+  String get ui32 => 'Food story';
+
+  @override
+  String get ui33 => 'Food, people, places…';
+
+  @override
+  String get ui34 => 'Good food.\nBetter together.';
+
+  @override
+  String get ui35 => 'Highlights or awards';
+
+  @override
+  String get ui36 => 'Instagram or other social link';
+
+  @override
+  String get ui37 => 'Keep the good places close';
+
+  @override
+  String get ui38 => 'Let\'s Set Things Up! 🚀';
+
+  @override
+  String get ui39 => 'Location (optional)';
+
+  @override
+  String get ui40 => 'Make this feed your own';
+
+  @override
+  String get ui41 => 'Mark all read';
+
+  @override
+  String get ui42 => 'Maybe Later';
+
+  @override
+  String get ui43 =>
+      'Media unavailable. Connect to Tailscale for team access, or the MacBook’s Wi-Fi for local access.';
+
+  @override
+  String get ui44 => 'Menu updated!';
+
+  @override
+  String get ui45 => 'Neighborhood or city';
+
+  @override
+  String get ui46 => 'No creators found';
+
+  @override
+  String get ui47 => 'No nearby matches';
+
+  @override
+  String get ui48 => 'No places found';
+
+  @override
+  String get ui49 => 'Nothing here yet';
+
+  @override
+  String get ui50 => 'Official business name';
+
+  @override
+  String get ui51 => 'Official website';
+
+  @override
+  String get ui52 => 'On this phone';
+
+  @override
+  String get ui53 => 'Open video';
+
+  @override
+  String get ui54 => 'Other preference';
+
+  @override
+  String get ui55 => 'Owner\'s note';
+
+  @override
+  String get ui56 => 'Phone number';
+
+  @override
+  String get ui57 => 'Price (EGP)';
+
+  @override
+  String get ui58 => 'Profile settings';
+
+  @override
+  String get ui59 => 'Public business email';
+
+  @override
+  String get ui60 => 'Public contact email';
+
+  @override
+  String get ui61 => 'Resend code';
+
+  @override
+  String get ui62 => 'Reservation or ordering link';
+
+  @override
+  String get ui63 => 'Save';
+
+  @override
+  String get ui64 => 'Save a restaurant while you explore.';
+
+  @override
+  String get ui65 => 'Save recommendation';
+
+  @override
+  String get ui66 => 'Scan again';
+
+  @override
+  String get ui67 => 'Scan menu';
+
+  @override
+  String get ui68 => 'Scan your menu';
+
+  @override
+  String get ui69 => 'Send verification code';
+
+  @override
+  String get ui70 => 'Share up to six photos and videos';
+
+  @override
+  String get ui71 => 'Share your experience';
+
+  @override
+  String get ui72 => 'Short bio';
+
+  @override
+  String get ui73 => 'Sign in to join the conversation.';
+
+  @override
+  String get ui74 => 'Sign out of Dishcrave?';
+
+  @override
+  String get ui75 => 'Signature dish';
+
+  @override
+  String get ui76 => 'Social link';
+
+  @override
+  String get ui77 => 'Stay';
+
+  @override
+  String get ui78 => 'Street address';
+
+  @override
+  String get ui79 => 'Tag a restaurant (optional)';
+
+  @override
+  String get ui80 => 'Tagline';
+
+  @override
+  String get ui81 => 'Take a photo';
+
+  @override
+  String get ui82 => 'Tap Create to share your first food photo or video.';
+
+  @override
+  String get ui83 => 'Tap to review this meal';
+
+  @override
+  String get ui84 => 'Tell us what made it memorable…';
+
+  @override
+  String get ui85 => 'Tell us your other preference';
+
+  @override
+  String get ui86 => 'Try a different cuisine or clear your search.';
+
+  @override
+  String get ui87 => 'Try another name or username.';
+
+  @override
+  String get ui88 =>
+      'Try another search, or share a food discovery of your own.';
+
+  @override
+  String get ui89 => 'Verify';
+
+  @override
+  String get ui90 => 'Website or food blog';
+
+  @override
+  String get ui91 => 'What do you love?';
+
+  @override
+  String get ui92 => 'What kind of place is it?';
+
+  @override
+  String get ui93 => 'What would you recommend?';
+
+  @override
+  String get ui94 => 'What’s on your table?';
+
+  @override
+  String get ui95 => 'Which meal?';
+
+  @override
+  String get ui96 => 'Write restaurant review';
+
+  @override
+  String get ui97 =>
+      'You can sign back in with the same account. Stories saved only on this phone stay here.';
+
+  @override
+  String get ui98 => 'Your recommendation matters';
+
+  @override
+  String get ui99 => 'Your story';
+
+  @override
+  String get ui100 => 'Your table, your stories';
+
+  @override
+  String get ui101 => 'A little quiet, for now';
+
+  @override
+  String get ui102 => 'AI Menu Scanner';
+
+  @override
+  String get ui103 => 'Map';
+
+  @override
+  String get ui104 => 'Trending';
+
+  @override
+  String get ui105 => 'Creators';
+
+  @override
+  String get onboardDiscoverTitle => 'A world worth\ntasting.';
+
+  @override
+  String get onboardShareTitle => 'Every plate\nhas a story.';
+
+  @override
+  String get onboardConnectTitle => 'Find your\nkind of people.';
+
+  @override
+  String get onboardExploreTitle => 'Follow your\ncravings.';
+
+  @override
+  String get onboardDiscoverBody =>
+      'Discover extraordinary food, little neighborhood gems, and the stories behind every plate.';
+
+  @override
+  String get onboardShareBody =>
+      'Capture the first bite. Share your photos, videos, and the places you can’t stop talking about.';
+
+  @override
+  String get onboardConnectBody =>
+      'Follow curious eaters and passionate creators. There’s always room for one more at this table.';
+
+  @override
+  String get onboardExploreBody =>
+      'Save the dishes you love. Explore new cuisines. Let a little curiosity lead you somewhere delicious.';
+
+  @override
+  String get storyHeading => 'A story worth sharing.';
+
+  @override
+  String get storyBody =>
+      'The first bite. The perfect light. Your point of view.';
+
+  @override
+  String get sixMedia => 'Up to 6 photos and videos, in any mix';
+
+  @override
+  String get reorder => 'Drag to arrange your story';
+
+  @override
+  String get previewHeading => 'One last look';
+
+  @override
+  String get preparing => 'Preparing your story…';
+
+  @override
+  String get foodStory => 'Food story';
+
+  @override
+  String get noRestaurant => 'No restaurant';
+
+  @override
+  String get limitReached => 'Limit reached';
+
+  @override
+  String get accountInfo =>
+      'Your name, role, and tastes are saved with your Dishcrave account when you are signed in.';
+
+  @override
+  String get privacyInfo =>
+      'Your profile is private. Published posts and comments are shared with signed-in community members.';
+
+  @override
+  String get discoverBadge => 'Discover something delicious';
+
+  @override
+  String get shareBadge => 'Share a little joy';
+
+  @override
+  String get connectBadge => 'Good food brings us together';
+
+  @override
+  String get exploreBadge => 'Your next favorite awaits';
+
+  @override
+  String get deleteFailure => 'Could not delete this post. Please retry.';
+
+  @override
+  String get profileFailure => 'Could not save. Your changes are still here.';
+
+  @override
+  String get editExpired =>
+      'The ten-minute editing period has ended. Your text has been preserved.';
+
+  @override
+  String get editConflict =>
+      'This post changed on another device. Copy your changes, then reopen the latest version.';
+
+  @override
+  String get mediaNetwork =>
+      'Cannot reach your MacBook. Start the media server and connect both devices to the same Wi-Fi.';
+
+  @override
+  String get sendFailure =>
+      'Could not send. Your text is still here; try again.';
+
+  @override
+  String get likeFailure => 'Could not save this like. Try again.';
+
+  @override
+  String get followers => 'Followers';
+
+  @override
+  String get replayIntro => 'Replay introduction';
+
+  @override
+  String likesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count likes',
+      one: '1 like',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get completion0 =>
+      'A few little permissions help us serve up the best experience. You\'re always in control!';
+
+  @override
+  String get completion1 =>
+      'A place to gather, discover, and come back for one more bite.';
+
+  @override
+  String get completion2 => 'A post can have up to 6 photos and videos.';
+
+  @override
+  String get completion3 => 'Add a caption to tell your food story.';
+
+  @override
+  String get completion4 => 'Add a cover photo';
+
+  @override
+  String get completion5 => 'Around your table.';
+
+  @override
+  String get completion6 => 'Ask about the dish or share a recommendation.';
+
+  @override
+  String get completion7 =>
+      'Be the first to add a review. Reviews stay on this phone until places are connected.';
+
+  @override
+  String get completion8 => 'Bring something to the table';
+
+  @override
+  String get completion9 => 'Changes could not be saved on this device.';
+
+  @override
+  String get completion10 =>
+      'Check your email for password reset instructions.';
+
+  @override
+  String get completion11 => 'Choose a photo or video first.';
+
+  @override
+  String get completion12 => 'Choose the meal you are reviewing.';
+
+  @override
+  String get completion13 => 'Clear the search or choose another category.';
+
+  @override
+  String get completion14 =>
+      'Connecting to community posts. Pull down to retry if your connection was interrupted.';
+
+  @override
+  String get completion15 => 'Conversations, connections, and little moments.';
+
+  @override
+  String get completion16 =>
+      'Could not access camera or photos. Check permissions in Settings.';
+
+  @override
+  String get completion17 =>
+      'Could not open your photo library. Check access in Settings.';
+
+  @override
+  String get completion18 =>
+      'Could not recover your media. Please select it again.';
+
+  @override
+  String get completion19 => 'Demo';
+
+  @override
+  String get completion20 => 'Demo neighborhood · Illustrative locations';
+
+  @override
+  String get completion21 =>
+      'Each of these is optional. Dishcrave still opens if you leave them off.';
+
+  @override
+  String get completion22 => 'Enter a valid amount paid.';
+
+  @override
+  String get completion23 => 'Fictional critic · Demo post';
+
+  @override
+  String get completion24 =>
+      'Find your people. Share your table.\nThere’s a whole world to taste.';
+
+  @override
+  String get completion25 => 'Follow your appetite.';
+
+  @override
+  String get completion26 => 'Good taste takes you places.';
+
+  @override
+  String get completion27 => 'Let\'s Make Dishcrave Even Better! 🍔✨';
+
+  @override
+  String get completion28 =>
+      'Likes, comments, follows and mentions will arrive here when the community is connected. Your local publishing updates appear under All.';
+
+  @override
+  String get completion29 => 'Menu items · Prices in EGP';
+
+  @override
+  String get completion30 => 'Nearby tables';
+
+  @override
+  String get completion31 => 'No nearby matches';
+
+  @override
+  String get completion32 => 'Open video';
+
+  @override
+  String get completion33 => 'Or continue with';
+
+  @override
+  String get completion34 =>
+      'Our AI is reading items, categories,\nand prices from your menu.';
+
+  @override
+  String get completion35 => 'Sample place';
+
+  @override
+  String get completion36 => 'Scan a Menu with AI';
+
+  @override
+  String get completion37 => 'Select at least one item to add.';
+
+  @override
+  String get completion38 => 'Sharing is unavailable. Please try again.';
+
+  @override
+  String get completion39 => 'Sign in with\nyour number.';
+
+  @override
+  String get completion40 =>
+      'Supports printed menus, handwritten menus,\nand digital menu boards.';
+
+  @override
+  String get completion41 =>
+      'Swipe up here for a fresh mix of trending and recent stories.';
+
+  @override
+  String get completion42 =>
+      'Take a photo of your restaurant menu and our AI will extract all items with prices automatically.';
+
+  @override
+  String get completion43 => 'Type in an item the scanner missed';
+
+  @override
+  String get completion44 => 'Verify your\nnumber.';
+
+  @override
+  String get completion45 => 'Where did you eat?';
+
+  @override
+  String get completion46 => 'Write a few words about your experience.';
+
+  @override
+  String get completion47 =>
+      'Your business details save with your Dishcrave profile. The page stays unverified until Dishcrave confirms it.';
+
+  @override
+  String get completion48 => 'Your choices shape the For you feed.';
+
+  @override
+  String get completion49 =>
+      'Your media is stored on your MacBook. Keep both devices on the same Wi-Fi while publishing.';
+
+  @override
+  String get completion50 => 'Hey there, foodie! 👋';
+
+  @override
+  String get completion51 =>
+      'Before we start discovering delicious things together, let\'s get to know you.';
+
+  @override
+  String get completion52 => 'What\'s your flavor? 🍽️';
+
+  @override
+  String get completion53 =>
+      'Every foodie has a story. How will you use Dishcrave?';
+
+  @override
+  String get completion54 => 'Let\'s give your taste some personality ✨';
+
+  @override
+  String get completion55 =>
+      'Your name and photo already came with you. Change anything that doesn\'t feel like you.';
+
+  @override
+  String get completion56 => 'What makes your taste buds dance? 🌮';
+
+  @override
+  String get completion57 =>
+      'Pick as many as you like. You can change these later.';
+
+  @override
+  String get completion58 => 'What kind of food critic are you? ⭐';
+
+  @override
+  String get completion59 =>
+      'This describes your style. It never blocks an honest review.';
+
+  @override
+  String get completion60 => 'Where does your food adventure begin? 📍';
+
+  @override
+  String get completion61 =>
+      'Search for a city or neighborhood. Location access isn\'t required.';
+
+  @override
+  String get completion62 => 'Stay connected 🔗';
+
+  @override
+  String get completion63 =>
+      'Add the links you want people to see. Your sign-in email stays private.';
+
+  @override
+  String get completion64 => 'Let\'s put your spot on the map! 📍';
+
+  @override
+  String get completion65 =>
+      'Your personal account stays separate from the business.';
+
+  @override
+  String get completion66 => 'What\'s cooking? 🍕';
+
+  @override
+  String get completion67 => 'Tell people what to expect before they visit.';
+
+  @override
+  String get completion68 => 'Help foodies find you! 🗺️';
+
+  @override
+  String get completion69 =>
+      'An address and hours are enough to start. A map pin arrives with the restaurant service.';
+
+  @override
+  String get completion70 => 'Every great bite has a story ❤️';
+
+  @override
+  String get completion71 =>
+      'Tell everyone what makes your place worth craving.';
+
+  @override
+  String get completion72 => 'Let\'s get people through your door! 🚀';
+
+  @override
+  String get completion73 =>
+      'Links open your own site or booking page. Dishcrave doesn\'t take reservations in the app yet.';
+
+  @override
+  String get completion74 => 'Favorite cuisines';
+
+  @override
+  String get completion75 => 'Dietary preferences';
+
+  @override
+  String get completion76 => 'Preferred price range';
+
+  @override
+  String get completion77 => 'The food critic';
+
+  @override
+  String get completion78 => 'The business owner';
+
+  @override
+  String get completion79 => 'I\'m here for the food!';
+
+  @override
+  String get completion80 => 'I\'m serving something special!';
+
+  @override
+  String get completion81 =>
+      'I love discovering hidden gems, sharing honest reviews, and finding my next favorite bite.';
+
+  @override
+  String get completion82 =>
+      'I own a restaurant, café, bakery, or food business and want people to discover what makes it special.';
+
+  @override
+  String get completion83 => 'Let\'s keep going';
+
+  @override
+  String get completion84 => 'Go to my business dashboard';
+
+  @override
+  String get completion85 => 'Let\'s explore 🍔';
+
+  @override
+  String get completion86 => 'Food critic';
+
+  @override
+  String get completion87 => 'Edit food personality';
+
+  @override
+  String get completion88 => 'Edit business details';
+
+  @override
+  String get completion89 =>
+      'Your food personality is part of your Dishcrave profile. Update your tastes anytime!';
+
+  @override
+  String get option0 => 'Italian';
+
+  @override
+  String get option1 => 'Egyptian';
+
+  @override
+  String get option2 => 'Asian';
+
+  @override
+  String get option3 => 'Japanese';
+
+  @override
+  String get option4 => 'Mexican';
+
+  @override
+  String get option5 => 'American';
+
+  @override
+  String get option6 => 'Seafood';
+
+  @override
+  String get option7 => 'Street food';
+
+  @override
+  String get option8 => 'Desserts';
+
+  @override
+  String get option9 => 'Bakery';
+
+  @override
+  String get option10 => 'Grill';
+
+  @override
+  String get option11 => 'Everything Goes!';
+
+  @override
+  String get option12 => 'Vegetarian';
+
+  @override
+  String get option13 => 'Vegan';
+
+  @override
+  String get option14 => 'Halal';
+
+  @override
+  String get option15 => 'Gluten-free';
+
+  @override
+  String get option16 => 'Taste & quality';
+
+  @override
+  String get option17 => 'Value for money';
+
+  @override
+  String get option18 => 'Presentation';
+
+  @override
+  String get option19 => 'Atmosphere';
+
+  @override
+  String get option20 => 'Service';
+
+  @override
+  String get option21 => 'Hidden gems';
+
+  @override
+  String get option22 => 'Portion size';
+
+  @override
+  String get option23 => 'Brutally honest 🎯';
+
+  @override
+  String get option24 => 'You say what the plate deserves.';
+
+  @override
+  String get option25 => 'Positive vibes ✨';
+
+  @override
+  String get option26 => 'You look for what is worth craving.';
+
+  @override
+  String get option27 => 'Detailed storyteller 📖';
+
+  @override
+  String get option28 => 'You write the meal as a scene.';
+
+  @override
+  String get option29 => 'Quick & simple ⚡';
+
+  @override
+  String get option30 => 'A few true lines, then the next bite.';
+
+  @override
+  String get option31 => 'Budget bites';
+
+  @override
+  String get option32 => 'Casual dining';
+
+  @override
+  String get option33 => 'Treat yourself';
+
+  @override
+  String get option34 => 'Fine dining';
+
+  @override
+  String get option35 => 'Restaurant';
+
+  @override
+  String get option36 => 'Café';
+
+  @override
+  String get option37 => 'Food truck';
+
+  @override
+  String get option38 => 'Street stall';
+
+  @override
+  String get option39 => 'Cozy & chill';
+
+  @override
+  String get option40 => 'Date night';
+
+  @override
+  String get option41 => 'Family-friendly';
+
+  @override
+  String get option42 => 'Trendy & social';
+
+  @override
+  String get option43 => 'Outdoor dining';
+
+  @override
+  String get option44 => 'Quick bites';
+
+  @override
+  String get option45 => 'Dine-in';
+
+  @override
+  String get option46 => 'Takeout';
+
+  @override
+  String get option47 => 'Delivery';
+
+  @override
+  String get option48 => 'Reservations';
+
+  @override
+  String get option49 => 'Mon';
+
+  @override
+  String get option50 => 'Tue';
+
+  @override
+  String get option51 => 'Wed';
+
+  @override
+  String get option52 => 'Thu';
+
+  @override
+  String get option53 => 'Fri';
+
+  @override
+  String get option54 => 'Sat';
+
+  @override
+  String get option55 => 'Sun';
+
+  @override
+  String get option56 => 'Add the name people should call you.';
+
+  @override
+  String get option57 =>
+      'Choose a username with 3–24 letters, numbers, dots, or underscores.';
+
+  @override
+  String get option58 => 'Enter a valid email, or leave it blank.';
+
+  @override
+  String get option59 => 'Choose how you will use Dishcrave.';
+
+  @override
+  String get option60 => 'Add the name on your sign.';
+
+  @override
+  String get option61 =>
+      'Choose a business username with 3–24 letters, numbers, dots, or underscores.';
+
+  @override
+  String get option62 => 'Enter a valid phone number.';
+
+  @override
+  String get option63 => 'Enter your name.';
+
+  @override
+  String get option64 => 'Enter a valid email address.';
+
+  @override
+  String get option65 => 'Use at least 8 characters.';
+
+  @override
+  String get option66 => 'Show password';
+
+  @override
+  String get option67 => 'Hide password';
+
+  @override
+  String get option68 => 'Enter your name';
+
+  @override
+  String get option69 => 'Use 3–24 letters, numbers, dots or underscores.';
+
+  @override
+  String get option70 => 'Profile photo';
+
+  @override
+  String get option71 => 'Business logo';
+
+  @override
+  String get option72 => 'Cover photo';
+
+  @override
+  String get option73 => 'Business photos';
+
+  @override
+  String get option74 => 'What matters to you';
+
+  @override
+  String get option75 => 'Opening hours';
+
+  @override
+  String get option76 => 'Services';
+
+  @override
+  String get option77 => 'Address';
+
+  @override
+  String get option78 => 'City';
+
+  @override
+  String get option79 => 'Neighborhood';
+
+  @override
+  String get static0 => '12:00–23:00 or Closed';
+
+  @override
+  String get static1 =>
+      'Chasing the best burgers in town 🍔 | Honest bites, happy nights.';
+
+  @override
+  String get static2 => 'Freshly baked happiness, served daily 🥐';
+
+  @override
+  String get static3 => 'Professional pizza enthusiast 🍕';
+
+  @override
+  String get static4 =>
+      'This build is not connected to Firebase yet, so sign-in cannot create an account.';
+
+  @override
+  String get static5 =>
+      'This is a sample restaurant from the original Dishcrave collection. Browse food stories and save it for inspiration. Verified locations, opening hours, and live community ratings will arrive with the restaurant service.';
+
+  @override
+  String get static6 =>
+      'We’ll send you a verification code. Real SMS needs a paid Firebase plan, so use the test number 1000000000 and code 123456 for now.';
+
+  @override
+  String get remaining0 => 'Business details';
+
+  @override
+  String get remaining1 => 'Food personality';
+
+  @override
+  String get remaining2 => 'Price range';
+
+  @override
+  String get remaining3 => 'What matters';
+
+  @override
+  String get remaining4 => 'Review personality';
+
+  @override
+  String get remaining5 => 'Business type';
+
+  @override
+  String get remaining6 => 'Food category';
+
+  @override
+  String get remaining7 => 'Hours';
+
+  @override
+  String get remaining8 => 'Business city';
+
+  @override
+  String get remaining9 => 'Area';
+
+  @override
+  String get remaining10 => 'Contact';
+
+  @override
+  String get remaining11 => 'Your style';
+
+  @override
+  String get remaining12 => 'Your links';
+
+  @override
+  String get remaining13 => 'Photos';
+
+  @override
+  String get remaining14 => 'Business stays unverified';
+
+  @override
+  String get remaining15 => 'City or neighborhood';
+
+  @override
+  String get last0 => 'Business';
+
+  @override
+  String get last1 => 'A seat at the table.';
+
+  @override
+  String get last2 => 'Find your way back.';
+
+  @override
+  String get last3 => 'Welcome back.';
+
+  @override
+  String get last4 => 'Start your food story.';
+
+  @override
+  String get last5 => 'Enter your account email to request a reset link.';
+
+  @override
+  String get last6 => 'Your next discovery is waiting.';
+
+  @override
+  String get last7 => 'Send reset link';
+
+  @override
+  String get last8 => 'Create an account';
+
+  @override
+  String get last9 => 'Phone verification';
+
+  @override
+  String get last10 => 'Email address';
+
+  @override
+  String get last11 => 'Username unavailable';
+
+  @override
+  String get last12 =>
+      'Your profile could not be saved. Your details are still here.';
+
+  @override
+  String replyingTo(String name) {
+    return 'Replying to $name';
+  }
+
+  @override
+  String hostedBy(String name) {
+    return 'Hosted by $name. A business stays unverified until Dishcrave confirms it.';
+  }
+
+  @override
+  String get closerLook => 'Worth a closer look';
+
+  @override
+  String get bizDashboard => 'Dashboard';
+
+  @override
+  String get bizSetup => 'Set up your restaurant';
+
+  @override
+  String get bizName => 'Restaurant name';
+
+  @override
+  String get bizCategory => 'Business category';
+
+  @override
+  String get bizDescription => 'Description';
+
+  @override
+  String get bizEmail => 'Business email';
+
+  @override
+  String get bizPhone => 'Business phone';
+
+  @override
+  String get bizApplicant => 'Owner or manager name';
+
+  @override
+  String get bizAddress => 'Restaurant address';
+
+  @override
+  String get bizLocation => 'Location';
+
+  @override
+  String get bizEvidence =>
+      'Ownership evidence: registration details or a verifiable business reference';
+
+  @override
+  String get bizHours => 'Opening hours';
+
+  @override
+  String get bizLogo => 'Choose restaurant logo';
+
+  @override
+  String get bizCover => 'Choose cover photo';
+
+  @override
+  String get bizMenus => 'Choose menu images (up to 6)';
+
+  @override
+  String get bizReview => 'Review application';
+
+  @override
+  String get bizSubmit => 'Submit for verification';
+
+  @override
+  String get bizDraft => 'Save draft';
+
+  @override
+  String get bizAlmost => 'You’re almost there!';
+
+  @override
+  String get bizSubmitted =>
+      'Your business profile has been created and submitted for verification.';
+
+  @override
+  String get bizPending => 'Verification pending';
+
+  @override
+  String get bizApproved => 'Verified';
+
+  @override
+  String get bizRejected => 'Rejected';
+
+  @override
+  String get bizChanges => 'Changes requested';
+
+  @override
+  String get bizGo => 'Go to Dashboard';
+
+  @override
+  String get bizGreeting => 'Here’s how your restaurant is doing.';
+
+  @override
+  String get bizViews => 'Profile views';
+
+  @override
+  String get bizSaves => 'Restaurant saves';
+
+  @override
+  String get bizTagged => 'Tagged posts';
+
+  @override
+  String get bizDirections => 'Directions taps';
+
+  @override
+  String get bizMentions => 'Recent mentions';
+
+  @override
+  String get bizTop => 'Top posts';
+
+  @override
+  String get bizFeedback => 'Customer feedback';
+
+  @override
+  String get bizEdit => 'Edit restaurant profile';
+
+  @override
+  String get bizMenu => 'Menu';
+
+  @override
+  String get bizPhotos => 'Restaurant photos';
+
+  @override
+  String get bizNoData => 'No activity yet';
+
+  @override
+  String get bizLoadError => 'Could not load this information. Try again.';
+
+  @override
+  String get bizSaveError =>
+      'Could not save. Check your details and connection, then retry.';
+
+  @override
+  String get bizRequired => 'Please complete this field';
+
+  @override
+  String get bizMediaRequired =>
+      'Choose a logo and cover image before submitting.';
+
+  @override
+  String get bizAdmin => 'Business verification';
+
+  @override
+  String get bizApprove => 'Approve';
+
+  @override
+  String get bizReject => 'Reject';
+
+  @override
+  String get bizRequestChanges => 'Request changes';
+
+  @override
+  String get bizNote => 'Decision note';
+
+  @override
+  String get bizFollowers => 'Followers';
+
+  @override
+  String get bizFollow => 'Follow';
+
+  @override
+  String get bizUnfollow => 'Unfollow';
+
+  @override
+  String get bizLoadMore => 'Load more';
+
+  @override
+  String get bizNewFollower => 'started following you';
+
+  @override
+  String get bizRestaurantFollower => 'started following';
+
+  @override
+  String get bizNotifications => 'Notification preferences';
+
+  @override
+  String get bizPushUnavailable =>
+      'Push delivery is not configured. Activity notifications remain available.';
+
+  @override
+  String get bizRestaurantFollowers => 'New restaurant followers';
+
+  @override
+  String get bizVerificationUpdates => 'Verification updates';
+
+  @override
+  String get bizCompletion => 'Profile completion';
+
+  @override
+  String get bizSave => 'Save';
+
+  @override
+  String get bizCancel => 'Cancel';
+
+  @override
+  String get bizProfile => 'Restaurant profile';
+
+  @override
+  String get bizDiscover => 'Discover restaurants';
+
+  @override
+  String get bizDays => 'days';
+
+  @override
+  String get bizComments => 'Comments and replies';
+
+  @override
+  String get bizLikes => 'Post likes';
+
+  @override
+  String get bizEmptyFollowing =>
+      'Follow people and restaurants to build your community.';
+
+  @override
+  String get bizVerificationUpdate =>
+      'Your restaurant verification was updated';
+
+  @override
+  String get bizMentionNotification => 'tagged your restaurant';
+
+  @override
+  String get bizReviewNotification => 'reviewed your restaurant';
+
+  @override
+  String get googleSignInFailed =>
+      'Google sign-in could not be completed. Please try again.';
+
+  @override
+  String get bizDraftStatus => 'Private draft';
+
+  @override
+  String get bizDraftHint =>
+      'Complete your restaurant details and submit for verification. Your draft stays private, and analytics begin after submission.';
+
+  @override
+  String get bizValidEmail => 'Enter a valid business email.';
+
+  @override
+  String get bizValidPhone => 'Enter a valid business phone number.';
+
+  @override
+  String get bizMoreDetails => 'Please provide more detail.';
+
+  @override
+  String get emailDelivery => 'Email delivery';
+
+  @override
+  String get emailPublicReason => 'Message for the business owner';
+
+  @override
+  String get emailPrivateNotes => 'Private administrator notes (not emailed)';
+
+  @override
+  String get emailVerifyTitle => 'Verify your email for application updates';
+
+  @override
+  String get emailVerifyBody =>
+      'We saved your application. Add and verify your sign-in email to receive review updates. Your business contact email is separate.';
+
+  @override
+  String get emailVerifySend => 'Send verification email';
+
+  @override
+  String get emailVerifyCheck => 'I verified my email';
+
+  @override
+  String get emailVerifyNew => 'Email address';
+
+  @override
+  String get emailVerifySent =>
+      'Check your inbox, then return here to confirm.';
+
+  @override
+  String get emailVerifyError =>
+      'Could not verify your email. Try again or sign in again if requested.';
+
+  @override
+  String get emailVerifyStill =>
+      'Your email is not verified yet. Open the verification link first.';
+
+  @override
+  String get emailStatusQueued => 'Queued';
+
+  @override
+  String get emailStatusBlocked => 'Setup or verified email required';
+
+  @override
+  String get emailStatusSending => 'Sending';
+
+  @override
+  String get emailStatusRetry => 'Waiting to retry';
+
+  @override
+  String get emailStatusAccepted => 'Accepted by email provider';
+
+  @override
+  String get emailStatusSent => 'Sent by provider';
+
+  @override
+  String get emailStatusDelivered => 'Delivered (provider confirmed)';
+
+  @override
+  String get emailStatusFailed => 'Failed';
+
+  @override
+  String get emailStatusReview => 'Needs administrator review';
+
+  @override
+  String get emailStatusSuperseded => 'Historical or superseded request';
+
+  @override
+  String get emailStatusBounced => 'Bounced';
+
+  @override
+  String get emailStatusComplained => 'Reported as spam';
+
+  @override
+  String get emailDeliveryInfo =>
+      'Provider acceptance is not delivery confirmation. Open a record to see its event and attempts.';
+
+  @override
+  String get emailAttempts => 'Attempts';
+
+  @override
+  String get emailProviderId => 'Provider message ID';
+
+  @override
+  String get emailNoRecords => 'No email delivery records yet.';
+
+  @override
+  String get emailTypeAdmin => 'Administrator review request';
+
+  @override
+  String get emailTypePending => 'Owner submission confirmation';
+
+  @override
+  String get emailTypeApproved => 'Owner approval';
+
+  @override
+  String get emailTypeRejected => 'Owner rejection';
+
+  @override
+  String get emailTypeChanges => 'Owner corrections requested';
+
+  @override
+  String get emailActivityPending =>
+      'Your business verification request is pending review.';
+
+  @override
+  String get emailActivityAdmin => 'New business verification request';
+
+  @override
+  String get emailActivityApproved =>
+      'Congratulations! Your restaurant is now verified.';
+
+  @override
+  String get emailActivityRejected =>
+      'Your business verification request was not approved.';
+
+  @override
+  String get emailActivityChanges =>
+      'Additional information is needed for your restaurant.';
+
+  @override
+  String get emailStatusOpened => 'Opened (provider reported)';
+
+  @override
+  String get emailStatusClicked => 'Link opened (provider reported)';
+
+  @override
+  String get mediaVideoUnavailable =>
+      'Video unavailable. Check Tailscale or your local connection, then retry.';
+}
