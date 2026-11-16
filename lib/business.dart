@@ -1,3 +1,5 @@
+import 'menu_scanner.dart';
+import 'dish_plate_icon.dart';
 import 'business_dashboard_screen.dart';
 import 'restaurant_profile_screen.dart';
 import 'post_engagement.dart';
@@ -904,11 +906,41 @@ class _BusinessMediaEditorState extends State<BusinessMediaEditor> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l.bizPhotos)),
+      appBar: AppBar(title: Text(l.rpManageMedia)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           if (busy) const LinearProgressIndicator(),
+          FilledButton.icon(
+            onPressed: busy
+                ? null
+                : () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          MenuScannerScreen(restaurantId: widget.id),
+                    ),
+                  ),
+            icon: const Icon(Icons.auto_awesome),
+            label: Text(l.completion36),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: busy
+                ? null
+                : () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MenuScannerScreen(
+                        restaurantId: widget.id,
+                        manage: true,
+                      ),
+                    ),
+                  ),
+            icon: const DishPlateIcon(size: 20),
+            label: Text(l.msManage),
+          ),
+          const SizedBox(height: 16),
           OutlinedButton(
             onPressed: busy ? null : () => pick(true),
             child: Text(l.bizMenus),

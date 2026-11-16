@@ -841,7 +841,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completion26 => 'الذوق الجميل يأخذك لأماكن جديدة.';
 
   @override
-  String get completion27 => 'لنجعل Dishcrave أجمل! 🍔✨';
+  String get completion27 => 'لنجعل Dishcrave أجمل! 🍽️';
 
   @override
   String get completion28 =>
@@ -930,7 +930,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completion53 => 'لكل محب للطعام حكاية. كيف ستستخدم Dishcrave؟';
 
   @override
-  String get completion54 => 'لنُضف شخصيتك إلى ذوقك ✨';
+  String get completion54 => 'لنُضف شخصيتك إلى ذوقك 🍽️';
 
   @override
   String get completion55 =>
@@ -1120,7 +1120,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get option24 => 'تقول رأيك في الطبق بكل صدق.';
 
   @override
-  String get option25 => 'روح إيجابية ✨';
+  String get option25 => 'روح إيجابية 🍽️';
 
   @override
   String get option26 => 'تبحث عمّا يستحق التجربة.';
@@ -2128,4 +2128,89 @@ class AppLocalizationsAr extends AppLocalizations {
 
     return '$daysString يومًا. أقل قيمة: $lowest. أعلى قيمة: $highest.';
   }
+
+  @override
+  String get msCurrency => 'ج.م';
+
+  @override
+  String get msNameRequired => 'أدخل اسم الطبق.';
+
+  @override
+  String get msPriceInvalid =>
+      'أدخل سعرًا صحيحًا بالجنيه المصري، بمنزلتين عشريتين كحد أقصى.';
+
+  @override
+  String get msCamera => 'الكاميرا غير متاحة. اختر صورة أو أضف الأصناف يدويًا.';
+
+  @override
+  String get msNoItems =>
+      'لم يُعثر على أسماء أطباق وأسعار واضحة. جرّب صورة أوضح أو أضف الأصناف يدويًا.';
+
+  @override
+  String get msReadFailed =>
+      'تعذّرت قراءة النص من هذه الصورة أو على هذا الجهاز. جرّب صورة أخرى أو أضف الأصناف يدويًا.';
+
+  @override
+  String get msLimit => 'يمكن لقائمة المطعم أن تضم 100 صنف كحد أقصى.';
+
+  @override
+  String get msSaved => 'حُفظت قائمة المطعم.';
+
+  @override
+  String get msSaveFailed =>
+      'تعذّر الحفظ. مسودتك ما زالت موجودة. إذا عدّل مدير آخر القائمة، أعد فتحها قبل المحاولة مجددًا.';
+
+  @override
+  String get msManage => 'قائمة المطعم';
+
+  @override
+  String get msOwnersOnly => 'يمكن لمديري هذا المطعم فقط تعديل قائمته.';
+
+  @override
+  String get msSetup => 'أرسل ملف مطعمك قبل إضافة قائمة الطعام.';
+
+  @override
+  String msFor(String restaurant) {
+    return 'قائمة $restaurant';
+  }
+
+  @override
+  String get msSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get msSaveMenu => 'حفظ قائمة المطعم';
+
+  @override
+  String get msScanHint =>
+      'يقرأ iPhone نص القائمة على جهازك. راجع كل طبق وسعره بالجنيه المصري قبل حفظه في قائمة مطعمك.';
+
+  @override
+  String get msReview => 'مراجعة أصناف القائمة';
+
+  @override
+  String get msReviewHint =>
+      'راجع الأسماء والأسعار بالجنيه المصري. ستظهر الأصناف المحددة في قائمة مطعمك، وستُحذف الأصناف غير المحددة عند الحفظ.';
+
+  @override
+  String get msClearConfirm => 'هل تريد حذف جميع أصناف القائمة؟';
+
+  @override
+  String get msClearBody =>
+      'ستبقى صور القائمة. يمكنك إضافة أصناف جديدة لاحقًا.';
+
+  @override
+  String get placesCloudError => 'تعذّر تحميل مطاعم المجتمع.';
+
+  @override
+  String placesSave(String restaurant) {
+    return 'حفظ $restaurant';
+  }
+
+  @override
+  String placesUnsave(String restaurant) {
+    return 'إلغاء حفظ $restaurant';
+  }
+
+  @override
+  String get placesMore => 'عرض المزيد من المطاعم';
 }

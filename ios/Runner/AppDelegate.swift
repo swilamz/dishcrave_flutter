@@ -3,6 +3,8 @@ import Flutter
 import Photos
 import UIKit
 import UserNotifications
+import Vision
+import ImageIO
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -23,6 +25,14 @@ import UserNotifications
       name: "dishcrave/permissions",
       binaryMessenger: registrar.messenger()
     )
+    let menuChannel = FlutterMethodChannel(name: "dishcrave/menuScanner", binaryMessenger: registrar.messenger())
+    menuChannel.setMethodCallHandler { call, result in
+      guard call.method == "recognize" else { result(FlutterMethodNotImplemented); return }
+      guard let path = (call.arguments as? [String: Any])?["path"] as? String else {
+        result(FlutterError(code: "image", message: "Select a menu image", details: nil)); return
+      }
+      Self.recognizeMenu(path: path, result: result)
+    }
     channel.setMethodCallHandler { call, result in
       let kind = (call.arguments as? [String: Any])?["kind"] as? String
       switch call.method {
@@ -40,6 +50,47 @@ import UserNotifications
         }
       default:
         result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  static func recognizeMenu(path: String, result: @escaping FlutterResult) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      guard let image = UIImage(contentsOfFile: path), let cgImage = image.cgImage else {
+        DispatchQueue.main.async { result(FlutterError(code: "image", message: "Image unavailable", details: nil)) }
+        return
+      }
+      let orientation: CGImagePropertyOrientation
+      switch image.imageOrientation {
+      case .up: orientation = .up
+      case .down: orientation = .down
+      case .left: orientation = .left
+      case .right: orientation = .right
+      case .upMirrored: orientation = .upMirrored
+      case .downMirrored: orientation = .downMirrored
+      case .leftMirrored: orientation = .leftMirrored
+      case .rightMirrored: orientation = .rightMirrored
+      @unknown default: orientation = .up
+      }
+      do {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = true
+        if #available(iOS 16.0, *) { request.automaticallyDetectsLanguage = true }
+        if #available(iOS 15.0, *) {
+          let supported = try request.supportedRecognitionLanguages()
+          let languages = supported.filter { $0 == "en-US" || $0.hasPrefix("ar") }
+          if !languages.isEmpty { request.recognitionLanguages = languages }
+        }
+        try VNImageRequestHandler(cgImage: cgImage, orientation: orientation).perform([request])
+        let rows: [[String: Any]] = (request.results ?? []).prefix(1000).compactMap { row in
+          guard let text = row.topCandidates(1).first?.string else { return nil }
+          return ["text": text, "x": row.boundingBox.minX, "y": row.boundingBox.minY,
+                  "width": row.boundingBox.width, "height": row.boundingBox.height]
+        }
+        DispatchQueue.main.async { result(rows) }
+      } catch {
+        DispatchQueue.main.async { result(FlutterError(code: "recognition", message: "Text recognition unavailable", details: nil)) }
       }
     }
   }

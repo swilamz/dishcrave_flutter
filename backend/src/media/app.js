@@ -91,6 +91,7 @@ export function createMediaApp({ config, storage, services, processor = processM
       finally { clearTimeout(timer); await rm(tmp, { force: true }); }
     }); res.status(status).json(reply); } finally { uploading--; }
   }));
+  app.use('/v1/business/restaurants/:id/menu',express.json({limit:'128kb'}));
   app.use(express.json({ limit: '32kb' }));
   app.post('/v1/social/notifications/read',route(async(req,res)=>{
     if(req.body.all===true)return res.json(await services.social.readAllNotifications(req.user.uid));
@@ -124,6 +125,9 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.post('/v1/business/restaurants/:id/reviews',route(async(req,res)=>{
     await services.social.review(req.user.uid,req.params.id,req.body);res.json({saved:true});
+  }));
+  app.put('/v1/business/restaurants/:id/menu',route(async(req,res)=>{
+    res.json(await services.social.restaurantMenu(req.user.uid,req.params.id,req.body));
   }));
   app.put('/v1/business/restaurants/:id/media',route(async(req,res)=>{
     const ids=[req.body.logoId,req.body.coverId,...(req.body.menuIds||[]),...(req.body.photoIds||[])];

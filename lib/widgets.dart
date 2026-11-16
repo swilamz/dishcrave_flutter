@@ -1,3 +1,4 @@
+import 'dish_plate_icon.dart';
 import 'l10n/app_localizations.dart';
 import 'brand_icons.dart';
 import 'clickable_avatar.dart';
@@ -134,20 +135,22 @@ class Avatar extends StatelessWidget {
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState(
-    this.title,
-    this.subtitle, {
-    super.key,
-    this.icon = Icons.auto_awesome_outlined,
-  });
+  const EmptyState(this.title, this.subtitle, {super.key, this.icon});
   final String title, subtitle;
-  final IconData icon;
+  final IconData? icon;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
     child: Column(
       children: [
-        BrandIcon(icon, size: 34, color: Theme.of(context).colorScheme.primary),
+        if (icon == null)
+          DishPlateIcon(size: 30, color: Theme.of(context).colorScheme.primary)
+        else
+          BrandIcon(
+            icon,
+            size: 34,
+            color: Theme.of(context).colorScheme.primary,
+          ),
         const SizedBox(height: 14),
         Text(
           title,

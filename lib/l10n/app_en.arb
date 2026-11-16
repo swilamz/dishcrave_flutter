@@ -284,7 +284,7 @@
   "completion24": "Find your people. Share your table.\nThere’s a whole world to taste.",
   "completion25": "Follow your appetite.",
   "completion26": "Good taste takes you places.",
-  "completion27": "Let's Make Dishcrave Even Better! 🍔✨",
+  "completion27": "Let's Make Dishcrave Even Better! 🍽️",
   "completion28": "Likes, comments, follows and mentions will arrive here when the community is connected. Your local publishing updates appear under All.",
   "completion29": "Menu items · Prices in EGP",
   "completion30": "Nearby tables",
@@ -311,7 +311,7 @@
   "completion51": "Before we start discovering delicious things together, let's get to know you.",
   "completion52": "What's your flavor? 🍽️",
   "completion53": "Every foodie has a story. How will you use Dishcrave?",
-  "completion54": "Let's give your taste some personality ✨",
+  "completion54": "Let's give your taste some personality 🍽️",
   "completion55": "Your name and photo already came with you. Change anything that doesn't feel like you.",
   "completion56": "What makes your taste buds dance? 🌮",
   "completion57": "Pick as many as you like. You can change these later.",
@@ -372,7 +372,7 @@
   "option22": "Portion size",
   "option23": "Brutally honest 🎯",
   "option24": "You say what the plate deserves.",
-  "option25": "Positive vibes ✨",
+  "option25": "Positive vibes 🍽️",
   "option26": "You look for what is worth craving.",
   "option27": "Detailed storyteller 📖",
   "option28": "You write the meal as a scene.",
@@ -786,5 +786,50 @@
         "type": "String"
       }
     }
-  }
+  },
+  "msCurrency": "EGP",
+  "msNameRequired": "Enter a dish name.",
+  "msPriceInvalid": "Enter a valid EGP price, with up to two decimal places.",
+  "msCamera": "Camera is unavailable. Choose a photo or add items manually.",
+  "msNoItems": "No clear dish and price pairs were found. Try a clearer photo or add items manually.",
+  "msReadFailed": "Text recognition is unavailable for this image or device. Try another photo or add items manually.",
+  "msLimit": "A restaurant menu supports up to 100 items.",
+  "msSaved": "Restaurant menu saved.",
+  "msSaveFailed": "Could not save. Your draft is still here. If another manager changed the menu, reopen it before trying again.",
+  "msManage": "Restaurant menu",
+  "msOwnersOnly": "Only this restaurant’s business managers can edit its menu.",
+  "msSetup": "Submit your restaurant profile before adding a menu.",
+  "msFor": "Menu for {restaurant}",
+  "msSaving": "Saving…",
+  "msSaveMenu": "Save restaurant menu",
+  "msScanHint": "Your iPhone reads the menu text on your device. Review every dish and EGP price before saving it to your restaurant.",
+  "msReview": "Review menu items",
+  "msReviewHint": "Check names and EGP prices. Selected items will appear in your restaurant’s menu; unselected items will be removed when you save.",
+  "msClearConfirm": "Remove all menu items?",
+  "msClearBody": "Your menu photos will remain. You can add new items later.",
+  "placesCloudError": "Could not load community restaurants.",
+  "placesSave": "Save {restaurant}",
+  "placesUnsave": "Unsave {restaurant}",
+  "@msFor": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "@placesSave": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "@placesUnsave": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "placesMore": "Show more restaurants"
 }

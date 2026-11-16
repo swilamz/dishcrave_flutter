@@ -1,3 +1,6 @@
+import 'business_menu.dart';
+import 'business_menu_widgets.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -782,6 +785,12 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
   }) {
     final l = AppLocalizations.of(context),
         ids = r.media(menu ? 'menuIds' : 'photoIds');
+    final meals = menu
+        ? (r.values['menuItems'] as List? ?? [])
+              .map(BusinessMenuItem.parse)
+              .whereType<BusinessMenuItem>()
+              .toList()
+        : <BusinessMenuItem>[];
     return [
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -804,7 +813,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                     ),
                   ),
                 ),
-              if (ids.isEmpty)
+              if (ids.isEmpty && meals.isEmpty)
                 _Status(
                   icon: menu
                       ? Icons.menu_book_outlined
@@ -816,6 +825,15 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
           ),
         ),
       ),
+      if (meals.isNotEmpty)
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverList.builder(
+            itemCount: meals.length,
+            itemBuilder: (context, index) =>
+                BusinessMenuRow(meals[index], key: ValueKey(meals[index].id)),
+          ),
+        ),
       if (ids.isNotEmpty)
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),

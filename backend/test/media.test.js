@@ -127,3 +127,16 @@ test('restaurant branding persists across restart and rejects foreign uploads',a
  assert.equal((await req(`/v1/media/${logo.mediaId}`,{method:'DELETE'},'bob')).status,403);
  assert.equal((await req(`/v1/media/${logo.mediaId}`,{method:'DELETE'})).status,409);
 });
+
+test('restaurant menu endpoint uses verified identity and requires authentication',async t=>{
+ const config=loadConfig({MEDIA_STORAGE_ROOT:path.join(os.tmpdir(),'dishcrave-menu-http'),MIN_FREE_MB:'1'});
+ let actor;
+ const services={verify:async token=>{if(!['alice','bob'].includes(token))throw new MediaError(401,'Invalid');return {uid:token};},
+  social:{restaurantMenu:async(uid,rid,body)=>{actor=uid;if(uid!=='bob')throw new MediaError(403,'Not a manager');assert.equal(rid,'cafe');return {saved:true,revision:1};}}};
+ const server=createMediaApp({config,storage:{},services}).listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ t.after(()=>new Promise(r=>server.close(r)));const url=`http://127.0.0.1:${server.address().port}/v1/business/restaurants/cafe/menu`;
+ const send=token=>fetch(url,{method:'PUT',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({items:[],expectedRevision:0,requestId:'save'})});
+ assert.equal((await send()).status,401);assert.equal((await send('invalid')).status,401);
+ assert.equal((await send('alice')).status,403);assert.equal(actor,'alice');
+ const result=await send('bob');assert.equal(result.status,200);assert.equal(actor,'bob');assert.deepEqual(await result.json(),{saved:true,revision:1});
+});

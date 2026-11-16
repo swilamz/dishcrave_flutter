@@ -236,7 +236,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (s.accountKind != 'business') return;
         await Navigator.push(
           context,
-          MaterialPageRoute<void>(builder: (_) => const MenuScannerScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => MenuScannerScreen(restaurantId: s.profileUserId),
+          ),
         );
       case 'intro':
         await s.resetOnboarding();
@@ -489,7 +491,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute<void>(
-                        builder: (_) => const MenuScannerScreen(),
+                        builder: (_) =>
+                            MenuScannerScreen(restaurantId: s.profileUserId),
                       ),
                     ),
                     child: FittedBox(

@@ -1637,7 +1637,7 @@ abstract class AppLocalizations {
   /// No description provided for @completion27.
   ///
   /// In en, this message translates to:
-  /// **'Let\'s Make Dishcrave Even Better! 🍔✨'**
+  /// **'Let\'s Make Dishcrave Even Better! 🍽️'**
   String get completion27;
 
   /// No description provided for @completion28.
@@ -1799,7 +1799,7 @@ abstract class AppLocalizations {
   /// No description provided for @completion54.
   ///
   /// In en, this message translates to:
-  /// **'Let\'s give your taste some personality ✨'**
+  /// **'Let\'s give your taste some personality 🍽️'**
   String get completion54;
 
   /// No description provided for @completion55.
@@ -2165,7 +2165,7 @@ abstract class AppLocalizations {
   /// No description provided for @option25.
   ///
   /// In en, this message translates to:
-  /// **'Positive vibes ✨'**
+  /// **'Positive vibes 🍽️'**
   String get option25;
 
   /// No description provided for @option26.
@@ -4009,6 +4009,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days} days. Lowest: {lowest}. Highest: {highest}.'**
   String bdDailySummary(int days, String lowest, String highest);
+
+  /// No description provided for @msCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'EGP'**
+  String get msCurrency;
+
+  /// No description provided for @msNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a dish name.'**
+  String get msNameRequired;
+
+  /// No description provided for @msPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid EGP price, with up to two decimal places.'**
+  String get msPriceInvalid;
+
+  /// No description provided for @msCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera is unavailable. Choose a photo or add items manually.'**
+  String get msCamera;
+
+  /// No description provided for @msNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear dish and price pairs were found. Try a clearer photo or add items manually.'**
+  String get msNoItems;
+
+  /// No description provided for @msReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Text recognition is unavailable for this image or device. Try another photo or add items manually.'**
+  String get msReadFailed;
+
+  /// No description provided for @msLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A restaurant menu supports up to 100 items.'**
+  String get msLimit;
+
+  /// No description provided for @msSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant menu saved.'**
+  String get msSaved;
+
+  /// No description provided for @msSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Your draft is still here. If another manager changed the menu, reopen it before trying again.'**
+  String get msSaveFailed;
+
+  /// No description provided for @msManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant menu'**
+  String get msManage;
+
+  /// No description provided for @msOwnersOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this restaurant’s business managers can edit its menu.'**
+  String get msOwnersOnly;
+
+  /// No description provided for @msSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit your restaurant profile before adding a menu.'**
+  String get msSetup;
+
+  /// No description provided for @msFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu for {restaurant}'**
+  String msFor(String restaurant);
+
+  /// No description provided for @msSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get msSaving;
+
+  /// No description provided for @msSaveMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Save restaurant menu'**
+  String get msSaveMenu;
+
+  /// No description provided for @msScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your iPhone reads the menu text on your device. Review every dish and EGP price before saving it to your restaurant.'**
+  String get msScanHint;
+
+  /// No description provided for @msReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review menu items'**
+  String get msReview;
+
+  /// No description provided for @msReviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check names and EGP prices. Selected items will appear in your restaurant’s menu; unselected items will be removed when you save.'**
+  String get msReviewHint;
+
+  /// No description provided for @msClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all menu items?'**
+  String get msClearConfirm;
+
+  /// No description provided for @msClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your menu photos will remain. You can add new items later.'**
+  String get msClearBody;
+
+  /// No description provided for @placesCloudError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load community restaurants.'**
+  String get placesCloudError;
+
+  /// No description provided for @placesSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {restaurant}'**
+  String placesSave(String restaurant);
+
+  /// No description provided for @placesUnsave.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsave {restaurant}'**
+  String placesUnsave(String restaurant);
+
+  /// No description provided for @placesMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more restaurants'**
+  String get placesMore;
 }
 
 class _AppLocalizationsDelegate

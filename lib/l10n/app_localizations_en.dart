@@ -817,7 +817,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completion26 => 'Good taste takes you places.';
 
   @override
-  String get completion27 => 'Let\'s Make Dishcrave Even Better! 🍔✨';
+  String get completion27 => 'Let\'s Make Dishcrave Even Better! 🍽️';
 
   @override
   String get completion28 =>
@@ -907,7 +907,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every foodie has a story. How will you use Dishcrave?';
 
   @override
-  String get completion54 => 'Let\'s give your taste some personality ✨';
+  String get completion54 => 'Let\'s give your taste some personality 🍽️';
 
   @override
   String get completion55 =>
@@ -1102,7 +1102,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get option24 => 'You say what the plate deserves.';
 
   @override
-  String get option25 => 'Positive vibes ✨';
+  String get option25 => 'Positive vibes 🍽️';
 
   @override
   String get option26 => 'You look for what is worth craving.';
@@ -2118,4 +2118,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return '$daysString days. Lowest: $lowest. Highest: $highest.';
   }
+
+  @override
+  String get msCurrency => 'EGP';
+
+  @override
+  String get msNameRequired => 'Enter a dish name.';
+
+  @override
+  String get msPriceInvalid =>
+      'Enter a valid EGP price, with up to two decimal places.';
+
+  @override
+  String get msCamera =>
+      'Camera is unavailable. Choose a photo or add items manually.';
+
+  @override
+  String get msNoItems =>
+      'No clear dish and price pairs were found. Try a clearer photo or add items manually.';
+
+  @override
+  String get msReadFailed =>
+      'Text recognition is unavailable for this image or device. Try another photo or add items manually.';
+
+  @override
+  String get msLimit => 'A restaurant menu supports up to 100 items.';
+
+  @override
+  String get msSaved => 'Restaurant menu saved.';
+
+  @override
+  String get msSaveFailed =>
+      'Could not save. Your draft is still here. If another manager changed the menu, reopen it before trying again.';
+
+  @override
+  String get msManage => 'Restaurant menu';
+
+  @override
+  String get msOwnersOnly =>
+      'Only this restaurant’s business managers can edit its menu.';
+
+  @override
+  String get msSetup => 'Submit your restaurant profile before adding a menu.';
+
+  @override
+  String msFor(String restaurant) {
+    return 'Menu for $restaurant';
+  }
+
+  @override
+  String get msSaving => 'Saving…';
+
+  @override
+  String get msSaveMenu => 'Save restaurant menu';
+
+  @override
+  String get msScanHint =>
+      'Your iPhone reads the menu text on your device. Review every dish and EGP price before saving it to your restaurant.';
+
+  @override
+  String get msReview => 'Review menu items';
+
+  @override
+  String get msReviewHint =>
+      'Check names and EGP prices. Selected items will appear in your restaurant’s menu; unselected items will be removed when you save.';
+
+  @override
+  String get msClearConfirm => 'Remove all menu items?';
+
+  @override
+  String get msClearBody =>
+      'Your menu photos will remain. You can add new items later.';
+
+  @override
+  String get placesCloudError => 'Could not load community restaurants.';
+
+  @override
+  String placesSave(String restaurant) {
+    return 'Save $restaurant';
+  }
+
+  @override
+  String placesUnsave(String restaurant) {
+    return 'Unsave $restaurant';
+  }
+
+  @override
+  String get placesMore => 'Show more restaurants';
 }
