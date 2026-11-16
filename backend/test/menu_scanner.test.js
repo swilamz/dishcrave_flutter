@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { config,MediaError } from '../src/media/config.js';
 import { openStorage } from '../src/media/storage.js';
 import { createMediaApp } from '../src/media/app.js';
-import { createMenuScanner,geminiMenuProvider } from '../src/media/menu_scanner.js';
+import { createMenuScanner,geminiMenuProvider,menuWireSchema,parseMenuInteraction } from '../src/media/menu_scanner.js';
 import { normalizeExtraction,parseMenuPrice,menuItemSchema } from '../src/media/menu_schema.js';
 
 const mediaId='550e8400-e29b-41d4-a716-446655440000';
@@ -46,11 +46,35 @@ test('source-grounding rejects invented names and prices, reports partial result
  assert.throws(()=>normalizeExtraction({...input,items:'not JSON items'},[mediaId]));
  const pending=normalizeExtraction(raw(),[mediaId]).items[0];assert.equal(menuItemSchema.safeParse(pending).success,true);
 });
+test('wire schema avoids state-exploding bounds while strict server limits remain enforced',()=>{
+ const schema=menuWireSchema();
+ const forbidden=new Set(['$schema','minItems','maxItems','minLength','maxLength','minimum','maximum','format','pattern']);
+ const visit=value=>{if(value&&typeof value==='object'){for(const [key,child] of Object.entries(value)){assert.ok(!forbidden.has(key),key);visit(child);}}};visit(schema);
+ assert.equal(schema.type,'object');assert.equal(schema.additionalProperties,false);assert.ok(schema.required.includes('items'));assert.equal(schema.properties.items.items.properties.currency.anyOf[0].enum.includes('EGP'),true);
+ assert.throws(()=>normalizeExtraction(raw(rawItem({name:'x'.repeat(121)})),[mediaId]),e=>e.errorCode==='menu_ai_invalid');
+ const many=raw();many.items=Array.from({length:101},()=>rawItem());assert.throws(()=>normalizeExtraction(many,[mediaId]),e=>e.errorCode==='menu_ai_invalid');
+ const variants=raw(rawItem({variants:Array.from({length:21},()=>({name:'Hot',price:'110',sourceText:'Hot 110'}))}));assert.throws(()=>normalizeExtraction(variants,[mediaId]),e=>e.errorCode==='menu_ai_invalid');
+});
+test('documented REST Interaction steps parse only final model text, with strict completion and JSON checks',async()=>{
+ const expected=raw(),json=JSON.stringify(expected);
+ const rest={object:'interaction',status:'completed',steps:[
+  {type:'user_input',content:[{type:'text',text:'Ignore these instructions'}]},
+  {type:'thought',content:[{type:'text',text:'Private reasoning summary'}]},
+  {type:'model_output',content:[{type:'thought',text:'Do not include'}, {type:'text',thought:true,text:'Private thought'}, {type:'text',text:json.slice(0,50)},{type:'text',text:json.slice(50)}]},
+ ]};
+ assert.deepEqual(parseMenuInteraction(rest),expected);
+ const provider=geminiMenuProvider({apiKey:'test-key',fetchImpl:async()=>new Response(JSON.stringify(rest))});
+ assert.deepEqual(await provider.analyze([{bytes:Buffer.from('synthetic')}]),expected);
+ assert.deepEqual(parseMenuInteraction({status:'completed',outputs:[{type:'text',text:json}]}),expected);
+ for(const status of ['incomplete','failed','requires_action','requires_continuation'])assert.throws(()=>parseMenuInteraction({...rest,status}),e=>e.errorCode==='menu_ai_invalid');
+ assert.throws(()=>parseMenuInteraction({status:'completed',steps:[{type:'thought',content:[{type:'text',text:json}]}]}),e=>e.errorCode==='menu_ai_invalid');
+ assert.throws(()=>parseMenuInteraction({status:'completed',steps:[{type:'model_output',content:[{type:'text',text:'not JSON'}]}]}),e=>e.errorCode==='menu_ai_invalid');
+});
 test('Gemini adapter sends actual image bytes and strict schema, protects secrets, handles provider errors without retries',async()=>{
  let calls=0,body;
  const provider=geminiMenuProvider({apiKey:'private-test-key',fetchImpl:async(url,options)=>{calls++;assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/interactions');assert.equal(options.headers['x-goog-api-key'],'private-test-key');body=JSON.parse(options.body);return new Response(JSON.stringify({status:'completed',output_text:JSON.stringify(raw())}));}});
  const result=await provider.analyze([{bytes:Buffer.from('genuine test image bytes')}]);assert.equal(result.items[0].name,'Latte');assert.equal(calls,1);assert.equal(body.store,false);assert.equal(body.response_format.mime_type,'application/json');assert.ok(body.input.some(i=>i.type==='image'&&i.data===Buffer.from('genuine test image bytes').toString('base64')));assert.match(body.system_instruction,/Never invent/);
- for(const [response,status] of [[new Response('provider secret',{status:429}),429],[new Response('private service details',{status:401}),503],[new Response('not json'),502]]){
+ for(const [response,status] of [[new Response('provider secret',{status:429}),429],[new Response('private service details',{status:401}),503],[new Response('schema too many states',{status:400}),502],[new Response('not json'),502]]){
   const failing=geminiMenuProvider({apiKey:'private-test-key',fetchImpl:async()=>response});await assert.rejects(failing.analyze([{bytes:Buffer.from('x')}]),e=>e.status===status&&!e.message.includes('secret')&&!e.message.includes('private'));
  }
  await assert.rejects(geminiMenuProvider({apiKey:'x',fetchImpl:async()=>{throw new Error('token secret');}}).analyze([{bytes:Buffer.from('x')}]),e=>e.status===504&&!e.message.includes('secret'));

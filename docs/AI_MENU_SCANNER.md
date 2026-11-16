@@ -1,9 +1,11 @@
 # Food and coffee menu scanner
 
 Implemented in the existing local Dishcrave project on 17 November 2026.
-Automatic live extraction is **not activated**: the backend has no Gemini API
-key. The application reports that state honestly and retains manual editing.
-No paid AI call or production menu mutation was performed during verification.
+At initial delivery no Gemini key was configured. A later live test on the same
+date activated the privately configured key, fixed wire-schema and REST response
+compatibility, and reached the physical iPhone review screen with 13 real
+coffee-menu candidates. See [live check](AI_MENU_SCANNER_LIVE_CHECK.md). No
+production menu was published during testing.
 
 ## Audit and implementation
 
@@ -196,8 +198,9 @@ no live extraction, accuracy, real-menu price, or scan-to-published-menu claim.
 
 ## Remaining release gates
 
-Configure the private provider key; verify live API/schema compatibility; run
-actual food/coffee/bilingual/multi-column image evaluation and physical owner
+Private key configuration and live API/schema compatibility with Gemini 3.6
+Flash are now verified on one English coffee screenshot. Remaining checks: actual
+food/bilingual/multi-column image evaluation and physical owner
 publish/restart/cross-account display on a disposable business. Model output
 cannot be guaranteed correct by mocked tests. No production-readiness or
 accuracy percentage is asserted before those release gates pass.
