@@ -106,3 +106,18 @@ test('menu validation rejects bad prices, currencies, duplicate IDs and oversize
  }
  assert.equal((await db.doc('restaurants/cafe').get()).data().menuItems,undefined);
 });
+test('structured coffee menus preserve variants, modifiers, missing prices and explicit owner approval',async()=>{
+ const item={id:'coffee-v2',schemaVersion:2,name:'Cappuccino',category:'Coffee',priceCents:null,currency:'EGP',variants:[{name:'Small',priceCents:9500},{name:'Large',priceCents:13500}],modifiers:[{name:'Oat milk',priceCents:3500,appliesTo:'Cappuccino'}],reviewStatus:'pending',warnings:['missing_price']};
+ const input={items:[item],requestId:'rich-menu-save',expectedRevision:0};
+ await assert.rejects(api.restaurantMenu('bob','cafe',input),error=>error.status===400);
+ item.reviewStatus='approved';await api.restaurantMenu('bob','cafe',input);
+ const current=(await db.doc('restaurants/cafe').get()).data();assert.equal(current.menuItems[0].priceCents,null);assert.deepEqual(current.menuItems[0].variants,item.variants);assert.deepEqual(current.menuItems[0].modifiers,item.modifiers);assert.equal(current.menuUpdatedBy,'bob');assert.ok(current.menuUpdatedAt);
+ await assert.rejects(api.restaurantMenu('alice','cafe',{...input,requestId:'cross-owner-menu',expectedRevision:1}),error=>error.status===403);
+ const modified={...item,name:'Updated Cappuccino',modifiers:[]};await api.restaurantMenu('bob','cafe',{items:[modified],requestId:'update-rich-menu',expectedRevision:1});
+ assert.deepEqual((await db.doc('restaurants/cafe').get()).data().menuItems[0].modifiers,[]);
+ await api.restaurantMenu('bob','cafe',{items:[],requestId:'delete-rich-menu',expectedRevision:2});assert.deepEqual((await db.doc('restaurants/cafe').get()).data().menuItems,[]);
+ // Only a trusted caller's independently verified custom claim can supply this
+ // flag; Flutter request bodies cannot grant it.
+ await api.restaurantMenu('alice','cafe',{items:[modified],requestId:'admin-menu-change',expectedRevision:3},true);
+ assert.equal((await db.doc('restaurants/cafe').get()).data().menuUpdatedBy,'alice');
+});

@@ -118,6 +118,7 @@ void main() {
             home: MenuScannerScreen(
               restaurantId: 'restaurant',
               repository: MenuMemoryRepository(),
+              drafts: MenuTestDraftStore(),
             ),
           ),
         ),
@@ -125,7 +126,7 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('AI Menu Scanner'), findsOneWidget);
-      expect(find.text('Scan your menu'), findsOneWidget);
+      expect(find.text('Add photos'), findsOneWidget);
       expect(find.text('Take a photo'), findsOneWidget);
       expect(find.text('Choose from gallery'), findsOneWidget);
     });

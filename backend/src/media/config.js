@@ -21,6 +21,6 @@ export function config(env = process.env) {
   };
 }
 export class MediaError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(status, message, errorCode) { super(message); this.status = status; this.errorCode = errorCode; }
 }
 export const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,100}$/.test(value);

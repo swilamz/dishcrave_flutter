@@ -48,6 +48,7 @@ Future<void> _mount(
                     restaurantId: 'restaurant',
                     manage: manage,
                     repository: repo,
+                    drafts: MenuTestDraftStore(),
                     recognizer: recognizer ?? MenuTestRecognizer([]),
                     pickImage: (_) async => 'assets/food/pasta.jpg',
                   ),
@@ -122,7 +123,7 @@ void main() {
       );
       await tester.tap(find.text(l.bizSave));
       await tester.pumpAndSettle();
-      expect(find.text(l.msPriceInvalid), findsOneWidget);
+      expect(find.text(l.scanPriceInvalid), findsOneWidget);
       await tester.enterText(
         find.byKey(const ValueKey('menu-item-price')),
         '١٢٠٫٥٠',
@@ -131,6 +132,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Flat white'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('save-business-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.bizSave));
       await tester.pumpAndSettle();
       expect(repo.savedId, 'restaurant');
       expect(repo.savedUid, 'owner');
@@ -158,10 +161,17 @@ void main() {
       );
       await tester.tap(find.text(l.ui14));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('analyze-menu')));
+      await tester.tap(find.byKey(const ValueKey('analyze-menu')));
+      await tester.pumpAndSettle();
       expect(find.text('Tea'), findsOneWidget);
       expect(find.text('Coffee'), findsOneWidget);
+      await tester.tap(find.byType(Checkbox).last);
+      await tester.pumpAndSettle();
       repo.fail = true;
       await tester.tap(find.byKey(const ValueKey('save-business-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.bizSave));
       await tester.pumpAndSettle();
       expect(find.text(l.msSaveFailed), findsOneWidget);
       expect(find.text('Coffee'), findsOneWidget);
@@ -169,6 +179,8 @@ void main() {
       repo.fail = false;
       repo.pending = Completer<void>();
       await tester.tap(find.byKey(const ValueKey('save-business-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.bizSave));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('save-business-menu')));
       expect(repo.saves, 2);
@@ -186,7 +198,10 @@ void main() {
     );
     await tester.tap(find.text(l.ui14));
     await tester.pumpAndSettle();
-    expect(find.text(l.msReadFailed), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('analyze-menu')));
+    await tester.tap(find.byKey(const ValueKey('analyze-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text(l.scanServiceFailed), findsOneWidget);
     expect(find.text('Grilled Chicken Plate'), findsNothing);
     expect(find.text(l.ui2), findsOneWidget);
   });

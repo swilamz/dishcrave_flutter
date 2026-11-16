@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dishcrave_flutter/menu_scan_draft.dart';
+
 import 'package:dishcrave_flutter/business_menu.dart';
 import 'package:dishcrave_flutter/menu_recognition.dart';
 
@@ -57,4 +59,27 @@ class MenuTestRecognizer implements MenuRecognizer {
     if (fail) throw StateError('OCR unavailable');
     return items;
   }
+}
+
+class MenuTestDraftStore extends MenuScanDraftStore {
+  Map<String, dynamic>? draft;
+  @override
+  Future<Map<String, dynamic>?> load(String uid, String restaurant) async =>
+      draft;
+  @override
+  Future<void> save(
+    String uid,
+    String restaurant,
+    Map<String, dynamic> data,
+  ) async {
+    draft = data;
+  }
+
+  @override
+  Future<void> clear(String uid, String restaurant) async {
+    draft = null;
+  }
+
+  @override
+  Future<String> keepPage(String path) async => path;
 }

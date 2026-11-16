@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { MediaError } from './config.js';
 import { queueVerificationEmails } from './verification_emails.js';
+import { menuItemSchema } from './menu_schema.js';
 export { deliverBusinessEmails } from './verification_emails.js';
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 const text = max => z.string().trim().max(max);
@@ -167,24 +168,25 @@ export function socialServices(db, accountExists = null, options = {}) {
       });
       if(selected)await this.metric(uid,rid,'saves');
     },
-    async restaurantMenu(uid,rid,input) {
+    async restaurantMenu(uid,rid,input,isAdmin=false) {
       id.parse(uid);id.parse(rid);
-      const item=z.object({id,name:text(120).min(1),category:text(80).default(''),priceCents:z.number().int().min(0).max(100000000),currency:z.literal('EGP')}).strict();
-      const data=z.object({items:z.array(item).max(100),expectedRevision:z.number().int().min(0),requestId:id}).strict().parse(input);
+      const data=z.object({items:z.array(menuItemSchema).max(100),expectedRevision:z.number().int().min(0),requestId:id}).strict().parse(input);
+      if(data.items.some(item=>item.schemaVersion===2&&item.reviewStatus!=='approved'))fail(400,'Approve each imported item before saving.');
+      if(Buffer.byteLength(JSON.stringify(data.items))>700000)fail(413,'The menu is too large. Shorten source evidence or import fewer items.');
       if(new Set(data.items.map(item=>item.id)).size!==data.items.length)fail(400,'Duplicate menu items.');
       const hash=createHash('sha256').update(JSON.stringify(data.items)).digest('hex');
       return db.runTransaction(async tx=>{
         const ref=doc(`restaurants/${rid}`), snapshot=await tx.get(ref);
         if(!snapshot.exists)fail(404,'Restaurant unavailable.');
         const restaurant=snapshot.data();
-        if(!(restaurant.managerUids||[]).includes(uid))fail(403,'Only restaurant managers can update this menu.');
+        if(!(restaurant.managerUids||[]).includes(uid)&&isAdmin!==true)fail(403,'Only restaurant managers can update this menu.');
         const revision=restaurant.menuVersion||0;
         if(restaurant.lastMenuRequest?.id===data.requestId){
           if(restaurant.lastMenuRequest.hash!==hash)fail(409,'Start a new save for changed menu items.');
           return {saved:true,revision};
         }
         if(revision!==data.expectedRevision)fail(409,'This menu changed on another device. Reopen the menu before saving.');
-        tx.update(ref,{menuItems:data.items,menuVersion:revision+1,menuUpdatedAt:FieldValue.serverTimestamp(),lastMenuRequest:{id:data.requestId,hash}});
+        tx.update(ref,{menuItems:data.items,menuVersion:revision+1,menuUpdatedAt:FieldValue.serverTimestamp(),menuUpdatedBy:uid,lastMenuRequest:{id:data.requestId,hash}});
         return {saved:true,revision:revision+1};
       });
     },

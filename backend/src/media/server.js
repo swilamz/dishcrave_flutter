@@ -12,7 +12,8 @@ try {
   const services = await firebaseServices();
   storage = await openStorage(config);
   await storage.cleanup();
-  const server = createMediaApp({ config, storage, services }).listen(config.port, config.host);
+  const app = createMediaApp({ config, storage, services });
+  const server = app.listen(config.port, config.host);
   server.requestTimeout = config.timeout; server.headersTimeout = 15000; server.keepAliveTimeout = 5000;
   server.on('error', async error => {
     console.error(error.code === 'EADDRINUSE' ? 'Port is already in use. Stop the other server or change PORT.' : 'Cannot start local media server.');
@@ -24,7 +25,7 @@ try {
     console.log(`Video processing: ${await videoAvailable() ? 'available' : 'unavailable — install ffmpeg'}`);
     console.log(JSON.stringify(await storage.stats()));
   });
-  const cleanup = setInterval(() => storage.cleanup().catch(() => console.error('Draft cleanup deferred.')), 3600000).unref();
+  const cleanup = setInterval(() => Promise.all([storage.cleanup(),app.locals.menuScanner.cleanup()]).catch(() => console.error('Draft cleanup deferred.')), 3600000).unref();
   let processingEmails=false;
   const emailTick=async()=>{
     if(processingEmails)return;processingEmails=true;

@@ -11,6 +11,7 @@ import { MediaError, validId } from './config.js';
 import { resumeOwnerEmails } from './verification_emails.js';
 import { businessSchema, businessDraftSchema } from './social.js';
 import { processMedia } from './processing.js';
+import { createMenuScanner } from './menu_scanner.js';
 const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 const publishSchema = z.object({
   caption: z.string().trim().min(1).max(2201), category: z.string().min(1).max(50),
@@ -18,8 +19,10 @@ const publishSchema = z.object({
   businessRestaurantId:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).nullable().default(null),
   mediaIds: z.array(z.string().uuid()).min(1).max(6),
 }).strict();
-export function createMediaApp({ config, storage, services, processor = processMedia }) {
+export function createMediaApp({ config, storage, services, processor = processMedia, menuProvider }) {
   const app = express();
+  const menuScanner=createMenuScanner({storage,services,provider:menuProvider});
+  app.locals.menuScanner=menuScanner;
   app.disable('x-powered-by');
   // Only the on-Mac Serve proxy may supply forwarded client IPs. Direct LAN
   // requests cannot spoof them; Firebase UID verification remains mandatory.
@@ -59,7 +62,7 @@ export function createMediaApp({ config, storage, services, processor = processM
       if (size > config.videoBytes) throw new MediaError(413, 'File exceeds the upload limit.');
       await storage.capacity();
       const previous = storage.forPost(req.user.uid, post).find(m => m.slot === slot);
-      if (previous && !['ready','publishing','published'].includes(previous.state)) throw new MediaError(409, 'This attachment cannot be replaced. Retry publishing instead.');
+      if (previous && !['ready','publishing','published',...(post.startsWith('menuscan-')?['menu-source']:[])].includes(previous.state)) throw new MediaError(409, 'This attachment cannot be replaced. Retry publishing instead.');
       const id = randomUUID(), tmp = path.join(config.root, 'temporary', id);
       let count = 0; const hash = createHash('sha256');
       const abort = new AbortController();
@@ -79,7 +82,7 @@ export function createMediaApp({ config, storage, services, processor = processM
         }
         if (await services.getPost(post)) throw new MediaError(409, 'This post is already published.');
         storage.db.prepare('INSERT INTO media(id,uid,post,slot,state,created) VALUES(?,?,?,?,?,?)').run(id, req.user.uid, post, slot, 'uploading', Date.now()); inserted = true;
-        const result = await processor(tmp, storage.file(id), storage.file(id, true), config);
+        const result = await processor(tmp, storage.file(id), storage.file(id, true), post.startsWith('menuscan-')?{...config,menuPage:true}:config);
         for (const target of [storage.file(id), storage.file(id, true)]) {
           await chmod(target, 0o600);
           const handle = await open(target, 'r');
@@ -91,7 +94,7 @@ export function createMediaApp({ config, storage, services, processor = processM
       finally { clearTimeout(timer); await rm(tmp, { force: true }); }
     }); res.status(status).json(reply); } finally { uploading--; }
   }));
-  app.use('/v1/business/restaurants/:id/menu',express.json({limit:'128kb'}));
+  app.use('/v1/business/restaurants/:id/menu',express.json({limit:'768kb'}));
   app.use(express.json({ limit: '32kb' }));
   app.post('/v1/social/notifications/read',route(async(req,res)=>{
     if(req.body.all===true)return res.json(await services.social.readAllNotifications(req.user.uid));
@@ -127,7 +130,13 @@ export function createMediaApp({ config, storage, services, processor = processM
     await services.social.review(req.user.uid,req.params.id,req.body);res.json({saved:true});
   }));
   app.put('/v1/business/restaurants/:id/menu',route(async(req,res)=>{
-    res.json(await services.social.restaurantMenu(req.user.uid,req.params.id,req.body));
+    for(const item of Array.isArray(req.body.items)?req.body.items:[]){
+      if(item.sourceMediaId&&!storage.db.prepare('SELECT 1 FROM menu_scan_sources WHERE media_id=? AND rid=?').get(item.sourceMediaId,req.params.id))throw new MediaError(403,'Use source pages scanned for this restaurant.');
+    }
+    res.json(await services.social.restaurantMenu(req.user.uid,req.params.id,req.body,req.user.admin===true));
+  }));
+  app.post('/v1/business/restaurants/:id/menu/scan',route(async(req,res)=>{
+    res.json(await menuScanner.scan(req.user,req.params.id,req.body));
   }));
   app.put('/v1/business/restaurants/:id/media',route(async(req,res)=>{
     const ids=[req.body.logoId,req.body.coverId,...(req.body.menuIds||[]),...(req.body.photoIds||[])];
@@ -185,6 +194,14 @@ export function createMediaApp({ config, storage, services, processor = processM
   async function authorized(req) {
     const m = storage.get(req.params.mediaId);
     if (!m) throw new MediaError(404, 'Media not found.');
+    if(m.state==='menu-source'){
+      const sources=storage.db.prepare('SELECT rid FROM menu_scan_sources WHERE media_id=?').all(m.id);
+      for(const source of sources){
+        const r=await services.social.db.doc(`restaurants/${source.rid}`).get();
+        if(r.data()?.managerUids?.includes(req.user.uid)||req.user.admin===true)return m;
+      }
+      throw new MediaError(404,'Media is not available.');
+    }
     if(['business','avatar'].includes(m.state)) {
       if(m.uid===req.user.uid)return m;
       const r=services.social?.db?(await services.social.db.doc(`restaurants/${m.uid}`).get()).data():null;
@@ -221,7 +238,7 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.delete('/v1/posts/:postId', route(async (req, res) => {
     await withPost(req.user.uid, req.params.postId, async () => {
-      if (storage.forPost(req.user.uid, req.params.postId).some(m => m.state === 'avatar')) throw new MediaError(409, 'Profile photos are not posts.');
+      if (storage.forPost(req.user.uid, req.params.postId).some(m => ['avatar','menu-source'].includes(m.state))) throw new MediaError(409, 'Profile photos and menu sources are not posts.');
       await services.deletePost(req.params.postId, req.user.uid);
       for (const m of storage.forPost(req.user.uid, req.params.postId)) await storage.remove(m);
     }); res.sendStatus(204);
@@ -230,7 +247,7 @@ export function createMediaApp({ config, storage, services, processor = processM
     if (res.headersSent) return res.end();
     const status = err instanceof MediaError ? err.status : err instanceof z.ZodError ? 400 : err.type === 'entity.too.large' ? 413 : 503;
     console.warn('Request rejected', {route:_req.route?.path||'unknown',status,kind:err instanceof z.ZodError?'validation:'+err.issues.map(issue=>issue.path.join('.')).join(','):err.constructor.name});
-    res.status(status).json({ error: err instanceof MediaError ? err.message : 'Media service is unavailable. Your draft is safe; please retry.' });
+    res.status(status).json({ error: err instanceof MediaError ? err.message : 'Media service is unavailable. Your draft is safe; please retry.',...(err instanceof MediaError&&err.errorCode?{errorCode:err.errorCode}:{}) });
   });
   return app;
 }

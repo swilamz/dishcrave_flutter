@@ -2213,4 +2213,215 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get placesMore => 'عرض المزيد من المطاعم';
+
+  @override
+  String get scanPriceNotListed => 'السعر غير مذكور';
+
+  @override
+  String get scanDescription => 'الوصف';
+
+  @override
+  String get scanCurrency => 'العملة';
+
+  @override
+  String get scanBasePrice => 'السعر الأساسي';
+
+  @override
+  String get scanVariants => 'الأحجام والخيارات';
+
+  @override
+  String get scanAddOns => 'الإضافات';
+
+  @override
+  String get scanAddVariant => 'إضافة خيار';
+
+  @override
+  String get scanAddModifier => 'إضافة مكوّن إضافي';
+
+  @override
+  String get scanOptionName => 'اسم الخيار';
+
+  @override
+  String get scanAppliesTo => 'ينطبق على (إذا ذُكر في القائمة)';
+
+  @override
+  String get scanRemoveOption => 'حذف الخيار';
+
+  @override
+  String get scanSourceText => 'النص الأصلي';
+
+  @override
+  String get scanPriceInvalid =>
+      'أدخل سعرًا صحيحًا بمنزلتين عشريتين كحد أقصى، أو اتركه فارغًا إذا لم يُذكر.';
+
+  @override
+  String get scanApproveItem => 'اعتماد الصنف';
+
+  @override
+  String get scanMissingPriceHint =>
+      'اترك السعر غير المذكور فارغًا. سيظهر أن السعر غير مذكور.';
+
+  @override
+  String get scanEvidenceMissing =>
+      'النص المرجعي غير متاح. راجع صورة القائمة الأصلية.';
+
+  @override
+  String get scanReviewWarnings => 'راجع التفاصيل في القائمة الأصلية';
+
+  @override
+  String get scanOptionLimit => 'بحد أقصى ٢٠ خيارًا و٢٠ إضافة لكل صنف.';
+
+  @override
+  String get scanCurrencyRequired => 'اختر العملة المطبوعة في القائمة.';
+
+  @override
+  String get scanChooseCurrency => 'اختر العملة';
+
+  @override
+  String get scanAddPhotos => 'إضافة صور';
+
+  @override
+  String get scanAnalyze => 'مسح صفحات القائمة';
+
+  @override
+  String get scanReviewTitle => 'مراجعة القائمة الممسوحة';
+
+  @override
+  String get scanCaptureHint =>
+      'أضف حتى ٦ صفحات. صوّر الكتابة الصغيرة بوضوح وأظهر صف السعر كاملًا.';
+
+  @override
+  String get scanCloudHint =>
+      'تُرسل صور القائمة بأمان إلى خدمة الذكاء الاصطناعي للاستخراج. راجع كل صنف ومشروب وسعر قبل النشر.';
+
+  @override
+  String get scanPageLimit => 'يمكن مسح ٦ صفحات كحد أقصى.';
+
+  @override
+  String get scanMoveEarlier => 'تقديم الصفحة';
+
+  @override
+  String get scanMoveLater => 'تأخير الصفحة';
+
+  @override
+  String get scanRemovePage => 'حذف الصفحة';
+
+  @override
+  String get scanPreviewPage => 'عرض الصفحة الأصلية';
+
+  @override
+  String get scanScanning => 'جارٍ قراءة الأطعمة والقهوة والأسعار…';
+
+  @override
+  String get scanUploading => 'جارٍ رفع صفحات القائمة…';
+
+  @override
+  String get scanNoApproved => 'حدد الأصناف التي راجعتها واعتمدتها.';
+
+  @override
+  String get scanApprovalHint =>
+      'حدد الصنف بعد مراجعة اسمه وأسعاره وخياراته ومصدره. تبقى الأصناف المحفوظة محددة.';
+
+  @override
+  String get scanPotentialDuplicate =>
+      'قد يكون صنفًا مكررًا. احتفظ بالاثنين فقط إذا كانا منتجين مختلفين في القائمة.';
+
+  @override
+  String get scanSourcePage => 'الصفحة الأصلية';
+
+  @override
+  String get scanNeedsReview => 'يحتاج إلى مراجعتك';
+
+  @override
+  String get scanMissingPrice => 'السعر غير مذكور أو غير مقروء';
+
+  @override
+  String get scanUnknownCurrency => 'أكد العملة قبل الاعتماد.';
+
+  @override
+  String get scanServiceFailed =>
+      'تعذر إكمال تحليل القائمة. تحقق من الاتصال بالخادم وإعدادات الذكاء الاصطناعي ثم أعد المحاولة. صورك وتعديلاتك محفوظة.';
+
+  @override
+  String get scanInvalidResponse =>
+      'أعاد الماسح نتائج غير صالحة. لم تُضف أي أصناف. أعد المحاولة أو أضفها يدويًا.';
+
+  @override
+  String get scanSaveConfirm =>
+      'هل تريد حفظ هذه الأصناف المعتمدة في قائمة المطعم؟ ستُحذف الأصناف المحفوظة غير المحددة.';
+
+  @override
+  String get scanRestoreDraft => 'تمت استعادة مسودة القائمة غير المكتملة.';
+
+  @override
+  String get scanDraftChanged =>
+      'تغيرت قائمة المطعم منذ حفظ المسودة. مسودتك محفوظة؛ افتح أحدث نسخة قبل الحفظ.';
+
+  @override
+  String get scanDiscardDraft => 'حذف المسودة المحلية';
+
+  @override
+  String get scanRemoveItem => 'حذف الصنف من المسودة';
+
+  @override
+  String get scanLowResolution =>
+      'هذه الصورة صغيرة. استخدم صورة أوضح أو صوّر القائمة على أجزاء.';
+
+  @override
+  String get scanReady => 'جاهز لمراجعة صاحب النشاط';
+
+  @override
+  String get scanPrivacy =>
+      'صور المسح وأدلة الاستخراج خاصة بمديري المطعم. تظهر تفاصيل القائمة المنشورة في ملف المطعم.';
+
+  @override
+  String get scanSaveApproved => 'حفظ الأصناف المعتمدة';
+
+  @override
+  String get scanImportedHint =>
+      'تبدأ نتائج المسح الجديدة دون تحديد. تبقى الأسعار غير المذكورة فارغة ولا تُقدّر أي قيم.';
+
+  @override
+  String get scanItemCount => 'أصناف للمراجعة';
+
+  @override
+  String get scanGenericWarning =>
+      'بعض التفاصيل تحتاج إلى مراجعة أدق في الصورة الأصلية.';
+
+  @override
+  String get scanRescan => 'العودة إلى صفحات القائمة';
+
+  @override
+  String get scanSaveConflict =>
+      'تغيرت القائمة على جهاز آخر. مسودتك محفوظة. أعد فتح الشاشة لمراجعة أحدث قائمة.';
+
+  @override
+  String get scanDiscardBody =>
+      'هل تريد حذف تعديلاتك المحلية غير المحفوظة وتحميل قائمة المطعم الحالية؟';
+
+  @override
+  String get scanLoadLatest => 'تحميل أحدث قائمة محفوظة';
+
+  @override
+  String get scanNotConfigured =>
+      'المسح التلقائي غير مُعد على الخادم. أضف الأصناف يدويًا أو اطلب من المسؤول إعداد Gemini.';
+
+  @override
+  String get scanQuotaReached =>
+      'بلغت الحد اليومي للمسح. لا يزال بإمكانك إضافة الأصناف وتعديلها يدويًا.';
+
+  @override
+  String get scanRetryNew =>
+      'تعذر تأكيد المسح السابق. ابدأ تحليلًا جديدًا فقط إذا أردت المحاولة مجددًا؛ فقد يستهلك رصيد مسح إضافيًا.';
+
+  @override
+  String get scanRetryConfirm => 'بدء تحليل جديد؟';
+
+  @override
+  String get scanRetryBody =>
+      'قد يكون الطلب السابق وصل إلى خدمة الذكاء الاصطناعي. قد يترتب على التحليل الجديد تكلفة إضافية. ستبقى صورك وتعديلاتك محفوظة.';
+
+  @override
+  String get scanDraftFailed =>
+      'استعادة المسودة محليًا غير متاحة. أبقِ هذه الشاشة مفتوحة حتى حفظ القائمة.';
 }

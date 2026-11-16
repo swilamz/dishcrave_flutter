@@ -4153,6 +4153,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show more restaurants'**
   String get placesMore;
+
+  /// No description provided for @scanPriceNotListed.
+  ///
+  /// In en, this message translates to:
+  /// **'Price not listed'**
+  String get scanPriceNotListed;
+
+  /// No description provided for @scanDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get scanDescription;
+
+  /// No description provided for @scanCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get scanCurrency;
+
+  /// No description provided for @scanBasePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Base price'**
+  String get scanBasePrice;
+
+  /// No description provided for @scanVariants.
+  ///
+  /// In en, this message translates to:
+  /// **'Sizes and variations'**
+  String get scanVariants;
+
+  /// No description provided for @scanAddOns.
+  ///
+  /// In en, this message translates to:
+  /// **'Add-ons'**
+  String get scanAddOns;
+
+  /// No description provided for @scanAddVariant.
+  ///
+  /// In en, this message translates to:
+  /// **'Add variation'**
+  String get scanAddVariant;
+
+  /// No description provided for @scanAddModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add add-on'**
+  String get scanAddModifier;
+
+  /// No description provided for @scanOptionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Option name'**
+  String get scanOptionName;
+
+  /// No description provided for @scanAppliesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to (only if listed)'**
+  String get scanAppliesTo;
+
+  /// No description provided for @scanRemoveOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove option'**
+  String get scanRemoveOption;
+
+  /// No description provided for @scanSourceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Source text'**
+  String get scanSourceText;
+
+  /// No description provided for @scanPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid price with up to two decimal places, or leave blank if not listed.'**
+  String get scanPriceInvalid;
+
+  /// No description provided for @scanApproveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve item'**
+  String get scanApproveItem;
+
+  /// No description provided for @scanMissingPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave a missing price blank. It will display as price not listed.'**
+  String get scanMissingPriceHint;
+
+  /// No description provided for @scanEvidenceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Source evidence is unavailable. Check the original menu.'**
+  String get scanEvidenceMissing;
+
+  /// No description provided for @scanReviewWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Check against the source menu'**
+  String get scanReviewWarnings;
+
+  /// No description provided for @scanOptionLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 20 variations and 20 add-ons per item.'**
+  String get scanOptionLimit;
+
+  /// No description provided for @scanCurrencyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the currency printed on the menu.'**
+  String get scanCurrencyRequired;
+
+  /// No description provided for @scanChooseCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose currency'**
+  String get scanChooseCurrency;
+
+  /// No description provided for @scanAddPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get scanAddPhotos;
+
+  /// No description provided for @scanAnalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan menu pages'**
+  String get scanAnalyze;
+
+  /// No description provided for @scanReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review scanned menu'**
+  String get scanReviewTitle;
+
+  /// No description provided for @scanCaptureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add up to 6 pages. Capture small print clearly and keep the whole price row visible.'**
+  String get scanCaptureHint;
+
+  /// No description provided for @scanCloudHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu photos are sent securely to our AI service for extraction. Review every dish, drink and price before publishing.'**
+  String get scanCloudHint;
+
+  /// No description provided for @scanPageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A scan supports up to 6 pages.'**
+  String get scanPageLimit;
+
+  /// No description provided for @scanMoveEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move page earlier'**
+  String get scanMoveEarlier;
+
+  /// No description provided for @scanMoveLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move page later'**
+  String get scanMoveLater;
+
+  /// No description provided for @scanRemovePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove page'**
+  String get scanRemovePage;
+
+  /// No description provided for @scanPreviewPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview source page'**
+  String get scanPreviewPage;
+
+  /// No description provided for @scanScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading food, coffee and prices…'**
+  String get scanScanning;
+
+  /// No description provided for @scanUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading menu pages…'**
+  String get scanUploading;
+
+  /// No description provided for @scanNoApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the items you have checked and approved.'**
+  String get scanNoApproved;
+
+  /// No description provided for @scanApprovalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item only after checking its name, prices, options and source. Existing saved items stay selected.'**
+  String get scanApprovalHint;
+
+  /// No description provided for @scanPotentialDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible duplicate. Keep both only if the menu lists distinct products.'**
+  String get scanPotentialDuplicate;
+
+  /// No description provided for @scanSourcePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Source page'**
+  String get scanSourcePage;
+
+  /// No description provided for @scanNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your review'**
+  String get scanNeedsReview;
+
+  /// No description provided for @scanMissingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing or unreadable price'**
+  String get scanMissingPrice;
+
+  /// No description provided for @scanUnknownCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the currency before approving.'**
+  String get scanUnknownCurrency;
+
+  /// No description provided for @scanServiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu analysis could not finish. Check the backend connection and AI configuration, then retry. Your pages and edits are kept.'**
+  String get scanServiceFailed;
+
+  /// No description provided for @scanInvalidResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The scanner returned invalid results. Nothing was imported. Retry or add items manually.'**
+  String get scanInvalidResponse;
+
+  /// No description provided for @scanSaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Save these approved items to the restaurant menu? Unselected existing items will be removed.'**
+  String get scanSaveConfirm;
+
+  /// No description provided for @scanRestoreDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Your unfinished menu draft was restored.'**
+  String get scanRestoreDraft;
+
+  /// No description provided for @scanDraftChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The restaurant menu changed while this draft was saved. Your draft is kept; reopen the latest menu before saving.'**
+  String get scanDraftChanged;
+
+  /// No description provided for @scanDiscardDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard local draft'**
+  String get scanDiscardDraft;
+
+  /// No description provided for @scanRemoveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item from draft'**
+  String get scanRemoveItem;
+
+  /// No description provided for @scanLowResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'This image is small. Use a clearer photo or scan the menu in sections.'**
+  String get scanLowResolution;
+
+  /// No description provided for @scanReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for owner review'**
+  String get scanReady;
+
+  /// No description provided for @scanPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and extraction evidence are private to restaurant managers. Published menu details are visible on the restaurant profile.'**
+  String get scanPrivacy;
+
+  /// No description provided for @scanSaveApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Save approved items'**
+  String get scanSaveApproved;
+
+  /// No description provided for @scanImportedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New scan results start unselected. Missing prices stay blank; no values are estimated.'**
+  String get scanImportedHint;
+
+  /// No description provided for @scanItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Items in review'**
+  String get scanItemCount;
+
+  /// No description provided for @scanGenericWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Some details need a closer check in the source image.'**
+  String get scanGenericWarning;
+
+  /// No description provided for @scanRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to menu pages'**
+  String get scanRescan;
+
+  /// No description provided for @scanSaveConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu changed on another device. Your draft is kept. Reopen this screen to review the latest menu.'**
+  String get scanSaveConflict;
+
+  /// No description provided for @scanDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your unsaved local edits and load the current restaurant menu?'**
+  String get scanDiscardBody;
+
+  /// No description provided for @scanLoadLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Load latest saved menu'**
+  String get scanLoadLatest;
+
+  /// No description provided for @scanNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic scanning is not configured on the server. Add items manually, or ask the administrator to configure Gemini.'**
+  String get scanNotConfigured;
+
+  /// No description provided for @scanQuotaReached.
+  ///
+  /// In en, this message translates to:
+  /// **'The daily scan limit has been reached. You can still add and edit items manually.'**
+  String get scanQuotaReached;
+
+  /// No description provided for @scanRetryNew.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous scan could not be confirmed. Start a new analysis only if you want to retry; it may use another scan credit.'**
+  String get scanRetryNew;
+
+  /// No description provided for @scanRetryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new analysis?'**
+  String get scanRetryConfirm;
+
+  /// No description provided for @scanRetryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The earlier request may have reached the AI provider. A new analysis may incur another charge. Your pages and edits will be kept.'**
+  String get scanRetryBody;
+
+  /// No description provided for @scanDraftFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local draft recovery is unavailable. Keep this screen open until your menu is saved.'**
+  String get scanDraftFailed;
 }
 
 class _AppLocalizationsDelegate
