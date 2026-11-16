@@ -1,646 +1,981 @@
-import 'brand_icons.dart';
-import 'l10n/app_localizations.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'data.dart';
-import 'social_store.dart';
+import 'brand_icons.dart';
+import 'business_menu.dart';
+import 'business_menu_widgets.dart';
+import 'dish_plate_icon.dart';
+import 'l10n/app_localizations.dart';
+import 'menu_recognition.dart';
+import 'local_media_client.dart';
+import 'menu_scan_draft.dart';
+import 'menu_scan_service.dart';
 import 'permissions.dart';
+import 'social_store.dart';
 import 'widgets.dart';
 
-class _ScannedMenuItem {
-  _ScannedMenuItem({
-    required this.name,
-    required this.category,
-    required this.price,
-    this.selected = true,
-  });
-  String name;
-  String category;
-  double price;
-  bool selected;
-}
-
 class MenuScannerScreen extends StatefulWidget {
-  const MenuScannerScreen({super.key, this.restaurantId});
-  final int? restaurantId;
+  const MenuScannerScreen({
+    super.key,
+    this.restaurantId,
+    this.manage = false,
+    this.repository,
+    this.recognizer,
+    this.scanner,
+    this.drafts,
+    this.pickImage,
+  });
+  final String? restaurantId;
+  final bool manage;
+  final BusinessMenuRepository? repository;
+  // Explicit test/legacy injection only; production uses the authenticated backend.
+  final MenuRecognizer? recognizer;
+  final MenuScanService? scanner;
+  final MenuScanDraftStore? drafts;
+  final Future<String?> Function(ImageSource)? pickImage;
   @override
   State<MenuScannerScreen> createState() => _MenuScannerScreenState();
 }
 
-class _MenuScannerScreenState extends State<MenuScannerScreen>
-    with SingleTickerProviderStateMixin {
-  String phase = 'capture'; // capture · processing · results
-  String? imagePath;
-  final items = <_ScannedMenuItem>[];
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  );
-
+class _MenuScannerScreenState extends State<MenuScannerScreen> {
+  BusinessMenuRepository? repo;
+  Stream<BusinessMenuData?>? stream;
+  BusinessMenuData? base;
+  late final scanner = widget.scanner ?? CloudMenuScanService();
+  late final drafts = widget.drafts ?? MenuScanDraftStore();
+  final pages = <String>[];
+  final sources = <String, String>{};
+  final items = <BusinessMenuItem>[];
+  final selected = <String>{};
+  String? uid, id, error, requestId, scanRequestId;
+  late String phase = widget.manage ? 'results' : 'capture';
+  bool saving = false,
+      picking = false,
+      restoring = true,
+      stale = false,
+      uncertainScan = false;
+  int generation = 0;
+  double? uploading;
+  Future<void> writes = Future.value();
+  bool get busy => saving || picking || restoring || phase == 'processing';
   @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  // ── Image capture ──────────────────────────────────────────
-
-  Future<void> _pickImage(ImageSource source) async {
-    if (source == ImageSource.camera) {
-      final access = await DishcravePermissions.instance.request(
-        AppPermission.camera,
-      );
-      if (!mounted) return;
-      if (access != PermissionAccess.granted) {
-        notice(
-          context,
-          access == PermissionAccess.permanent
-              ? 'Camera is off. You can allow it from Permissions in your profile.'
-              : 'Camera stays off for now. You can still add a menu by hand.',
-        );
-        return;
-      }
-    }
-    try {
-      final file = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1200,
-        imageQuality: 85,
-        requestFullMetadata: false,
-      );
-      if (file != null && mounted) {
-        setState(() {
-          imagePath = file.path;
-          phase = 'processing';
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = SocialScope.of(context);
+    final nextUid = store.accountKind == 'business'
+        ? store.profileUserId
+        : null;
+    final nextId = widget.restaurantId ?? nextUid;
+    if (uid != nextUid || id != nextId) {
+      if (uid != null && uid != nextUid) {
+        final ownRoute = ModalRoute.of(context);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ownRoute != null) {
+            Navigator.of(context).popUntil((route) => route == ownRoute);
+          }
         });
-        _pulse.repeat(reverse: true);
-        _analyzeMenu();
       }
-    } catch (_) {
-      if (mounted) {
-        notice(context, AppLocalizations.of(context).completion16);
-      }
+      uid = nextUid;
+      id = nextId;
+      generation++;
+      base = null;
+      items.clear();
+      pages.clear();
+      sources.clear();
+      selected.clear();
+      error = requestId = scanRequestId = null;
+      phase = widget.manage ? 'results' : 'capture';
+      saving = picking = stale = false;
+      restoring = true;
+      stream = uid == null || id == null
+          ? null
+          : (repo ??= widget.repository ?? CloudBusinessMenuRepository()).watch(
+              id!,
+            );
     }
   }
 
-  // ── Simulated AI analysis ──────────────────────────────────
-
-  Future<void> _analyzeMenu() async {
-    await Future<void>.delayed(const Duration(seconds: 3));
-    if (!mounted) return;
-    _pulse.stop();
+  Future<void> restore(BusinessMenuData data) async {
+    final token = generation;
+    Map<String, dynamic>? draft;
+    try {
+      draft = await drafts.load(uid!, id!);
+    } catch (_) {
+      /* Recovery must not block manual entry. */
+    }
+    if (!mounted || token != generation) return;
     setState(() {
-      items
-        ..clear()
-        ..addAll([
-          _ScannedMenuItem(
-            name: 'Grilled Chicken Plate',
-            category: 'Main Course',
-            price: 85,
-          ),
-          _ScannedMenuItem(
-            name: 'Beef Kofta Wrap',
-            category: 'Sandwiches',
-            price: 65,
-          ),
-          _ScannedMenuItem(
-            name: 'Fattoush Salad',
-            category: 'Appetizers',
-            price: 45,
-          ),
-          _ScannedMenuItem(
-            name: 'Molokhia with Rice',
-            category: 'Main Course',
-            price: 70,
-          ),
-          _ScannedMenuItem(name: 'Kunafa', category: 'Desserts', price: 40),
-          _ScannedMenuItem(
-            name: 'Fresh Mango Juice',
-            category: 'Beverages',
-            price: 30,
-          ),
-          _ScannedMenuItem(
-            name: 'Mixed Grill Platter',
-            category: 'Main Course',
-            price: 120,
-          ),
-          _ScannedMenuItem(
-            name: 'Hummus with Pita',
-            category: 'Appetizers',
-            price: 35,
-          ),
-        ]);
-      phase = 'results';
+      if (draft != null) {
+        final raw = draft['items'] as List? ?? [];
+        final restored = raw
+            .map(BusinessMenuItem.parse)
+            .whereType<BusinessMenuItem>()
+            .toList();
+        if (restored.length == raw.length && raw.length <= 100) {
+          items
+            ..clear()
+            ..addAll(restored);
+          pages.addAll(
+            (draft['pages'] as List? ?? []).whereType<String>().take(6),
+          );
+          selected
+            ..clear()
+            ..addAll(
+              (draft['selected'] as List? ?? []).whereType<String>().where(
+                (v) => restored.any((i) => i.id == v),
+              ),
+            );
+          sources.addAll(
+            (draft['sources'] as Map? ?? {}).map(
+              (k, v) => MapEntry(k.toString(), v.toString()),
+            ),
+          );
+          requestId = draft['requestId'] as String?;
+          scanRequestId = draft['scanRequestId'] as String?;
+          uncertainScan = draft['uncertainScan'] == true;
+          stale = draft['revision'] != data.revision;
+          error = stale
+              ? AppLocalizations.of(context).scanDraftChanged
+              : AppLocalizations.of(context).scanRestoreDraft;
+          phase = items.isNotEmpty ? 'results' : 'capture';
+        }
+      }
+      restoring = false;
     });
   }
 
-  // ── Edit / add items ───────────────────────────────────────
-
-  void _editItem(int index) {
-    final item = items[index];
-    final nameC = TextEditingController(text: item.name);
-    final priceC = TextEditingController(text: item.price.toStringAsFixed(0));
-    final catC = TextEditingController(text: item.category);
-
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        scrollable: true,
-        title: Text(AppLocalizations.of(context).ui29),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameC,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).name,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: catC,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).ui11,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: priceC,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).ui57,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              setState(() {
-                items[index] = _ScannedMenuItem(
-                  name: nameC.text.trim(),
-                  category: catC.text.trim().isEmpty
-                      ? 'Other'
-                      : catC.text.trim(),
-                  price: double.tryParse(priceC.text) ?? item.price,
-                  selected: item.selected,
-                );
-              });
-              Navigator.pop(c);
-            },
-            child: Text(AppLocalizations.of(context).ui63),
-          ),
-        ],
-      ),
-    );
+  void persist() {
+    if (uid == null || id == null || base == null || restoring) return;
+    final owner = uid!, target = id!;
+    final data = <String, dynamic>{
+      'revision': base!.revision,
+      'pages': List<String>.of(pages),
+      'sources': Map<String, String>.of(sources),
+      'items': items.map((v) => v.toJson()).toList(),
+      'selected': selected.toList(),
+      'requestId': requestId,
+      'scanRequestId': scanRequestId,
+      'uncertainScan': uncertainScan,
+    };
+    // Serial writes prevent a slower earlier edit from overwriting a newer one.
+    writes = writes.then((_) => drafts.save(owner, target, data)).catchError((
+      Object _,
+    ) {
+      if (mounted && uid == owner && id == target) {
+        setState(() => error = AppLocalizations.of(context).scanDraftFailed);
+      }
+    });
   }
 
-  void _addManualItem() {
-    final nameC = TextEditingController();
-    final priceC = TextEditingController();
-    final catC = TextEditingController(text: 'Main Course');
-
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        scrollable: true,
-        title: Text(AppLocalizations.of(context).ui1),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameC,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).name,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: catC,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).ui11,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: priceC,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).ui57,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (nameC.text.trim().isNotEmpty) {
-                setState(() {
-                  items.add(
-                    _ScannedMenuItem(
-                      name: nameC.text.trim(),
-                      category: catC.text.trim().isEmpty
-                          ? 'Other'
-                          : catC.text.trim(),
-                      price: double.tryParse(priceC.text) ?? 0,
-                    ),
-                  );
-                });
-              }
-              Navigator.pop(c);
-            },
-            child: Text(AppLocalizations.of(context).ui0),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _addItems() {
-    final selected = items.where((i) => i.selected).toList();
-    if (selected.isEmpty) {
-      notice(context, AppLocalizations.of(context).completion37);
+  Future<void> pick(ImageSource source) async {
+    if (busy) return;
+    final l = AppLocalizations.of(context), token = generation;
+    if (pages.length == 6) {
+      setState(() => error = l.scanPageLimit);
       return;
     }
-    final targetRestaurantId = widget.restaurantId ?? 0;
-    for (final item in selected) {
-      restaurantMenu.add(
-        MenuMeal(
-          DateTime.now().microsecondsSinceEpoch % 10000000,
-          targetRestaurantId,
-          item.name,
-          item.price,
+    setState(() => picking = true);
+    try {
+      if (source == ImageSource.camera && widget.pickImage == null) {
+        final status = await DishcravePermissions.instance.request(
+          AppPermission.camera,
+        );
+        if (!mounted || generation != token) return;
+        if (status != PermissionAccess.granted) {
+          setState(() => error = l.msCamera);
+          return;
+        }
+      }
+      final paths = widget.pickImage != null
+          ? [await widget.pickImage!(source)].whereType<String>().toList()
+          : source == ImageSource.gallery
+          ? (await ImagePicker().pickMultiImage(
+              maxWidth: 3600,
+              imageQuality: 95,
+              limit: 6 - pages.length,
+              requestFullMetadata: false,
+            )).map((v) => v.path).toList()
+          : [
+              await ImagePicker().pickImage(
+                source: source,
+                maxWidth: 3600,
+                imageQuality: 95,
+                requestFullMetadata: false,
+              ),
+            ].whereType<XFile>().map((v) => v.path).toList();
+      for (final path in paths.take(6 - pages.length)) {
+        // ImagePicker cache paths may disappear after restart. Keep a private copy.
+        final kept = widget.pickImage != null
+            ? path
+            : await drafts.keepPage(path);
+        if (!mounted || token != generation) return;
+        setState(() {
+          pages.add(kept);
+          error = null;
+          scanRequestId = null;
+        });
+      }
+      persist();
+    } catch (_) {
+      if (mounted && generation == token) {
+        setState(() => error = l.msReadFailed);
+      }
+    } finally {
+      if (mounted && token == generation) setState(() => picking = false);
+    }
+  }
+
+  Future<void> analyze() async {
+    if (busy || pages.isEmpty || uid == null || id == null) return;
+    final operation = generation;
+    if (uncertainScan) {
+      final l = AppLocalizations.of(context);
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(l.scanRetryConfirm),
+          content: Text(l.scanRetryBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(l.scanAnalyze),
+            ),
+          ],
         ),
       );
+      if (yes != true || !mounted || busy || operation != generation) return;
+      scanRequestId = null;
+      uncertainScan = false;
     }
-    showDialog<void>(
+    final token = generation,
+        owner = uid!,
+        target = id!,
+        l = AppLocalizations.of(context);
+    final source = List<String>.of(pages);
+    setState(() {
+      phase = 'processing';
+      error = null;
+      uploading = null;
+      scanRequestId ??= newMenuId();
+    });
+    persist();
+    try {
+      final result = widget.recognizer != null
+          ? MenuScanResult(await widget.recognizer!.recognize(source.first))
+          : await scanner.analyze(
+              restaurantId: target,
+              uid: owner,
+              paths: source,
+              requestId: scanRequestId!,
+              onUpload: (v) {
+                if (mounted && generation == token) {
+                  setState(() => uploading = v);
+                }
+              },
+            );
+      if (!mounted || generation != token) return;
+      if (items.length + result.items.length > 100) {
+        setState(() {
+          phase = 'results';
+          error = l.msLimit;
+        });
+        return;
+      }
+      setState(() {
+        // Same cached scan IDs are ignored; similar names are flagged, never overwritten.
+        final existingIds = items.map((v) => v.id).toSet();
+        final signatures = items
+            .map((v) => v.name.trim().toLowerCase())
+            .toSet();
+        for (final candidate in result.items) {
+          if (!existingIds.add(candidate.id)) continue;
+          final duplicate = !signatures.add(
+            candidate.name.trim().toLowerCase(),
+          );
+          if (candidate.sourcePage != null &&
+              candidate.sourcePage! > 0 &&
+              candidate.sourcePage! <= source.length) {
+            sources[candidate.id] = source[candidate.sourcePage! - 1];
+          }
+          items.add(
+            candidate.copyWith(
+              reviewStatus: 'pending',
+              warnings: [
+                ...candidate.warnings,
+                if (duplicate) 'potential_duplicate',
+              ],
+            ),
+          );
+        }
+        phase = 'results';
+        requestId = null;
+        error = result.items.isEmpty
+            ? l.msNoItems
+            : result.warnings.isNotEmpty
+            ? l.scanGenericWarning
+            : null;
+      });
+      persist();
+    } on MediaFailure catch (failure) {
+      if (mounted && generation == token) {
+        setState(() {
+          phase = 'capture';
+          uncertainScan = [
+            'menu_scan_retry',
+            'menu_ai_timeout',
+            'menu_ai_provider',
+            'menu_ai_invalid',
+          ].contains(failure.code);
+          error = switch (failure.code) {
+            'menu_ai_unconfigured' => l.scanNotConfigured,
+            'menu_scan_quota' => l.scanQuotaReached,
+            'menu_scan_retry' || 'menu_ai_timeout' => l.scanRetryNew,
+            _ => l.scanServiceFailed,
+          };
+        });
+      }
+      persist();
+    } on FormatException {
+      if (mounted && generation == token) {
+        setState(() {
+          phase = 'capture';
+          error = l.scanInvalidResponse;
+        });
+      }
+    } catch (_) {
+      if (mounted && generation == token) {
+        setState(() {
+          phase = 'capture';
+          error = l.scanServiceFailed;
+        });
+      }
+    }
+  }
+
+  Future<void> edit([int? index]) async {
+    if (busy) return;
+    final token = generation;
+    if (index == null && items.length >= 100) {
+      setState(() => error = AppLocalizations.of(context).msLimit);
+      return;
+    }
+    final result = await editBusinessMenuItem(
+      context,
+      item: index == null ? null : items[index],
+    );
+    if (result == null || !mounted || generation != token) return;
+    setState(() {
+      if (index == null) {
+        items.add(result);
+      } else {
+        items[index] = result;
+      }
+      selected.add(result.id);
+      requestId = null;
+      phase = 'results';
+      error = null;
+    });
+    persist();
+  }
+
+  Future<void> approve(int index, bool value) async {
+    if (busy) return;
+    final item = items[index];
+    if (value && item.currency == null) {
+      await edit(index);
+      return;
+    }
+    setState(() {
+      if (value) {
+        selected.add(item.id);
+        items[index] = item.copyWith(reviewStatus: 'approved');
+      } else {
+        selected.remove(item.id);
+      }
+      requestId = null;
+    });
+    persist();
+  }
+
+  Future<void> save() async {
+    if (busy || stale || base == null || uid == null || id == null) return;
+    final l = AppLocalizations.of(context), token = generation;
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        scrollable: true,
-        icon: BrandIcon(
-          Icons.check_circle,
-          color: Theme.of(context).colorScheme.secondary,
-          size: 48,
-        ),
-        title: Text(AppLocalizations.of(context).ui44),
-        content: Text(
-          '${selected.length} item${selected.length == 1 ? '' : 's'} '
-          'added to your restaurant menu.',
-        ),
+        title: Text(l.scanSaveApproved),
+        content: Text(l.scanSaveConfirm),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l.cancel),
+          ),
           FilledButton(
-            onPressed: () {
-              Navigator.pop(c);
-              Navigator.pop(context);
-            },
-            child: Text(AppLocalizations.of(context).ui28),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.bizSave),
           ),
         ],
       ),
     );
+    if (confirmed != true || !mounted || token != generation || busy) return;
+    final owner = uid!, target = id!;
+    setState(() {
+      saving = true;
+      error = null;
+      requestId ??= newMenuId();
+    });
+    persist();
+    try {
+      await repo!.save(
+        target,
+        owner,
+        items.where((v) => selected.contains(v.id)).toList(),
+        base!.revision,
+        requestId!,
+      );
+      if (!mounted || generation != token) return;
+      await writes;
+      try {
+        await drafts.clear(owner, target);
+      } catch (_) {
+        /* The server-confirmed save still succeeded. */
+      }
+      if (!mounted || generation != token) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.msSaved)));
+      Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted && generation == token) {
+        setState(() => error = l.msSaveFailed);
+      }
+    } finally {
+      if (mounted && generation == token) setState(() => saving = false);
+    }
   }
 
-  // ── Build ──────────────────────────────────────────────────
+  void preview(int index, {String? sourcePath}) {
+    showDialog<void>(
+      context: context,
+      builder: (c) => Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(
+              '${AppLocalizations.of(c).scanSourcePage} ${index + 1}',
+            ),
+          ),
+          body: InteractiveViewer(
+            minScale: .5,
+            maxScale: 5,
+            child: Center(
+              child: FoodImage(sourcePath ?? pages[index], fit: BoxFit.contain),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
-  Widget build(BuildContext context) =>
-      SocialScope.of(context).accountKind != 'business'
-      ? Scaffold(
-          appBar: AppBar(),
-          body: const Center(child: BrandIcon(Icons.lock_outline)),
-        )
-      : Scaffold(
-          appBar: AppBar(
-            title: Text(AppLocalizations.of(context).ui102),
-            actions: [
-              if (phase == 'results')
-                TextButton(
-                  onPressed: () => setState(() {
-                    phase = 'capture';
-                    imagePath = null;
-                    items.clear();
-                  }),
-                  child: Text(AppLocalizations.of(context).ui66),
-                ),
-            ],
-          ),
-          body: switch (phase) {
-            'capture' => _captureView(),
-            'processing' => _processingView(),
-            'results' => _resultsView(),
-            _ => const SizedBox.shrink(),
-          },
-        );
+  void dispose() {
+    generation++;
+    super.dispose();
+  }
 
-  // ── Capture ────────────────────────────────────────────────
-
-  Widget _captureView() => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      children: [
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.all(32),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary
-                      .withValues(alpha: .1),
-                  shape: BoxShape.circle,
-                ),
-                child: BrandIcon(
-                  Icons.auto_awesome,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 36,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                AppLocalizations.of(context).ui68,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                AppLocalizations.of(context).completion42,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 28),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => _pickImage(ImageSource.camera),
-                  icon: const BrandIcon(Icons.camera_alt_outlined),
-                  label: Text(AppLocalizations.of(context).ui81),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _pickImage(ImageSource.gallery),
-                  icon: const BrandIcon(Icons.photo_library_outlined),
-                  label: Text(AppLocalizations.of(context).ui14),
-                ),
-              ),
-            ],
-          ),
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          phase == 'results'
+              ? widget.manage
+                    ? l.msManage
+                    : l.scanReviewTitle
+              : l.ui102,
         ),
-        const Spacer(),
-        Text(
-          AppLocalizations.of(context).completion40,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
-            height: 1.5,
-          ),
-        ),
-        const SizedBox(height: 16),
-      ],
-    ),
-  );
-
-  // ── Processing ─────────────────────────────────────────────
-
-  Widget _processingView() => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (imagePath != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                height: 200,
-                width: double.infinity,
-                child: FoodImage(imagePath!),
-              ),
+        actions: [
+          if (phase == 'results')
+            IconButton(
+              tooltip: l.scanRescan,
+              onPressed: busy ? null : () => setState(() => phase = 'capture'),
+              icon: const BrandIcon(Icons.auto_awesome),
             ),
-          const SizedBox(height: 32),
-          FadeTransition(
-            opacity: _pulse.drive(Tween(begin: 0.4, end: 1.0)),
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary
-                    .withValues(alpha: .08),
-                shape: BoxShape.circle,
-              ),
-              child: BrandIcon(
-                Icons.auto_awesome,
-                color: Theme.of(context).colorScheme.primary,
-                size: 32,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            AppLocalizations.of(context).ui5,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            AppLocalizations.of(context).completion34,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 24),
-          const SizedBox(
-            width: 180,
-            child: LinearProgressIndicator(
-              borderRadius: BorderRadius.all(Radius.circular(4)),
-            ),
-          ),
         ],
       ),
-    ),
-  );
-
-  // ── Results ────────────────────────────────────────────────
-
-  Widget _resultsView() {
-    final selectedCount = items.where((i) => i.selected).length;
-    return Column(
-      children: [
-        if (imagePath != null)
-          SizedBox(
-            height: 140,
-            width: double.infinity,
-            child: FoodImage(imagePath!),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.secondary
-                      .withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: BrandIcon(
-                  Icons.check_circle,
-                  color: Theme.of(context).colorScheme.secondary,
-                  size: 20,
-                ),
+      body: uid == null || id == null
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const BrandIcon(Icons.lock_outline),
+                  const SizedBox(height: 12),
+                  Text(l.msOwnersOnly),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            )
+          : StreamBuilder<BusinessMenuData?>(
+              stream: stream,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: TextButton(
+                      onPressed: () =>
+                          setState(() => stream = repo!.watch(id!)),
+                      child: Text(l.retry),
+                    ),
+                  );
+                }
+                final data = snapshot.data;
+                if (data == null) {
+                  return snapshot.connectionState == ConnectionState.waiting
+                      ? const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        )
+                      : Center(child: Text(l.msSetup));
+                }
+                if (!data.managers.contains(uid)) {
+                  return Center(child: Text(l.msOwnersOnly));
+                }
+                if (base == null) {
+                  base = data;
+                  items.addAll(data.items);
+                  selected.addAll(data.items.map((v) => v.id));
+                  unawaited(restore(data));
+                }
+                return Column(
                   children: [
-                    Text(
-                      '${items.length} items found',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 17,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          l.msFor(data.name),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                       ),
                     ),
-                    Text(
-                      '$selectedCount selected \u00b7 Tap to edit',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 13,
+                    if (error != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
+                        ),
+                        child: Text(
+                          error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
                       ),
-                    ),
+                    if (stale)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (c) => AlertDialog(
+                                    title: Text(l.scanDiscardDraft),
+                                    content: Text(l.scanDiscardBody),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(c, false),
+                                        child: Text(l.cancel),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () => Navigator.pop(c, true),
+                                        child: Text(l.scanLoadLatest),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmed != true || !mounted) return;
+                                final token = generation,
+                                    owner = uid!,
+                                    target = id!;
+                                await writes;
+                                try {
+                                  await drafts.clear(owner, target);
+                                } catch (_) {}
+                                if (!mounted || token != generation) return;
+                                setState(() {
+                                  items
+                                    ..clear()
+                                    ..addAll(data.items);
+                                  selected
+                                    ..clear()
+                                    ..addAll(data.items.map((v) => v.id));
+                                  pages.clear();
+                                  sources.clear();
+                                  base = data;
+                                  stale = false;
+                                  error = null;
+                                  requestId = scanRequestId = null;
+                                });
+                              },
+                        child: Text(l.scanLoadLatest),
+                      ),
+                    if (restoring)
+                      const Expanded(
+                        child: Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        ),
+                      )
+                    else
+                      Expanded(
+                        child: switch (phase) {
+                          'processing' => Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const BrandIcon(Icons.auto_awesome, size: 32),
+                                  const SizedBox(height: 20),
+                                  if (uploading != null && uploading! < 1)
+                                    LinearProgressIndicator(value: uploading)
+                                  else
+                                    const CircularProgressIndicator.adaptive(),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    uploading != null && uploading! < 1
+                                        ? l.scanUploading
+                                        : l.scanScanning,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          'capture' => capture(),
+                          _ => results(),
+                        },
+                      ),
+                    if (phase == 'results' && !restoring)
+                      SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              key: const ValueKey('save-business-menu'),
+                              onPressed:
+                                  busy ||
+                                      stale ||
+                                      (selected.isEmpty && base!.items.isEmpty)
+                                  ? null
+                                  : save,
+                              icon: saving
+                                  ? SizedBox.square(
+                                      dimension: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onPrimary,
+                                      ),
+                                    )
+                                  : const Icon(Icons.check),
+                              label: Text(
+                                saving ? l.msSaving : l.scanSaveApproved,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
+                );
+              },
+            ),
+    );
+  }
+
+  Widget pageStrip() {
+    final l = AppLocalizations.of(context);
+    return SizedBox(
+      height: 180,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: pages.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, i) => SizedBox(
+          width: 144,
+          child: Column(
+            children: [
+              Expanded(
+                child: Semantics(
+                  label: '${l.scanSourcePage} ${i + 1}',
+                  button: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => preview(i),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 144,
+                        child: FoodImage(pages[i], fit: BoxFit.cover),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              TextButton(
-                onPressed: () {
-                  final allSelected = items.every((i) => i.selected);
-                  setState(() {
-                    for (final i in items) {
-                      i.selected = !allSelected;
-                    }
-                  });
-                },
-                child: Text(
-                  items.every((i) => i.selected)
-                      ? 'Deselect all'
-                      : 'Select all',
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: l.scanMoveEarlier,
+                    onPressed: busy || i == 0
+                        ? null
+                        : () {
+                            setState(() {
+                              final p = pages.removeAt(i);
+                              pages.insert(i - 1, p);
+                              scanRequestId = null;
+                            });
+                            persist();
+                          },
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  IconButton(
+                    tooltip: l.scanRemovePage,
+                    onPressed: busy
+                        ? null
+                        : () {
+                            setState(() {
+                              pages.removeAt(i);
+                              scanRequestId = null;
+                            });
+                            persist();
+                          },
+                    icon: const Icon(Icons.close),
+                  ),
+                  IconButton(
+                    tooltip: l.scanMoveLater,
+                    onPressed: busy || i == pages.length - 1
+                        ? null
+                        : () {
+                            setState(() {
+                              final p = pages.removeAt(i);
+                              pages.insert(i + 1, p);
+                              scanRequestId = null;
+                            });
+                            persist();
+                          },
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        const Divider(height: 1),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: items.length + 1,
-            separatorBuilder: (_, _) =>
-                const Divider(height: 1, indent: 20, endIndent: 20),
-            itemBuilder: (context, index) {
-              if (index == items.length) {
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    child: BrandIcon(
-                      Icons.add,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                  title: Text(AppLocalizations.of(context).ui2),
-                  subtitle: Text(
-                    AppLocalizations.of(context).completion43,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 13,
-                    ),
-                  ),
-                  onTap: _addManualItem,
-                );
-              }
-              final item = items[index];
-              final priceLabel = item.price == item.price.roundToDouble()
-                  ? item.price.toStringAsFixed(0)
-                  : item.price.toStringAsFixed(2);
-              return ListTile(
-                leading: Checkbox(
-                  value: item.selected,
-                  activeColor: Theme.of(context).colorScheme.primary,
-                  onChanged: (v) => setState(() => item.selected = v ?? false),
-                ),
-                title: Text(
-                  item.name,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    decoration: item.selected
-                        ? null
-                        : TextDecoration.lineThrough,
-                    color: item.selected
-                        ? null
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                subtitle: Text(
-                  '${item.category} \u00b7 EGP $priceLabel',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontSize: 13,
-                  ),
-                ),
-                trailing: IconButton(
-                  icon: const BrandIcon(Icons.edit_outlined, size: 20),
-                  onPressed: () => _editItem(index),
-                ),
-                onTap: () => _editItem(index),
-              );
-            },
+      ),
+    );
+  }
+
+  Widget capture() {
+    final l = AppLocalizations.of(context);
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      children: [
+        const BrandIcon(Icons.auto_awesome, size: 36),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Text(
+                l.scanAddPhotos,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 12),
+              Text(l.scanCaptureHint, textAlign: TextAlign.center),
+            ],
           ),
         ),
+        if (pages.isNotEmpty) pageStrip(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: selectedCount > 0 ? _addItems : null,
-                icon: const BrandIcon(Icons.add_business),
-                label: Text(
-                  'Add $selectedCount item${selectedCount == 1 ? '' : 's'} to menu',
-                ),
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                onPressed: busy ? null : () => pick(ImageSource.camera),
+                icon: const Icon(Icons.camera_alt_outlined),
+                label: Text(l.ui81),
               ),
-            ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => pick(ImageSource.gallery),
+                icon: const BrandIcon(Icons.photo_library_outlined),
+                label: Text(l.ui14),
+              ),
+              if (pages.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: const ValueKey('analyze-menu'),
+                  onPressed: busy ? null : analyze,
+                  icon: const Icon(Icons.auto_awesome),
+                  label: Text(l.scanAnalyze),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                l.scanCloudHint,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              TextButton.icon(
+                onPressed: busy ? null : () => edit(),
+                icon: const DishPlateIcon(size: 20),
+                label: Text(l.ui2),
+              ),
+              if (items.isNotEmpty)
+                TextButton(
+                  onPressed: () => setState(() => phase = 'results'),
+                  child: Text(l.msReview),
+                ),
+            ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget results() {
+    final l = AppLocalizations.of(context);
+    return ListView.builder(
+      itemCount: items.length + 2,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${l.scanItemCount}: ${items.length}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Text(l.scanApprovalHint),
+                const SizedBox(height: 8),
+                Text(
+                  l.scanImportedHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          );
+        }
+        if (index == items.length + 1) {
+          return ListTile(
+            leading: const DishPlateIcon(size: 24),
+            title: Text(l.ui2),
+            onTap: busy ? null : () => edit(),
+          );
+        }
+        final i = index - 1, item = items[i];
+        return Padding(
+          key: ValueKey(item.id),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Card(
+            elevation: 0,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Checkbox(
+                        semanticLabel: l.scanApproveItem,
+                        value: selected.contains(item.id),
+                        onChanged: busy ? null : (v) => approve(i, v == true),
+                      ),
+                      Expanded(child: BusinessMenuRow(item)),
+                      IconButton(
+                        tooltip: l.ui29,
+                        onPressed: busy ? null : () => edit(i),
+                        icon: const BrandIcon(Icons.edit_outlined),
+                      ),
+                    ],
+                  ),
+                  if (item.reviewStatus != 'approved')
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        l.scanNeedsReview,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  if (item.priceCents == null && item.variants.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(l.scanMissingPrice),
+                    ),
+                  if (item.warnings.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        item.warnings.contains('potential_duplicate')
+                            ? l.scanPotentialDuplicate
+                            : l.scanGenericWarning,
+                      ),
+                    ),
+                  if (item.sourceText != null)
+                    ExpansionTile(
+                      title: Text(l.scanSourceText),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: SelectableText(item.sourceText!),
+                        ),
+                      ],
+                    ),
+                  Wrap(
+                    children: [
+                      if (sources[item.id] != null && item.sourcePage != null)
+                        TextButton.icon(
+                          onPressed: () => preview(
+                            item.sourcePage! - 1,
+                            sourcePath: sources[item.id],
+                          ),
+                          icon: const Icon(Icons.image_outlined),
+                          label: Text('${l.scanSourcePage} ${item.sourcePage}'),
+                        ),
+                      TextButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () {
+                                setState(() {
+                                  selected.remove(item.id);
+                                  sources.remove(item.id);
+                                  items.removeAt(i);
+                                  requestId = null;
+                                });
+                                persist();
+                              },
+                        icon: const Icon(Icons.close, size: 18),
+                        label: Text(l.scanRemoveItem),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

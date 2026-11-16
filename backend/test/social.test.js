@@ -74,3 +74,50 @@ test('unread counters survive pagination and duplicate read requests',async()=>{
  await api.readNotifications('alice',['n_2']);assert.equal((await db.doc('users/bob/notifications/n_2').get()).data().read,false);
  await api.readAllNotifications('bob');assert.equal((await db.doc('users/bob/socialCounters/notifications').get()).data().unread,0);
 });
+
+test('restaurant menu persists, retries idempotently and rejects non-managers',async()=>{
+ const items=[{id:'coffee',name:'Flat white',category:'Coffee',priceCents:12050,currency:'EGP'}];
+ const input={items,expectedRevision:0,requestId:'menu-save-1'};
+ await assert.rejects(api.restaurantMenu('alice','cafe',input),error=>error.status===403);
+ const first=await api.restaurantMenu('bob','cafe',input);assert.equal(first.revision,1);
+ const retry=await api.restaurantMenu('bob','cafe',input);assert.equal(retry.revision,1);
+ assert.deepEqual((await db.doc('restaurants/cafe').get()).data().menuItems,items);
+ const restarted=socialServices(db);assert.equal((await restarted.restaurantMenu('bob','cafe',input)).revision,1);
+ await assert.rejects(api.restaurantMenu('bob','cafe',{...input,items:[{...items[0],priceCents:1}]}),error=>error.status===409);
+ const bob=env.authenticatedContext('bob').firestore();
+ await assertFails(updateDoc(doc(bob,'restaurants/cafe'),{menuItems:[],menuVersion:999}));
+ const alice=env.authenticatedContext('alice').firestore();
+ assert.deepEqual((await getDoc(doc(alice,'restaurants/cafe'))).data().menuItems,items);
+});
+test('concurrent menu updates have one winner and never overwrite a newer revision',async()=>{
+ const input={items:[{id:'tea',name:'Tea',category:'Drinks',priceCents:4000,currency:'EGP'}],expectedRevision:0};
+ const decisions=await Promise.allSettled([
+   api.restaurantMenu('bob','cafe',{...input,requestId:'save-a'}),
+   api.restaurantMenu('bob','cafe',{...input,requestId:'save-b',items:[{...input.items[0],priceCents:5000}]}),
+ ]);
+ assert.equal(decisions.filter(x=>x.status==='fulfilled').length,1);
+ assert.equal(decisions.filter(x=>x.status==='rejected'&&x.reason.status===409).length,1);
+ assert.equal((await db.doc('restaurants/cafe').get()).data().menuVersion,1);
+});
+test('menu validation rejects bad prices, currencies, duplicate IDs and oversized arrays',async()=>{
+ const item={id:'dish',name:'Meal',category:'Food',priceCents:5000,currency:'EGP'};
+ for(const items of [[{...item,priceCents:-1}],[{...item,priceCents:1.5}],[{...item,currency:'USD'}],[item,item],Array.from({length:101},(_,i)=>({...item,id:`dish-${i}`}))]){
+  await assert.rejects(api.restaurantMenu('bob','cafe',{items,expectedRevision:0,requestId:'bad-menu'}));
+ }
+ assert.equal((await db.doc('restaurants/cafe').get()).data().menuItems,undefined);
+});
+test('structured coffee menus preserve variants, modifiers, missing prices and explicit owner approval',async()=>{
+ const item={id:'coffee-v2',schemaVersion:2,name:'Cappuccino',category:'Coffee',priceCents:null,currency:'EGP',variants:[{name:'Small',priceCents:9500},{name:'Large',priceCents:13500}],modifiers:[{name:'Oat milk',priceCents:3500,appliesTo:'Cappuccino'}],reviewStatus:'pending',warnings:['missing_price']};
+ const input={items:[item],requestId:'rich-menu-save',expectedRevision:0};
+ await assert.rejects(api.restaurantMenu('bob','cafe',input),error=>error.status===400);
+ item.reviewStatus='approved';await api.restaurantMenu('bob','cafe',input);
+ const current=(await db.doc('restaurants/cafe').get()).data();assert.equal(current.menuItems[0].priceCents,null);assert.deepEqual(current.menuItems[0].variants,item.variants);assert.deepEqual(current.menuItems[0].modifiers,item.modifiers);assert.equal(current.menuUpdatedBy,'bob');assert.ok(current.menuUpdatedAt);
+ await assert.rejects(api.restaurantMenu('alice','cafe',{...input,requestId:'cross-owner-menu',expectedRevision:1}),error=>error.status===403);
+ const modified={...item,name:'Updated Cappuccino',modifiers:[]};await api.restaurantMenu('bob','cafe',{items:[modified],requestId:'update-rich-menu',expectedRevision:1});
+ assert.deepEqual((await db.doc('restaurants/cafe').get()).data().menuItems[0].modifiers,[]);
+ await api.restaurantMenu('bob','cafe',{items:[],requestId:'delete-rich-menu',expectedRevision:2});assert.deepEqual((await db.doc('restaurants/cafe').get()).data().menuItems,[]);
+ // Only a trusted caller's independently verified custom claim can supply this
+ // flag; Flutter request bodies cannot grant it.
+ await api.restaurantMenu('alice','cafe',{items:[modified],requestId:'admin-menu-change',expectedRevision:3},true);
+ assert.equal((await db.doc('restaurants/cafe').get()).data().menuUpdatedBy,'alice');
+});

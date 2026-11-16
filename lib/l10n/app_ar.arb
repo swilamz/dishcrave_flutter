@@ -284,7 +284,7 @@
   "completion24": "اعثر على من يشاركونك شغفك. شارك مائدتك.\nعالم من المذاقات ينتظرك.",
   "completion25": "اتبع شهيتك.",
   "completion26": "الذوق الجميل يأخذك لأماكن جديدة.",
-  "completion27": "لنجعل Dishcrave أجمل! 🍔✨",
+  "completion27": "لنجعل Dishcrave أجمل! 🍽️",
   "completion28": "ستظهر هنا تفاعلات المجتمع. تجد تحديثات النشر المحلية ضمن الكل.",
   "completion29": "أصناف القائمة · الأسعار بالجنيه المصري",
   "completion30": "أماكن قريبة",
@@ -311,7 +311,7 @@
   "completion51": "قبل أن نكتشف المذاقات الجميلة معًا، لنتعرّف عليك.",
   "completion52": "ما الذي يناسب ذوقك؟ 🍽️",
   "completion53": "لكل محب للطعام حكاية. كيف ستستخدم Dishcrave؟",
-  "completion54": "لنُضف شخصيتك إلى ذوقك ✨",
+  "completion54": "لنُضف شخصيتك إلى ذوقك 🍽️",
   "completion55": "اسمك وصورتك موجودان بالفعل. عدّل ما تشاء ليعبّر عنك.",
   "completion56": "ما المذاقات التي تحبها؟ 🌮",
   "completion57": "اختر ما تحب. يمكنك تعديل اختياراتك لاحقًا.",
@@ -372,7 +372,7 @@
   "option22": "حجم الوجبة",
   "option23": "صريح تمامًا 🎯",
   "option24": "تقول رأيك في الطبق بكل صدق.",
-  "option25": "روح إيجابية ✨",
+  "option25": "روح إيجابية 🍽️",
   "option26": "تبحث عمّا يستحق التجربة.",
   "option27": "حكّاء يهتم بالتفاصيل 📖",
   "option28": "تروي تجربة الوجبة بكل تفاصيلها.",
@@ -594,6 +594,30 @@
   "emailStatusOpened": "فُتحت الرسالة بحسب المزود",
   "emailStatusClicked": "فُتح الرابط بحسب المزود",
   "mediaVideoUnavailable": "الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا.",
+  "authCodeSent": "أدخل الرمز المكوّن من ٦ أرقام المُرسل إلى\n{number}",
+  "authSixDigitCode": "أدخل الرمز المكوّن من ٦ أرقام.",
+  "authEgypt": "مصر",
+  "authSaudiArabia": "السعودية",
+  "authUae": "الإمارات العربية المتحدة",
+  "authUnitedStates": "الولايات المتحدة",
+  "authUnitedKingdom": "المملكة المتحدة",
+  "authIndia": "الهند",
+  "@authCodeSent": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "authInvalidCode": "الرمز غير مطابق. تحقق من الرسالة وحاول مجددًا.",
+  "authExpiredCode": "انتهت صلاحية الرمز. أرسل رمزًا جديدًا.",
+  "authPhoneUnavailable": "تسجيل الدخول بالهاتف غير مُعدّ لهذا الإصدار على آيفون بعد.",
+  "authCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحين.",
+  "authEmailInUse": "يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلًا من ذلك.",
+  "authDisabled": "تم تعطيل هذا الحساب.",
+  "authTooManyAttempts": "محاولات كثيرة. انتظر قليلًا وحاول مجددًا.",
+  "authConnection": "تعذّر الاتصال. تحقق من اتصالك وحاول مجددًا.",
+  "authCodeFailure": "تعذّر إرسال رمز التحقق. حاول مجددًا.",
   "permTitle": "استمتع بكل مزايا ديشكريف",
   "permDescription": "اختر كيف تشارك تجارب الطعام وتبقى على تواصل.",
   "permNotifications": "الإشعارات",
@@ -664,5 +688,235 @@
         "type": "String"
       }
     }
-  }
+  },
+  "rpCommunity": "المجتمع",
+  "rpDirections": "الاتجاهات",
+  "rpVerified": "مطعم موثّق",
+  "rpUnavailable": "هذا المطعم غير متاح.",
+  "rpFollowError": "تعذّر تحديث المتابعة. حاول مجددًا.",
+  "rpSavedError": "تعذّر تحميل حالة الحفظ. أعد المحاولة",
+  "rpNoLocation": "لم يضف هذا المطعم عنوانًا بعد.",
+  "rpDirectionsError": "تعذّر فتح الخرائط. حاول مجددًا.",
+  "rpWriteReview": "اكتب تقييمًا",
+  "rpFeedbackError": "تعذّر تحميل تقييمات العملاء.",
+  "rpNoFeedback": "لا توجد تقييمات بعد",
+  "rpNoFeedbackBody": "ستظهر هنا تجارب العملاء في هذا المطعم.",
+  "rpMoreReviews": "عرض المزيد من التقييمات",
+  "rpMentionsError": "تعذّر تحميل المنشورات التي تشير إلى المطعم.",
+  "rpNoMentions": "لا توجد منشورات تشير إلى المطعم بعد",
+  "rpNoMentionsBody": "ستظهر هنا منشورات الطعام التي تشير إلى هذا المطعم.",
+  "rpMorePosts": "عرض المزيد من المنشورات",
+  "rpManageMedia": "إدارة الصور والقائمة",
+  "rpMenuHint": "اضغط على صفحة لقراءة القائمة كاملة. كبّر بإصبعين.",
+  "rpNoMenu": "لم تُضف القائمة بعد",
+  "rpNoMenuBody": "لم يشارك المطعم قائمة الطعام بعد.",
+  "rpNoPhotos": "لا توجد صور للمطعم بعد",
+  "rpNoPhotosBody": "ستظهر هنا الصور التي يشاركها المطعم.",
+  "rpReadMore": "قراءة المزيد",
+  "rpReadLess": "عرض أقل",
+  "rpZoom": "كبّر بإصبعين. اسحب بين الصفحات بعد التصغير.",
+  "rpClose": "إغلاق",
+  "rpViewPost": "عرض المنشور",
+  "rpFollowers": "{count, plural, =0{لا متابعين بعد} =1{متابع واحد} =2{متابعان} few{{count} متابعين} many{{count} متابعًا} other{{count} متابع}}",
+  "@rpFollowers": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "rpPage": "{page} من {total}",
+  "@rpPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bdRestricted": "لوحة الأعمال متاحة لمديري هذا المطعم فقط.",
+  "bdCompleteProfile": "أكمل ملف مطعمك",
+  "bdNoteError": "تعذّر تحميل تحديث المراجعة.",
+  "bdReviewUpdate": "تحديث التوثيق",
+  "bdPerformance": "الأداء",
+  "bdManage": "إدارة مطعمك",
+  "bdNoMentions": "لا توجد إشارات خلال هذه الفترة",
+  "bdNoMentionsBody": "ستظهر هنا المنشورات التي تشير إلى مطعمك. جرّب فترة زمنية أطول.",
+  "bdTopHint": "تُرتَّب أفضل المنشورات حسب التفاعل ضمن أحدث 50 إشارة بحد أقصى.",
+  "bdTopError": "تعذّر ترتيب أفضل المنشورات.",
+  "bdMetricError": "تعذّر التحميل",
+  "bdPeriod": "آخر {days} أيام",
+  "@bdPeriod": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "bdComparison": "مقارنةً بالأيام {days} السابقة",
+  "bdNewActivity": "نشاط جديد",
+  "bdNoChange": "دون تغيير",
+  "bdTrendUp": "زيادة {percent}",
+  "bdTrendDown": "انخفاض {percent}",
+  "bdTrendSummary": "الفترة الحالية: {current}. الفترة السابقة: {previous}.",
+  "bdDailyTrend": "النشاط اليومي المسجّل، من الأقدم إلى الأحدث",
+  "@bdComparison": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@bdTrendUp": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@bdTrendDown": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@bdTrendSummary": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "previous": {
+        "type": "String"
+      }
+    }
+  },
+  "bdDailySummary": "{days} يومًا. أقل قيمة: {lowest}. أعلى قيمة: {highest}.",
+  "@bdDailySummary": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "lowest": {
+        "type": "String"
+      },
+      "highest": {
+        "type": "String"
+      }
+    }
+  },
+  "msCurrency": "ج.م",
+  "msNameRequired": "أدخل اسم الطبق.",
+  "msPriceInvalid": "أدخل سعرًا صحيحًا بالجنيه المصري، بمنزلتين عشريتين كحد أقصى.",
+  "msCamera": "الكاميرا غير متاحة. اختر صورة أو أضف الأصناف يدويًا.",
+  "msNoItems": "لم يُعثر على أسماء أطباق وأسعار واضحة. جرّب صورة أوضح أو أضف الأصناف يدويًا.",
+  "msReadFailed": "تعذّرت قراءة النص من هذه الصورة أو على هذا الجهاز. جرّب صورة أخرى أو أضف الأصناف يدويًا.",
+  "msLimit": "يمكن لقائمة المطعم أن تضم 100 صنف كحد أقصى.",
+  "msSaved": "حُفظت قائمة المطعم.",
+  "msSaveFailed": "تعذّر الحفظ. مسودتك ما زالت موجودة. إذا عدّل مدير آخر القائمة، أعد فتحها قبل المحاولة مجددًا.",
+  "msManage": "قائمة المطعم",
+  "msOwnersOnly": "يمكن لمديري هذا المطعم فقط تعديل قائمته.",
+  "msSetup": "أرسل ملف مطعمك قبل إضافة قائمة الطعام.",
+  "msFor": "قائمة {restaurant}",
+  "msSaving": "جارٍ الحفظ…",
+  "msSaveMenu": "حفظ قائمة المطعم",
+  "msScanHint": "يقرأ iPhone نص القائمة على جهازك. راجع كل طبق وسعره بالجنيه المصري قبل حفظه في قائمة مطعمك.",
+  "msReview": "مراجعة أصناف القائمة",
+  "msReviewHint": "راجع الأسماء والأسعار بالجنيه المصري. ستظهر الأصناف المحددة في قائمة مطعمك، وستُحذف الأصناف غير المحددة عند الحفظ.",
+  "msClearConfirm": "هل تريد حذف جميع أصناف القائمة؟",
+  "msClearBody": "ستبقى صور القائمة. يمكنك إضافة أصناف جديدة لاحقًا.",
+  "placesCloudError": "تعذّر تحميل مطاعم المجتمع.",
+  "placesSave": "حفظ {restaurant}",
+  "placesUnsave": "إلغاء حفظ {restaurant}",
+  "@msFor": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "@placesSave": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "@placesUnsave": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "placesMore": "عرض المزيد من المطاعم",
+  "scanPriceNotListed": "السعر غير مذكور",
+  "scanDescription": "الوصف",
+  "scanCurrency": "العملة",
+  "scanBasePrice": "السعر الأساسي",
+  "scanVariants": "الأحجام والخيارات",
+  "scanAddOns": "الإضافات",
+  "scanAddVariant": "إضافة خيار",
+  "scanAddModifier": "إضافة مكوّن إضافي",
+  "scanOptionName": "اسم الخيار",
+  "scanAppliesTo": "ينطبق على (إذا ذُكر في القائمة)",
+  "scanRemoveOption": "حذف الخيار",
+  "scanSourceText": "النص الأصلي",
+  "scanPriceInvalid": "أدخل سعرًا صحيحًا بمنزلتين عشريتين كحد أقصى، أو اتركه فارغًا إذا لم يُذكر.",
+  "scanApproveItem": "اعتماد الصنف",
+  "scanMissingPriceHint": "اترك السعر غير المذكور فارغًا. سيظهر أن السعر غير مذكور.",
+  "scanEvidenceMissing": "النص المرجعي غير متاح. راجع صورة القائمة الأصلية.",
+  "scanReviewWarnings": "راجع التفاصيل في القائمة الأصلية",
+  "scanOptionLimit": "بحد أقصى ٢٠ خيارًا و٢٠ إضافة لكل صنف.",
+  "scanCurrencyRequired": "اختر العملة المطبوعة في القائمة.",
+  "scanChooseCurrency": "اختر العملة",
+  "scanAddPhotos": "إضافة صور",
+  "scanAnalyze": "مسح صفحات القائمة",
+  "scanReviewTitle": "مراجعة القائمة الممسوحة",
+  "scanCaptureHint": "أضف حتى ٦ صفحات. صوّر الكتابة الصغيرة بوضوح وأظهر صف السعر كاملًا.",
+  "scanCloudHint": "تُرسل صور القائمة بأمان إلى خدمة الذكاء الاصطناعي للاستخراج. راجع كل صنف ومشروب وسعر قبل النشر.",
+  "scanPageLimit": "يمكن مسح ٦ صفحات كحد أقصى.",
+  "scanMoveEarlier": "تقديم الصفحة",
+  "scanMoveLater": "تأخير الصفحة",
+  "scanRemovePage": "حذف الصفحة",
+  "scanPreviewPage": "عرض الصفحة الأصلية",
+  "scanScanning": "جارٍ قراءة الأطعمة والقهوة والأسعار…",
+  "scanUploading": "جارٍ رفع صفحات القائمة…",
+  "scanNoApproved": "حدد الأصناف التي راجعتها واعتمدتها.",
+  "scanApprovalHint": "حدد الصنف بعد مراجعة اسمه وأسعاره وخياراته ومصدره. تبقى الأصناف المحفوظة محددة.",
+  "scanPotentialDuplicate": "قد يكون صنفًا مكررًا. احتفظ بالاثنين فقط إذا كانا منتجين مختلفين في القائمة.",
+  "scanSourcePage": "الصفحة الأصلية",
+  "scanNeedsReview": "يحتاج إلى مراجعتك",
+  "scanMissingPrice": "السعر غير مذكور أو غير مقروء",
+  "scanUnknownCurrency": "أكد العملة قبل الاعتماد.",
+  "scanServiceFailed": "تعذر إكمال تحليل القائمة. تحقق من الاتصال بالخادم وإعدادات الذكاء الاصطناعي ثم أعد المحاولة. صورك وتعديلاتك محفوظة.",
+  "scanInvalidResponse": "أعاد الماسح نتائج غير صالحة. لم تُضف أي أصناف. أعد المحاولة أو أضفها يدويًا.",
+  "scanSaveConfirm": "هل تريد حفظ هذه الأصناف المعتمدة في قائمة المطعم؟ ستُحذف الأصناف المحفوظة غير المحددة.",
+  "scanRestoreDraft": "تمت استعادة مسودة القائمة غير المكتملة.",
+  "scanDraftChanged": "تغيرت قائمة المطعم منذ حفظ المسودة. مسودتك محفوظة؛ افتح أحدث نسخة قبل الحفظ.",
+  "scanDiscardDraft": "حذف المسودة المحلية",
+  "scanRemoveItem": "حذف الصنف من المسودة",
+  "scanLowResolution": "هذه الصورة صغيرة. استخدم صورة أوضح أو صوّر القائمة على أجزاء.",
+  "scanReady": "جاهز لمراجعة صاحب النشاط",
+  "scanPrivacy": "صور المسح وأدلة الاستخراج خاصة بمديري المطعم. تظهر تفاصيل القائمة المنشورة في ملف المطعم.",
+  "scanSaveApproved": "حفظ الأصناف المعتمدة",
+  "scanImportedHint": "تبدأ نتائج المسح الجديدة دون تحديد. تبقى الأسعار غير المذكورة فارغة ولا تُقدّر أي قيم.",
+  "scanItemCount": "أصناف للمراجعة",
+  "scanGenericWarning": "بعض التفاصيل تحتاج إلى مراجعة أدق في الصورة الأصلية.",
+  "scanRescan": "العودة إلى صفحات القائمة",
+  "scanSaveConflict": "تغيرت القائمة على جهاز آخر. مسودتك محفوظة. أعد فتح الشاشة لمراجعة أحدث قائمة.",
+  "scanDiscardBody": "هل تريد حذف تعديلاتك المحلية غير المحفوظة وتحميل قائمة المطعم الحالية؟",
+  "scanLoadLatest": "تحميل أحدث قائمة محفوظة",
+  "scanNotConfigured": "المسح التلقائي غير مُعد على الخادم. أضف الأصناف يدويًا أو اطلب من المسؤول إعداد Gemini.",
+  "scanQuotaReached": "بلغت الحد اليومي للمسح. لا يزال بإمكانك إضافة الأصناف وتعديلها يدويًا.",
+  "scanRetryNew": "تعذر تأكيد المسح السابق. ابدأ تحليلًا جديدًا فقط إذا أردت المحاولة مجددًا؛ فقد يستهلك رصيد مسح إضافيًا.",
+  "scanRetryConfirm": "بدء تحليل جديد؟",
+  "scanRetryBody": "قد يكون الطلب السابق وصل إلى خدمة الذكاء الاصطناعي. قد يترتب على التحليل الجديد تكلفة إضافية. ستبقى صورك وتعديلاتك محفوظة.",
+  "scanDraftFailed": "استعادة المسودة محليًا غير متاحة. أبقِ هذه الشاشة مفتوحة حتى حفظ القائمة."
 }

@@ -817,7 +817,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completion26 => 'Good taste takes you places.';
 
   @override
-  String get completion27 => 'Let\'s Make Dishcrave Even Better! 🍔✨';
+  String get completion27 => 'Let\'s Make Dishcrave Even Better! 🍽️';
 
   @override
   String get completion28 =>
@@ -907,7 +907,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every foodie has a story. How will you use Dishcrave?';
 
   @override
-  String get completion54 => 'Let\'s give your taste some personality ✨';
+  String get completion54 => 'Let\'s give your taste some personality 🍽️';
 
   @override
   String get completion55 =>
@@ -1102,7 +1102,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get option24 => 'You say what the plate deserves.';
 
   @override
-  String get option25 => 'Positive vibes ✨';
+  String get option25 => 'Positive vibes 🍽️';
 
   @override
   String get option26 => 'You look for what is worth craving.';
@@ -1756,6 +1756,66 @@ class AppLocalizationsEn extends AppLocalizations {
       'Video unavailable. Check Tailscale or your local connection, then retry.';
 
   @override
+  String authCodeSent(String number) {
+    return 'Enter the 6-digit code sent to\n$number';
+  }
+
+  @override
+  String get authSixDigitCode => 'Enter the 6-digit code.';
+
+  @override
+  String get authEgypt => 'Egypt';
+
+  @override
+  String get authSaudiArabia => 'Saudi Arabia';
+
+  @override
+  String get authUae => 'United Arab Emirates';
+
+  @override
+  String get authUnitedStates => 'United States';
+
+  @override
+  String get authUnitedKingdom => 'United Kingdom';
+
+  @override
+  String get authIndia => 'India';
+
+  @override
+  String get authInvalidCode =>
+      'That code does not match. Check the message and try again.';
+
+  @override
+  String get authExpiredCode => 'That code expired. Send a new one.';
+
+  @override
+  String get authPhoneUnavailable =>
+      'Phone sign-in is not configured for this iPhone build yet.';
+
+  @override
+  String get authCredentials =>
+      'That email or password does not match an account.';
+
+  @override
+  String get authEmailInUse =>
+      'An account with this email already exists. Log in instead.';
+
+  @override
+  String get authDisabled => 'This account has been disabled.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Too many attempts. Wait a moment and try again.';
+
+  @override
+  String get authConnection =>
+      'Could not connect. Check your connection and try again.';
+
+  @override
+  String get authCodeFailure =>
+      'Could not send the verification code. Please try again.';
+
+  @override
   String get permTitle => 'Make the most of Dishcrave';
 
   @override
@@ -1921,4 +1981,500 @@ class AppLocalizationsEn extends AppLocalizations {
   String setupHandleFree(String handle) {
     return '@$handle is open.';
   }
+
+  @override
+  String get rpCommunity => 'Community';
+
+  @override
+  String get rpDirections => 'Directions';
+
+  @override
+  String get rpVerified => 'Verified restaurant';
+
+  @override
+  String get rpUnavailable => 'This restaurant is unavailable.';
+
+  @override
+  String get rpFollowError => 'Could not update following. Try again.';
+
+  @override
+  String get rpSavedError => 'Saved status unavailable. Retry';
+
+  @override
+  String get rpNoLocation => 'This restaurant has not added an address yet.';
+
+  @override
+  String get rpDirectionsError => 'Could not open Maps. Please try again.';
+
+  @override
+  String get rpWriteReview => 'Write a review';
+
+  @override
+  String get rpFeedbackError => 'Could not load customer feedback.';
+
+  @override
+  String get rpNoFeedback => 'No reviews yet';
+
+  @override
+  String get rpNoFeedbackBody =>
+      'Shared experiences from this restaurant will appear here.';
+
+  @override
+  String get rpMoreReviews => 'Show more reviews';
+
+  @override
+  String get rpMentionsError => 'Could not load tagged posts.';
+
+  @override
+  String get rpNoMentions => 'No tagged posts yet';
+
+  @override
+  String get rpNoMentionsBody =>
+      'Food posts that tag this restaurant will appear here.';
+
+  @override
+  String get rpMorePosts => 'Show more posts';
+
+  @override
+  String get rpManageMedia => 'Manage photos & menu';
+
+  @override
+  String get rpMenuHint => 'Tap a page to read the full menu. Pinch to zoom.';
+
+  @override
+  String get rpNoMenu => 'Menu coming soon';
+
+  @override
+  String get rpNoMenuBody => 'The restaurant has not shared a menu yet.';
+
+  @override
+  String get rpNoPhotos => 'No restaurant photos yet';
+
+  @override
+  String get rpNoPhotosBody =>
+      'Photos shared by the restaurant will appear here.';
+
+  @override
+  String get rpReadMore => 'Read more';
+
+  @override
+  String get rpReadLess => 'Read less';
+
+  @override
+  String get rpZoom => 'Pinch to zoom. Swipe between pages when zoomed out.';
+
+  @override
+  String get rpClose => 'Close';
+
+  @override
+  String get rpViewPost => 'View post';
+
+  @override
+  String rpFollowers(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString followers',
+      one: '1 follower',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpPage(int page, int total) {
+    return '$page of $total';
+  }
+
+  @override
+  String get bdRestricted =>
+      'Only this restaurant’s managers can view its dashboard.';
+
+  @override
+  String get bdCompleteProfile => 'Complete your profile';
+
+  @override
+  String get bdNoteError => 'Could not load the review update.';
+
+  @override
+  String get bdReviewUpdate => 'Verification update';
+
+  @override
+  String get bdPerformance => 'Performance';
+
+  @override
+  String get bdManage => 'Manage your restaurant';
+
+  @override
+  String get bdNoMentions => 'No mentions in this period';
+
+  @override
+  String get bdNoMentionsBody =>
+      'Posts tagging your restaurant will appear here. Try a longer date range.';
+
+  @override
+  String get bdTopHint =>
+      'Top posts are ranked by engagement among up to 50 recent mentions.';
+
+  @override
+  String get bdTopError => 'Could not rank the top posts.';
+
+  @override
+  String get bdMetricError => 'Could not load';
+
+  @override
+  String bdPeriod(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'Last $daysString days';
+  }
+
+  @override
+  String bdComparison(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'Compared with the previous $daysString days';
+  }
+
+  @override
+  String get bdNewActivity => 'New activity';
+
+  @override
+  String get bdNoChange => 'No change';
+
+  @override
+  String bdTrendUp(String percent) {
+    return '$percent higher';
+  }
+
+  @override
+  String bdTrendDown(String percent) {
+    return '$percent lower';
+  }
+
+  @override
+  String bdTrendSummary(String current, String previous) {
+    return 'Current period: $current. Previous period: $previous.';
+  }
+
+  @override
+  String get bdDailyTrend => 'Recorded daily activity, earliest to latest';
+
+  @override
+  String bdDailySummary(int days, String lowest, String highest) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return '$daysString days. Lowest: $lowest. Highest: $highest.';
+  }
+
+  @override
+  String get msCurrency => 'EGP';
+
+  @override
+  String get msNameRequired => 'Enter a dish name.';
+
+  @override
+  String get msPriceInvalid =>
+      'Enter a valid EGP price, with up to two decimal places.';
+
+  @override
+  String get msCamera =>
+      'Camera is unavailable. Choose a photo or add items manually.';
+
+  @override
+  String get msNoItems =>
+      'No clear dish and price pairs were found. Try a clearer photo or add items manually.';
+
+  @override
+  String get msReadFailed =>
+      'Text recognition is unavailable for this image or device. Try another photo or add items manually.';
+
+  @override
+  String get msLimit => 'A restaurant menu supports up to 100 items.';
+
+  @override
+  String get msSaved => 'Restaurant menu saved.';
+
+  @override
+  String get msSaveFailed =>
+      'Could not save. Your draft is still here. If another manager changed the menu, reopen it before trying again.';
+
+  @override
+  String get msManage => 'Restaurant menu';
+
+  @override
+  String get msOwnersOnly =>
+      'Only this restaurant’s business managers can edit its menu.';
+
+  @override
+  String get msSetup => 'Submit your restaurant profile before adding a menu.';
+
+  @override
+  String msFor(String restaurant) {
+    return 'Menu for $restaurant';
+  }
+
+  @override
+  String get msSaving => 'Saving…';
+
+  @override
+  String get msSaveMenu => 'Save restaurant menu';
+
+  @override
+  String get msScanHint =>
+      'Your iPhone reads the menu text on your device. Review every dish and EGP price before saving it to your restaurant.';
+
+  @override
+  String get msReview => 'Review menu items';
+
+  @override
+  String get msReviewHint =>
+      'Check names and EGP prices. Selected items will appear in your restaurant’s menu; unselected items will be removed when you save.';
+
+  @override
+  String get msClearConfirm => 'Remove all menu items?';
+
+  @override
+  String get msClearBody =>
+      'Your menu photos will remain. You can add new items later.';
+
+  @override
+  String get placesCloudError => 'Could not load community restaurants.';
+
+  @override
+  String placesSave(String restaurant) {
+    return 'Save $restaurant';
+  }
+
+  @override
+  String placesUnsave(String restaurant) {
+    return 'Unsave $restaurant';
+  }
+
+  @override
+  String get placesMore => 'Show more restaurants';
+
+  @override
+  String get scanPriceNotListed => 'Price not listed';
+
+  @override
+  String get scanDescription => 'Description';
+
+  @override
+  String get scanCurrency => 'Currency';
+
+  @override
+  String get scanBasePrice => 'Base price';
+
+  @override
+  String get scanVariants => 'Sizes and variations';
+
+  @override
+  String get scanAddOns => 'Add-ons';
+
+  @override
+  String get scanAddVariant => 'Add variation';
+
+  @override
+  String get scanAddModifier => 'Add add-on';
+
+  @override
+  String get scanOptionName => 'Option name';
+
+  @override
+  String get scanAppliesTo => 'Applies to (only if listed)';
+
+  @override
+  String get scanRemoveOption => 'Remove option';
+
+  @override
+  String get scanSourceText => 'Source text';
+
+  @override
+  String get scanPriceInvalid =>
+      'Enter a valid price with up to two decimal places, or leave blank if not listed.';
+
+  @override
+  String get scanApproveItem => 'Approve item';
+
+  @override
+  String get scanMissingPriceHint =>
+      'Leave a missing price blank. It will display as price not listed.';
+
+  @override
+  String get scanEvidenceMissing =>
+      'Source evidence is unavailable. Check the original menu.';
+
+  @override
+  String get scanReviewWarnings => 'Check against the source menu';
+
+  @override
+  String get scanOptionLimit => 'Up to 20 variations and 20 add-ons per item.';
+
+  @override
+  String get scanCurrencyRequired => 'Choose the currency printed on the menu.';
+
+  @override
+  String get scanChooseCurrency => 'Choose currency';
+
+  @override
+  String get scanAddPhotos => 'Add photos';
+
+  @override
+  String get scanAnalyze => 'Scan menu pages';
+
+  @override
+  String get scanReviewTitle => 'Review scanned menu';
+
+  @override
+  String get scanCaptureHint =>
+      'Add up to 6 pages. Capture small print clearly and keep the whole price row visible.';
+
+  @override
+  String get scanCloudHint =>
+      'Menu photos are sent securely to our AI service for extraction. Review every dish, drink and price before publishing.';
+
+  @override
+  String get scanPageLimit => 'A scan supports up to 6 pages.';
+
+  @override
+  String get scanMoveEarlier => 'Move page earlier';
+
+  @override
+  String get scanMoveLater => 'Move page later';
+
+  @override
+  String get scanRemovePage => 'Remove page';
+
+  @override
+  String get scanPreviewPage => 'Preview source page';
+
+  @override
+  String get scanScanning => 'Reading food, coffee and prices…';
+
+  @override
+  String get scanUploading => 'Uploading menu pages…';
+
+  @override
+  String get scanNoApproved =>
+      'Select the items you have checked and approved.';
+
+  @override
+  String get scanApprovalHint =>
+      'Select an item only after checking its name, prices, options and source. Existing saved items stay selected.';
+
+  @override
+  String get scanPotentialDuplicate =>
+      'Possible duplicate. Keep both only if the menu lists distinct products.';
+
+  @override
+  String get scanSourcePage => 'Source page';
+
+  @override
+  String get scanNeedsReview => 'Needs your review';
+
+  @override
+  String get scanMissingPrice => 'Missing or unreadable price';
+
+  @override
+  String get scanUnknownCurrency => 'Confirm the currency before approving.';
+
+  @override
+  String get scanServiceFailed =>
+      'Menu analysis could not finish. Check the backend connection and AI configuration, then retry. Your pages and edits are kept.';
+
+  @override
+  String get scanInvalidResponse =>
+      'The scanner returned invalid results. Nothing was imported. Retry or add items manually.';
+
+  @override
+  String get scanSaveConfirm =>
+      'Save these approved items to the restaurant menu? Unselected existing items will be removed.';
+
+  @override
+  String get scanRestoreDraft => 'Your unfinished menu draft was restored.';
+
+  @override
+  String get scanDraftChanged =>
+      'The restaurant menu changed while this draft was saved. Your draft is kept; reopen the latest menu before saving.';
+
+  @override
+  String get scanDiscardDraft => 'Discard local draft';
+
+  @override
+  String get scanRemoveItem => 'Remove item from draft';
+
+  @override
+  String get scanLowResolution =>
+      'This image is small. Use a clearer photo or scan the menu in sections.';
+
+  @override
+  String get scanReady => 'Ready for owner review';
+
+  @override
+  String get scanPrivacy =>
+      'Photos and extraction evidence are private to restaurant managers. Published menu details are visible on the restaurant profile.';
+
+  @override
+  String get scanSaveApproved => 'Save approved items';
+
+  @override
+  String get scanImportedHint =>
+      'New scan results start unselected. Missing prices stay blank; no values are estimated.';
+
+  @override
+  String get scanItemCount => 'Items in review';
+
+  @override
+  String get scanGenericWarning =>
+      'Some details need a closer check in the source image.';
+
+  @override
+  String get scanRescan => 'Back to menu pages';
+
+  @override
+  String get scanSaveConflict =>
+      'The menu changed on another device. Your draft is kept. Reopen this screen to review the latest menu.';
+
+  @override
+  String get scanDiscardBody =>
+      'Discard your unsaved local edits and load the current restaurant menu?';
+
+  @override
+  String get scanLoadLatest => 'Load latest saved menu';
+
+  @override
+  String get scanNotConfigured =>
+      'Automatic scanning is not configured on the server. Add items manually, or ask the administrator to configure Gemini.';
+
+  @override
+  String get scanQuotaReached =>
+      'The daily scan limit has been reached. You can still add and edit items manually.';
+
+  @override
+  String get scanRetryNew =>
+      'The previous scan could not be confirmed. Start a new analysis only if you want to retry; it may use another scan credit.';
+
+  @override
+  String get scanRetryConfirm => 'Start a new analysis?';
+
+  @override
+  String get scanRetryBody =>
+      'The earlier request may have reached the AI provider. A new analysis may incur another charge. Your pages and edits will be kept.';
+
+  @override
+  String get scanDraftFailed =>
+      'Local draft recovery is unavailable. Keep this screen open until your menu is saved.';
 }

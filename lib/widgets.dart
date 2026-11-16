@@ -1,3 +1,4 @@
+import 'dish_plate_icon.dart';
 import 'l10n/app_localizations.dart';
 import 'brand_icons.dart';
 import 'clickable_avatar.dart';
@@ -134,20 +135,22 @@ class Avatar extends StatelessWidget {
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState(
-    this.title,
-    this.subtitle, {
-    super.key,
-    this.icon = Icons.auto_awesome_outlined,
-  });
+  const EmptyState(this.title, this.subtitle, {super.key, this.icon});
   final String title, subtitle;
-  final IconData icon;
+  final IconData? icon;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
     child: Column(
       children: [
-        BrandIcon(icon, size: 34, color: Theme.of(context).colorScheme.primary),
+        if (icon == null)
+          DishPlateIcon(size: 30, color: Theme.of(context).colorScheme.primary)
+        else
+          BrandIcon(
+            icon,
+            size: 34,
+            color: Theme.of(context).colorScheme.primary,
+          ),
         const SizedBox(height: 14),
         Text(
           title,
@@ -204,7 +207,7 @@ class CategoryStrip extends StatelessWidget {
   final ValueChanged<String> onSelect;
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 88,
+    height: 88 + (MediaQuery.textScalerOf(context).scale(12) - 12) * 1.8,
     child: ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 22),
       scrollDirection: Axis.horizontal,
@@ -216,7 +219,7 @@ class CategoryStrip extends StatelessWidget {
         return Column(
           children: [
             Semantics(
-              label: '${c.name} category',
+              label: categoryLabel(context, c.name),
               selected: active,
               button: true,
               child: Material(
@@ -234,7 +237,9 @@ class CategoryStrip extends StatelessWidget {
                     child: BrandIcon(
                       c.icon,
                       color: active
-                          ? Theme.of(context).colorScheme.surface
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).brightness == Brightness.dark
+                          ? Theme.of(context).colorScheme.onSurfaceVariant
                           : Theme.of(context).colorScheme.primary,
                       size: 23,
                     ),
@@ -246,7 +251,9 @@ class CategoryStrip extends StatelessWidget {
             Text(
               categoryLabel(context, c.name),
               style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Theme.of(context).colorScheme.onSurface
+                    : Theme.of(context).colorScheme.primary,
                 fontSize: 12,
               ),
             ),

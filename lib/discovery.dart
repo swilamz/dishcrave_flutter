@@ -9,7 +9,6 @@ import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 import 'post_widgets.dart';
-import 'menu_scanner.dart';
 
 void openRestaurant(BuildContext context, Restaurant place) => Navigator.push(
   context,
@@ -192,22 +191,6 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                       ),
                     ),
                   ),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => MenuScannerScreen(restaurantId: r.id),
-                        ),
-                      );
-                      if (mounted) setState(() {});
-                    },
-                    icon: const BrandIcon(Icons.auto_awesome, size: 16),
-                    label: Text(AppLocalizations.of(context).ui67),
-                  ),
                 ],
               ),
             ),
@@ -256,7 +239,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                   showDragHandle: true,
                   builder: (_) => ReviewSheet(r),
                 ),
-                icon: const BrandIcon(Icons.edit_outlined, size: 18),
+                icon: const BrandIcon.foreground(Icons.edit_outlined, size: 18),
                 label: Text(AppLocalizations.of(context).ui71),
               ),
             ),

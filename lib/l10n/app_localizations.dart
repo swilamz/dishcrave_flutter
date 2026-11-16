@@ -1637,7 +1637,7 @@ abstract class AppLocalizations {
   /// No description provided for @completion27.
   ///
   /// In en, this message translates to:
-  /// **'Let\'s Make Dishcrave Even Better! 🍔✨'**
+  /// **'Let\'s Make Dishcrave Even Better! 🍽️'**
   String get completion27;
 
   /// No description provided for @completion28.
@@ -1799,7 +1799,7 @@ abstract class AppLocalizations {
   /// No description provided for @completion54.
   ///
   /// In en, this message translates to:
-  /// **'Let\'s give your taste some personality ✨'**
+  /// **'Let\'s give your taste some personality 🍽️'**
   String get completion54;
 
   /// No description provided for @completion55.
@@ -2165,7 +2165,7 @@ abstract class AppLocalizations {
   /// No description provided for @option25.
   ///
   /// In en, this message translates to:
-  /// **'Positive vibes ✨'**
+  /// **'Positive vibes 🍽️'**
   String get option25;
 
   /// No description provided for @option26.
@@ -3410,6 +3410,108 @@ abstract class AppLocalizations {
   /// **'Video unavailable. Check Tailscale or your local connection, then retry.'**
   String get mediaVideoUnavailable;
 
+  /// No description provided for @authCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code sent to\n{number}'**
+  String authCodeSent(String number);
+
+  /// No description provided for @authSixDigitCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code.'**
+  String get authSixDigitCode;
+
+  /// No description provided for @authEgypt.
+  ///
+  /// In en, this message translates to:
+  /// **'Egypt'**
+  String get authEgypt;
+
+  /// No description provided for @authSaudiArabia.
+  ///
+  /// In en, this message translates to:
+  /// **'Saudi Arabia'**
+  String get authSaudiArabia;
+
+  /// No description provided for @authUae.
+  ///
+  /// In en, this message translates to:
+  /// **'United Arab Emirates'**
+  String get authUae;
+
+  /// No description provided for @authUnitedStates.
+  ///
+  /// In en, this message translates to:
+  /// **'United States'**
+  String get authUnitedStates;
+
+  /// No description provided for @authUnitedKingdom.
+  ///
+  /// In en, this message translates to:
+  /// **'United Kingdom'**
+  String get authUnitedKingdom;
+
+  /// No description provided for @authIndia.
+  ///
+  /// In en, this message translates to:
+  /// **'India'**
+  String get authIndia;
+
+  /// No description provided for @authInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code does not match. Check the message and try again.'**
+  String get authInvalidCode;
+
+  /// No description provided for @authExpiredCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code expired. Send a new one.'**
+  String get authExpiredCode;
+
+  /// No description provided for @authPhoneUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone sign-in is not configured for this iPhone build yet.'**
+  String get authPhoneUnavailable;
+
+  /// No description provided for @authCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'That email or password does not match an account.'**
+  String get authCredentials;
+
+  /// No description provided for @authEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists. Log in instead.'**
+  String get authEmailInUse;
+
+  /// No description provided for @authDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has been disabled.'**
+  String get authDisabled;
+
+  /// No description provided for @authTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a moment and try again.'**
+  String get authTooManyAttempts;
+
+  /// No description provided for @authConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect. Check your connection and try again.'**
+  String get authConnection;
+
+  /// No description provided for @authCodeFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the verification code. Please try again.'**
+  String get authCodeFailure;
+
   /// No description provided for @permTitle.
   ///
   /// In en, this message translates to:
@@ -3709,6 +3811,828 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'@{handle} is open.'**
   String setupHandleFree(String handle);
+
+  /// No description provided for @rpCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get rpCommunity;
+
+  /// No description provided for @rpDirections.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get rpDirections;
+
+  /// No description provided for @rpVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified restaurant'**
+  String get rpVerified;
+
+  /// No description provided for @rpUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant is unavailable.'**
+  String get rpUnavailable;
+
+  /// No description provided for @rpFollowError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update following. Try again.'**
+  String get rpFollowError;
+
+  /// No description provided for @rpSavedError.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved status unavailable. Retry'**
+  String get rpSavedError;
+
+  /// No description provided for @rpNoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant has not added an address yet.'**
+  String get rpNoLocation;
+
+  /// No description provided for @rpDirectionsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Maps. Please try again.'**
+  String get rpDirectionsError;
+
+  /// No description provided for @rpWriteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a review'**
+  String get rpWriteReview;
+
+  /// No description provided for @rpFeedbackError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load customer feedback.'**
+  String get rpFeedbackError;
+
+  /// No description provided for @rpNoFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet'**
+  String get rpNoFeedback;
+
+  /// No description provided for @rpNoFeedbackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared experiences from this restaurant will appear here.'**
+  String get rpNoFeedbackBody;
+
+  /// No description provided for @rpMoreReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more reviews'**
+  String get rpMoreReviews;
+
+  /// No description provided for @rpMentionsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load tagged posts.'**
+  String get rpMentionsError;
+
+  /// No description provided for @rpNoMentions.
+  ///
+  /// In en, this message translates to:
+  /// **'No tagged posts yet'**
+  String get rpNoMentions;
+
+  /// No description provided for @rpNoMentionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Food posts that tag this restaurant will appear here.'**
+  String get rpNoMentionsBody;
+
+  /// No description provided for @rpMorePosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more posts'**
+  String get rpMorePosts;
+
+  /// No description provided for @rpManageMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage photos & menu'**
+  String get rpManageMedia;
+
+  /// No description provided for @rpMenuHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a page to read the full menu. Pinch to zoom.'**
+  String get rpMenuHint;
+
+  /// No description provided for @rpNoMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu coming soon'**
+  String get rpNoMenu;
+
+  /// No description provided for @rpNoMenuBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The restaurant has not shared a menu yet.'**
+  String get rpNoMenuBody;
+
+  /// No description provided for @rpNoPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurant photos yet'**
+  String get rpNoPhotos;
+
+  /// No description provided for @rpNoPhotosBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos shared by the restaurant will appear here.'**
+  String get rpNoPhotosBody;
+
+  /// No description provided for @rpReadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Read more'**
+  String get rpReadMore;
+
+  /// No description provided for @rpReadLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Read less'**
+  String get rpReadLess;
+
+  /// No description provided for @rpZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch to zoom. Swipe between pages when zoomed out.'**
+  String get rpZoom;
+
+  /// No description provided for @rpClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get rpClose;
+
+  /// No description provided for @rpViewPost.
+  ///
+  /// In en, this message translates to:
+  /// **'View post'**
+  String get rpViewPost;
+
+  /// No description provided for @rpFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 follower} other{{count} followers}}'**
+  String rpFollowers(int count);
+
+  /// No description provided for @rpPage.
+  ///
+  /// In en, this message translates to:
+  /// **'{page} of {total}'**
+  String rpPage(int page, int total);
+
+  /// No description provided for @bdRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this restaurant’s managers can view its dashboard.'**
+  String get bdRestricted;
+
+  /// No description provided for @bdCompleteProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your profile'**
+  String get bdCompleteProfile;
+
+  /// No description provided for @bdNoteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the review update.'**
+  String get bdNoteError;
+
+  /// No description provided for @bdReviewUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification update'**
+  String get bdReviewUpdate;
+
+  /// No description provided for @bdPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get bdPerformance;
+
+  /// No description provided for @bdManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your restaurant'**
+  String get bdManage;
+
+  /// No description provided for @bdNoMentions.
+  ///
+  /// In en, this message translates to:
+  /// **'No mentions in this period'**
+  String get bdNoMentions;
+
+  /// No description provided for @bdNoMentionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts tagging your restaurant will appear here. Try a longer date range.'**
+  String get bdNoMentionsBody;
+
+  /// No description provided for @bdTopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Top posts are ranked by engagement among up to 50 recent mentions.'**
+  String get bdTopHint;
+
+  /// No description provided for @bdTopError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not rank the top posts.'**
+  String get bdTopError;
+
+  /// No description provided for @bdMetricError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load'**
+  String get bdMetricError;
+
+  /// No description provided for @bdPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {days} days'**
+  String bdPeriod(int days);
+
+  /// No description provided for @bdComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with the previous {days} days'**
+  String bdComparison(int days);
+
+  /// No description provided for @bdNewActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'New activity'**
+  String get bdNewActivity;
+
+  /// No description provided for @bdNoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'No change'**
+  String get bdNoChange;
+
+  /// No description provided for @bdTrendUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} higher'**
+  String bdTrendUp(String percent);
+
+  /// No description provided for @bdTrendDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} lower'**
+  String bdTrendDown(String percent);
+
+  /// No description provided for @bdTrendSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Current period: {current}. Previous period: {previous}.'**
+  String bdTrendSummary(String current, String previous);
+
+  /// No description provided for @bdDailyTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded daily activity, earliest to latest'**
+  String get bdDailyTrend;
+
+  /// No description provided for @bdDailySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days. Lowest: {lowest}. Highest: {highest}.'**
+  String bdDailySummary(int days, String lowest, String highest);
+
+  /// No description provided for @msCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'EGP'**
+  String get msCurrency;
+
+  /// No description provided for @msNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a dish name.'**
+  String get msNameRequired;
+
+  /// No description provided for @msPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid EGP price, with up to two decimal places.'**
+  String get msPriceInvalid;
+
+  /// No description provided for @msCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera is unavailable. Choose a photo or add items manually.'**
+  String get msCamera;
+
+  /// No description provided for @msNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear dish and price pairs were found. Try a clearer photo or add items manually.'**
+  String get msNoItems;
+
+  /// No description provided for @msReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Text recognition is unavailable for this image or device. Try another photo or add items manually.'**
+  String get msReadFailed;
+
+  /// No description provided for @msLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A restaurant menu supports up to 100 items.'**
+  String get msLimit;
+
+  /// No description provided for @msSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant menu saved.'**
+  String get msSaved;
+
+  /// No description provided for @msSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Your draft is still here. If another manager changed the menu, reopen it before trying again.'**
+  String get msSaveFailed;
+
+  /// No description provided for @msManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant menu'**
+  String get msManage;
+
+  /// No description provided for @msOwnersOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this restaurant’s business managers can edit its menu.'**
+  String get msOwnersOnly;
+
+  /// No description provided for @msSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit your restaurant profile before adding a menu.'**
+  String get msSetup;
+
+  /// No description provided for @msFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu for {restaurant}'**
+  String msFor(String restaurant);
+
+  /// No description provided for @msSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get msSaving;
+
+  /// No description provided for @msSaveMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Save restaurant menu'**
+  String get msSaveMenu;
+
+  /// No description provided for @msScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your iPhone reads the menu text on your device. Review every dish and EGP price before saving it to your restaurant.'**
+  String get msScanHint;
+
+  /// No description provided for @msReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review menu items'**
+  String get msReview;
+
+  /// No description provided for @msReviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check names and EGP prices. Selected items will appear in your restaurant’s menu; unselected items will be removed when you save.'**
+  String get msReviewHint;
+
+  /// No description provided for @msClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all menu items?'**
+  String get msClearConfirm;
+
+  /// No description provided for @msClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your menu photos will remain. You can add new items later.'**
+  String get msClearBody;
+
+  /// No description provided for @placesCloudError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load community restaurants.'**
+  String get placesCloudError;
+
+  /// No description provided for @placesSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {restaurant}'**
+  String placesSave(String restaurant);
+
+  /// No description provided for @placesUnsave.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsave {restaurant}'**
+  String placesUnsave(String restaurant);
+
+  /// No description provided for @placesMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more restaurants'**
+  String get placesMore;
+
+  /// No description provided for @scanPriceNotListed.
+  ///
+  /// In en, this message translates to:
+  /// **'Price not listed'**
+  String get scanPriceNotListed;
+
+  /// No description provided for @scanDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get scanDescription;
+
+  /// No description provided for @scanCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get scanCurrency;
+
+  /// No description provided for @scanBasePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Base price'**
+  String get scanBasePrice;
+
+  /// No description provided for @scanVariants.
+  ///
+  /// In en, this message translates to:
+  /// **'Sizes and variations'**
+  String get scanVariants;
+
+  /// No description provided for @scanAddOns.
+  ///
+  /// In en, this message translates to:
+  /// **'Add-ons'**
+  String get scanAddOns;
+
+  /// No description provided for @scanAddVariant.
+  ///
+  /// In en, this message translates to:
+  /// **'Add variation'**
+  String get scanAddVariant;
+
+  /// No description provided for @scanAddModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add add-on'**
+  String get scanAddModifier;
+
+  /// No description provided for @scanOptionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Option name'**
+  String get scanOptionName;
+
+  /// No description provided for @scanAppliesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to (only if listed)'**
+  String get scanAppliesTo;
+
+  /// No description provided for @scanRemoveOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove option'**
+  String get scanRemoveOption;
+
+  /// No description provided for @scanSourceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Source text'**
+  String get scanSourceText;
+
+  /// No description provided for @scanPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid price with up to two decimal places, or leave blank if not listed.'**
+  String get scanPriceInvalid;
+
+  /// No description provided for @scanApproveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve item'**
+  String get scanApproveItem;
+
+  /// No description provided for @scanMissingPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave a missing price blank. It will display as price not listed.'**
+  String get scanMissingPriceHint;
+
+  /// No description provided for @scanEvidenceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Source evidence is unavailable. Check the original menu.'**
+  String get scanEvidenceMissing;
+
+  /// No description provided for @scanReviewWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Check against the source menu'**
+  String get scanReviewWarnings;
+
+  /// No description provided for @scanOptionLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 20 variations and 20 add-ons per item.'**
+  String get scanOptionLimit;
+
+  /// No description provided for @scanCurrencyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the currency printed on the menu.'**
+  String get scanCurrencyRequired;
+
+  /// No description provided for @scanChooseCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose currency'**
+  String get scanChooseCurrency;
+
+  /// No description provided for @scanAddPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get scanAddPhotos;
+
+  /// No description provided for @scanAnalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan menu pages'**
+  String get scanAnalyze;
+
+  /// No description provided for @scanReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review scanned menu'**
+  String get scanReviewTitle;
+
+  /// No description provided for @scanCaptureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add up to 6 pages. Capture small print clearly and keep the whole price row visible.'**
+  String get scanCaptureHint;
+
+  /// No description provided for @scanCloudHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu photos are sent securely to our AI service for extraction. Review every dish, drink and price before publishing.'**
+  String get scanCloudHint;
+
+  /// No description provided for @scanPageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A scan supports up to 6 pages.'**
+  String get scanPageLimit;
+
+  /// No description provided for @scanMoveEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move page earlier'**
+  String get scanMoveEarlier;
+
+  /// No description provided for @scanMoveLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move page later'**
+  String get scanMoveLater;
+
+  /// No description provided for @scanRemovePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove page'**
+  String get scanRemovePage;
+
+  /// No description provided for @scanPreviewPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview source page'**
+  String get scanPreviewPage;
+
+  /// No description provided for @scanScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading food, coffee and prices…'**
+  String get scanScanning;
+
+  /// No description provided for @scanUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading menu pages…'**
+  String get scanUploading;
+
+  /// No description provided for @scanNoApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the items you have checked and approved.'**
+  String get scanNoApproved;
+
+  /// No description provided for @scanApprovalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item only after checking its name, prices, options and source. Existing saved items stay selected.'**
+  String get scanApprovalHint;
+
+  /// No description provided for @scanPotentialDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible duplicate. Keep both only if the menu lists distinct products.'**
+  String get scanPotentialDuplicate;
+
+  /// No description provided for @scanSourcePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Source page'**
+  String get scanSourcePage;
+
+  /// No description provided for @scanNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your review'**
+  String get scanNeedsReview;
+
+  /// No description provided for @scanMissingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing or unreadable price'**
+  String get scanMissingPrice;
+
+  /// No description provided for @scanUnknownCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the currency before approving.'**
+  String get scanUnknownCurrency;
+
+  /// No description provided for @scanServiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu analysis could not finish. Check the backend connection and AI configuration, then retry. Your pages and edits are kept.'**
+  String get scanServiceFailed;
+
+  /// No description provided for @scanInvalidResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The scanner returned invalid results. Nothing was imported. Retry or add items manually.'**
+  String get scanInvalidResponse;
+
+  /// No description provided for @scanSaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Save these approved items to the restaurant menu? Unselected existing items will be removed.'**
+  String get scanSaveConfirm;
+
+  /// No description provided for @scanRestoreDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Your unfinished menu draft was restored.'**
+  String get scanRestoreDraft;
+
+  /// No description provided for @scanDraftChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The restaurant menu changed while this draft was saved. Your draft is kept; reopen the latest menu before saving.'**
+  String get scanDraftChanged;
+
+  /// No description provided for @scanDiscardDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard local draft'**
+  String get scanDiscardDraft;
+
+  /// No description provided for @scanRemoveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item from draft'**
+  String get scanRemoveItem;
+
+  /// No description provided for @scanLowResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'This image is small. Use a clearer photo or scan the menu in sections.'**
+  String get scanLowResolution;
+
+  /// No description provided for @scanReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for owner review'**
+  String get scanReady;
+
+  /// No description provided for @scanPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and extraction evidence are private to restaurant managers. Published menu details are visible on the restaurant profile.'**
+  String get scanPrivacy;
+
+  /// No description provided for @scanSaveApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Save approved items'**
+  String get scanSaveApproved;
+
+  /// No description provided for @scanImportedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New scan results start unselected. Missing prices stay blank; no values are estimated.'**
+  String get scanImportedHint;
+
+  /// No description provided for @scanItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Items in review'**
+  String get scanItemCount;
+
+  /// No description provided for @scanGenericWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Some details need a closer check in the source image.'**
+  String get scanGenericWarning;
+
+  /// No description provided for @scanRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to menu pages'**
+  String get scanRescan;
+
+  /// No description provided for @scanSaveConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu changed on another device. Your draft is kept. Reopen this screen to review the latest menu.'**
+  String get scanSaveConflict;
+
+  /// No description provided for @scanDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your unsaved local edits and load the current restaurant menu?'**
+  String get scanDiscardBody;
+
+  /// No description provided for @scanLoadLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Load latest saved menu'**
+  String get scanLoadLatest;
+
+  /// No description provided for @scanNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic scanning is not configured on the server. Add items manually, or ask the administrator to configure Gemini.'**
+  String get scanNotConfigured;
+
+  /// No description provided for @scanQuotaReached.
+  ///
+  /// In en, this message translates to:
+  /// **'The daily scan limit has been reached. You can still add and edit items manually.'**
+  String get scanQuotaReached;
+
+  /// No description provided for @scanRetryNew.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous scan could not be confirmed. Start a new analysis only if you want to retry; it may use another scan credit.'**
+  String get scanRetryNew;
+
+  /// No description provided for @scanRetryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new analysis?'**
+  String get scanRetryConfirm;
+
+  /// No description provided for @scanRetryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The earlier request may have reached the AI provider. A new analysis may incur another charge. Your pages and edits will be kept.'**
+  String get scanRetryBody;
+
+  /// No description provided for @scanDraftFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local draft recovery is unavailable. Keep this screen open until your menu is saved.'**
+  String get scanDraftFailed;
 }
 
 class _AppLocalizationsDelegate

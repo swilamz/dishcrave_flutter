@@ -284,7 +284,7 @@
   "completion24": "Find your people. Share your table.\nThere’s a whole world to taste.",
   "completion25": "Follow your appetite.",
   "completion26": "Good taste takes you places.",
-  "completion27": "Let's Make Dishcrave Even Better! 🍔✨",
+  "completion27": "Let's Make Dishcrave Even Better! 🍽️",
   "completion28": "Likes, comments, follows and mentions will arrive here when the community is connected. Your local publishing updates appear under All.",
   "completion29": "Menu items · Prices in EGP",
   "completion30": "Nearby tables",
@@ -311,7 +311,7 @@
   "completion51": "Before we start discovering delicious things together, let's get to know you.",
   "completion52": "What's your flavor? 🍽️",
   "completion53": "Every foodie has a story. How will you use Dishcrave?",
-  "completion54": "Let's give your taste some personality ✨",
+  "completion54": "Let's give your taste some personality 🍽️",
   "completion55": "Your name and photo already came with you. Change anything that doesn't feel like you.",
   "completion56": "What makes your taste buds dance? 🌮",
   "completion57": "Pick as many as you like. You can change these later.",
@@ -372,7 +372,7 @@
   "option22": "Portion size",
   "option23": "Brutally honest 🎯",
   "option24": "You say what the plate deserves.",
-  "option25": "Positive vibes ✨",
+  "option25": "Positive vibes 🍽️",
   "option26": "You look for what is worth craving.",
   "option27": "Detailed storyteller 📖",
   "option28": "You write the meal as a scene.",
@@ -594,6 +594,30 @@
   "emailStatusOpened": "Opened (provider reported)",
   "emailStatusClicked": "Link opened (provider reported)",
   "mediaVideoUnavailable": "Video unavailable. Check Tailscale or your local connection, then retry.",
+  "authCodeSent": "Enter the 6-digit code sent to\n{number}",
+  "authSixDigitCode": "Enter the 6-digit code.",
+  "authEgypt": "Egypt",
+  "authSaudiArabia": "Saudi Arabia",
+  "authUae": "United Arab Emirates",
+  "authUnitedStates": "United States",
+  "authUnitedKingdom": "United Kingdom",
+  "authIndia": "India",
+  "@authCodeSent": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "authInvalidCode": "That code does not match. Check the message and try again.",
+  "authExpiredCode": "That code expired. Send a new one.",
+  "authPhoneUnavailable": "Phone sign-in is not configured for this iPhone build yet.",
+  "authCredentials": "That email or password does not match an account.",
+  "authEmailInUse": "An account with this email already exists. Log in instead.",
+  "authDisabled": "This account has been disabled.",
+  "authTooManyAttempts": "Too many attempts. Wait a moment and try again.",
+  "authConnection": "Could not connect. Check your connection and try again.",
+  "authCodeFailure": "Could not send the verification code. Please try again.",
   "permTitle": "Make the most of Dishcrave",
   "permDescription": "Choose how you share food and stay connected.",
   "permNotifications": "Notifications",
@@ -664,5 +688,235 @@
         "type": "String"
       }
     }
-  }
+  },
+  "rpCommunity": "Community",
+  "rpDirections": "Directions",
+  "rpVerified": "Verified restaurant",
+  "rpUnavailable": "This restaurant is unavailable.",
+  "rpFollowError": "Could not update following. Try again.",
+  "rpSavedError": "Saved status unavailable. Retry",
+  "rpNoLocation": "This restaurant has not added an address yet.",
+  "rpDirectionsError": "Could not open Maps. Please try again.",
+  "rpWriteReview": "Write a review",
+  "rpFeedbackError": "Could not load customer feedback.",
+  "rpNoFeedback": "No reviews yet",
+  "rpNoFeedbackBody": "Shared experiences from this restaurant will appear here.",
+  "rpMoreReviews": "Show more reviews",
+  "rpMentionsError": "Could not load tagged posts.",
+  "rpNoMentions": "No tagged posts yet",
+  "rpNoMentionsBody": "Food posts that tag this restaurant will appear here.",
+  "rpMorePosts": "Show more posts",
+  "rpManageMedia": "Manage photos & menu",
+  "rpMenuHint": "Tap a page to read the full menu. Pinch to zoom.",
+  "rpNoMenu": "Menu coming soon",
+  "rpNoMenuBody": "The restaurant has not shared a menu yet.",
+  "rpNoPhotos": "No restaurant photos yet",
+  "rpNoPhotosBody": "Photos shared by the restaurant will appear here.",
+  "rpReadMore": "Read more",
+  "rpReadLess": "Read less",
+  "rpZoom": "Pinch to zoom. Swipe between pages when zoomed out.",
+  "rpClose": "Close",
+  "rpViewPost": "View post",
+  "rpFollowers": "{count, plural, =1{1 follower} other{{count} followers}}",
+  "@rpFollowers": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "rpPage": "{page} of {total}",
+  "@rpPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bdRestricted": "Only this restaurant’s managers can view its dashboard.",
+  "bdCompleteProfile": "Complete your profile",
+  "bdNoteError": "Could not load the review update.",
+  "bdReviewUpdate": "Verification update",
+  "bdPerformance": "Performance",
+  "bdManage": "Manage your restaurant",
+  "bdNoMentions": "No mentions in this period",
+  "bdNoMentionsBody": "Posts tagging your restaurant will appear here. Try a longer date range.",
+  "bdTopHint": "Top posts are ranked by engagement among up to 50 recent mentions.",
+  "bdTopError": "Could not rank the top posts.",
+  "bdMetricError": "Could not load",
+  "bdPeriod": "Last {days} days",
+  "@bdPeriod": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "bdComparison": "Compared with the previous {days} days",
+  "bdNewActivity": "New activity",
+  "bdNoChange": "No change",
+  "bdTrendUp": "{percent} higher",
+  "bdTrendDown": "{percent} lower",
+  "bdTrendSummary": "Current period: {current}. Previous period: {previous}.",
+  "bdDailyTrend": "Recorded daily activity, earliest to latest",
+  "@bdComparison": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@bdTrendUp": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@bdTrendDown": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@bdTrendSummary": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "previous": {
+        "type": "String"
+      }
+    }
+  },
+  "bdDailySummary": "{days} days. Lowest: {lowest}. Highest: {highest}.",
+  "@bdDailySummary": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "lowest": {
+        "type": "String"
+      },
+      "highest": {
+        "type": "String"
+      }
+    }
+  },
+  "msCurrency": "EGP",
+  "msNameRequired": "Enter a dish name.",
+  "msPriceInvalid": "Enter a valid EGP price, with up to two decimal places.",
+  "msCamera": "Camera is unavailable. Choose a photo or add items manually.",
+  "msNoItems": "No clear dish and price pairs were found. Try a clearer photo or add items manually.",
+  "msReadFailed": "Text recognition is unavailable for this image or device. Try another photo or add items manually.",
+  "msLimit": "A restaurant menu supports up to 100 items.",
+  "msSaved": "Restaurant menu saved.",
+  "msSaveFailed": "Could not save. Your draft is still here. If another manager changed the menu, reopen it before trying again.",
+  "msManage": "Restaurant menu",
+  "msOwnersOnly": "Only this restaurant’s business managers can edit its menu.",
+  "msSetup": "Submit your restaurant profile before adding a menu.",
+  "msFor": "Menu for {restaurant}",
+  "msSaving": "Saving…",
+  "msSaveMenu": "Save restaurant menu",
+  "msScanHint": "Your iPhone reads the menu text on your device. Review every dish and EGP price before saving it to your restaurant.",
+  "msReview": "Review menu items",
+  "msReviewHint": "Check names and EGP prices. Selected items will appear in your restaurant’s menu; unselected items will be removed when you save.",
+  "msClearConfirm": "Remove all menu items?",
+  "msClearBody": "Your menu photos will remain. You can add new items later.",
+  "placesCloudError": "Could not load community restaurants.",
+  "placesSave": "Save {restaurant}",
+  "placesUnsave": "Unsave {restaurant}",
+  "@msFor": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "@placesSave": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "@placesUnsave": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "placesMore": "Show more restaurants",
+  "scanPriceNotListed": "Price not listed",
+  "scanDescription": "Description",
+  "scanCurrency": "Currency",
+  "scanBasePrice": "Base price",
+  "scanVariants": "Sizes and variations",
+  "scanAddOns": "Add-ons",
+  "scanAddVariant": "Add variation",
+  "scanAddModifier": "Add add-on",
+  "scanOptionName": "Option name",
+  "scanAppliesTo": "Applies to (only if listed)",
+  "scanRemoveOption": "Remove option",
+  "scanSourceText": "Source text",
+  "scanPriceInvalid": "Enter a valid price with up to two decimal places, or leave blank if not listed.",
+  "scanApproveItem": "Approve item",
+  "scanMissingPriceHint": "Leave a missing price blank. It will display as price not listed.",
+  "scanEvidenceMissing": "Source evidence is unavailable. Check the original menu.",
+  "scanReviewWarnings": "Check against the source menu",
+  "scanOptionLimit": "Up to 20 variations and 20 add-ons per item.",
+  "scanCurrencyRequired": "Choose the currency printed on the menu.",
+  "scanChooseCurrency": "Choose currency",
+  "scanAddPhotos": "Add photos",
+  "scanAnalyze": "Scan menu pages",
+  "scanReviewTitle": "Review scanned menu",
+  "scanCaptureHint": "Add up to 6 pages. Capture small print clearly and keep the whole price row visible.",
+  "scanCloudHint": "Menu photos are sent securely to our AI service for extraction. Review every dish, drink and price before publishing.",
+  "scanPageLimit": "A scan supports up to 6 pages.",
+  "scanMoveEarlier": "Move page earlier",
+  "scanMoveLater": "Move page later",
+  "scanRemovePage": "Remove page",
+  "scanPreviewPage": "Preview source page",
+  "scanScanning": "Reading food, coffee and prices…",
+  "scanUploading": "Uploading menu pages…",
+  "scanNoApproved": "Select the items you have checked and approved.",
+  "scanApprovalHint": "Select an item only after checking its name, prices, options and source. Existing saved items stay selected.",
+  "scanPotentialDuplicate": "Possible duplicate. Keep both only if the menu lists distinct products.",
+  "scanSourcePage": "Source page",
+  "scanNeedsReview": "Needs your review",
+  "scanMissingPrice": "Missing or unreadable price",
+  "scanUnknownCurrency": "Confirm the currency before approving.",
+  "scanServiceFailed": "Menu analysis could not finish. Check the backend connection and AI configuration, then retry. Your pages and edits are kept.",
+  "scanInvalidResponse": "The scanner returned invalid results. Nothing was imported. Retry or add items manually.",
+  "scanSaveConfirm": "Save these approved items to the restaurant menu? Unselected existing items will be removed.",
+  "scanRestoreDraft": "Your unfinished menu draft was restored.",
+  "scanDraftChanged": "The restaurant menu changed while this draft was saved. Your draft is kept; reopen the latest menu before saving.",
+  "scanDiscardDraft": "Discard local draft",
+  "scanRemoveItem": "Remove item from draft",
+  "scanLowResolution": "This image is small. Use a clearer photo or scan the menu in sections.",
+  "scanReady": "Ready for owner review",
+  "scanPrivacy": "Photos and extraction evidence are private to restaurant managers. Published menu details are visible on the restaurant profile.",
+  "scanSaveApproved": "Save approved items",
+  "scanImportedHint": "New scan results start unselected. Missing prices stay blank; no values are estimated.",
+  "scanItemCount": "Items in review",
+  "scanGenericWarning": "Some details need a closer check in the source image.",
+  "scanRescan": "Back to menu pages",
+  "scanSaveConflict": "The menu changed on another device. Your draft is kept. Reopen this screen to review the latest menu.",
+  "scanDiscardBody": "Discard your unsaved local edits and load the current restaurant menu?",
+  "scanLoadLatest": "Load latest saved menu",
+  "scanNotConfigured": "Automatic scanning is not configured on the server. Add items manually, or ask the administrator to configure Gemini.",
+  "scanQuotaReached": "The daily scan limit has been reached. You can still add and edit items manually.",
+  "scanRetryNew": "The previous scan could not be confirmed. Start a new analysis only if you want to retry; it may use another scan credit.",
+  "scanRetryConfirm": "Start a new analysis?",
+  "scanRetryBody": "The earlier request may have reached the AI provider. A new analysis may incur another charge. Your pages and edits will be kept.",
+  "scanDraftFailed": "Local draft recovery is unavailable. Keep this screen open until your menu is saved."
 }

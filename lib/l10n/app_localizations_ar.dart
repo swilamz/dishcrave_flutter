@@ -841,7 +841,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completion26 => 'الذوق الجميل يأخذك لأماكن جديدة.';
 
   @override
-  String get completion27 => 'لنجعل Dishcrave أجمل! 🍔✨';
+  String get completion27 => 'لنجعل Dishcrave أجمل! 🍽️';
 
   @override
   String get completion28 =>
@@ -930,7 +930,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completion53 => 'لكل محب للطعام حكاية. كيف ستستخدم Dishcrave؟';
 
   @override
-  String get completion54 => 'لنُضف شخصيتك إلى ذوقك ✨';
+  String get completion54 => 'لنُضف شخصيتك إلى ذوقك 🍽️';
 
   @override
   String get completion55 =>
@@ -1120,7 +1120,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get option24 => 'تقول رأيك في الطبق بكل صدق.';
 
   @override
-  String get option25 => 'روح إيجابية ✨';
+  String get option25 => 'روح إيجابية 🍽️';
 
   @override
   String get option26 => 'تبحث عمّا يستحق التجربة.';
@@ -1767,6 +1767,62 @@ class AppLocalizationsAr extends AppLocalizations {
       'الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا.';
 
   @override
+  String authCodeSent(String number) {
+    return 'أدخل الرمز المكوّن من ٦ أرقام المُرسل إلى\n$number';
+  }
+
+  @override
+  String get authSixDigitCode => 'أدخل الرمز المكوّن من ٦ أرقام.';
+
+  @override
+  String get authEgypt => 'مصر';
+
+  @override
+  String get authSaudiArabia => 'السعودية';
+
+  @override
+  String get authUae => 'الإمارات العربية المتحدة';
+
+  @override
+  String get authUnitedStates => 'الولايات المتحدة';
+
+  @override
+  String get authUnitedKingdom => 'المملكة المتحدة';
+
+  @override
+  String get authIndia => 'الهند';
+
+  @override
+  String get authInvalidCode =>
+      'الرمز غير مطابق. تحقق من الرسالة وحاول مجددًا.';
+
+  @override
+  String get authExpiredCode => 'انتهت صلاحية الرمز. أرسل رمزًا جديدًا.';
+
+  @override
+  String get authPhoneUnavailable =>
+      'تسجيل الدخول بالهاتف غير مُعدّ لهذا الإصدار على آيفون بعد.';
+
+  @override
+  String get authCredentials => 'البريد الإلكتروني أو كلمة المرور غير صحيحين.';
+
+  @override
+  String get authEmailInUse =>
+      'يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلًا من ذلك.';
+
+  @override
+  String get authDisabled => 'تم تعطيل هذا الحساب.';
+
+  @override
+  String get authTooManyAttempts => 'محاولات كثيرة. انتظر قليلًا وحاول مجددًا.';
+
+  @override
+  String get authConnection => 'تعذّر الاتصال. تحقق من اتصالك وحاول مجددًا.';
+
+  @override
+  String get authCodeFailure => 'تعذّر إرسال رمز التحقق. حاول مجددًا.';
+
+  @override
   String get permTitle => 'استمتع بكل مزايا ديشكريف';
 
   @override
@@ -1930,4 +1986,498 @@ class AppLocalizationsAr extends AppLocalizations {
   String setupHandleFree(String handle) {
     return 'اسم المستخدم @$handle متاح.';
   }
+
+  @override
+  String get rpCommunity => 'المجتمع';
+
+  @override
+  String get rpDirections => 'الاتجاهات';
+
+  @override
+  String get rpVerified => 'مطعم موثّق';
+
+  @override
+  String get rpUnavailable => 'هذا المطعم غير متاح.';
+
+  @override
+  String get rpFollowError => 'تعذّر تحديث المتابعة. حاول مجددًا.';
+
+  @override
+  String get rpSavedError => 'تعذّر تحميل حالة الحفظ. أعد المحاولة';
+
+  @override
+  String get rpNoLocation => 'لم يضف هذا المطعم عنوانًا بعد.';
+
+  @override
+  String get rpDirectionsError => 'تعذّر فتح الخرائط. حاول مجددًا.';
+
+  @override
+  String get rpWriteReview => 'اكتب تقييمًا';
+
+  @override
+  String get rpFeedbackError => 'تعذّر تحميل تقييمات العملاء.';
+
+  @override
+  String get rpNoFeedback => 'لا توجد تقييمات بعد';
+
+  @override
+  String get rpNoFeedbackBody => 'ستظهر هنا تجارب العملاء في هذا المطعم.';
+
+  @override
+  String get rpMoreReviews => 'عرض المزيد من التقييمات';
+
+  @override
+  String get rpMentionsError => 'تعذّر تحميل المنشورات التي تشير إلى المطعم.';
+
+  @override
+  String get rpNoMentions => 'لا توجد منشورات تشير إلى المطعم بعد';
+
+  @override
+  String get rpNoMentionsBody =>
+      'ستظهر هنا منشورات الطعام التي تشير إلى هذا المطعم.';
+
+  @override
+  String get rpMorePosts => 'عرض المزيد من المنشورات';
+
+  @override
+  String get rpManageMedia => 'إدارة الصور والقائمة';
+
+  @override
+  String get rpMenuHint => 'اضغط على صفحة لقراءة القائمة كاملة. كبّر بإصبعين.';
+
+  @override
+  String get rpNoMenu => 'لم تُضف القائمة بعد';
+
+  @override
+  String get rpNoMenuBody => 'لم يشارك المطعم قائمة الطعام بعد.';
+
+  @override
+  String get rpNoPhotos => 'لا توجد صور للمطعم بعد';
+
+  @override
+  String get rpNoPhotosBody => 'ستظهر هنا الصور التي يشاركها المطعم.';
+
+  @override
+  String get rpReadMore => 'قراءة المزيد';
+
+  @override
+  String get rpReadLess => 'عرض أقل';
+
+  @override
+  String get rpZoom => 'كبّر بإصبعين. اسحب بين الصفحات بعد التصغير.';
+
+  @override
+  String get rpClose => 'إغلاق';
+
+  @override
+  String get rpViewPost => 'عرض المنشور';
+
+  @override
+  String rpFollowers(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString متابع',
+      many: '$countString متابعًا',
+      few: '$countString متابعين',
+      two: 'متابعان',
+      one: 'متابع واحد',
+      zero: 'لا متابعين بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpPage(int page, int total) {
+    return '$page من $total';
+  }
+
+  @override
+  String get bdRestricted => 'لوحة الأعمال متاحة لمديري هذا المطعم فقط.';
+
+  @override
+  String get bdCompleteProfile => 'أكمل ملف مطعمك';
+
+  @override
+  String get bdNoteError => 'تعذّر تحميل تحديث المراجعة.';
+
+  @override
+  String get bdReviewUpdate => 'تحديث التوثيق';
+
+  @override
+  String get bdPerformance => 'الأداء';
+
+  @override
+  String get bdManage => 'إدارة مطعمك';
+
+  @override
+  String get bdNoMentions => 'لا توجد إشارات خلال هذه الفترة';
+
+  @override
+  String get bdNoMentionsBody =>
+      'ستظهر هنا المنشورات التي تشير إلى مطعمك. جرّب فترة زمنية أطول.';
+
+  @override
+  String get bdTopHint =>
+      'تُرتَّب أفضل المنشورات حسب التفاعل ضمن أحدث 50 إشارة بحد أقصى.';
+
+  @override
+  String get bdTopError => 'تعذّر ترتيب أفضل المنشورات.';
+
+  @override
+  String get bdMetricError => 'تعذّر التحميل';
+
+  @override
+  String bdPeriod(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'آخر $daysString أيام';
+  }
+
+  @override
+  String bdComparison(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'مقارنةً بالأيام $daysString السابقة';
+  }
+
+  @override
+  String get bdNewActivity => 'نشاط جديد';
+
+  @override
+  String get bdNoChange => 'دون تغيير';
+
+  @override
+  String bdTrendUp(String percent) {
+    return 'زيادة $percent';
+  }
+
+  @override
+  String bdTrendDown(String percent) {
+    return 'انخفاض $percent';
+  }
+
+  @override
+  String bdTrendSummary(String current, String previous) {
+    return 'الفترة الحالية: $current. الفترة السابقة: $previous.';
+  }
+
+  @override
+  String get bdDailyTrend => 'النشاط اليومي المسجّل، من الأقدم إلى الأحدث';
+
+  @override
+  String bdDailySummary(int days, String lowest, String highest) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return '$daysString يومًا. أقل قيمة: $lowest. أعلى قيمة: $highest.';
+  }
+
+  @override
+  String get msCurrency => 'ج.م';
+
+  @override
+  String get msNameRequired => 'أدخل اسم الطبق.';
+
+  @override
+  String get msPriceInvalid =>
+      'أدخل سعرًا صحيحًا بالجنيه المصري، بمنزلتين عشريتين كحد أقصى.';
+
+  @override
+  String get msCamera => 'الكاميرا غير متاحة. اختر صورة أو أضف الأصناف يدويًا.';
+
+  @override
+  String get msNoItems =>
+      'لم يُعثر على أسماء أطباق وأسعار واضحة. جرّب صورة أوضح أو أضف الأصناف يدويًا.';
+
+  @override
+  String get msReadFailed =>
+      'تعذّرت قراءة النص من هذه الصورة أو على هذا الجهاز. جرّب صورة أخرى أو أضف الأصناف يدويًا.';
+
+  @override
+  String get msLimit => 'يمكن لقائمة المطعم أن تضم 100 صنف كحد أقصى.';
+
+  @override
+  String get msSaved => 'حُفظت قائمة المطعم.';
+
+  @override
+  String get msSaveFailed =>
+      'تعذّر الحفظ. مسودتك ما زالت موجودة. إذا عدّل مدير آخر القائمة، أعد فتحها قبل المحاولة مجددًا.';
+
+  @override
+  String get msManage => 'قائمة المطعم';
+
+  @override
+  String get msOwnersOnly => 'يمكن لمديري هذا المطعم فقط تعديل قائمته.';
+
+  @override
+  String get msSetup => 'أرسل ملف مطعمك قبل إضافة قائمة الطعام.';
+
+  @override
+  String msFor(String restaurant) {
+    return 'قائمة $restaurant';
+  }
+
+  @override
+  String get msSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get msSaveMenu => 'حفظ قائمة المطعم';
+
+  @override
+  String get msScanHint =>
+      'يقرأ iPhone نص القائمة على جهازك. راجع كل طبق وسعره بالجنيه المصري قبل حفظه في قائمة مطعمك.';
+
+  @override
+  String get msReview => 'مراجعة أصناف القائمة';
+
+  @override
+  String get msReviewHint =>
+      'راجع الأسماء والأسعار بالجنيه المصري. ستظهر الأصناف المحددة في قائمة مطعمك، وستُحذف الأصناف غير المحددة عند الحفظ.';
+
+  @override
+  String get msClearConfirm => 'هل تريد حذف جميع أصناف القائمة؟';
+
+  @override
+  String get msClearBody =>
+      'ستبقى صور القائمة. يمكنك إضافة أصناف جديدة لاحقًا.';
+
+  @override
+  String get placesCloudError => 'تعذّر تحميل مطاعم المجتمع.';
+
+  @override
+  String placesSave(String restaurant) {
+    return 'حفظ $restaurant';
+  }
+
+  @override
+  String placesUnsave(String restaurant) {
+    return 'إلغاء حفظ $restaurant';
+  }
+
+  @override
+  String get placesMore => 'عرض المزيد من المطاعم';
+
+  @override
+  String get scanPriceNotListed => 'السعر غير مذكور';
+
+  @override
+  String get scanDescription => 'الوصف';
+
+  @override
+  String get scanCurrency => 'العملة';
+
+  @override
+  String get scanBasePrice => 'السعر الأساسي';
+
+  @override
+  String get scanVariants => 'الأحجام والخيارات';
+
+  @override
+  String get scanAddOns => 'الإضافات';
+
+  @override
+  String get scanAddVariant => 'إضافة خيار';
+
+  @override
+  String get scanAddModifier => 'إضافة مكوّن إضافي';
+
+  @override
+  String get scanOptionName => 'اسم الخيار';
+
+  @override
+  String get scanAppliesTo => 'ينطبق على (إذا ذُكر في القائمة)';
+
+  @override
+  String get scanRemoveOption => 'حذف الخيار';
+
+  @override
+  String get scanSourceText => 'النص الأصلي';
+
+  @override
+  String get scanPriceInvalid =>
+      'أدخل سعرًا صحيحًا بمنزلتين عشريتين كحد أقصى، أو اتركه فارغًا إذا لم يُذكر.';
+
+  @override
+  String get scanApproveItem => 'اعتماد الصنف';
+
+  @override
+  String get scanMissingPriceHint =>
+      'اترك السعر غير المذكور فارغًا. سيظهر أن السعر غير مذكور.';
+
+  @override
+  String get scanEvidenceMissing =>
+      'النص المرجعي غير متاح. راجع صورة القائمة الأصلية.';
+
+  @override
+  String get scanReviewWarnings => 'راجع التفاصيل في القائمة الأصلية';
+
+  @override
+  String get scanOptionLimit => 'بحد أقصى ٢٠ خيارًا و٢٠ إضافة لكل صنف.';
+
+  @override
+  String get scanCurrencyRequired => 'اختر العملة المطبوعة في القائمة.';
+
+  @override
+  String get scanChooseCurrency => 'اختر العملة';
+
+  @override
+  String get scanAddPhotos => 'إضافة صور';
+
+  @override
+  String get scanAnalyze => 'مسح صفحات القائمة';
+
+  @override
+  String get scanReviewTitle => 'مراجعة القائمة الممسوحة';
+
+  @override
+  String get scanCaptureHint =>
+      'أضف حتى ٦ صفحات. صوّر الكتابة الصغيرة بوضوح وأظهر صف السعر كاملًا.';
+
+  @override
+  String get scanCloudHint =>
+      'تُرسل صور القائمة بأمان إلى خدمة الذكاء الاصطناعي للاستخراج. راجع كل صنف ومشروب وسعر قبل النشر.';
+
+  @override
+  String get scanPageLimit => 'يمكن مسح ٦ صفحات كحد أقصى.';
+
+  @override
+  String get scanMoveEarlier => 'تقديم الصفحة';
+
+  @override
+  String get scanMoveLater => 'تأخير الصفحة';
+
+  @override
+  String get scanRemovePage => 'حذف الصفحة';
+
+  @override
+  String get scanPreviewPage => 'عرض الصفحة الأصلية';
+
+  @override
+  String get scanScanning => 'جارٍ قراءة الأطعمة والقهوة والأسعار…';
+
+  @override
+  String get scanUploading => 'جارٍ رفع صفحات القائمة…';
+
+  @override
+  String get scanNoApproved => 'حدد الأصناف التي راجعتها واعتمدتها.';
+
+  @override
+  String get scanApprovalHint =>
+      'حدد الصنف بعد مراجعة اسمه وأسعاره وخياراته ومصدره. تبقى الأصناف المحفوظة محددة.';
+
+  @override
+  String get scanPotentialDuplicate =>
+      'قد يكون صنفًا مكررًا. احتفظ بالاثنين فقط إذا كانا منتجين مختلفين في القائمة.';
+
+  @override
+  String get scanSourcePage => 'الصفحة الأصلية';
+
+  @override
+  String get scanNeedsReview => 'يحتاج إلى مراجعتك';
+
+  @override
+  String get scanMissingPrice => 'السعر غير مذكور أو غير مقروء';
+
+  @override
+  String get scanUnknownCurrency => 'أكد العملة قبل الاعتماد.';
+
+  @override
+  String get scanServiceFailed =>
+      'تعذر إكمال تحليل القائمة. تحقق من الاتصال بالخادم وإعدادات الذكاء الاصطناعي ثم أعد المحاولة. صورك وتعديلاتك محفوظة.';
+
+  @override
+  String get scanInvalidResponse =>
+      'أعاد الماسح نتائج غير صالحة. لم تُضف أي أصناف. أعد المحاولة أو أضفها يدويًا.';
+
+  @override
+  String get scanSaveConfirm =>
+      'هل تريد حفظ هذه الأصناف المعتمدة في قائمة المطعم؟ ستُحذف الأصناف المحفوظة غير المحددة.';
+
+  @override
+  String get scanRestoreDraft => 'تمت استعادة مسودة القائمة غير المكتملة.';
+
+  @override
+  String get scanDraftChanged =>
+      'تغيرت قائمة المطعم منذ حفظ المسودة. مسودتك محفوظة؛ افتح أحدث نسخة قبل الحفظ.';
+
+  @override
+  String get scanDiscardDraft => 'حذف المسودة المحلية';
+
+  @override
+  String get scanRemoveItem => 'حذف الصنف من المسودة';
+
+  @override
+  String get scanLowResolution =>
+      'هذه الصورة صغيرة. استخدم صورة أوضح أو صوّر القائمة على أجزاء.';
+
+  @override
+  String get scanReady => 'جاهز لمراجعة صاحب النشاط';
+
+  @override
+  String get scanPrivacy =>
+      'صور المسح وأدلة الاستخراج خاصة بمديري المطعم. تظهر تفاصيل القائمة المنشورة في ملف المطعم.';
+
+  @override
+  String get scanSaveApproved => 'حفظ الأصناف المعتمدة';
+
+  @override
+  String get scanImportedHint =>
+      'تبدأ نتائج المسح الجديدة دون تحديد. تبقى الأسعار غير المذكورة فارغة ولا تُقدّر أي قيم.';
+
+  @override
+  String get scanItemCount => 'أصناف للمراجعة';
+
+  @override
+  String get scanGenericWarning =>
+      'بعض التفاصيل تحتاج إلى مراجعة أدق في الصورة الأصلية.';
+
+  @override
+  String get scanRescan => 'العودة إلى صفحات القائمة';
+
+  @override
+  String get scanSaveConflict =>
+      'تغيرت القائمة على جهاز آخر. مسودتك محفوظة. أعد فتح الشاشة لمراجعة أحدث قائمة.';
+
+  @override
+  String get scanDiscardBody =>
+      'هل تريد حذف تعديلاتك المحلية غير المحفوظة وتحميل قائمة المطعم الحالية؟';
+
+  @override
+  String get scanLoadLatest => 'تحميل أحدث قائمة محفوظة';
+
+  @override
+  String get scanNotConfigured =>
+      'المسح التلقائي غير مُعد على الخادم. أضف الأصناف يدويًا أو اطلب من المسؤول إعداد Gemini.';
+
+  @override
+  String get scanQuotaReached =>
+      'بلغت الحد اليومي للمسح. لا يزال بإمكانك إضافة الأصناف وتعديلها يدويًا.';
+
+  @override
+  String get scanRetryNew =>
+      'تعذر تأكيد المسح السابق. ابدأ تحليلًا جديدًا فقط إذا أردت المحاولة مجددًا؛ فقد يستهلك رصيد مسح إضافيًا.';
+
+  @override
+  String get scanRetryConfirm => 'بدء تحليل جديد؟';
+
+  @override
+  String get scanRetryBody =>
+      'قد يكون الطلب السابق وصل إلى خدمة الذكاء الاصطناعي. قد يترتب على التحليل الجديد تكلفة إضافية. ستبقى صورك وتعديلاتك محفوظة.';
+
+  @override
+  String get scanDraftFailed =>
+      'استعادة المسودة محليًا غير متاحة. أبقِ هذه الشاشة مفتوحة حتى حفظ القائمة.';
 }

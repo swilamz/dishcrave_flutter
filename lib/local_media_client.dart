@@ -7,8 +7,9 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class MediaFailure implements Exception {
-  const MediaFailure(this.message);
+  const MediaFailure(this.message, {this.code});
   final String message;
+  final String? code;
   @override
   String toString() => message;
 }
@@ -89,6 +90,7 @@ class LocalMediaClient {
     Map<String, dynamic> body, {
     String method = 'POST',
     String? expectedUid,
+    Duration timeout = const Duration(seconds: 30),
   }) async {
     final owner = expectedUid ?? userId;
     _checkUser(owner);
@@ -101,8 +103,8 @@ class LocalMediaClient {
     });
     request.body = jsonEncode(body);
     final response = await http.Response.fromStream(
-      await _client.send(request).timeout(const Duration(seconds: 30)),
-    );
+      await _client.send(request).timeout(timeout),
+    ).timeout(timeout);
     _checkUser(owner);
     return _decode(response);
   }
@@ -136,6 +138,7 @@ class LocalMediaClient {
     if (response.statusCode >= 400) {
       throw MediaFailure(
         data['error'] as String? ?? 'Media request failed. Retry shortly.',
+        code: data['errorCode'] as String?,
       );
     }
     return data;

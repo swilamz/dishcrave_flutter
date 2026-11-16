@@ -9,6 +9,7 @@
     "test": "node --test test/api.test.js",
     "media:start": "node src/media/server.js",
     "media:test": "node --test test/media.test.js",
+    "menu:test": "node --test test/menu_scanner.test.js",
     "social:test": "node --test test/social.test.js",
     "email:test": "node --test test/verification_emails.test.js",
     "functions:build": "esbuild src/verification_functions.js --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=../functions/index.js",

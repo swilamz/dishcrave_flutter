@@ -1,3 +1,5 @@
+import 'support/menu_fakes.dart';
+
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -107,17 +109,24 @@ void main() {
     ) async {
       await tester.pumpWidget(
         SocialScope(
-          store: SocialStore()..accountKind = 'business',
-          child: const MaterialApp(
+          store: SocialStore()
+            ..accountKind = 'business'
+            ..profileUserId = 'owner',
+          child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: MenuScannerScreen(restaurantId: 0),
+            home: MenuScannerScreen(
+              restaurantId: 'restaurant',
+              repository: MenuMemoryRepository(),
+              drafts: MenuTestDraftStore(),
+            ),
           ),
         ),
       );
 
+      await tester.pumpAndSettle();
       expect(find.text('AI Menu Scanner'), findsOneWidget);
-      expect(find.text('Scan your menu'), findsOneWidget);
+      expect(find.text('Add photos'), findsOneWidget);
       expect(find.text('Take a photo'), findsOneWidget);
       expect(find.text('Choose from gallery'), findsOneWidget);
     });

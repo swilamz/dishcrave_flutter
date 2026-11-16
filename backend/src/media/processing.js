@@ -17,7 +17,7 @@ export async function processMedia(input, output, thumbnail, config) {
     if (size > config.imageBytes) throw new MediaError(413, 'Images must be 15 MB or smaller (server limit).');
     const options = { limitInputPixels: 40000000, failOn: 'warning', animated: false };
     try {
-      await sharp(input, options).rotate().resize(2400, 2400, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).timeout({ seconds: 30 }).toFile(output);
+      await sharp(input, options).rotate().resize(config.menuPage?3600:2400, config.menuPage?3600:2400, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: config.menuPage?92:85 }).timeout({ seconds: 30 }).toFile(output);
       await sharp(output, options).resize(480, 480, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 75 }).toFile(thumbnail);
     } catch { throw new MediaError(415, 'Image cannot be safely decoded. Export HEIC as JPEG if conversion is unavailable.'); }
     return { type: 'image', mime: 'image/jpeg', bytes: (await stat(output)).size + (await stat(thumbnail)).size };

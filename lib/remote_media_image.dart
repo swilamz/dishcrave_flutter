@@ -17,7 +17,11 @@ class RemoteMediaImage extends StatefulWidget {
     this.thumbnail = false,
     this.fallback,
     this.client,
+    this.decodeWidth = 1000,
+    this.errorBuilder,
   });
+  final int? decodeWidth;
+  final Widget Function(VoidCallback retry)? errorBuilder;
   final LocalMediaClient? client;
   final Widget? fallback;
   final String id;
@@ -81,13 +85,20 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
         return Image.memory(
           state.data!,
           fit: widget.fit,
-          cacheWidth: 1000,
+          cacheWidth: widget.decodeWidth,
           width: double.infinity,
           height: double.infinity,
           gaplessPlayback: true,
+          errorBuilder: widget.errorBuilder == null
+              ? null
+              : (_, error, stack) =>
+                    widget.errorBuilder!(() => setState(reload)),
         );
       }
       if (state.hasError) {
+        if (widget.errorBuilder != null) {
+          return widget.errorBuilder!(() => setState(reload));
+        }
         if (widget.fallback != null) return widget.fallback!;
         return ColoredBox(
           color: Theme.of(context).colorScheme.onPrimary,

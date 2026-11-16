@@ -1,3 +1,4 @@
+import 'business_place_card.dart';
 import 'verification_email_ui.dart';
 import 'business.dart';
 import 'public_profile.dart';
@@ -287,11 +288,9 @@ class _SocialShellState extends State<SocialShell> {
                                       .tertiary,
                                   child: BrandIcon(
                                     icon,
-                                    color: tab == i
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                     size: 25,
                                   ),
                                 ),
@@ -620,7 +619,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ],
           ),
         ),
-        if (s.cloudSocial != null) BusinessDirectory(query: query),
+        if (s.cloudSocial != null && section != 'Places')
+          BusinessDirectory(query: query),
         CategoryStrip(
           selected: category,
           onSelect: (v) => setState(() => category = v),
@@ -711,7 +711,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
         if (section == 'Map') NearbyDemoMap(places: places),
         if (section == 'Places') ...[
           const SectionHeading('Places worth knowing'),
-          if (places.isEmpty)
+          if (s.cloudSocial != null)
+            BusinessPlacesList(
+              query: query,
+              category: category,
+              showEmpty: places.isEmpty,
+            ),
+          if (places.isEmpty && s.cloudSocial == null)
             EmptyState(
               AppLocalizations.of(context).ui48,
               AppLocalizations.of(context).ui86,

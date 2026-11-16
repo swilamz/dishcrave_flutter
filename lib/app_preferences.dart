@@ -131,6 +131,7 @@ ThemeData dishcraveTheme(Brightness brightness) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        foregroundColor: dark ? scheme.onSurface : scheme.primary,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         side: BorderSide(color: scheme.primary.withValues(alpha: .3)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
