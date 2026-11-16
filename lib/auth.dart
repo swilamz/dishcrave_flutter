@@ -4,9 +4,11 @@ import 'l10n/app_localizations.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 
 import 'widgets.dart';
+import 'phone_number_input.dart';
 
 class AuthSession {
   const AuthSession(
@@ -79,14 +81,27 @@ class AuthScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.onAuthenticated,
+  }) : _draft = null,
+       _initialMode = 'welcome';
+  const AuthScreen._page({
+    required this.repository,
+    required this.onAuthenticated,
+    required this._draft,
+    required this._initialMode,
   });
+  final _AuthDraft? _draft;
+  final String _initialMode;
   final AuthRepository repository;
   final FutureOr<void> Function(AuthSession session) onAuthenticated;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
+class _AuthDraft {
+  String code = '+20', number = '', name = '', email = '', password = '';
+}
+
+class _AuthScreenState extends State<AuthScreen> {
   String mode = 'welcome';
   bool busy = false, obscured = true;
   String? error;
@@ -102,16 +117,31 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
       phoneFocus = FocusNode(),
       otpFocus = FocusNode();
   String countryCode = '+20';
+  final _authDraft = _AuthDraft();
+  bool openingAuth = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    if (widget._draft case final draft?) {
+      mode = widget._initialMode;
+      countryCode = draft.code;
+      phone.text = draft.number;
+      name.text = draft.name;
+      email.text = draft.email;
+      password.text = draft.password;
+    }
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    if (widget._draft case final draft?) {
+      draft.code = countryCode;
+      draft.number = phone.text;
+      draft.name = name.text;
+      draft.email = email.text;
+      draft.password = password.text;
+    }
     name.dispose();
     email.dispose();
     password.dispose();
@@ -129,10 +159,30 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
     setState(() {
       mode = value;
       error = null;
-      password.clear();
       if (value != 'otp') otp.clear();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _showKeyboard(value));
+  }
+
+  Future<void> openAuth(String initialMode) async {
+    if (openingAuth || busy) return;
+    openingAuth = true;
+    FocusScope.of(context).unfocus();
+    Widget page(BuildContext routeContext) => AuthScreen._page(
+      repository: widget.repository,
+      draft: _authDraft,
+      initialMode: initialMode,
+      onAuthenticated: (session) => Navigator.of(routeContext).pop(session),
+    );
+    final route = Theme.of(context).platform == TargetPlatform.iOS
+        ? CupertinoPageRoute<AuthSession>(builder: page)
+        : MaterialPageRoute<AuthSession>(builder: page);
+    try {
+      final session = await Navigator.of(context).push(route);
+      if (mounted && session != null) await widget.onAuthenticated(session);
+    } finally {
+      openingAuth = false;
+    }
   }
 
   void _showKeyboard(String value) {
@@ -156,6 +206,7 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
   }
 
   Future<void> submit() async {
+    if (busy) return;
     if (!form.currentState!.validate()) return;
     setState(() {
       busy = true;
@@ -238,6 +289,7 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
   }
 
   Future<void> sendCode() async {
+    if (busy) return;
     if (!form.currentState!.validate()) return;
     setState(() {
       busy = true;
@@ -245,14 +297,32 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
     });
     try {
       final session = await widget.repository.sendPhoneCode(
-        _phoneNumber(countryCode, phone.text),
+        internationalPhoneNumber(countryCode, phone.text),
       );
       if (!mounted) return;
       if (session != null) {
         await widget.onAuthenticated(session);
         return;
       }
-      change('otp');
+      if (mode == 'otp') {
+        otp.clear();
+        otpFocus.requestFocus();
+      } else {
+        final draft = _AuthDraft()
+          ..code = countryCode
+          ..number = phone.text;
+        Widget page(BuildContext routeContext) => AuthScreen._page(
+          repository: widget.repository,
+          draft: draft,
+          initialMode: 'otp',
+          onAuthenticated: (session) => Navigator.of(routeContext).pop(session),
+        );
+        final route = Theme.of(context).platform == TargetPlatform.iOS
+            ? CupertinoPageRoute<AuthSession>(builder: page)
+            : MaterialPageRoute<AuthSession>(builder: page);
+        final verified = await Navigator.of(context).push(route);
+        if (mounted && verified != null) await widget.onAuthenticated(verified);
+      }
     } catch (e) {
       if (mounted) {
         setState(
@@ -267,6 +337,7 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
   }
 
   Future<void> verifyCode() async {
+    if (busy) return;
     if (!form.currentState!.validate()) return;
     setState(() {
       busy = true;
@@ -274,7 +345,7 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
     });
     try {
       final session = await widget.repository.verifyPhoneCode(
-        _phoneNumber(countryCode, phone.text),
+        internationalPhoneNumber(countryCode, phone.text),
         otp.text.trim(),
       );
       if (mounted) await widget.onAuthenticated(session);
@@ -295,12 +366,13 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) => Scaffold(
     resizeToAvoidBottomInset: true,
     body: SafeArea(
-      child: Center(
+      child: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(26),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -308,10 +380,26 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
                   children: [
                     if (mode != 'welcome')
                       IconButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .backButtonTooltip,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
+                        padding: EdgeInsets.zero,
                         onPressed: busy
                             ? null
-                            : () => change(mode == 'otp' ? 'phone' : 'welcome'),
-                        icon: const BrandIcon(Icons.arrow_back),
+                            : () {
+                                if (widget._draft != null) {
+                                  Navigator.of(context).maybePop();
+                                } else {
+                                  change('welcome');
+                                }
+                              },
+                        icon: BrandIcon(
+                          Icons.arrow_back,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                     const BrandLogo(width: 145),
                   ],
@@ -348,19 +436,19 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 28),
                   FilledButton(
-                    onPressed: () => change('register'),
+                    onPressed: busy ? null : () => openAuth('register'),
                     child: Text(AppLocalizations.of(context).ui23),
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton(
-                    onPressed: () => change('login'),
+                    onPressed: busy ? null : () => openAuth('login'),
                     child: Text(AppLocalizations.of(context).login),
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
                     icon: const BrandIcon(Icons.phone_outlined),
                     label: Text(AppLocalizations.of(context).ui20),
-                    onPressed: () => change('phone'),
+                    onPressed: busy ? null : () => openAuth('phone'),
                   ),
 
                   // ── Phone ────────────────────────────────────────
@@ -380,94 +468,38 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   const SizedBox(height: 26),
-                  Form(
-                    key: form,
-                    child: Column(
-                      children: [
-                        DropdownButtonFormField<String>(
-                          initialValue: countryCode,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context).ui22,
+                  AutofillGroup(
+                    child: _AuthForm(
+                      formKey: form,
+                      child: Column(
+                        children: [
+                          PhoneNumberInput(
+                            controller: phone,
+                            focusNode: phoneFocus,
+                            countryCode: countryCode,
+                            enabled: !busy,
+                            onCountryChanged: (value) =>
+                                setState(() => countryCode = value),
+                            onSubmitted: sendCode,
                           ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: '+20',
-                              child: Text('\u{1F1EA}\u{1F1EC} Egypt +20'),
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: busy ? null : sendCode,
+                              child: busy
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(AppLocalizations.of(context).ui69),
                             ),
-                            DropdownMenuItem(
-                              value: '+966',
-                              child: Text(
-                                '\u{1F1F8}\u{1F1E6} Saudi Arabia +966',
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: '+971',
-                              child: Text('\u{1F1E6}\u{1F1EA} UAE +971'),
-                            ),
-                            DropdownMenuItem(
-                              value: '+1',
-                              child: Text(
-                                '\u{1F1FA}\u{1F1F8} United States +1',
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: '+44',
-                              child: Text(
-                                '\u{1F1EC}\u{1F1E7} United Kingdom +44',
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: '+91',
-                              child: Text('\u{1F1EE}\u{1F1F3} India +91'),
-                            ),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) {
-                              setState(() => countryCode = v);
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: phone,
-                          focusNode: phoneFocus,
-                          autofocus: true,
-                          keyboardType: TextInputType.phone,
-                          textInputAction: TextInputAction.done,
-                          enableSuggestions: false,
-                          autocorrect: false,
-                          autofillHints: const [AutofillHints.telephoneNumber],
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context).ui56,
-                            hintText: '1000000000',
                           ),
-                          validator: (v) {
-                            final digits =
-                                v?.replaceAll(RegExp(r'\D'), '') ?? '';
-                            return digits.length < 8
-                                ? AppLocalizations.of(context).option62
-                                : null;
-                          },
-                          onTap: () => _showKeyboard('phone'),
-                        ),
-                        const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: busy ? null : sendCode,
-                            child: busy
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(AppLocalizations.of(context).ui69),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
 
@@ -482,65 +514,82 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Enter the 6-digit code sent to\n$countryCode ${phone.text}',
+                    AppLocalizations.of(context).authCodeSent(
+                      internationalPhoneNumber(countryCode, phone.text),
+                    ),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 26),
-                  Form(
-                    key: form,
-                    child: Column(
-                      children: [
-                        TextFormField(
-                          controller: otp,
-                          focusNode: otpFocus,
-                          autofocus: true,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 28,
-                            letterSpacing: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          keyboardType: TextInputType.number,
-                          maxLength: 6,
-                          decoration: const InputDecoration(
-                            counterText: '',
-                            hintText: '\u2022\u2022\u2022\u2022\u2022\u2022',
-                            hintStyle: TextStyle(
-                              letterSpacing: 16,
+                  AutofillGroup(
+                    child: _AuthForm(
+                      formKey: form,
+                      child: Column(
+                        children: [
+                          TextFormField(
+                            controller: otp,
+                            focusNode: otpFocus,
+                            onTapOutside: (_) => otpFocus.unfocus(),
+                            autofocus: true,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
                               fontSize: 28,
+                              letterSpacing: 8,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            keyboardType: TextInputType.number,
+                            maxLength: 6,
+                            inputFormatters: [
+                              TextInputFormatter.withFunction(
+                                (oldValue, newValue) => newValue.copyWith(
+                                  text: asciiPhoneDigits(newValue.text),
+                                ),
+                              ),
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            autofillHints: const [AutofillHints.oneTimeCode],
+                            decoration: const InputDecoration(
+                              counterText: '',
+                              hintText: '\u2022\u2022\u2022\u2022\u2022\u2022',
+                              hintStyle: TextStyle(
+                                letterSpacing: 8,
+                                fontSize: 28,
+                              ),
+                            ),
+                            validator: (v) =>
+                                (v?.replaceAll(RegExp(r'\D'), '').length ??
+                                        0) !=
+                                    6
+                                ? AppLocalizations.of(context).authSixDigitCode
+                                : null,
+                            textDirection: TextDirection.ltr,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => verifyCode(),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: busy ? null : sendCode,
+                            child: Text(AppLocalizations.of(context).ui61),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: busy ? null : verifyCode,
+                              child: busy
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(AppLocalizations.of(context).ui89),
                             ),
                           ),
-                          validator: (v) =>
-                              (v?.replaceAll(RegExp(r'\D'), '').length ?? 0) !=
-                                  6
-                              ? 'Enter the 6-digit code.'
-                              : null,
-                          onTap: () => _showKeyboard('otp'),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: busy ? null : sendCode,
-                          child: Text(AppLocalizations.of(context).ui61),
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: busy ? null : verifyCode,
-                            child: busy
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(AppLocalizations.of(context).ui89),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
 
@@ -569,110 +618,128 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   const SizedBox(height: 26),
-                  Form(
-                    key: form,
-                    child: Column(
-                      children: [
-                        if (mode == 'register') ...[
-                          TextFormField(
-                            controller: name,
-                            focusNode: nameFocus,
-                            autofocus: true,
-                            textCapitalization: TextCapitalization.words,
-                            keyboardType: TextInputType.name,
-                            textInputAction: TextInputAction.next,
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context).name,
+                  AutofillGroup(
+                    child: _AuthForm(
+                      formKey: form,
+                      child: Column(
+                        children: [
+                          if (mode == 'register') ...[
+                            TextFormField(
+                              controller: name,
+                              focusNode: nameFocus,
+                              onTapOutside: (_) => nameFocus.unfocus(),
+                              autofocus: true,
+                              textCapitalization: TextCapitalization.words,
+                              keyboardType: TextInputType.name,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context).name,
+                              ),
+                              autofillHints: const [AutofillHints.name],
+                              onFieldSubmitted: (_) =>
+                                  emailFocus.requestFocus(),
+                              validator: (v) => v == null || v.trim().length < 2
+                                  ? AppLocalizations.of(context).option63
+                                  : null,
                             ),
-                            onTap: () => _showKeyboard('register'),
-                            validator: (v) => v == null || v.trim().length < 2
-                                ? AppLocalizations.of(context).option63
-                                : null,
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        TextFormField(
-                          controller: email,
-                          focusNode: emailFocus,
-                          keyboardType: TextInputType.emailAddress,
-                          autofillHints: const [AutofillHints.email],
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context).email,
-                          ),
-                          onTap: () => _showKeyboard(mode),
-                          validator: (v) =>
-                              RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                  .hasMatch(v?.trim() ?? '')
-                              ? null
-                              : AppLocalizations.of(context).option64,
-                        ),
-                        if (mode != 'reset') ...[
-                          const SizedBox(height: 16),
+                            const SizedBox(height: 16),
+                          ],
                           TextFormField(
-                            controller: password,
-                            focusNode: passwordFocus,
-                            obscureText: obscured,
-                            enableSuggestions: false,
+                            controller: email,
+                            focusNode: emailFocus,
+                            onTapOutside: (_) => emailFocus.unfocus(),
+                            keyboardType: TextInputType.emailAddress,
+                            textDirection: TextDirection.ltr,
+                            textInputAction: mode == 'reset'
+                                ? TextInputAction.done
+                                : TextInputAction.next,
                             autocorrect: false,
+                            enableSuggestions: false,
+                            autofillHints: const [AutofillHints.email],
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context).password,
-                              suffixIcon: IconButton(
-                                tooltip: obscured
-                                    ? AppLocalizations.of(context).option66
-                                    : AppLocalizations.of(context).option67,
-                                onPressed: () =>
-                                    setState(() => obscured = !obscured),
-                                icon: BrandIcon(
-                                  obscured
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
+                              labelText: AppLocalizations.of(context).email,
+                            ),
+                            onFieldSubmitted: (_) => mode == 'reset'
+                                ? submit()
+                                : passwordFocus.requestFocus(),
+                            validator: (v) =>
+                                RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                                    .hasMatch(v?.trim() ?? '')
+                                ? null
+                                : AppLocalizations.of(context).option64,
+                          ),
+                          if (mode != 'reset') ...[
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              controller: password,
+                              focusNode: passwordFocus,
+                              onTapOutside: (_) => passwordFocus.unfocus(),
+                              obscureText: obscured,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: [
+                                mode == 'register'
+                                    ? AutofillHints.newPassword
+                                    : AutofillHints.password,
+                              ],
+                              enableSuggestions: false,
+                              autocorrect: false,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)
+                                    .password,
+                                suffixIcon: IconButton(
+                                  tooltip: obscured
+                                      ? AppLocalizations.of(context).option66
+                                      : AppLocalizations.of(context).option67,
+                                  onPressed: () =>
+                                      setState(() => obscured = !obscured),
+                                  icon: BrandIcon(
+                                    obscured
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                  ),
+                                ),
+                              ),
+                              onFieldSubmitted: (_) => submit(),
+                              validator: (v) => (v?.length ?? 0) < 8
+                                  ? AppLocalizations.of(context).option65
+                                  : null,
+                            ),
+                          ],
+                          if (mode == 'login')
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: busy ? null : () => change('reset'),
+                                child: Text(
+                                  AppLocalizations.of(context).forgot,
                                 ),
                               ),
                             ),
-                            onTap: () {
-                              FocusScope.of(context)
-                                  .requestFocus(passwordFocus);
-                              SystemChannels.textInput.invokeMethod(
-                                'TextInput.show',
-                              );
-                            },
-                            validator: (v) => (v?.length ?? 0) < 8
-                                ? AppLocalizations.of(context).option65
-                                : null,
-                          ),
-                        ],
-                        if (mode == 'login')
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: busy ? null : () => change('reset'),
-                              child: Text(AppLocalizations.of(context).forgot),
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: busy ? null : submit,
+                              child: busy
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      mode == 'register'
+                                          ? AppLocalizations.of(context)
+                                                .createAccount
+                                          : mode == 'reset'
+                                          ? AppLocalizations.of(context).last7
+                                          : AppLocalizations.of(context).login,
+                                    ),
                             ),
                           ),
-                        const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: busy ? null : submit,
-                            child: busy
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(
-                                    mode == 'register'
-                                        ? AppLocalizations.of(context)
-                                              .createAccount
-                                        : mode == 'reset'
-                                        ? AppLocalizations.of(context).last7
-                                        : AppLocalizations.of(context).login,
-                                  ),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -710,9 +777,7 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      error!.startsWith('Google sign-in')
-                          ? AppLocalizations.of(context).googleSignInFailed
-                          : error!,
+                      _authError(context, error!),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.tertiary,
                       ),
@@ -738,12 +803,45 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
   );
 }
 
-String _phoneNumber(String countryCode, String raw) {
-  var digits = raw.replaceAll(RegExp(r'\D'), '');
-  final codeDigits = countryCode.replaceAll(RegExp(r'\D'), '');
-  if (codeDigits.isNotEmpty && digits.startsWith(codeDigits)) {
-    digits = digits.substring(codeDigits.length);
-  }
-  digits = digits.replaceFirst(RegExp(r'^0+'), '');
-  return '+$codeDigits$digits';
+/// Keep primary actions inside the fields' tap region, so an outside-tap
+/// dismissal cannot move the button between pointer down and pointer up.
+class _AuthForm extends StatelessWidget {
+  const _AuthForm({required this.formKey, required this.child});
+  final GlobalKey<FormState> formKey;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => TextFieldTapRegion(
+    child: Form(key: formKey, child: child),
+  );
+}
+
+String _authError(BuildContext context, String message) {
+  final l = AppLocalizations.of(context);
+  if (message.startsWith('Google sign-in')) return l.googleSignInFailed;
+  return switch (message) {
+    'Enter a valid phone number, including the country code.' => l.option62,
+    'Enter a valid email address.' => l.option64,
+    'That code does not match. Check the text and try again.' ||
+    'That code could not be verified.' => l.authInvalidCode,
+    'That code expired. Send a new one.' => l.authExpiredCode,
+    'Real SMS needs a paid Firebase plan. Use test number 1000000000 and code 123456.' ||
+    'Firebase blocked this sign-in method. Phone is on, but real SMS needs billing. Use 1000000000 / 123456.' =>
+      l.static6,
+    'This iPhone build is not authorized for text-message sign-in yet.' =>
+      l.authPhoneUnavailable,
+    'That email or password does not match an account.' => l.authCredentials,
+    'An account with this email already exists. Log in instead.' =>
+      l.authEmailInUse,
+    'This account has been disabled.' => l.authDisabled,
+    'Too many attempts. Wait a moment and try again.' => l.authTooManyAttempts,
+    'Could not reach Firebase. Check your connection and try again.' ||
+    'Could not connect. Please try again.' => l.authConnection,
+    'Could not send the verification code.' => l.authCodeFailure,
+    'Firebase did not send a code in time. Try the test number 1000000000.' =>
+      l.authCodeFailure,
+    'Send a verification code before entering it.' => l.authExpiredCode,
+    'Phone sign-in did not return an account.' => l.authConnection,
+    'Use a password with at least 6 characters.' => l.option65,
+    _ => message,
+  };
 }

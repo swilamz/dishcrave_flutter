@@ -11,7 +11,18 @@ class BrandIcon extends StatelessWidget {
     this.color,
     this.semanticLabel,
     this.textDirection,
-  });
+  }) : _inheritForeground = false;
+
+  /// Use inside filled or disabled controls whose foreground conveys state.
+  const BrandIcon.foreground(
+    this.icon, {
+    super.key,
+    this.size,
+    this.color,
+    this.semanticLabel,
+    this.textDirection,
+  }) : _inheritForeground = true;
+  final bool _inheritForeground;
   final IconData? icon;
   final double? size;
   final Color? color;
@@ -19,17 +30,14 @@ class BrandIcon extends StatelessWidget {
   final TextDirection? textDirection;
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final effectiveColor = color ?? IconTheme.of(context).color;
-    final destructive = color == Colors.red || color == scheme.error;
-    // Filled controls retain their contrasting foreground; standalone icons
-    // share the exact same brand teal in both appearances, without decoration.
-    final onFilled =
-        effectiveColor == scheme.onPrimary || effectiveColor == Colors.white;
     return Icon(
       icon,
       size: size,
-      color: destructive ? color : (onFilled ? effectiveColor : brandTeal),
+      // Brand glyphs stay teal even inside neutral Material icon themes.
+      // Explicit colors and control foregrounds preserve contrast and state.
+      color:
+          color ??
+          (_inheritForeground ? IconTheme.of(context).color : brandTeal),
       semanticLabel: semanticLabel,
       textDirection: textDirection,
     );

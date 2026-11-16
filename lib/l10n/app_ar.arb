@@ -594,6 +594,30 @@
   "emailStatusOpened": "فُتحت الرسالة بحسب المزود",
   "emailStatusClicked": "فُتح الرابط بحسب المزود",
   "mediaVideoUnavailable": "الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا.",
+  "authCodeSent": "أدخل الرمز المكوّن من ٦ أرقام المُرسل إلى\n{number}",
+  "authSixDigitCode": "أدخل الرمز المكوّن من ٦ أرقام.",
+  "authEgypt": "مصر",
+  "authSaudiArabia": "السعودية",
+  "authUae": "الإمارات العربية المتحدة",
+  "authUnitedStates": "الولايات المتحدة",
+  "authUnitedKingdom": "المملكة المتحدة",
+  "authIndia": "الهند",
+  "@authCodeSent": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "authInvalidCode": "الرمز غير مطابق. تحقق من الرسالة وحاول مجددًا.",
+  "authExpiredCode": "انتهت صلاحية الرمز. أرسل رمزًا جديدًا.",
+  "authPhoneUnavailable": "تسجيل الدخول بالهاتف غير مُعدّ لهذا الإصدار على آيفون بعد.",
+  "authCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحين.",
+  "authEmailInUse": "يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلًا من ذلك.",
+  "authDisabled": "تم تعطيل هذا الحساب.",
+  "authTooManyAttempts": "محاولات كثيرة. انتظر قليلًا وحاول مجددًا.",
+  "authConnection": "تعذّر الاتصال. تحقق من اتصالك وحاول مجددًا.",
+  "authCodeFailure": "تعذّر إرسال رمز التحقق. حاول مجددًا.",
   "permTitle": "استمتع بكل مزايا ديشكريف",
   "permDescription": "اختر كيف تشارك تجارب الطعام وتبقى على تواصل.",
   "permNotifications": "الإشعارات",

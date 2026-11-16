@@ -207,7 +207,7 @@ class CategoryStrip extends StatelessWidget {
   final ValueChanged<String> onSelect;
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 88,
+    height: 88 + (MediaQuery.textScalerOf(context).scale(12) - 12) * 1.8,
     child: ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 22),
       scrollDirection: Axis.horizontal,
@@ -219,7 +219,7 @@ class CategoryStrip extends StatelessWidget {
         return Column(
           children: [
             Semantics(
-              label: '${c.name} category',
+              label: categoryLabel(context, c.name),
               selected: active,
               button: true,
               child: Material(
@@ -237,7 +237,9 @@ class CategoryStrip extends StatelessWidget {
                     child: BrandIcon(
                       c.icon,
                       color: active
-                          ? Theme.of(context).colorScheme.surface
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).brightness == Brightness.dark
+                          ? Theme.of(context).colorScheme.onSurfaceVariant
                           : Theme.of(context).colorScheme.primary,
                       size: 23,
                     ),
@@ -249,7 +251,9 @@ class CategoryStrip extends StatelessWidget {
             Text(
               categoryLabel(context, c.name),
               style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Theme.of(context).colorScheme.onSurface
+                    : Theme.of(context).colorScheme.primary,
                 fontSize: 12,
               ),
             ),

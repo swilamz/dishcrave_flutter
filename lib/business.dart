@@ -1205,7 +1205,7 @@ class BusinessDraftDashboard extends StatelessWidget {
                   builder: (_) => const BusinessApplicationScreen(),
                 ),
               ),
-              icon: const BrandIcon(Icons.storefront_outlined),
+              icon: const BrandIcon.foreground(Icons.storefront_outlined),
               label: Text(l.bizSetup),
             ),
           ],

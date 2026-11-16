@@ -226,7 +226,7 @@ class _PostCardState extends State<PostCard> {
                           : Icons.favorite_border,
                       color: s.liked.contains(p.id)
                           ? Theme.of(context).colorScheme.tertiary
-                          : Theme.of(context).colorScheme.onSurface,
+                          : Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ),

@@ -1767,6 +1767,62 @@ class AppLocalizationsAr extends AppLocalizations {
       'الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا.';
 
   @override
+  String authCodeSent(String number) {
+    return 'أدخل الرمز المكوّن من ٦ أرقام المُرسل إلى\n$number';
+  }
+
+  @override
+  String get authSixDigitCode => 'أدخل الرمز المكوّن من ٦ أرقام.';
+
+  @override
+  String get authEgypt => 'مصر';
+
+  @override
+  String get authSaudiArabia => 'السعودية';
+
+  @override
+  String get authUae => 'الإمارات العربية المتحدة';
+
+  @override
+  String get authUnitedStates => 'الولايات المتحدة';
+
+  @override
+  String get authUnitedKingdom => 'المملكة المتحدة';
+
+  @override
+  String get authIndia => 'الهند';
+
+  @override
+  String get authInvalidCode =>
+      'الرمز غير مطابق. تحقق من الرسالة وحاول مجددًا.';
+
+  @override
+  String get authExpiredCode => 'انتهت صلاحية الرمز. أرسل رمزًا جديدًا.';
+
+  @override
+  String get authPhoneUnavailable =>
+      'تسجيل الدخول بالهاتف غير مُعدّ لهذا الإصدار على آيفون بعد.';
+
+  @override
+  String get authCredentials => 'البريد الإلكتروني أو كلمة المرور غير صحيحين.';
+
+  @override
+  String get authEmailInUse =>
+      'يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلًا من ذلك.';
+
+  @override
+  String get authDisabled => 'تم تعطيل هذا الحساب.';
+
+  @override
+  String get authTooManyAttempts => 'محاولات كثيرة. انتظر قليلًا وحاول مجددًا.';
+
+  @override
+  String get authConnection => 'تعذّر الاتصال. تحقق من اتصالك وحاول مجددًا.';
+
+  @override
+  String get authCodeFailure => 'تعذّر إرسال رمز التحقق. حاول مجددًا.';
+
+  @override
   String get permTitle => 'استمتع بكل مزايا ديشكريف';
 
   @override

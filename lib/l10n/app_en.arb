@@ -594,6 +594,30 @@
   "emailStatusOpened": "Opened (provider reported)",
   "emailStatusClicked": "Link opened (provider reported)",
   "mediaVideoUnavailable": "Video unavailable. Check Tailscale or your local connection, then retry.",
+  "authCodeSent": "Enter the 6-digit code sent to\n{number}",
+  "authSixDigitCode": "Enter the 6-digit code.",
+  "authEgypt": "Egypt",
+  "authSaudiArabia": "Saudi Arabia",
+  "authUae": "United Arab Emirates",
+  "authUnitedStates": "United States",
+  "authUnitedKingdom": "United Kingdom",
+  "authIndia": "India",
+  "@authCodeSent": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "authInvalidCode": "That code does not match. Check the message and try again.",
+  "authExpiredCode": "That code expired. Send a new one.",
+  "authPhoneUnavailable": "Phone sign-in is not configured for this iPhone build yet.",
+  "authCredentials": "That email or password does not match an account.",
+  "authEmailInUse": "An account with this email already exists. Log in instead.",
+  "authDisabled": "This account has been disabled.",
+  "authTooManyAttempts": "Too many attempts. Wait a moment and try again.",
+  "authConnection": "Could not connect. Check your connection and try again.",
+  "authCodeFailure": "Could not send the verification code. Please try again.",
   "permTitle": "Make the most of Dishcrave",
   "permDescription": "Choose how you share food and stay connected.",
   "permNotifications": "Notifications",

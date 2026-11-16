@@ -288,11 +288,9 @@ class _SocialShellState extends State<SocialShell> {
                                       .tertiary,
                                   child: BrandIcon(
                                     icon,
-                                    color: tab == i
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                     size: 25,
                                   ),
                                 ),

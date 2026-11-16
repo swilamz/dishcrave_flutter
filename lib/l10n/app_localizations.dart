@@ -3410,6 +3410,108 @@ abstract class AppLocalizations {
   /// **'Video unavailable. Check Tailscale or your local connection, then retry.'**
   String get mediaVideoUnavailable;
 
+  /// No description provided for @authCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code sent to\n{number}'**
+  String authCodeSent(String number);
+
+  /// No description provided for @authSixDigitCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code.'**
+  String get authSixDigitCode;
+
+  /// No description provided for @authEgypt.
+  ///
+  /// In en, this message translates to:
+  /// **'Egypt'**
+  String get authEgypt;
+
+  /// No description provided for @authSaudiArabia.
+  ///
+  /// In en, this message translates to:
+  /// **'Saudi Arabia'**
+  String get authSaudiArabia;
+
+  /// No description provided for @authUae.
+  ///
+  /// In en, this message translates to:
+  /// **'United Arab Emirates'**
+  String get authUae;
+
+  /// No description provided for @authUnitedStates.
+  ///
+  /// In en, this message translates to:
+  /// **'United States'**
+  String get authUnitedStates;
+
+  /// No description provided for @authUnitedKingdom.
+  ///
+  /// In en, this message translates to:
+  /// **'United Kingdom'**
+  String get authUnitedKingdom;
+
+  /// No description provided for @authIndia.
+  ///
+  /// In en, this message translates to:
+  /// **'India'**
+  String get authIndia;
+
+  /// No description provided for @authInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code does not match. Check the message and try again.'**
+  String get authInvalidCode;
+
+  /// No description provided for @authExpiredCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code expired. Send a new one.'**
+  String get authExpiredCode;
+
+  /// No description provided for @authPhoneUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone sign-in is not configured for this iPhone build yet.'**
+  String get authPhoneUnavailable;
+
+  /// No description provided for @authCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'That email or password does not match an account.'**
+  String get authCredentials;
+
+  /// No description provided for @authEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists. Log in instead.'**
+  String get authEmailInUse;
+
+  /// No description provided for @authDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has been disabled.'**
+  String get authDisabled;
+
+  /// No description provided for @authTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a moment and try again.'**
+  String get authTooManyAttempts;
+
+  /// No description provided for @authConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect. Check your connection and try again.'**
+  String get authConnection;
+
+  /// No description provided for @authCodeFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the verification code. Please try again.'**
+  String get authCodeFailure;
+
   /// No description provided for @permTitle.
   ///
   /// In en, this message translates to:

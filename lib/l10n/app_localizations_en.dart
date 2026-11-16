@@ -1756,6 +1756,66 @@ class AppLocalizationsEn extends AppLocalizations {
       'Video unavailable. Check Tailscale or your local connection, then retry.';
 
   @override
+  String authCodeSent(String number) {
+    return 'Enter the 6-digit code sent to\n$number';
+  }
+
+  @override
+  String get authSixDigitCode => 'Enter the 6-digit code.';
+
+  @override
+  String get authEgypt => 'Egypt';
+
+  @override
+  String get authSaudiArabia => 'Saudi Arabia';
+
+  @override
+  String get authUae => 'United Arab Emirates';
+
+  @override
+  String get authUnitedStates => 'United States';
+
+  @override
+  String get authUnitedKingdom => 'United Kingdom';
+
+  @override
+  String get authIndia => 'India';
+
+  @override
+  String get authInvalidCode =>
+      'That code does not match. Check the message and try again.';
+
+  @override
+  String get authExpiredCode => 'That code expired. Send a new one.';
+
+  @override
+  String get authPhoneUnavailable =>
+      'Phone sign-in is not configured for this iPhone build yet.';
+
+  @override
+  String get authCredentials =>
+      'That email or password does not match an account.';
+
+  @override
+  String get authEmailInUse =>
+      'An account with this email already exists. Log in instead.';
+
+  @override
+  String get authDisabled => 'This account has been disabled.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Too many attempts. Wait a moment and try again.';
+
+  @override
+  String get authConnection =>
+      'Could not connect. Check your connection and try again.';
+
+  @override
+  String get authCodeFailure =>
+      'Could not send the verification code. Please try again.';
+
+  @override
   String get permTitle => 'Make the most of Dishcrave';
 
   @override

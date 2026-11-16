@@ -79,7 +79,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
   }
 
   Future<void> send() async {
-    final text = input.text.trim();
+    final text = input.text.trim(), replyParent = parent;
     if (text.isEmpty || sending) return;
     final s = SocialScope.of(context);
     setState(() {
@@ -94,7 +94,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
           'uid': 'me',
           'name': widget.post.demo ? 'You (demo)' : s.handle,
           'text': text,
-          'parent': parent,
+          'parent': replyParent,
           'date': DateTime.now(),
         });
       } else {
@@ -106,9 +106,11 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
             .collection('posts')
             .doc(widget.post.id)
             .collection('comments');
-        if (pendingText != text || pendingParent != parent) pendingId = null;
+        if (pendingText != text || pendingParent != replyParent) {
+          pendingId = null;
+        }
         pendingText = text;
-        pendingParent = parent;
+        pendingParent = replyParent;
         pendingId ??= collection.doc().id;
         final ref = collection.doc(pendingId);
         await db.runTransaction((transaction) async {
@@ -117,7 +119,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
             final saved = existing.data()!;
             if (saved['uid'] != uid ||
                 saved['text'] != text ||
-                saved['parentId'] != parent) {
+                saved['parentId'] != replyParent) {
               throw StateError('Retry with a new comment.');
             }
             return;
@@ -126,7 +128,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
             'uid': uid,
             'name': s.handle,
             'text': text,
-            'parentId': parent,
+            'parentId': replyParent,
             'createdAt': FieldValue.serverTimestamp(),
           });
         });
@@ -141,9 +143,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
       focus.requestFocus();
     } catch (_) {
       if (mounted) {
-        setState(
-          () => error = 'Could not send. Your text is still here; try again.',
-        );
+        setState(() => error = AppLocalizations.of(context).sendFailure);
       }
     } finally {
       if (mounted) setState(() => sending = false);
@@ -213,14 +213,16 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                   children: [
                     if (row['date'] is DateTime) RelativeTime(row['date']),
                     TextButton(
-                      onPressed: () {
-                        setState(() {
-                          parent = reply ? row['parent'] : id;
-                          replyingTo = row['name'];
-                          pendingId = null;
-                        });
-                        focus.requestFocus();
-                      },
+                      onPressed: sending
+                          ? null
+                          : () {
+                              setState(() {
+                                parent = reply ? row['parent'] : id;
+                                replyingTo = row['name'];
+                                pendingId = null;
+                              });
+                              focus.requestFocus();
+                            },
                       child: Text(AppLocalizations.of(context).reply),
                     ),
                   ],
@@ -316,9 +318,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: (MediaQuery.sizeOf(context).height - keyboard - 100)
-              .clamp(120, 600)
-              .toDouble(),
+          height: 600,
           child: Column(
             children: [
               Padding(
@@ -411,50 +411,87 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                     ),
                     IconButton(
                       tooltip: AppLocalizations.of(context).ui10,
-                      onPressed: () => setState(() {
-                        parent = null;
-                        replyingTo = null;
-                        pendingId = null;
-                      }),
+                      onPressed: sending
+                          ? null
+                          : () => setState(() {
+                              parent = null;
+                              replyingTo = null;
+                              pendingId = null;
+                            }),
                       icon: const BrandIcon(Icons.close, size: 18),
                     ),
                   ],
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 12, 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: input,
-                        focusNode: focus,
-                        readOnly: sending,
-                        onTapOutside: (_) => focus.unfocus(),
-                        minLines: 1,
-                        maxLines: 4,
-                        maxLength: 1000,
-                        textInputAction: TextInputAction.newline,
-                        decoration: InputDecoration(
-                          hintText: parent == null
-                              ? AppLocalizations.of(context).addComment
-                              : AppLocalizations.of(context).writeReply,
-                          counterText: '',
+                child: TextFieldTapRegion(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: input,
+                          focusNode: focus,
+                          readOnly: sending,
+                          onTapOutside: (_) => focus.unfocus(),
+                          minLines: 1,
+                          maxLines: 4,
+                          maxLength: 1000,
+                          textInputAction: TextInputAction.newline,
+                          decoration: InputDecoration(
+                            hintText: parent == null
+                                ? AppLocalizations.of(context).addComment
+                                : AppLocalizations.of(context).writeReply,
+                            counterText: '',
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    IconButton.filled(
-                      tooltip: AppLocalizations.of(context).sendComment,
-                      onPressed: sending ? null : send,
-                      icon: sending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const BrandIcon(Icons.arrow_upward),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: input,
+                        builder: (context, value, _) => IconButton.filled(
+                          key: const ValueKey('send-comment'),
+                          tooltip: AppLocalizations.of(context).sendComment,
+                          onPressed: sending || value.text.trim().isEmpty
+                              ? null
+                              : send,
+                          style: IconButton.styleFrom(
+                            fixedSize: const Size(48, 48),
+                            padding: const EdgeInsets.all(12),
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimary,
+                            disabledBackgroundColor: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                            disabledForegroundColor: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: .38),
+                          ),
+                          icon: sending
+                              ? SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary,
+                                  ),
+                                )
+                              : const BrandIcon.foreground(Icons.arrow_upward),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

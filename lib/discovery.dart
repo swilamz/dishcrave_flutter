@@ -239,7 +239,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                   showDragHandle: true,
                   builder: (_) => ReviewSheet(r),
                 ),
-                icon: const BrandIcon(Icons.edit_outlined, size: 18),
+                icon: const BrandIcon.foreground(Icons.edit_outlined, size: 18),
                 label: Text(AppLocalizations.of(context).ui71),
               ),
             ),
