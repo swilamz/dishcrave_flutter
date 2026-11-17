@@ -12,15 +12,14 @@ import 'interface_labels.dart';
 
 import 'package:flutter/material.dart';
 
-import 'data.dart';
 import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 import 'post_widgets.dart';
-import 'discovery.dart';
 import 'profile.dart';
 import 'composer.dart';
-import 'demo_map.dart';
+import 'restaurant_picker.dart';
+import 'restaurant_directions.dart';
 import 'ios_refresh.dart';
 
 class SocialShell extends StatefulWidget {
@@ -98,39 +97,13 @@ class _SocialShellState extends State<SocialShell> {
       selectTab(2);
       return;
     }
-    final place = await showModalBottomSheet<Restaurant>(
-      context: context,
-      useSafeArea: true,
-      builder: (context) => SafeArea(
-        top: false,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                AppLocalizations.of(context).completion45,
-                style: Theme.of(context).textTheme.headlineMedium!
-                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
-              ),
-            ),
-            ...restaurants.map(
-              (r) => ListTile(
-                title: Text(r.name),
-                trailing: const BrandIcon(Icons.chevron_right),
-                onTap: () => Navigator.pop(context, r),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    final place = await pickRestaurant(context);
     if (!mounted || place == null) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => ReviewSheet(place),
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RestaurantBusinessProfile(id: place.id),
+      ),
     );
   }
 
@@ -562,18 +535,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   .contains(q),
         )
         .toList();
-    final places = restaurants
-        .where(
-          (r) =>
-              (category == 'All' || r.category == category) &&
-              '${r.name} ${r.cuisine}'.toLowerCase().contains(q),
-        )
-        .toList();
-    final people = creators
-        .where(
-          (c) => '${c.name} ${c.handle} ${c.bio}'.toLowerCase().contains(q),
-        )
-        .toList();
+    final people =
+        <String, Creator>{
+              for (final p in s.posts)
+                if (!p.demo && p.author != 'me')
+                  p.author: Creator(
+                    p.author,
+                    p.authorName,
+                    p.authorHandle,
+                    '',
+                    '',
+                  ),
+            }.values
+            .where((c) => '${c.name} ${c.handle}'.toLowerCase().contains(q))
+            .toList();
     return ListView(
       key: const PageStorageKey('explore'),
       children: [
@@ -619,7 +594,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ],
           ),
         ),
-        if (s.cloudSocial != null && section != 'Places')
+        if (s.cloudSocial != null &&
+            section != 'Places' &&
+            query.trim().isNotEmpty)
           BusinessDirectory(query: query),
         CategoryStrip(
           selected: category,
@@ -693,41 +670,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
             const SectionHeading('People'),
             ...people.map((c) => creatorTile(s, c)),
           ],
-          if (q.isNotEmpty && places.isNotEmpty) ...[
-            const SectionHeading('Places'),
-            ...places.map(
-              (r) => ListTile(
-                title: Text(r.name),
-                subtitle: Text(r.cuisine),
-                leading: BrandIcon(
-                  Icons.place_outlined,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                onTap: () => openRestaurant(context, r),
-              ),
-            ),
-          ],
         ],
-        if (section == 'Map') NearbyDemoMap(places: places),
+        if (section == 'Map' && s.cloudSocial != null)
+          RestaurantDirections(query: query),
         if (section == 'Places') ...[
-          const SectionHeading('Places worth knowing'),
+          SectionHeading(AppLocalizations.of(context).dirPlaces),
           if (s.cloudSocial != null)
             BusinessPlacesList(
               query: query,
               category: category,
-              showEmpty: places.isEmpty,
+              showEmpty: true,
             ),
-          if (places.isEmpty && s.cloudSocial == null)
+          if (s.cloudSocial == null)
             EmptyState(
               AppLocalizations.of(context).ui48,
-              AppLocalizations.of(context).ui86,
+              AppLocalizations.of(context).completion49,
             ),
-          ...places.map(
-            (r) => Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
-              child: PlaceCard(r),
-            ),
-          ),
         ],
         if (section == 'Creators') ...[
           const SectionHeading('Find your food people'),
@@ -745,18 +703,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   Widget creatorTile(SocialStore s, Creator c) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-    leading: Avatar(c.name, onTap: () => openCreator(context, c)),
+    leading: s.cloudSocial == null
+        ? Avatar(c.name, onTap: () => openUserProfile(context, c.id))
+        : UserAvatar(c.id, c.name, onTap: () => openUserProfile(context, c.id)),
     title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
     subtitle: Text('@${c.handle}', style: const TextStyle(fontSize: 12)),
-    onTap: () => openCreator(context, c),
-    trailing: TextButton(
-      onPressed: () => s.toggle(s.following, c.id),
-      child: Text(
-        s.following.contains(c.id)
-            ? AppLocalizations.of(context).following
-            : AppLocalizations.of(context).follow,
-      ),
-    ),
+    onTap: () => openUserProfile(context, c.id),
+    trailing: !s.canFollow(c.id)
+        ? null
+        : TextButton(
+            onPressed: () => s.toggle(s.following, c.id),
+            child: Text(
+              s.following.contains(c.id)
+                  ? AppLocalizations.of(context).following
+                  : AppLocalizations.of(context).follow,
+            ),
+          ),
   );
 }
 

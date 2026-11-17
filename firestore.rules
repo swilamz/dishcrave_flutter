@@ -142,6 +142,7 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.token.admin == true;
       allow write: if false;
     }
+    match /restaurantImportAudit/{id} { allow read: if signedIn() && request.auth.token.admin == true; allow write: if false; }
     match /businessVerificationAudit/{id} {
       allow read: if signedIn() && request.auth.token.admin == true;
       allow write: if false;
@@ -152,6 +153,8 @@ service cloud.firestore {
     match /restaurants/{rid} {
       allow read: if signedIn(); allow write: if false;
       match /followers/{uid} { allow read: if signedIn(); allow write: if false; }
+      match /menuItemReviews/{id} { allow read: if signedIn(); allow write: if false; }
+      match /menuItemStats/{id} { allow read: if signedIn(); allow write: if false; }
       match /reviews/{uid} { allow read: if signedIn(); allow write: if false; }
       match /dailyMetrics/{day} { allow read: if manager(rid); allow write: if false; }
     }

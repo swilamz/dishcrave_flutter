@@ -13,7 +13,7 @@ import 'dishcrave_flow_test.dart';
 void main() {
   test('refresh keeps the sample feed stable and does not overlap', () async {
     SharedPreferences.setMockInitialValues({});
-    final s = SocialStore();
+    final s = SocialStore(demoContent: true);
     await s.load();
     final before = s.recommended.map((p) => p.id).toList();
     final first = s.refreshFeed();

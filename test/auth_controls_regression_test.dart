@@ -83,15 +83,22 @@ void main() {
               brightness: brightness,
             ),
           );
+          await tester.pump(const Duration(milliseconds: 300));
           await tester.pumpAndSettle();
           final icon = tester.widget<Icon>(find.byIcon(category.icon));
           final scheme = dishcraveTheme(brightness).colorScheme;
           expect(
             icon.color,
-            scheme.onPrimary,
+            scheme.onTertiary,
             reason: '${category.name}, $brightness',
           );
-          expect(icon.color, isNot(scheme.primary));
+          expect(icon.color, isNot(scheme.tertiary));
+          final a = icon.color!.computeLuminance(),
+              b = scheme.tertiary.computeLuminance();
+          expect(
+            ((a > b ? a : b) + .05) / ((a < b ? a : b) + .05),
+            greaterThanOrEqualTo(3), // WCAG non-text control contrast.
+          );
         }
       }
     },

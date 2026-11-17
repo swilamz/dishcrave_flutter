@@ -1,3 +1,5 @@
+import 'restaurant_picker.dart';
+import 'restaurant_profile_repository.dart';
 import 'menu_scanner.dart';
 import 'dish_plate_icon.dart';
 import 'business_dashboard_screen.dart';
@@ -711,9 +713,8 @@ class BusinessDirectory extends StatelessWidget {
           }
           if (!snapshot.hasData) return const LinearProgressIndicator();
           final rows = snapshot.data!.docs.where(
-            (d) => d.data()['name'].toString().toLowerCase().contains(
-              query.toLowerCase(),
-            ),
+            (d) =>
+                restaurantMatches(RestaurantProfileData(d.id, d.data()), query),
           );
           return Column(
             children: [
@@ -722,10 +723,16 @@ class BusinessDirectory extends StatelessWidget {
                   leading: SizedBox(
                     width: 44,
                     height: 44,
-                    child: RemoteMediaImage(d.data()['logoId']),
+                    child: (d.data()['logoId'] as String? ?? '').isEmpty
+                        ? const Icon(Icons.storefront_outlined)
+                        : RemoteMediaImage(d.data()['logoId']),
                   ),
                   title: Text(d.data()['name']),
-                  subtitle: Text(d.data()['location']),
+                  subtitle: Text(
+                    d.data()['address'] as String? ??
+                        d.data()['location'] as String? ??
+                        '',
+                  ),
                   trailing: d.data()['verificationStatus'] == 'approved'
                       ? const BrandIcon(Icons.verified)
                       : null,

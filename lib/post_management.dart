@@ -192,6 +192,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
         'location': location.text.trim(),
         'restaurantId': widget.post.restaurantId,
         'businessRestaurantId': widget.post.businessRestaurantId,
+        'businessMenuItemId': widget.post.businessMenuItemId,
       });
       if (mounted) Navigator.pop(context);
     } catch (e) {

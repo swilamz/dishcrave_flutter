@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'business.dart';
+import 'restaurant_picker.dart';
 import 'l10n/app_localizations.dart';
 import 'restaurant_media_viewer.dart';
 import 'restaurant_profile_repository.dart';
@@ -14,7 +15,7 @@ bool matchesBusinessPlace(
   String category,
 ) {
   final search = query.trim().toLowerCase();
-  if (!'${r.name} ${r.category} ${r.location}'.toLowerCase().contains(search)) {
+  if (!restaurantMatches(r, search)) {
     return false;
   }
   if (category == 'All') return true;
@@ -205,14 +206,18 @@ class _BusinessPlaceCardState extends State<BusinessPlaceCard> {
                           builder: (_) => RestaurantBusinessProfile(id: r.id),
                         ),
                       ),
-                  child:
-                      (widget.imageBuilder ??
-                      (id, fit, width) => restaurantImage(
-                        context,
-                        id,
-                        fit,
-                        width,
-                      ))(r.cover, BoxFit.cover, 1000),
+                  child: r.cover.isEmpty && widget.imageBuilder == null
+                      ? RestaurantCoverPlaceholder(
+                          name: r.name,
+                          category: r.category,
+                        )
+                      : (widget.imageBuilder ??
+                            (id, fit, width) => restaurantImage(
+                              context,
+                              id,
+                              fit,
+                              width,
+                            ))(r.cover, BoxFit.cover, 1000),
                 ),
                 PositionedDirectional(
                   top: 8,

@@ -22,6 +22,7 @@ class FirestorePosts {
     location: j['location'] ?? '',
     restaurantId: j['restaurantId'],
     businessRestaurantId: j['businessRestaurantId'],
+    businessMenuItemId: j['businessMenuItemId'],
     attachments: (j['media'] as List)
         .map(
           (m) => PostMedia(
@@ -51,6 +52,7 @@ class FirestorePosts {
             location: j['location'] ?? '',
             restaurantId: j['restaurantId'],
             businessRestaurantId: j['businessRestaurantId'],
+            businessMenuItemId: j['businessMenuItemId'],
             attachments: (j['media'] as List)
                 .map(
                   (m) => PostMedia(
@@ -97,6 +99,7 @@ class FirestorePosts {
       'location': post.location,
       'restaurantId': post.restaurantId,
       'businessRestaurantId': post.businessRestaurantId,
+      'businessMenuItemId': post.businessMenuItemId,
       'mediaIds': ids,
     });
     progress(1);

@@ -1,4 +1,7 @@
 import 'business.dart';
+import 'menu_item_detail.dart';
+import 'restaurant_picker.dart';
+import 'restaurant_profile_repository.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -310,7 +313,10 @@ class _PostCardState extends State<PostCard> {
                   child: RelativeTime(p.createdAt!),
                 ),
               if (p.businessRestaurantId != null)
-                _RestaurantTag(id: p.businessRestaurantId!),
+                _RestaurantTag(
+                  id: p.businessRestaurantId!,
+                  itemId: p.businessMenuItemId,
+                ),
               if (place != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 9),
@@ -541,8 +547,9 @@ class PostActionButton extends StatelessWidget {
 }
 
 class _RestaurantTag extends StatefulWidget {
-  const _RestaurantTag({required this.id});
+  const _RestaurantTag({required this.id, this.itemId});
   final String id;
+  final String? itemId;
   @override
   State<_RestaurantTag> createState() => _RestaurantTagState();
 }
@@ -558,26 +565,32 @@ class _RestaurantTagState extends State<_RestaurantTag> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        future: request,
-        builder: (context, snapshot) {
-          final data = snapshot.data?.data();
-          if (data == null) return const SizedBox.shrink();
-          return TextButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => RestaurantBusinessProfile(id: widget.id),
-              ),
-            ),
-            icon: const BrandIcon(Icons.storefront_outlined, size: 16),
-            label: Text(
-              data['name'],
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          );
-        },
+  Widget build(
+    BuildContext context,
+  ) => FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    future: request,
+    builder: (context, snapshot) {
+      final data = snapshot.data?.data();
+      if (data == null) return const SizedBox.shrink();
+      return TextButton.icon(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => widget.itemId == null
+                ? RestaurantBusinessProfile(id: widget.id)
+                : MenuItemDetail(
+                    restaurantId: widget.id,
+                    itemId: widget.itemId!,
+                  ),
+          ),
+        ),
+        icon: const BrandIcon(Icons.storefront_outlined, size: 16),
+        label: Text(
+          '${data['name']}${widget.itemId == null ? '' : ' · ${restaurantItems(RestaurantProfileData(widget.id, data)).where((i) => i.id == widget.itemId).firstOrNull?.name ?? ''}'}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       );
+    },
+  );
 }

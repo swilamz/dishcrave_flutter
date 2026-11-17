@@ -2,6 +2,61 @@ import 'package:flutter/material.dart';
 
 import 'l10n/app_localizations.dart';
 import 'remote_media_image.dart';
+import 'dish_plate_icon.dart';
+
+/// Original artwork-free cover when business photography cannot be reused.
+/// It identifies the listing without pretending to be a photograph or logo.
+class RestaurantCoverPlaceholder extends StatelessWidget {
+  const RestaurantCoverPlaceholder({
+    super.key,
+    required this.name,
+    required this.category,
+  });
+  final String name, category;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), scheme = theme.colorScheme;
+    return ColoredBox(
+      color: scheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            DishPlateIcon(size: 36, color: scheme.tertiary),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 typedef RestaurantImageBuilder = Widget Function(
   String id,

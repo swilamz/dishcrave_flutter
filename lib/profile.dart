@@ -11,14 +11,12 @@ import 'app_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'data.dart';
 import 'permissions_intro.dart';
 import 'profile_setup.dart';
 import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 import 'post_widgets.dart';
-import 'discovery.dart';
 import 'menu_scanner.dart';
 import 'composer.dart';
 import 'ios_refresh.dart';
@@ -552,23 +550,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           PhotoGrid(s.posts.where((p) => s.savedPosts.contains(p.id)).toList()),
         if (section == 'Places' && s.cloudSocial != null)
           const SavedBusinessPlaces(),
-        if (section == 'Places')
-          s.savedRestaurants.isEmpty
-              ? EmptyState(
-                  AppLocalizations.of(context).ui37,
-                  AppLocalizations.of(context).ui64,
-                )
-              : Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Wrap(
-                    spacing: 16,
-                    runSpacing: 20,
-                    children: restaurants
-                        .where((r) => s.savedRestaurants.contains(r.id))
-                        .map((r) => PlaceCard(r))
-                        .toList(),
-                  ),
-                ),
       ],
     );
   }

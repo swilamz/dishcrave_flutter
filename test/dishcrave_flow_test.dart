@@ -106,7 +106,7 @@ Future<void> launch(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(DishcraveApp(auth: auth));
+  await tester.pumpWidget(DishcraveApp(auth: auth, store: SocialStore(demoContent: true)));
   await tester.pump();
   await tester.pump(const Duration(seconds: 2));
   await tester.pumpAndSettle();
@@ -254,7 +254,7 @@ void main() {
     await finishReviewerSetup(tester);
     expect(find.byKey(const ValueKey('nav-Home')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(DishcraveApp(auth: auth));
+    await tester.pumpWidget(DishcraveApp(auth: auth, store: SocialStore(demoContent: true)));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
@@ -287,7 +287,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Saved'));
     await tester.pumpAndSettle();
-    expect(find.text('Pasta Lab'), findsOneWidget);
+    expect(find.text('Pasta Lab'), findsNothing); // Fictional tags are hidden.
   });
   testWidgets('all destinations render at compact and tablet widths', (
     tester,

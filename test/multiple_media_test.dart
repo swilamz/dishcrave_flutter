@@ -103,7 +103,7 @@ void main() {
       );
       await tester.tap(find.text('Choose media'));
       await tester.pumpAndSettle();
-      expect(find.text('6/6 selected'), findsOneWidget);
+      expect(find.text('6/6 · Media selected'), findsOneWidget);
       expect(
         tester
             .widget<TextButton>(
@@ -114,11 +114,11 @@ void main() {
       );
       await tester.tap(find.byTooltip('Remove media 1'));
       await tester.pumpAndSettle();
-      expect(find.text('5/6 selected'), findsOneWidget);
+      expect(find.text('5/6 · Media selected'), findsOneWidget);
       await tester.tap(find.text('Add more'));
       await tester.pumpAndSettle();
       expect(limits, [6, 1]);
-      expect(find.text('6/6 selected'), findsOneWidget);
+      expect(find.text('6/6 · Media selected'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       store.dispose();
     },
@@ -253,7 +253,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add more'));
     await tester.pumpAndSettle();
-    expect(find.text('1/6 selected'), findsOneWidget);
+    expect(find.text('1/6 · Media selected'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     store.dispose();
   });

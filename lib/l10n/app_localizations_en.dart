@@ -2477,4 +2477,104 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanDraftFailed =>
       'Local draft recovery is unavailable. Keep this screen open until your menu is saved.';
+
+  @override
+  String get dirSearch => 'Search restaurants, cafés or menu items';
+
+  @override
+  String get dirUnclaimed => 'Unclaimed listing';
+
+  @override
+  String get dirPartialMenu =>
+      'Selected menu items · availability and prices may change';
+
+  @override
+  String get dirMenuItem => 'Menu item (optional)';
+
+  @override
+  String get dirChooseItem => 'Choose a menu item';
+
+  @override
+  String get dirNoItems => 'No published menu items yet';
+
+  @override
+  String get dirChooseRestaurant => 'Tag a restaurant (optional)';
+
+  @override
+  String get dirRemove => 'Remove restaurant tag';
+
+  @override
+  String get dirSource => 'Menu source';
+
+  @override
+  String get dirReviewed => 'Research checked';
+
+  @override
+  String get itemReviews => 'Item reviews';
+
+  @override
+  String get itemNoReviews =>
+      'No reviews yet. Be the first to share your experience.';
+
+  @override
+  String get itemWriteReview => 'Review this item';
+
+  @override
+  String get itemEditReview => 'Edit your review';
+
+  @override
+  String get itemDeleteReview => 'Delete your review?';
+
+  @override
+  String get itemReviewHint => 'How was it? (optional)';
+
+  @override
+  String get itemReviewSaved => 'Your review is saved.';
+
+  @override
+  String get itemReviewError =>
+      'Could not save your review. Your text is kept; please retry.';
+
+  @override
+  String get itemRatingRequired => 'Choose a rating from 1 to 5.';
+
+  @override
+  String get itemUnavailable => 'This menu item is no longer available.';
+
+  @override
+  String get itemRateOwn => 'Owners cannot review their own restaurant.';
+
+  @override
+  String get itemDeleteError => 'Could not delete your review. Please retry.';
+
+  @override
+  String get itemReviewCount => 'reviews';
+
+  @override
+  String get dirMapHint =>
+      'Open a restaurant’s verified address in Maps. Exact pins are shown only when coordinates are verified.';
+
+  @override
+  String get dirPlaces => 'Places worth knowing';
+
+  @override
+  String get dirAddressOnly => 'Address-based directions';
+
+  @override
+  String get dirMenu => 'Browse menu & item reviews';
+
+  @override
+  String get dirGeneralPost =>
+      'Restaurant tagging is optional. Your story can stand on its own.';
+
+  @override
+  String get itemDeleteBody =>
+      'Your rating and review will be removed from this item.';
+
+  @override
+  String get dirMediaSelected => 'Media selected';
+
+  @override
+  String get dirBrandMenuHint =>
+      'These items are documented for the brand. Confirm availability with this branch.';
 }

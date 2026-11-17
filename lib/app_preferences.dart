@@ -74,6 +74,7 @@ ThemeData dishcraveTheme(Brightness brightness) {
     outlineVariant: dark ? const Color(0xFF44464A) : const Color(0xFFD5DCD5),
     onSurfaceVariant: dark ? const Color(0xFFB0B3B8) : const Color(0xFF647470),
     tertiary: dark ? const Color(0xFFFFAB88) : const Color(0xFFCC5933),
+    onTertiary: dark ? const Color(0xFF18191A) : const Color(0xFFFAF7ED),
     secondary: dark ? const Color(0xFFB6C79A) : const Color(0xFF5E6B4A),
   );
   return ThemeData(

@@ -1,3 +1,4 @@
+import 'menu_item_detail.dart';
 import 'business_menu.dart';
 import 'business_menu_widgets.dart';
 
@@ -350,6 +351,18 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                 ),
                               ],
                             ),
+                            if (r.text('listingKind') == 'unclaimed')
+                              Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Text(
+                                  l.dirUnclaimed,
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
                             if (r.location.isNotEmpty)
                               _Detail(
                                 icon: Icons.location_on_outlined,
@@ -803,6 +816,39 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 action: owner ? l.rpManageMedia : null,
                 onAction: () => widget.onManageMedia(r),
               ),
+              if (menu && r.text('listingKind') == 'unclaimed') ...[
+                Text(
+                  l.dirPartialMenu,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (menu &&
+                  r.text('listingKind') == 'unclaimed' &&
+                  r.text('menuScope') != 'branch')
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(l.dirBrandMenuHint),
+                ),
+              if (menu && (r.values['itemReviewCount'] as num? ?? 0) > 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.star,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.tertiary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${NumberFormat('0.0', l.localeName).format(r.values['itemRatingAverage'])} · ${NumberFormat.decimalPattern(l.localeName).format(r.values['itemReviewCount'])} ${l.itemReviewCount}',
+                      ),
+                    ],
+                  ),
+                ),
               if (menu && ids.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
@@ -830,8 +876,32 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverList.builder(
             itemCount: meals.length,
-            itemBuilder: (context, index) =>
-                BusinessMenuRow(meals[index], key: ValueKey(meals[index].id)),
+            itemBuilder: (context, index) => InkWell(
+              key: ValueKey(meals[index].id),
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => MenuItemDetail(
+                    restaurantId: r.id,
+                    itemId: meals[index].id,
+                  ),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  BusinessMenuRow(meals[index]),
+                  Text(
+                    l.itemReviews,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.tertiary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
           ),
         ),
       if (ids.isNotEmpty)

@@ -141,3 +141,15 @@ test('restaurant menu endpoint uses verified identity and requires authenticatio
  assert.equal((await send('alice')).status,403);assert.equal(actor,'alice');
  const result=await send('bob');assert.equal(result.status,200);assert.equal(actor,'bob');assert.deepEqual(await result.json(),{saved:true,revision:1});
 });
+
+test('item-review routes derive authorship from verified tokens and block unauthenticated calls',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'dishcrave-item-route-'));
+ const config={...loadConfig({MEDIA_STORAGE_ROOT:root,MIN_FREE_MB:'1'})},storage=await openStorage(config),calls=[];
+ const services={verify:async token=>{if(token!=='alice')throw new MediaError(401,'Invalid');return{uid:'alice'};},itemReview:async(...args)=>{calls.push(args);return{saved:true};}};
+ const server=createMediaApp({config,storage,services}).listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ t.after(async()=>{await new Promise(r=>server.close(r));await storage.close();await rm(root,{recursive:true,force:true});});
+ const url=`http://127.0.0.1:${server.address().port}/v1/business/restaurants/cafe/items/coffee/review`,body={rating:4,text:'Nice',expectedRevision:0,requestId:'route-test'};
+ assert.equal((await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).status,401);
+ for(const method of ['PUT','DELETE'])assert.equal((await fetch(url,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer alice'},body:JSON.stringify(body)})).status,200);
+ assert.equal(calls.length,2);assert.deepEqual(calls[0],['alice','cafe','coffee',body]);assert.equal(calls[1][4],true);
+});

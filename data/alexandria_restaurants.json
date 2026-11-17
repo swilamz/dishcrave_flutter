@@ -1,0 +1,976 @@
+{
+  "schemaVersion": 1,
+  "project": "dishcrave-app",
+  "researchedAt": "2026-11-17",
+  "restaurants": [
+    {
+      "id": "alex-delices-raml",
+      "name": "Délices · Raml Station",
+      "nameAr": "ديليس · محطة الرمل",
+      "sourceBusinessName": "Délices · Raml Station",
+      "branch": "Raml Station",
+      "category": "Café · Coffee · Dessert · Bakery",
+      "cuisine": "Greek / French / Egyptian",
+      "address": "46 Saad Zaghloul Street, Raml Station, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Alexandrian café and pâtisserie with coffee, pastries and Greek-inspired dishes.",
+      "officialWebsite": "https://delices1922.com/",
+      "contactUrl": "https://delices1922.com/",
+      "sources": [
+        {
+          "url": "https://delices1922.com/",
+          "purpose": "Official branch address and current service",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://delices1922.com/menu",
+          "purpose": "Official menu excerpt",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://delices1922.com/menu",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Official online excerpt checked 2026-11-17; prices exclude 12% service and 14% VAT, subject to change.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "turkish-coffee",
+          "schemaVersion": 2,
+          "name": "Turkish coffee",
+          "category": "Coffee",
+          "priceCents": 7500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "cappuccino",
+          "schemaVersion": 2,
+          "name": "Cappuccino",
+          "category": "Coffee",
+          "priceCents": 9500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "flat-white",
+          "schemaVersion": 2,
+          "name": "Flat white",
+          "category": "Coffee",
+          "priceCents": 13000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "latte",
+          "schemaVersion": 2,
+          "name": "Latte",
+          "category": "Coffee",
+          "priceCents": 9500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "greek-shakshuka",
+          "schemaVersion": 2,
+          "name": "Greek shakshuka",
+          "category": "Breakfast",
+          "priceCents": 22500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "croissant",
+          "schemaVersion": 2,
+          "name": "Croissant",
+          "category": "Bakery",
+          "priceCents": 4825,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "pastitsio",
+          "schemaVersion": 2,
+          "name": "Pastitsio",
+          "category": "Pasta",
+          "priceCents": 21500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "shrimp-alfredo",
+          "schemaVersion": 2,
+          "name": "Shrimp alfredo",
+          "category": "Pasta",
+          "priceCents": 44500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    },
+    {
+      "id": "alex-bruxies-fouad",
+      "name": "Bruxie’s · Fouad Street",
+      "nameAr": "بروكسيز · شارع فؤاد",
+      "sourceBusinessName": "Bruxie’s · Fouad Street",
+      "branch": "Fouad Street",
+      "category": "Café · Coffee · Burgers · Pasta · Pizza",
+      "cuisine": "International",
+      "address": "67 Fouad Street, beside Western Union, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Coffee and casual dining on Fouad Street.",
+      "officialWebsite": "https://bruxiesegypt.com/",
+      "contactUrl": "https://bruxiesegypt.com/",
+      "sources": [
+        {
+          "url": "https://bruxiesegypt.com/",
+          "purpose": "Official brand and Alexandria presence",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://nearbygpt.app/fouad-street/bruxies-fouad-street",
+          "purpose": "Branch address and dated menu",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://geteatnow.app/restaurant/bruxies",
+          "purpose": "Branch and menu corroboration",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://nearbygpt.app/fouad-street/bruxies-fouad-street",
+      "menuScope": "branch",
+      "menuSourceDate": "2026-05-10",
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Secondary branch menu dated 2026-05-10; prices omitted because current prices are unconfirmed.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "espresso",
+          "schemaVersion": 2,
+          "name": "Espresso",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "cappuccino",
+          "schemaVersion": 2,
+          "name": "Cappuccino",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "iced-latte",
+          "schemaVersion": 2,
+          "name": "Iced Latte",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "classic-burger",
+          "schemaVersion": 2,
+          "name": "Classic Burger",
+          "category": "Burgers",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "pesto-parmesan-pasta",
+          "schemaVersion": 2,
+          "name": "Pesto Parmesan Pasta",
+          "category": "Pasta",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    },
+    {
+      "id": "alex-trianon-le-salon",
+      "name": "Trianon · Le Salon",
+      "nameAr": "تريانون · لو سالون",
+      "sourceBusinessName": "Trianon · Le Salon",
+      "branch": "Le Salon, Raml Station",
+      "category": "Café · Coffee · Dessert · Bakery",
+      "cuisine": "International / Bakery",
+      "address": "52 Saad Zaghloul Street, Raml Station, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Historic café and pâtisserie at Raml Station.",
+      "officialWebsite": "https://www.trianon1905.com/",
+      "contactUrl": "https://www.trianon1905.com/",
+      "sources": [
+        {
+          "url": "https://www.trianon1905.com/locations",
+          "purpose": "Official branch identity and address",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://www.trianon1905.com/menu",
+          "purpose": "Official location menu directory",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://www.egmenus.com/restaurant/trianon",
+          "purpose": "Brand menu item corroboration",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://www.egmenus.com/restaurant/trianon",
+      "menuScope": "brand; Le Salon availability requires confirmation",
+      "menuSourceDate": "2026-09",
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Brand menu reported September 2026; branch availability and prices unconfirmed.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "chocolate-eclair",
+          "schemaVersion": 2,
+          "name": "Chocolate Eclair",
+          "category": "Dessert",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "croissant",
+          "schemaVersion": 2,
+          "name": "Croissant",
+          "category": "Bakery",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "club-sandwich",
+          "schemaVersion": 2,
+          "name": "Club Sandwich",
+          "category": "Sandwiches",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "alfredo-chicken-pasta",
+          "schemaVersion": 2,
+          "name": "Alfredo Chicken Pasta",
+          "category": "Pasta",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    },
+    {
+      "id": "alex-cilantro-alex-library",
+      "name": "Cilantro · Alex Library",
+      "nameAr": "سيلانترو · مكتبة الإسكندرية",
+      "sourceBusinessName": "Cilantro · Alex Library",
+      "branch": "Alex Library",
+      "category": "Café · Coffee",
+      "cuisine": "Coffee / Light meals",
+      "address": "Bibliotheca Alexandrina, El Shatby, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Coffee stop beside the Bibliotheca Alexandrina.",
+      "officialWebsite": "https://cilantro.cafe/",
+      "contactUrl": "https://cilantro.cafe/",
+      "sources": [
+        {
+          "url": "https://cilantro.cafe/pages/coffee-passes",
+          "purpose": "Official drink names and branch-wide redemption terms",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://restaurantguru.com/Cilantro-Alexandria-3",
+          "purpose": "Current branch presence",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://yellowpages.com.eg/en/map-category/el-shatby-cafes-and-coffee-shops/3169",
+          "purpose": "Library branch address",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://cilantro.cafe/pages/coffee-passes",
+      "menuScope": "brand; branch availability requires confirmation",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Source checked; publication date unknown. Confirm availability with the restaurant.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "latte",
+          "schemaVersion": 2,
+          "name": "Latte",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "cappuccino",
+          "schemaVersion": 2,
+          "name": "Cappuccino",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "flat-white",
+          "schemaVersion": 2,
+          "name": "Flat White",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "americano",
+          "schemaVersion": 2,
+          "name": "Americano",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "iced-latte",
+          "schemaVersion": 2,
+          "name": "Iced Latte",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    },
+    {
+      "id": "alex-costa-san-stefano",
+      "name": "Costa Coffee · San Stefano",
+      "nameAr": "كوستا كوفي · سان ستيفانو",
+      "sourceBusinessName": "Costa Coffee · San Stefano",
+      "branch": "San Stefano Mall",
+      "category": "Café · Coffee · Bakery",
+      "cuisine": "Coffee / Bakery",
+      "address": "San Stefano Grand Plaza Mall, El Guish Road, ground-floor food court, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Coffee and light bites in San Stefano Mall.",
+      "officialWebsite": "https://costacoffee.eg/",
+      "contactUrl": "https://costacoffee.eg/",
+      "sources": [
+        {
+          "url": "https://www.costacoffee.eg/docs/Costa%20Egypt%20Branches%20Eng%20%26%20Arabic.pdf",
+          "purpose": "Official branch address; older branch directory",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://nearbygpt.app/san-stefano/costa-coffee",
+          "purpose": "Current branch/menu corroboration",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://costacoffee.eg/menu/drinks",
+          "purpose": "Official Egyptian drinks menu",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://costacoffee.eg/menu/drinks",
+      "menuScope": "Egypt brand menu; products subject to availability",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Source checked; publication date unknown. Confirm availability with the restaurant.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "flat-white",
+          "schemaVersion": 2,
+          "name": "Flat White",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "latte",
+          "schemaVersion": 2,
+          "name": "Latte",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "cappuccino",
+          "schemaVersion": 2,
+          "name": "Cappuccino",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "americano",
+          "schemaVersion": 2,
+          "name": "Americano",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "cortado",
+          "schemaVersion": 2,
+          "name": "Cortado",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "espresso",
+          "schemaVersion": 2,
+          "name": "Espresso",
+          "category": "Coffee",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    },
+    {
+      "id": "alex-mohamed-ahmed-raml",
+      "name": "Mohamed Ahmed · Raml Station",
+      "nameAr": "محمد أحمد · محطة الرمل",
+      "sourceBusinessName": "Mohamed Ahmed · Raml Station",
+      "branch": "Shakour Street",
+      "category": "Egyptian · Breakfast",
+      "cuisine": "Egyptian",
+      "address": "17 Shakour Street, Raml Station, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Long-established Egyptian breakfast restaurant known for ful and falafel.",
+      "officialWebsite": null,
+      "contactUrl": null,
+      "sources": [
+        {
+          "url": "https://www.bibalex.org/alexmed/gastronomy/Eateries/Details.aspx?id=OKxzvPaoi5Qhezr%2FOBDucg%3D%3D",
+          "purpose": "Institutional branch history and documented dishes",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://restaurantguru.com/mhmd-ahmd-Alexandria",
+          "purpose": "Current branch presence",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://thisis-egypt.com/fr/guides/authentic-restaurants-in-alexandria",
+          "purpose": "Recent dish and identity corroboration",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://www.bibalex.org/alexmed/gastronomy/Eateries/Details.aspx?id=OKxzvPaoi5Qhezr%2FOBDucg%3D%3D",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Documented dishes, not a current complete owner menu. Availability and prices require confirmation.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "ful",
+          "schemaVersion": 2,
+          "name": "Ful",
+          "category": "Egyptian breakfast",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "falafel",
+          "schemaVersion": 2,
+          "name": "Falafel",
+          "category": "Egyptian breakfast",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "fried-cheese",
+          "schemaVersion": 2,
+          "name": "Fried cheese",
+          "category": "Egyptian breakfast",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "lentil-soup",
+          "schemaVersion": 2,
+          "name": "Lentil soup",
+          "category": "Soup",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    },
+    {
+      "id": "alex-sea-gull-el-max",
+      "name": "Sea Gull · El Max",
+      "nameAr": "سي جل · المكس",
+      "sourceBusinessName": "Sea Gull · El Max",
+      "branch": "El Max",
+      "category": "Seafood",
+      "cuisine": "Seafood",
+      "address": "Al Agami Road, El Max, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Seafood restaurant in El Max.",
+      "officialWebsite": null,
+      "contactUrl": null,
+      "sources": [
+        {
+          "url": "https://menuegypt.com/Sea-Gull/Alexandria",
+          "purpose": "Alexandria branch address and current listing",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://nearbygpt.app/al-meks-el-max/sea-gull-restaurant",
+          "purpose": "Dated branch menu",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://nearbygpt.app/al-meks-el-max/sea-gull-restaurant",
+      "menuScope": "branch",
+      "menuSourceDate": "2026-10-19",
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Secondary branch menu dated 2026-10-19; listed EGP prices may change; tax/service treatment unconfirmed.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "seafood-soup",
+          "schemaVersion": 2,
+          "name": "Seafood Soup",
+          "category": "Soup",
+          "priceCents": 21000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "garlic-shrimp-bowl",
+          "schemaVersion": 2,
+          "name": "Garlic Shrimp Bowl",
+          "category": "Seafood",
+          "priceCents": 42500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "shrimp-rice",
+          "schemaVersion": 2,
+          "name": "Shrimp Rice",
+          "category": "Rice",
+          "priceCents": 21000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "seagull-pasta",
+          "schemaVersion": 2,
+          "name": "Seagull Pasta",
+          "category": "Pasta",
+          "priceCents": 46000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    },
+    {
+      "id": "alex-holmes-city-centre",
+      "name": "Holmes Burgers · City Centre",
+      "nameAr": "هولمز برجرز · سيتي سنتر",
+      "sourceBusinessName": "Holmes Burgers · City Centre",
+      "branch": "City Centre, Moharram Beik",
+      "category": "Burgers · Fast Food",
+      "cuisine": "Burgers",
+      "address": "Carrefour, inside City Centre Mall, Moharram Beik, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Burger restaurant inside Alexandria City Centre.",
+      "officialWebsite": null,
+      "contactUrl": null,
+      "sources": [
+        {
+          "url": "https://nearbygpt.app/moharram-beik/holmes",
+          "purpose": "Branch address and dated menu",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://hotlines.tel/en/sps/2121",
+          "purpose": "Brand and Alexandria presence",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://nearbygpt.app/moharram-beik/holmes",
+      "menuScope": "branch",
+      "menuSourceDate": "2026-04-29",
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Secondary branch menu dated 2026-04-29; current prices unconfirmed and omitted.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "cheese-burger-single",
+          "schemaVersion": 2,
+          "name": "Cheese Burger Single",
+          "category": "Burgers",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "chick-n-chick-single",
+          "schemaVersion": 2,
+          "name": "Chick N’ Chick Single",
+          "category": "Chicken",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "onion-rings",
+          "schemaVersion": 2,
+          "name": "Onion Rings",
+          "category": "Sides",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    },
+    {
+      "id": "alex-minouche-san-stefano",
+      "name": "Pizza Minouche · San Stefano",
+      "nameAr": "بيتزا مينوش · سان ستيفانو",
+      "sourceBusinessName": "Pizza Minouche · San Stefano",
+      "branch": "San Stefano Grand Plaza",
+      "category": "Pizza · Pasta",
+      "cuisine": "Italian",
+      "address": "San Stefano Grand Plaza Mall, San Stefano, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Alexandrian pizza restaurant with a San Stefano branch.",
+      "officialWebsite": null,
+      "contactUrl": null,
+      "sources": [
+        {
+          "url": "https://www.elmenus.com/alexandria/pizza-minouche-vpm2",
+          "purpose": "Branch-specific address",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://www.talabat.com/egypt/minouche",
+          "purpose": "Current brand menu item names",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://restaurantguru.com/Minouche-Pizza-Alexandria",
+          "purpose": "Current San Stefano operation corroboration",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://www.talabat.com/egypt/minouche",
+      "menuScope": "brand; San Stefano item availability requires confirmation",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Source checked; publication date unknown. Confirm availability with the restaurant.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "margherita-small-pizza",
+          "schemaVersion": 2,
+          "name": "Margherita Small pizza",
+          "category": "Pizza",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "chicken-ranch-pizza-large-pizza",
+          "schemaVersion": 2,
+          "name": "Chicken ranch pizza Large pizza",
+          "category": "Pizza",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "carbonara-medium-pizza",
+          "schemaVersion": 2,
+          "name": "Carbonara Medium pizza",
+          "category": "Pizza",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    },
+    {
+      "id": "alex-balbaa-sidi-beshr",
+      "name": "Balbaa Village · Sidi Beshr",
+      "nameAr": "قرية بلبع · سيدي بشر",
+      "sourceBusinessName": "Balbaa Village · Sidi Beshr",
+      "branch": "Sidi Beshr",
+      "category": "Egyptian · Grill · Seafood",
+      "cuisine": "Egyptian / Grills",
+      "address": "154 Malak Hefny Street, Sidi Beshr Qibly, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Grill and seafood restaurant in Sidi Beshr.",
+      "officialWebsite": null,
+      "contactUrl": null,
+      "sources": [
+        {
+          "url": "https://www.elmenus.com/alexandria/balbaa-village--gl64",
+          "purpose": "Branch-specific address and menu listing",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://skip.menu/at/20202-balbaa-restaurant-sidi-beshr",
+          "purpose": "Branch dishes",
+          "checkedAt": "2026-11-17"
+        },
+        {
+          "url": "https://restaurantguru.com/qryh-blba-llmshwyat-sydy-bshr-Alexandria",
+          "purpose": "Current branch operation",
+          "checkedAt": "2026-11-17"
+        }
+      ],
+      "researchedAt": "2026-11-17",
+      "operatingEvidence": "Currently listed by the cited sources; not independently contacted or visited.",
+      "popularityEvidence": "Established local presence and public review/menu activity in the cited sources; no ranking imported.",
+      "menuSourceUrl": "https://skip.menu/at/20202-balbaa-restaurant-sidi-beshr",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-11-17",
+      "menuFreshness": "Secondary documented branch dishes; current complete menu and prices unconfirmed.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "kofta",
+          "schemaVersion": 2,
+          "name": "Kofta",
+          "category": "Grills",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "kebab",
+          "schemaVersion": 2,
+          "name": "Kebab",
+          "category": "Grills",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "Permission not established; name/category placeholder used.",
+        "cover": "Permission not established; original Dishcrave placeholder used.",
+        "redistributed": false
+      }
+    }
+  ]
+}

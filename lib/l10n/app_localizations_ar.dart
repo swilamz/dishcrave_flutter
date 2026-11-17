@@ -2480,4 +2480,101 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get scanDraftFailed =>
       'استعادة المسودة محليًا غير متاحة. أبقِ هذه الشاشة مفتوحة حتى حفظ القائمة.';
+
+  @override
+  String get dirSearch => 'ابحث عن مطعم أو مقهى أو صنف';
+
+  @override
+  String get dirUnclaimed => 'صفحة لم يطالب بها المالك';
+
+  @override
+  String get dirPartialMenu =>
+      'أصناف مختارة من القائمة · قد تتغير الأسعار والتوافر';
+
+  @override
+  String get dirMenuItem => 'صنف من القائمة (اختياري)';
+
+  @override
+  String get dirChooseItem => 'اختر صنفًا من القائمة';
+
+  @override
+  String get dirNoItems => 'لا توجد أصناف منشورة بعد';
+
+  @override
+  String get dirChooseRestaurant => 'أضف مطعمًا (اختياري)';
+
+  @override
+  String get dirRemove => 'إزالة المطعم';
+
+  @override
+  String get dirSource => 'مصدر القائمة';
+
+  @override
+  String get dirReviewed => 'تاريخ مراجعة المصادر';
+
+  @override
+  String get itemReviews => 'تقييمات الصنف';
+
+  @override
+  String get itemNoReviews => 'لا توجد تقييمات بعد. كن أول من يشارك تجربته.';
+
+  @override
+  String get itemWriteReview => 'قيّم هذا الصنف';
+
+  @override
+  String get itemEditReview => 'تعديل تقييمك';
+
+  @override
+  String get itemDeleteReview => 'هل تريد حذف تقييمك؟';
+
+  @override
+  String get itemReviewHint => 'كيف كانت تجربتك؟ (اختياري)';
+
+  @override
+  String get itemReviewSaved => 'تم حفظ تقييمك.';
+
+  @override
+  String get itemReviewError => 'تعذر حفظ تقييمك. احتفظنا بالنص؛ حاول مجددًا.';
+
+  @override
+  String get itemRatingRequired => 'اختر تقييمًا من ١ إلى ٥.';
+
+  @override
+  String get itemUnavailable => 'هذا الصنف لم يعد متاحًا.';
+
+  @override
+  String get itemRateOwn => 'لا يمكن للمالكين تقييم مطعمهم.';
+
+  @override
+  String get itemDeleteError => 'تعذر حذف تقييمك. حاول مجددًا.';
+
+  @override
+  String get itemReviewCount => 'تقييمات';
+
+  @override
+  String get dirMapHint =>
+      'افتح عنوان المطعم الموثق في الخرائط. نعرض نقاطًا دقيقة فقط عند التحقق من الإحداثيات.';
+
+  @override
+  String get dirPlaces => 'أماكن تستحق الزيارة';
+
+  @override
+  String get dirAddressOnly => 'الاتجاهات حسب العنوان';
+
+  @override
+  String get dirMenu => 'تصفح القائمة وتقييمات الأصناف';
+
+  @override
+  String get dirGeneralPost =>
+      'إضافة مطعم اختيارية. يمكنك مشاركة قصتك دون مطعم.';
+
+  @override
+  String get itemDeleteBody => 'سيتم حذف تقييمك ونص مراجعتك من هذا الصنف.';
+
+  @override
+  String get dirMediaSelected => 'الوسائط المحددة';
+
+  @override
+  String get dirBrandMenuHint =>
+      'هذه الأصناف موثقة للعلامة التجارية. تأكد من توافرها في هذا الفرع.';
 }

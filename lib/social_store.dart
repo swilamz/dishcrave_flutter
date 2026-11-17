@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +14,8 @@ import 'social_models.dart';
 import 'data.dart';
 
 class SocialStore extends ChangeNotifier {
-  SocialStore({this.directory, this.remotePosts});
+  SocialStore({this.directory, this.remotePosts, this.demoContent = false});
+  final bool demoContent;
 
   final FirestorePosts? remotePosts;
   CloudSocial? get cloudSocial => remotePosts == null
@@ -299,11 +299,11 @@ class SocialStore extends ChangeNotifier {
   final activity = <Map<String, dynamic>>[];
   Future<void> _pending = Future.value();
   List<FoodPost> get posts => remotePosts != null
-      ? [..._community, if (!kReleaseMode) criticDemo]
-      : [...ownPosts, ...seedPosts];
+      ? [..._community]
+      : [...ownPosts, if (demoContent) ...seedPosts];
   int feedEdition = 0;
   List<FoodPost> get recommended {
-    if (remotePosts != null) return posts;
+    if (remotePosts != null || !demoContent) return posts;
     final trending = [...seedPosts]..sort((a, b) => b.likes.compareTo(a.likes));
     final recent = [...ownPosts, ...seedPosts.reversed];
     final result = <FoodPost>[];

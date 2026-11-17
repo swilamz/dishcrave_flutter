@@ -1,0 +1,417 @@
+import 'dart:math' show Random;
+
+import 'package:url_launcher/url_launcher.dart';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import 'business_menu_widgets.dart';
+import 'l10n/app_localizations.dart';
+import 'local_media_client.dart';
+import 'public_profile.dart';
+import 'relative_time.dart';
+import 'restaurant_picker.dart';
+import 'restaurant_profile_repository.dart';
+import 'widgets.dart';
+
+class MenuItemDetail extends StatefulWidget {
+  const MenuItemDetail({
+    super.key,
+    required this.restaurantId,
+    required this.itemId,
+  });
+  final String restaurantId, itemId;
+  @override
+  State<MenuItemDetail> createState() => _MenuItemDetailState();
+}
+
+class _MenuItemDetailState extends State<MenuItemDetail> {
+  late final root = FirebaseFirestore.instance
+      .collection('restaurants')
+      .doc(widget.restaurantId);
+  late final restaurant = root.snapshots();
+  late final stats = root
+      .collection('menuItemStats')
+      .doc(widget.itemId)
+      .snapshots();
+  int limit = 10;
+  late var reviews = queryReviews();
+  Stream<QuerySnapshot<Map<String, dynamic>>> queryReviews() => root
+      .collection('menuItemReviews')
+      .where('itemId', isEqualTo: widget.itemId)
+      .orderBy('createdAt', descending: true)
+      .limit(limit)
+      .snapshots();
+  bool opening = false;
+  Future<void> write(RestaurantProfileData r) async {
+    final uid = LocalMediaClient.shared.userId,
+        l = AppLocalizations.of(context);
+    if (uid == null) {
+      notice(context, l.completion49);
+      return;
+    }
+    if (r.managedBy(uid)) {
+      notice(context, l.itemRateOwn);
+      return;
+    }
+    if (opening) return;
+    setState(() => opening = true);
+    try {
+      final mine = await root
+          .collection('menuItemReviews')
+          .where('itemId', isEqualTo: widget.itemId)
+          .where('uid', isEqualTo: uid)
+          .limit(1)
+          .get();
+      if (!mounted || uid != LocalMediaClient.shared.userId) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => ItemReviewEditor(
+          restaurantId: r.id,
+          itemId: widget.itemId,
+          initial: mine.docs.firstOrNull?.data(),
+        ),
+      );
+    } catch (_) {
+      if (mounted) notice(context, l.itemReviewError);
+    } finally {
+      if (mounted) setState(() => opening = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context),
+        scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(l.itemReviews)),
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: restaurant,
+        builder: (context, s) {
+          if (s.hasError) return Center(child: Text(l.bizLoadError));
+          if (!s.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final r = RestaurantProfileData(
+            widget.restaurantId,
+            s.data!.data() ?? {},
+          );
+          final item = restaurantItems(r)
+              .where((m) => m.id == widget.itemId)
+              .firstOrNull;
+          if (item == null) return Center(child: Text(l.itemUnavailable));
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(r.name, style: Theme.of(context).textTheme.titleMedium),
+              BusinessMenuRow(item),
+              if (r.text('menuVerifiedAt').isNotEmpty)
+                Text(
+                  '${l.dirReviewed}: ${r.text('menuVerifiedAt')}',
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+              if (r.text('listingKind') == 'unclaimed')
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    l.dirPartialMenu,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              if (r.text('listingKind') == 'unclaimed' &&
+                  r.text('menuScope') != 'branch')
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    l.dirBrandMenuHint,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              if (r.text('menuSourceUrl').startsWith('https://'))
+                TextButton.icon(
+                  onPressed: () async {
+                    final ok = await launchUrl(
+                      Uri.parse(r.text('menuSourceUrl')),
+                      mode: LaunchMode.externalApplication,
+                    );
+                    if (!ok && context.mounted) {
+                      notice(context, l.bizLoadError);
+                    }
+                  },
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: Text(l.dirSource),
+                ),
+              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                stream: stats,
+                builder: (context, s) {
+                  final data = s.data?.data(),
+                      count = (data?['count'] as num?)?.toInt() ?? 0;
+                  if (s.hasError) return Text(l.bizLoadError);
+                  if (!s.hasData) return const LinearProgressIndicator();
+                  return Row(
+                    children: [
+                      Icon(Icons.star, color: scheme.tertiary),
+                      const SizedBox(width: 8),
+                      Text(
+                        count == 0
+                            ? l.itemNoReviews
+                            : '${NumberFormat('0.0', l.localeName).format(data!['average'])} · ${NumberFormat.decimalPattern(l.localeName).format(count)} ${l.itemReviewCount}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ].map((w) => w is Text ? Expanded(child: w) : w).toList(),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: opening ? null : () => write(r),
+                icon: const Icon(Icons.rate_review_outlined),
+                label: Text(l.itemWriteReview),
+              ),
+              const SizedBox(height: 20),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: reviews,
+                builder: (context, s) {
+                  if (s.hasError) return Text(l.bizLoadError);
+                  if (!s.hasData) return const LinearProgressIndicator();
+                  return Column(
+                    children: [
+                      for (final d in s.data!.docs) _review(d.data()),
+                      if (s.data!.docs.length >= limit && limit < 100)
+                        TextButton(
+                          onPressed: () => setState(() {
+                            limit += 10;
+                            reviews = queryReviews();
+                          }),
+                          child: Text(l.bizLoadMore),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _review(Map<String, dynamic> d) {
+    final name = d['name'] as String? ?? '',
+        uid = d['uid'] as String? ?? '',
+        scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          UserAvatar(uid, name, onTap: () => openUserProfile(context, uid)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextButton(
+                  onPressed: () => openUserProfile(context, uid),
+                  child: Text(name),
+                ),
+                Row(
+                  children: List.generate(
+                    5,
+                    (i) => Icon(
+                      i < (d['rating'] as num) ? Icons.star : Icons.star_border,
+                      size: 17,
+                      color: scheme.tertiary,
+                    ),
+                  ),
+                ),
+                if ((d['text'] as String? ?? '').isNotEmpty) Text(d['text']),
+                if (d['createdAt'] is Timestamp)
+                  RelativeTime((d['createdAt'] as Timestamp).toDate()),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ItemReviewEditor extends StatefulWidget {
+  const ItemReviewEditor({
+    super.key,
+    required this.restaurantId,
+    required this.itemId,
+    this.initial,
+    this.send,
+  });
+  final String restaurantId, itemId;
+  final Map<String, dynamic>? initial;
+  final Future<void> Function(Map<String, dynamic> body, bool remove)? send;
+  @override
+  State<ItemReviewEditor> createState() => _ItemReviewEditorState();
+}
+
+class _ItemReviewEditorState extends State<ItemReviewEditor> {
+  late final text = TextEditingController(
+    text: widget.initial?['text'] as String? ?? '',
+  );
+  late int rating = (widget.initial?['rating'] as num?)?.toInt() ?? 0;
+  bool busy = false;
+  String? error;
+  String? requestId;
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit({bool remove = false}) async {
+    final l = AppLocalizations.of(context);
+    if (busy) return;
+    if (!remove && rating == 0) {
+      setState(() => error = l.itemRatingRequired);
+      return;
+    }
+    if (remove) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l.itemDeleteReview),
+          content: Text(l.itemDeleteBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.deletePost),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    setState(() => busy = true);
+    requestId ??=
+        'review-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
+    final body = <String, dynamic>{
+      'expectedRevision': widget.initial?['revision'] ?? 0,
+      if (!remove) ...{
+        'rating': rating,
+        'text': text.text.trim(),
+        'requestId': requestId,
+      },
+    };
+    try {
+      if (widget.send != null) {
+        await widget.send!(body, remove);
+      } else {
+        final media = LocalMediaClient.shared;
+        await media.socialRequest(
+          '/v1/business/restaurants/${widget.restaurantId}/items/${widget.itemId}/review',
+          body,
+          method: remove ? 'DELETE' : 'PUT',
+          expectedUid: media.userId,
+        );
+      }
+      if (mounted) {
+        Navigator.pop(context);
+        notice(context, l.itemReviewSaved);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = remove ? l.itemDeleteError : l.itemReviewError);
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context),
+        scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        4,
+        20,
+        MediaQuery.viewInsetsOf(context).bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.initial == null ? l.itemWriteReview : l.itemEditReview,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            Wrap(
+              children: List.generate(
+                5,
+                (i) => IconButton(
+                  tooltip: '${i + 1}/5',
+                  onPressed: busy
+                      ? null
+                      : () => setState(() {
+                          rating = i + 1;
+                          requestId = null;
+                        }),
+                  icon: Icon(
+                    i < rating ? Icons.star : Icons.star_border,
+                    color: scheme.tertiary,
+                  ),
+                ),
+              ),
+            ),
+            TextField(
+              controller: text,
+              enabled: !busy,
+              maxLength: 2000,
+              minLines: 2,
+              maxLines: 5,
+              onChanged: (_) => requestId = null,
+              decoration: InputDecoration(hintText: l.itemReviewHint),
+            ),
+            if (error != null)
+              Text(error!, style: TextStyle(color: scheme.error)),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: busy ? null : submit,
+                child: busy
+                    ? SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: scheme.onPrimary,
+                        ),
+                      )
+                    : Text(l.saveChanges),
+              ),
+            ),
+            if (widget.initial != null)
+              TextButton(
+                onPressed: busy ? null : () => submit(remove: true),
+                child: Text(
+                  l.deletePost,
+                  style: TextStyle(color: scheme.error),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -4633,6 +4633,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Local draft recovery is unavailable. Keep this screen open until your menu is saved.'**
   String get scanDraftFailed;
+
+  /// No description provided for @dirSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search restaurants, cafés or menu items'**
+  String get dirSearch;
+
+  /// No description provided for @dirUnclaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclaimed listing'**
+  String get dirUnclaimed;
+
+  /// No description provided for @dirPartialMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected menu items · availability and prices may change'**
+  String get dirPartialMenu;
+
+  /// No description provided for @dirMenuItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu item (optional)'**
+  String get dirMenuItem;
+
+  /// No description provided for @dirChooseItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a menu item'**
+  String get dirChooseItem;
+
+  /// No description provided for @dirNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No published menu items yet'**
+  String get dirNoItems;
+
+  /// No description provided for @dirChooseRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag a restaurant (optional)'**
+  String get dirChooseRestaurant;
+
+  /// No description provided for @dirRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove restaurant tag'**
+  String get dirRemove;
+
+  /// No description provided for @dirSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu source'**
+  String get dirSource;
+
+  /// No description provided for @dirReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Research checked'**
+  String get dirReviewed;
+
+  /// No description provided for @itemReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Item reviews'**
+  String get itemReviews;
+
+  /// No description provided for @itemNoReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet. Be the first to share your experience.'**
+  String get itemNoReviews;
+
+  /// No description provided for @itemWriteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review this item'**
+  String get itemWriteReview;
+
+  /// No description provided for @itemEditReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your review'**
+  String get itemEditReview;
+
+  /// No description provided for @itemDeleteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your review?'**
+  String get itemDeleteReview;
+
+  /// No description provided for @itemReviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How was it? (optional)'**
+  String get itemReviewHint;
+
+  /// No description provided for @itemReviewSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review is saved.'**
+  String get itemReviewSaved;
+
+  /// No description provided for @itemReviewError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your review. Your text is kept; please retry.'**
+  String get itemReviewError;
+
+  /// No description provided for @itemRatingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a rating from 1 to 5.'**
+  String get itemRatingRequired;
+
+  /// No description provided for @itemUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu item is no longer available.'**
+  String get itemUnavailable;
+
+  /// No description provided for @itemRateOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Owners cannot review their own restaurant.'**
+  String get itemRateOwn;
+
+  /// No description provided for @itemDeleteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete your review. Please retry.'**
+  String get itemDeleteError;
+
+  /// No description provided for @itemReviewCount.
+  ///
+  /// In en, this message translates to:
+  /// **'reviews'**
+  String get itemReviewCount;
+
+  /// No description provided for @dirMapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a restaurant’s verified address in Maps. Exact pins are shown only when coordinates are verified.'**
+  String get dirMapHint;
+
+  /// No description provided for @dirPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Places worth knowing'**
+  String get dirPlaces;
+
+  /// No description provided for @dirAddressOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Address-based directions'**
+  String get dirAddressOnly;
+
+  /// No description provided for @dirMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse menu & item reviews'**
+  String get dirMenu;
+
+  /// No description provided for @dirGeneralPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant tagging is optional. Your story can stand on its own.'**
+  String get dirGeneralPost;
+
+  /// No description provided for @itemDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating and review will be removed from this item.'**
+  String get itemDeleteBody;
+
+  /// No description provided for @dirMediaSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Media selected'**
+  String get dirMediaSelected;
+
+  /// No description provided for @dirBrandMenuHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These items are documented for the brand. Confirm availability with this branch.'**
+  String get dirBrandMenuHint;
 }
 
 class _AppLocalizationsDelegate

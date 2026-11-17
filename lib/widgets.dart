@@ -206,62 +206,64 @@ class CategoryStrip extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onSelect;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 88 + (MediaQuery.textScalerOf(context).scale(12) - 12) * 1.8,
-    child: ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 22),
-      scrollDirection: Axis.horizontal,
-      itemCount: foodCategories.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 18),
-      itemBuilder: (context, i) {
-        final c = foodCategories[i];
-        final active = selected == c.name;
-        return Column(
-          children: [
-            Semantics(
-              label: categoryLabel(context, c.name),
-              selected: active,
-              button: true,
-              child: Material(
-                color: active
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).colorScheme.surfaceContainerHighest,
-                shape: const CircleBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => onSelect(c.name),
-                  customBorder: const CircleBorder(),
-                  child: SizedBox(
-                    width: 50,
-                    height: 50,
-                    child: BrandIcon(
-                      c.icon,
-                      color: active
-                          ? Theme.of(context).colorScheme.onPrimary
-                          : Theme.of(context).brightness == Brightness.dark
-                          ? Theme.of(context).colorScheme.onSurfaceVariant
-                          : Theme.of(context).colorScheme.primary,
-                      size: 23,
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SizedBox(
+      height: 88 + (MediaQuery.textScalerOf(context).scale(12) - 12) * 1.8,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        scrollDirection: Axis.horizontal,
+        itemCount: foodCategories.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 18),
+        itemBuilder: (context, i) {
+          final c = foodCategories[i];
+          final active = selected == c.name;
+          return Column(
+            children: [
+              Semantics(
+                label: categoryLabel(context, c.name),
+                selected: active,
+                button: true,
+                child: Material(
+                  color: active
+                      ? scheme.tertiary
+                      : scheme.surfaceContainerHighest,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onSelect(c.name),
+                    customBorder: const CircleBorder(),
+                    child: SizedBox(
+                      width: 50,
+                      height: 50,
+                      child: BrandIcon(
+                        c.icon,
+                        color: active
+                            ? scheme.onTertiary
+                            : dark
+                            ? scheme.onSurfaceVariant
+                            : scheme.primary,
+                        size: 23,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              categoryLabel(context, c.name),
-              style: TextStyle(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Theme.of(context).colorScheme.onSurface
-                    : Theme.of(context).colorScheme.primary,
-                fontSize: 12,
+              const SizedBox(height: 7),
+              Text(
+                categoryLabel(context, c.name),
+                style: TextStyle(
+                  color: dark ? scheme.onSurface : scheme.primary,
+                  fontSize: 12,
+                ),
               ),
-            ),
-          ],
-        );
-      },
-    ),
-  );
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 void notice(BuildContext context, String text) =>

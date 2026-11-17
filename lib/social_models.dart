@@ -58,6 +58,7 @@ class FoodPost {
     required this.category,
     this.restaurantId,
     this.businessRestaurantId,
+    this.businessMenuItemId,
     this.location = '',
     this.createdAt,
     this.revision = 0,
@@ -90,7 +91,7 @@ class FoodPost {
   String get media => attachments.first.path;
   bool get video => attachments.first.video;
   final int? restaurantId;
-  final String? businessRestaurantId;
+  final String? businessRestaurantId, businessMenuItemId;
   final bool local;
   final int likes;
   Map<String, dynamic> toJson() => {
@@ -108,6 +109,7 @@ class FoodPost {
     'category': category,
     'restaurantId': restaurantId,
     'businessRestaurantId': businessRestaurantId,
+    'businessMenuItemId': businessMenuItemId,
     'location': location,
     'likes': likes,
     'local': local,
@@ -129,6 +131,7 @@ class FoodPost {
     category: j['category'],
     restaurantId: j['restaurantId'],
     businessRestaurantId: j['businessRestaurantId'],
+    businessMenuItemId: j['businessMenuItemId'],
     location: j['location'] ?? '',
     likes: j['likes'] ?? 0,
     local: j['local'] ?? true,
@@ -203,8 +206,8 @@ String restaurantPhoto(int id) {
   return 'assets/food/${list[id.clamp(0, list.length - 1)]}.jpg';
 }
 
-Restaurant? placeFor(FoodPost post) =>
-    restaurants.where((r) => r.id == post.restaurantId).firstOrNull;
+// Retain old IDs for backup compatibility, without displaying fictional tags.
+Restaurant? placeFor(FoodPost post) => null;
 
 final criticDemo = FoodPost(
   id: 'demo-critic-nadia',

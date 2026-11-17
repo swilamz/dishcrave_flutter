@@ -3,6 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { readFile } from 'node:fs/promises';
 import { MediaError } from './config.js';
+import { itemReviewService } from './item_reviews.js';
 import { socialServices } from './social.js';
 import { assertEditable } from './post_permissions.js';
 export async function firebaseServices(env = process.env) {
@@ -18,6 +19,7 @@ export async function firebaseServices(env = process.env) {
   const resolveUser=async uid=>{try{return await getAuth(app).getUser(uid);}catch(error){if(error.code==='auth/user-not-found')return null;throw error;}};
   return {
     resolveUser,
+    itemReview: itemReviewService(firestore),
     social: socialServices(firestore,async uid=>{const u=await resolveUser(uid);return !!u&&!u.disabled;},{resolveUser,adminUids:(env.BUSINESS_ADMIN_UIDS||'').split(',').map(v=>v.trim()).filter(Boolean)}),
     async setAvatar(uid, mediaId) {
       const ref = firestore.collection('publicProfiles').doc(uid);
@@ -40,6 +42,7 @@ export async function firebaseServices(env = process.env) {
         const profile = await tx.get(firestore.collection('users').doc(data.authorUid));
         const restaurant=data.businessRestaurantId?await tx.get(firestore.doc(`restaurants/${data.businessRestaurantId}`)):null;
         if(data.businessRestaurantId&&!restaurant.exists)throw new MediaError(404,'Restaurant unavailable.');
+        if(data.businessMenuItemId && !(restaurant?.data()?.menuItems||[]).some(item=>item.id===data.businessMenuItemId))throw new MediaError(400,'Choose an item from this restaurant menu.');
         const p = profile.data();
         const post = { ...data, revision:0, authorName: String(p?.displayName || 'Food lover').slice(0,120), authorHandle: String(p?.handle || '').slice(0,64), createdAt: FieldValue.serverTimestamp() };
         tx.create(ref, post);
@@ -63,6 +66,7 @@ export async function firebaseServices(env = process.env) {
         const snapshot = await tx.get(ref); const post = snapshot.data();
         assertEditable(post,uid);
         const {expectedRevision,...changes}=metadata;
+        if(changes.businessRestaurantId){const restaurant=await tx.get(firestore.doc(`restaurants/${changes.businessRestaurantId}`));if(!restaurant.exists)throw new MediaError(404,'Restaurant unavailable.');if(changes.businessMenuItemId&&!(restaurant.data()?.menuItems||[]).some(i=>i.id===changes.businessMenuItemId))throw new MediaError(400,'Choose an item from this restaurant menu.');}else if(changes.businessMenuItemId)throw new MediaError(400,'Choose a restaurant for this menu item.');
         if(expectedRevision !== (post.revision || 0)) throw new MediaError(409,'This post changed on another device. Copy your changes, then reopen the latest version.');
         tx.update(ref, {...changes, revision:(post.revision || 0)+1, editedAt:FieldValue.serverTimestamp()});
       });

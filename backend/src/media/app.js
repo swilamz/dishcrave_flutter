@@ -17,6 +17,7 @@ const publishSchema = z.object({
   caption: z.string().trim().min(1).max(2201), category: z.string().min(1).max(50),
   location: z.string().max(100).default(''), restaurantId: z.number().int().min(0).max(1000000).nullable().default(null),
   businessRestaurantId:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).nullable().default(null),
+  businessMenuItemId:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).nullable().default(null),
   mediaIds: z.array(z.string().uuid()).min(1).max(6),
 }).strict();
 export function createMediaApp({ config, storage, services, processor = processMedia, menuProvider }) {
@@ -128,6 +129,12 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.post('/v1/business/restaurants/:id/reviews',route(async(req,res)=>{
     await services.social.review(req.user.uid,req.params.id,req.body);res.json({saved:true});
+  }));
+  app.put('/v1/business/restaurants/:id/items/:itemId/review',route(async(req,res)=>{
+    res.json(await services.itemReview(req.user.uid,req.params.id,req.params.itemId,req.body));
+  }));
+  app.delete('/v1/business/restaurants/:id/items/:itemId/review',route(async(req,res)=>{
+    res.json(await services.itemReview(req.user.uid,req.params.id,req.params.itemId,req.body,true));
   }));
   app.put('/v1/business/restaurants/:id/menu',route(async(req,res)=>{
     for(const item of Array.isArray(req.body.items)?req.body.items:[]){

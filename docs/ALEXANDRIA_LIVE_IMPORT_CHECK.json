@@ -1,0 +1,95 @@
+{
+  "checkedAt": "2026-11-17T15:27:33.439Z",
+  "project": "dishcrave-app",
+  "restaurants": 11,
+  "imported": 10,
+  "menuItems": 44,
+  "existingRestaurantUnchanged": true,
+  "repeatImportCreates": 0,
+  "counts": {
+    "posts": 2,
+    "users": 3,
+    "postInteractions": 2,
+    "businessApplications": 1
+  },
+  "importedListings": [
+    {
+      "id": "alex-balbaa-sidi-beshr",
+      "name": "Balbaa Village · Sidi Beshr",
+      "items": 2,
+      "claimed": false,
+      "verified": false
+    },
+    {
+      "id": "alex-bruxies-fouad",
+      "name": "Bruxie’s · Fouad Street",
+      "items": 5,
+      "claimed": false,
+      "verified": false
+    },
+    {
+      "id": "alex-cilantro-alex-library",
+      "name": "Cilantro · Alex Library",
+      "items": 5,
+      "claimed": false,
+      "verified": false
+    },
+    {
+      "id": "alex-costa-san-stefano",
+      "name": "Costa Coffee · San Stefano",
+      "items": 6,
+      "claimed": false,
+      "verified": false
+    },
+    {
+      "id": "alex-delices-raml",
+      "name": "Délices · Raml Station",
+      "items": 8,
+      "claimed": false,
+      "verified": false
+    },
+    {
+      "id": "alex-holmes-city-centre",
+      "name": "Holmes Burgers · City Centre",
+      "items": 3,
+      "claimed": false,
+      "verified": false
+    },
+    {
+      "id": "alex-minouche-san-stefano",
+      "name": "Pizza Minouche · San Stefano",
+      "items": 3,
+      "claimed": false,
+      "verified": false
+    },
+    {
+      "id": "alex-mohamed-ahmed-raml",
+      "name": "Mohamed Ahmed · Raml Station",
+      "items": 4,
+      "claimed": false,
+      "verified": false
+    },
+    {
+      "id": "alex-sea-gull-el-max",
+      "name": "Sea Gull · El Max",
+      "items": 4,
+      "claimed": false,
+      "verified": false
+    },
+    {
+      "id": "alex-trianon-le-salon",
+      "name": "Trianon · Le Salon",
+      "items": 4,
+      "claimed": false,
+      "verified": false
+    }
+  ],
+  "socialInventory": {
+    "restaurantReviews": 0,
+    "restaurantFollowers": 0,
+    "itemReviews": 0,
+    "userFollowing": 1,
+    "savedRestaurants": 1,
+    "postsWithLegacyRestaurantIds": 0
+  }
+}

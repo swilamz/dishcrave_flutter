@@ -14,7 +14,11 @@
     "email:test": "node --test test/verification_emails.test.js",
     "functions:build": "esbuild src/verification_functions.js --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=../functions/index.js",
     "verification:test": "firebase emulators:exec --project demo-dishcrave --only firestore --config ../firebase.emulators.json \"node --test --test-concurrency=1 test/social.test.js test/verification_emails.test.js\"",
-    "team:test": "node --test test/team_server.test.js"
+    "team:test": "node --test test/team_server.test.js",
+    "restaurants:dry-run": "node scripts/import-alexandria.mjs",
+    "restaurants:import": "node scripts/import-alexandria.mjs --apply",
+    "directory:test": "node --test test/restaurant_import.test.js",
+    "item-reviews:test": "firebase emulators:exec --project demo-dishcrave --only firestore --config ../firebase.emulators.json \"node --test --test-concurrency=1 test/item_reviews.test.js\""
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

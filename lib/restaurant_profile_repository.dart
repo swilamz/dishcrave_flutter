@@ -125,6 +125,7 @@ class FirestoreRestaurantProfileRepository
                 caption: p['caption'] as String? ?? '',
                 category: p['category'] as String? ?? '',
                 businessRestaurantId: restaurantId,
+                businessMenuItemId: p['businessMenuItemId'] as String?,
                 restaurantId: p['restaurantId'] as int?,
                 createdAt: (p['createdAt'] as Timestamp?)?.toDate(),
                 attachments: (p['media'] as List)
