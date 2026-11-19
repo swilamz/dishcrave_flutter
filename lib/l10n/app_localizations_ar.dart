@@ -2577,4 +2577,55 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get dirBrandMenuHint =>
       'هذه الأصناف موثقة للعلامة التجارية. تأكد من توافرها في هذا الفرع.';
+
+  @override
+  String get restaurantIllustrativePhoto => 'صورة توضيحية';
+
+  @override
+  String restaurantVenuePhotoYear(DateTime year) {
+    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
+    final String yearString = yearDateFormat.format(year);
+
+    return 'صورة من عام $yearString';
+  }
+
+  @override
+  String get restaurantPhotoCredits => 'حقوق الصورة';
+
+  @override
+  String get restaurantPhotoSource => 'عرض الصورة الأصلية';
+
+  @override
+  String get restaurantPhotoLicense => 'عرض الترخيص';
+
+  @override
+  String get restaurantPhotoChanges =>
+      'قُصّت الصورة وغُيّر حجمها لتناسب الغلاف.';
+
+  @override
+  String get bizClaimExisting => 'طلب إدارة مطعم مُدرج';
+
+  @override
+  String get bizClaimHelp =>
+      'إذا كان مطعمك مُدرجًا بالفعل، اطلب صلاحية إدارته. سنراجع إثباتك قبل منحك صلاحية إدارة الصفحة.';
+
+  @override
+  String get bizClaimEmpty => 'لا توجد مطاعم متاحة تطابق بحثك.';
+
+  @override
+  String get bizClaimSent => 'طلب إدارة هذا المطعم قيد المراجعة.';
+
+  @override
+  String get bizClaimFailure =>
+      'تعذّر إرسال طلبك. تحقّق من الاتصال ومن أن المطعم لا يزال متاحًا لطلب الإدارة.';
+
+  @override
+  String get bizClaimEvidence =>
+      'أدخل ٢٠ حرفًا على الأقل من معلومات الملكية القابلة للتحقق.';
+
+  @override
+  String get bizClaimApplicant => 'أدخل اسم المالك أو المدير.';
+
+  @override
+  String get bizClaimReview => 'طلب إدارة صفحة مطعم مُدرج';
 }

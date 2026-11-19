@@ -17,7 +17,6 @@ import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 import 'post_widgets.dart';
-import 'menu_scanner.dart';
 import 'composer.dart';
 import 'ios_refresh.dart';
 
@@ -231,13 +230,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()),
         );
       case 'scanner':
-        if (s.accountKind != 'business') return;
-        await Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => MenuScannerScreen(restaurantId: s.profileUserId),
-          ),
-        );
+        await openBusinessMenuScanner(context);
       case 'intro':
         await s.resetOnboarding();
       case 'signout':
@@ -486,13 +479,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         vertical: 14,
                       ),
                     ),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            MenuScannerScreen(restaurantId: s.profileUserId),
-                      ),
-                    ),
+                    onPressed: () => openBusinessMenuScanner(context),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(

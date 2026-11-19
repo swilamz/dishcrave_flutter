@@ -1,5 +1,6 @@
 import 'restaurant_picker.dart';
 import 'restaurant_profile_repository.dart';
+import 'business_claim.dart';
 import 'menu_scanner.dart';
 import 'dish_plate_icon.dart';
 import 'business_dashboard_screen.dart';
@@ -46,18 +47,58 @@ class BusinessDashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<BusinessDashboard> {
+  String? _applicationUid;
+  Stream<DocumentSnapshot<Map<String, dynamic>>>? _application;
+
+  void _watchApplication(String uid) {
+    _applicationUid = uid;
+    _application = FirebaseFirestore.instance
+        .collection('businessApplications')
+        .doc(uid)
+        .snapshots();
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = SocialScope.of(context), l = AppLocalizations.of(context);
-    final uid = store.profileUserId, id = widget.restaurantId ?? uid;
-    if (uid == null || id == null || store.cloudSocial == null) {
+    final uid = store.profileUserId;
+    if (uid == null || store.cloudSocial == null) {
       return Center(child: Text(l.bizSetup));
     }
+    if (widget.restaurantId case final id?) return _dashboard(uid, id);
+    if (_applicationUid != uid) _watchApplication(uid);
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      key: ValueKey(uid),
+      stream: _application,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: TextButton(
+              onPressed: () => setState(() => _watchApplication(uid)),
+              child: Text(l.retry),
+            ),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final application = snapshot.data!.data();
+        final claimedId = _approvedClaimId(application);
+        return _dashboard(uid, claimedId ?? uid, application);
+      },
+    );
+  }
+
+  Widget _dashboard(
+    String uid,
+    String id, [
+    Map<String, dynamic>? application,
+  ]) {
     return BusinessDashboardScreen(
       id: id,
       viewerUid: uid,
       notice: const VerificationEmailNotice(),
-      draftBuilder: (_) => BusinessDraftDashboard(uid: id),
+      draftBuilder: (_) => BusinessDraftDashboard(uid: uid, data: application),
       onApplication: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const BusinessApplicationScreen()),
@@ -85,6 +126,35 @@ class _DashboardState extends State<BusinessDashboard> {
               ConnectionsScreen(uid: r.id, following: false, restaurant: true),
         ),
       ),
+    );
+  }
+}
+
+String? _approvedClaimId(Map<String, dynamic>? application) =>
+    application?['status'] == 'approved'
+    ? (application?['claimRestaurantId'] as String?)
+    : null;
+
+Future<void> openBusinessMenuScanner(BuildContext context) async {
+  final store = SocialScope.of(context);
+  final uid = store.profileUserId;
+  if (uid == null || store.accountKind != 'business') return;
+  try {
+    final application = await FirebaseFirestore.instance
+        .collection('businessApplications')
+        .doc(uid)
+        .get();
+    if (!context.mounted || store.profileUserId != uid) return;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    final id = _approvedClaimId(application.data()) ?? uid;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => MenuScannerScreen(restaurantId: id)),
+    );
+  } catch (_) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).bizLoadError)),
     );
   }
 }
@@ -155,7 +225,7 @@ class _ApplicationState extends State<BusinessApplicationScreen> {
                   .doc(uid)
                   .get())
               .data();
-      if (saved != null && mounted) {
+      if (saved != null && saved['claimRestaurantId'] == null && mounted) {
         setState(() {
           for (final k in fields.keys) {
             fields[k]!.text = saved[k]?.toString() ?? fields[k]!.text;
@@ -589,10 +659,13 @@ class BusinessAdminScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (d.data()['claimRestaurantId'] != null)
+                              Text(l.bizClaimReview),
                             Text(d.data()['name']),
                             Text(d.data()['applicant']),
                             Text(d.data()['address']),
-                            Text(d.data()['email']),
+                            if (d.data()['email'] case final String email)
+                              Text(email),
                             Text(d.data()['evidence']),
                             Wrap(
                               children: [
@@ -1139,85 +1212,100 @@ class SavedBusinessPlaces extends StatelessWidget {
 }
 
 class BusinessDraftDashboard extends StatelessWidget {
-  const BusinessDraftDashboard({super.key, required this.uid});
+  const BusinessDraftDashboard({super.key, required this.uid, this.data});
+
   final String uid;
+  final Map<String, dynamic>? data;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('businessApplications')
-          .doc(uid)
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return Center(child: Text(l.bizLoadError));
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final data = snapshot.data!.data();
-        final completion = data == null
-            ? 0
-            : [
-                data['logoId'] != null,
-                data['coverId'] != null,
-                (data['description']?.toString().trim().length ?? 0) >= 10,
-                (data['address']?.toString().trim().length ?? 0) >= 5,
-                (data['hours']?.toString().trim().isNotEmpty ?? false),
-                (data['menuIds'] as List? ?? []).isNotEmpty,
-                (data['email']?.toString().contains('@') ?? false) &&
-                    (data['phone']?.toString().length ?? 0) >= 6,
-              ].where((v) => v).length;
-        return ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const SizedBox(height: 12),
-            Text(
-              l.bizDashboard,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 24),
-            if (data?['logoId'] != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: SizedBox(
-                  width: 80,
-                  height: 80,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: RemoteMediaImage(data!['logoId']),
-                  ),
-                ),
+    final theme = Theme.of(context);
+    final store = SocialScope.of(context);
+    final isClaim = data?['claimRestaurantId'] is String;
+    final status = data?['status'] as String?;
+    final pending = isClaim && status == 'pending';
+    final completion = data == null
+        ? 0
+        : [
+            data?['logoId'] != null,
+            data?['coverId'] != null,
+            (data?['description']?.toString().trim().length ?? 0) >= 10,
+            (data?['address']?.toString().trim().length ?? 0) >= 5,
+            (data?['hours']?.toString().trim().isNotEmpty ?? false),
+            (data?['menuIds'] as List? ?? []).isNotEmpty,
+            (data?['email']?.toString().contains('@') ?? false) &&
+                (data?['phone']?.toString().length ?? 0) >= 6,
+          ].where((v) => v).length;
+    final note = data?['note']?.toString().trim() ?? '';
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const SizedBox(height: 12),
+        Text(l.bizDashboard, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 24),
+        if (!isClaim && data?['logoId'] != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SizedBox.square(
+              dimension: 80,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: RemoteMediaImage(data!['logoId']),
               ),
-            const SizedBox(height: 16),
-            Text(
-              data?['name']?.toString() ?? l.bizSetup,
-              style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(height: 8),
-            Text(
-              l.bizDraftStatus,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: 24),
-            Text('${l.bizCompletion} — ${(completion / 7 * 100).round()}%'),
-            const SizedBox(height: 10),
-            LinearProgressIndicator(value: completion / 7),
-            const SizedBox(height: 24),
-            Text(l.bizDraftHint),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const BusinessApplicationScreen(),
-                ),
-              ),
-              icon: const BrandIcon.foreground(Icons.storefront_outlined),
-              label: Text(l.bizSetup),
-            ),
+          ),
+        Text(
+          data?['name']?.toString() ?? l.bizSetup,
+          style: theme.textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          isClaim ? businessStatus(context, status) : l.bizDraftStatus,
+          style: theme.textTheme.labelLarge,
+        ),
+        const SizedBox(height: 24),
+        if (isClaim) ...[
+          if (pending) ...[
+            Text(l.bizClaimSent),
+            const VerificationEmailNotice(),
           ],
-        );
-      },
+          if (note.isNotEmpty) Text(note),
+        ] else ...[
+          Text('${l.bizCompletion} — ${(completion / 7 * 100).round()}%'),
+          const SizedBox(height: 10),
+          LinearProgressIndicator(value: completion / 7),
+          const SizedBox(height: 24),
+          Text(l.bizDraftHint),
+        ],
+        if (!pending &&
+            status != 'approved' &&
+            store.accountKind == 'business' &&
+            store.profileUserId == uid) ...[
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const BusinessApplicationScreen(),
+              ),
+            ),
+            icon: const BrandIcon.foreground(Icons.storefront_outlined),
+            label: Text(l.bizSetup),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => openRestaurantClaim(
+              context,
+              uid: uid,
+              name: store.name,
+              prior: isClaim ? data : null,
+            ),
+            icon: const BrandIcon(Icons.add_business_outlined),
+            label: Text(l.bizClaimExisting),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -16,6 +16,7 @@ import 'post_widgets.dart';
 import 'public_profile.dart';
 import 'relative_time.dart';
 import 'restaurant_media_viewer.dart';
+import 'restaurant_listing_photo.dart';
 import 'restaurant_profile_repository.dart';
 import 'social_models.dart';
 import 'social_store.dart';
@@ -240,6 +241,9 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
             }
             recordView(r);
             final owner = r.managedBy(uid);
+            final listingPhoto = r.cover.isEmpty && widget.imageBuilder == null
+                ? restaurantListingPhotos[r.id]
+                : null;
             return Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
@@ -257,9 +261,15 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                               borderRadius: BorderRadius.circular(20),
                               child: AspectRatio(
                                 aspectRatio: 2.15,
-                                child: image(r.cover, BoxFit.cover, 1200),
+                                child: listingPhoto == null
+                                    ? image(r.cover, BoxFit.cover, 1200)
+                                    : RestaurantListingCover(
+                                        photo: listingPhoto,
+                                      ),
                               ),
                             ),
+                            if (listingPhoto != null)
+                              RestaurantPhotoCredit(photo: listingPhoto),
                             const SizedBox(height: 16),
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -816,7 +826,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 action: owner ? l.rpManageMedia : null,
                 onAction: () => widget.onManageMedia(r),
               ),
-              if (menu && r.text('listingKind') == 'unclaimed') ...[
+              if (menu && r.text('menuCoverage') == 'partial') ...[
                 Text(
                   l.dirPartialMenu,
                   style: TextStyle(
@@ -826,7 +836,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 const SizedBox(height: 12),
               ],
               if (menu &&
-                  r.text('listingKind') == 'unclaimed' &&
+                  r.text('menuCoverage') == 'partial' &&
                   r.text('menuScope') != 'branch')
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),

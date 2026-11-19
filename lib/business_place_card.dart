@@ -5,6 +5,7 @@ import 'business.dart';
 import 'restaurant_picker.dart';
 import 'l10n/app_localizations.dart';
 import 'restaurant_media_viewer.dart';
+import 'restaurant_listing_photo.dart';
 import 'restaurant_profile_repository.dart';
 import 'social_store.dart';
 import 'widgets.dart';
@@ -106,6 +107,7 @@ class _BusinessPlacesListState extends State<BusinessPlacesList> {
         children: [
           for (final row in rows.take(visibleLimit))
             Padding(
+              key: ValueKey(row.id),
               padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
               child: BusinessPlaceCard(row),
             ),
@@ -187,6 +189,7 @@ class _BusinessPlaceCardState extends State<BusinessPlaceCard> {
     final r = widget.restaurant,
         l = AppLocalizations.of(context),
         scheme = Theme.of(context).colorScheme;
+    final listingPhoto = r.cover.isEmpty ? restaurantListingPhotos[r.id] : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -206,7 +209,9 @@ class _BusinessPlaceCardState extends State<BusinessPlaceCard> {
                           builder: (_) => RestaurantBusinessProfile(id: r.id),
                         ),
                       ),
-                  child: r.cover.isEmpty && widget.imageBuilder == null
+                  child: listingPhoto != null && widget.imageBuilder == null
+                      ? RestaurantListingCover(photo: listingPhoto)
+                      : r.cover.isEmpty && widget.imageBuilder == null
                       ? RestaurantCoverPlaceholder(
                           name: r.name,
                           category: r.category,

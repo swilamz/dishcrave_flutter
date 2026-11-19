@@ -121,3 +121,69 @@ test('structured coffee menus preserve variants, modifiers, missing prices and e
  await api.restaurantMenu('alice','cafe',{items:[modified],requestId:'admin-menu-change',expectedRevision:3},true);
  assert.equal((await db.doc('restaurants/cafe').get()).data().menuUpdatedBy,'alice');
 });
+
+const directoryListing = {
+  name: 'Directory Cafe',
+  category: 'Cafe',
+  address: 'An Alexandria address',
+  listingKind: 'unclaimed',
+  verificationStatus: 'unclaimed',
+  managerUids: [],
+  followerCount: 3,
+  menuItems: [{id: 'coffee', name: 'Coffee'}],
+};
+const claimRequest = {
+  restaurantId: 'directory-cafe',
+  applicant: 'Alice Owner',
+  evidence: 'Registration held by Alice Owner',
+};
+const independentAdmin = {uid: 'admin', admin: true};
+
+test('an optional claim preserves the public listing until independent approval', async () => {
+  const listing = db.doc('restaurants/directory-cafe');
+  await listing.set(directoryListing);
+  await listing.collection('reviews').doc('bob').set({rating: 5});
+  await assert.rejects(api.claimRestaurant('bob', claimRequest), {message: 'A business account is required.'});
+  await assert.rejects(api.claimRestaurant('alice', {...claimRequest, restaurantId: 'cafe'}));
+  await api.claimRestaurant('alice', claimRequest);
+  await api.claimRestaurant('alice', claimRequest);
+  assert.equal((await db.collection('businessEmailOutbox').get()).size, 2);
+  assert.deepEqual((await listing.get()).data(), directoryListing);
+  assert.equal((await db.doc('restaurants/alice').get()).exists, false);
+  assert.equal((await db.doc('businessApplications/alice').get()).data().claimRestaurantId, listing.id);
+  await assert.rejects(api.decide({uid: 'alice', admin: true}, 'alice', 'approved', ''));
+  await assert.rejects(api.editRestaurant('alice', listing.id, {name: directoryListing.name, description: '', hours: ''}));
+  await assertFails(updateDoc(doc(env.authenticatedContext('alice').firestore(), listing.path), {managerUids: ['alice']}));
+  await api.decide(independentAdmin, 'alice', 'approved', {expectedRevision: 1});
+  const approved = (await listing.get()).data();
+  assert.equal(approved.ownerUid, 'alice');
+  assert.deepEqual(approved.managerUids, ['alice']);
+  assert.equal(approved.verificationStatus, 'approved');
+  assert.deepEqual(approved.menuItems, directoryListing.menuItems);
+  assert.equal(approved.followerCount, 3);
+  assert.equal((await listing.collection('reviews').doc('bob').get()).data().rating, 5);
+  await api.editRestaurant('alice', listing.id, {name: approved.name, description: 'Owner update', hours: ''});
+  const notices = await db.collection('users/alice/notifications').get();
+  assert.equal(notices.size, 2);
+  assert.ok(notices.docs.every(d => d.data().targetId === listing.id));
+});
+
+test('claims can be corrected and competing approvals grant management only once', async () => {
+  const listing = db.doc('restaurants/directory-cafe');
+  await listing.set(directoryListing);
+  await db.doc('users/bob').update({accountKind: 'business'});
+  await api.claimRestaurant('alice', claimRequest);
+  await api.decide(independentAdmin, 'alice', 'changes_requested', {publicReason: 'Confirm registration.'});
+  assert.deepEqual((await listing.get()).data(), directoryListing);
+  await api.claimRestaurant('alice', {...claimRequest, evidence: 'Updated ownership evidence from Alice'});
+  await api.claimRestaurant('bob', {...claimRequest, applicant: 'Bob Manager'});
+  const outcomes = await Promise.allSettled([
+    api.decide(independentAdmin, 'alice', 'approved', {expectedRevision: 2}),
+    api.decide(independentAdmin, 'bob', 'approved', {expectedRevision: 1}),
+  ]);
+  assert.equal(outcomes.filter(outcome => outcome.status === 'fulfilled').length, 1);
+  const owner = (await listing.get()).data().ownerUid;
+  const other = owner === 'alice' ? 'bob' : 'alice';
+  await api.decide(independentAdmin, other, 'rejected', {publicReason: 'This listing already has a verified manager.'});
+  assert.deepEqual((await listing.get()).data().managerUids, [owner]);
+});

@@ -20,6 +20,12 @@ class RestaurantProfileData {
   String get logo => text('logoId');
   String get cover => text('coverId');
   bool get verified => text('verificationStatus') == 'approved';
+  bool get claimable =>
+      text('listingKind') == 'unclaimed' &&
+      text('verificationStatus') == 'unclaimed' &&
+      values['ownerUid'] == null &&
+      values['managerUids'] is List &&
+      (values['managerUids'] as List).isEmpty;
   int get followers =>
       (values['followerCount'] as num?)?.toInt().clamp(0, 1 << 53) ?? 0;
   List<String> media(String key) =>

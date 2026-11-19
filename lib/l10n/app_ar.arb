@@ -949,5 +949,19 @@
   "dirGeneralPost": "إضافة مطعم اختيارية. يمكنك مشاركة قصتك دون مطعم.",
   "itemDeleteBody": "سيتم حذف تقييمك ونص مراجعتك من هذا الصنف.",
   "dirMediaSelected": "الوسائط المحددة",
-  "dirBrandMenuHint": "هذه الأصناف موثقة للعلامة التجارية. تأكد من توافرها في هذا الفرع."
+  "dirBrandMenuHint": "هذه الأصناف موثقة للعلامة التجارية. تأكد من توافرها في هذا الفرع.",
+  "restaurantIllustrativePhoto": "صورة توضيحية",
+  "restaurantVenuePhotoYear": "صورة من عام {year}",
+  "restaurantPhotoCredits": "حقوق الصورة",
+  "restaurantPhotoSource": "عرض الصورة الأصلية",
+  "restaurantPhotoLicense": "عرض الترخيص",
+  "restaurantPhotoChanges": "قُصّت الصورة وغُيّر حجمها لتناسب الغلاف.",
+  "bizClaimExisting": "طلب إدارة مطعم مُدرج",
+  "bizClaimHelp": "إذا كان مطعمك مُدرجًا بالفعل، اطلب صلاحية إدارته. سنراجع إثباتك قبل منحك صلاحية إدارة الصفحة.",
+  "bizClaimEmpty": "لا توجد مطاعم متاحة تطابق بحثك.",
+  "bizClaimSent": "طلب إدارة هذا المطعم قيد المراجعة.",
+  "bizClaimFailure": "تعذّر إرسال طلبك. تحقّق من الاتصال ومن أن المطعم لا يزال متاحًا لطلب الإدارة.",
+  "bizClaimEvidence": "أدخل ٢٠ حرفًا على الأقل من معلومات الملكية القابلة للتحقق.",
+  "bizClaimApplicant": "أدخل اسم المالك أو المدير.",
+  "bizClaimReview": "طلب إدارة صفحة مطعم مُدرج"
 }

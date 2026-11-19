@@ -4819,6 +4819,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'These items are documented for the brand. Confirm availability with this branch.'**
   String get dirBrandMenuHint;
+
+  /// No description provided for @restaurantIllustrativePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Illustrative photo'**
+  String get restaurantIllustrativePhoto;
+
+  /// No description provided for @restaurantVenuePhotoYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo from {year}'**
+  String restaurantVenuePhotoYear(DateTime year);
+
+  /// No description provided for @restaurantPhotoCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo credits'**
+  String get restaurantPhotoCredits;
+
+  /// No description provided for @restaurantPhotoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'View original photo'**
+  String get restaurantPhotoSource;
+
+  /// No description provided for @restaurantPhotoLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'View license'**
+  String get restaurantPhotoLicense;
+
+  /// No description provided for @restaurantPhotoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Cropped and resized for the cover.'**
+  String get restaurantPhotoChanges;
+
+  /// No description provided for @bizClaimExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim an existing restaurant'**
+  String get bizClaimExisting;
+
+  /// No description provided for @bizClaimHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'If your restaurant is already listed, request management access. We’ll review your evidence before you can manage the listing.'**
+  String get bizClaimHelp;
+
+  /// No description provided for @bizClaimEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No available restaurants match your search.'**
+  String get bizClaimEmpty;
+
+  /// No description provided for @bizClaimSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request to manage this restaurant is pending review.'**
+  String get bizClaimSent;
+
+  /// No description provided for @bizClaimFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t submit your request. Check your connection and whether the restaurant is still available to claim.'**
+  String get bizClaimFailure;
+
+  /// No description provided for @bizClaimEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least 20 characters of verifiable ownership information.'**
+  String get bizClaimEvidence;
+
+  /// No description provided for @bizClaimApplicant.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the owner or manager’s name.'**
+  String get bizClaimApplicant;
+
+  /// No description provided for @bizClaimReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Request to manage an existing listing'**
+  String get bizClaimReview;
 }
 
 class _AppLocalizationsDelegate

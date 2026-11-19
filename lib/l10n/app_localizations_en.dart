@@ -2577,4 +2577,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dirBrandMenuHint =>
       'These items are documented for the brand. Confirm availability with this branch.';
+
+  @override
+  String get restaurantIllustrativePhoto => 'Illustrative photo';
+
+  @override
+  String restaurantVenuePhotoYear(DateTime year) {
+    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
+    final String yearString = yearDateFormat.format(year);
+
+    return 'Photo from $yearString';
+  }
+
+  @override
+  String get restaurantPhotoCredits => 'Photo credits';
+
+  @override
+  String get restaurantPhotoSource => 'View original photo';
+
+  @override
+  String get restaurantPhotoLicense => 'View license';
+
+  @override
+  String get restaurantPhotoChanges => 'Cropped and resized for the cover.';
+
+  @override
+  String get bizClaimExisting => 'Claim an existing restaurant';
+
+  @override
+  String get bizClaimHelp =>
+      'If your restaurant is already listed, request management access. We’ll review your evidence before you can manage the listing.';
+
+  @override
+  String get bizClaimEmpty => 'No available restaurants match your search.';
+
+  @override
+  String get bizClaimSent =>
+      'Your request to manage this restaurant is pending review.';
+
+  @override
+  String get bizClaimFailure =>
+      'We couldn’t submit your request. Check your connection and whether the restaurant is still available to claim.';
+
+  @override
+  String get bizClaimEvidence =>
+      'Add at least 20 characters of verifiable ownership information.';
+
+  @override
+  String get bizClaimApplicant => 'Enter the owner or manager’s name.';
+
+  @override
+  String get bizClaimReview => 'Request to manage an existing listing';
 }

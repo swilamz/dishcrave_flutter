@@ -22,6 +22,7 @@ bool restaurantMatches(RestaurantProfileData r, String query) {
 Future<RestaurantProfileData?> pickRestaurant(
   BuildContext context, {
   String? selectedId,
+  bool claimableOnly = false,
 }) => showModalBottomSheet<RestaurantProfileData>(
   context: context,
   isScrollControlled: true,
@@ -29,14 +30,21 @@ Future<RestaurantProfileData?> pickRestaurant(
   sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
       ? AnimationStyle.noAnimation
       : null,
-  builder: (_) => RestaurantPicker(selectedId: selectedId),
+  builder: (_) =>
+      RestaurantPicker(selectedId: selectedId, claimableOnly: claimableOnly),
 );
 
 /// One canonical, searchable selector shared by creation and review entry.
 /// Queries are bounded and expand only when the user asks for another page.
 class RestaurantPicker extends StatefulWidget {
-  const RestaurantPicker({super.key, this.source, this.selectedId});
+  const RestaurantPicker({
+    super.key,
+    this.source,
+    this.selectedId,
+    this.claimableOnly = false,
+  });
   final String? selectedId;
+  final bool claimableOnly;
   final Stream<List<RestaurantProfileData>>? source;
   @override
   State<RestaurantPicker> createState() => _RestaurantPickerState();
@@ -48,18 +56,22 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
   int limit = 30;
   late Stream<List<RestaurantProfileData>> source;
   void connect() {
-    source =
-        widget.source ??
-        FirebaseFirestore.instance
-            .collection('restaurants')
-            .orderBy('name')
-            .limit(limit)
-            .snapshots()
-            .map(
-              (s) => s.docs
-                  .map((d) => RestaurantProfileData(d.id, d.data()))
-                  .toList(),
-            );
+    if (widget.source case final injected?) {
+      source = injected;
+      return;
+    }
+    Query<Map<String, dynamic>> restaurants = FirebaseFirestore.instance
+        .collection('restaurants');
+    if (widget.claimableOnly) {
+      restaurants = restaurants.where('listingKind', isEqualTo: 'unclaimed');
+    }
+    source = (widget.claimableOnly ? restaurants : restaurants.orderBy('name'))
+        .limit(limit)
+        .snapshots()
+        .map(
+          (s) =>
+              s.docs.map((d) => RestaurantProfileData(d.id, d.data())).toList(),
+        );
   }
 
   @override
@@ -111,14 +123,20 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
                     return const Center(child: CircularProgressIndicator());
                   }
                   final rows = s.data!
+                      .where((r) => !widget.claimableOnly || r.claimable)
                       .where((r) => restaurantMatches(r, query))
                       .toList();
+                  if (widget.claimableOnly) {
+                    rows.sort((a, b) => a.name.compareTo(b.name));
+                  }
                   return ListView(
                     children: [
                       if (rows.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(24),
-                          child: Text(l.ui48),
+                          child: Text(
+                            widget.claimableOnly ? l.bizClaimEmpty : l.ui48,
+                          ),
                         ),
                       for (final r in rows)
                         ListTile(

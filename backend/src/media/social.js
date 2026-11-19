@@ -18,6 +18,14 @@ export const businessDraftSchema=z.object({
   name:text(120),category:text(80),description:text(2000),email:text(200),phone:text(32),applicant:text(120),address:text(300),location:text(160),evidence:text(2000),hours:text(1000),logoId:z.string().uuid(),coverId:z.string().uuid(),menuIds:z.array(z.string().uuid()).max(6),
 }).partial().strict();
 const fail = (code,message) => { throw new MediaError(code,message); };
+const claimSchema = z.object({
+  restaurantId:id,
+  applicant:text(120).min(2),
+  evidence:text(2000).min(20),
+}).strict();
+const isUnclaimed = r => r?.listingKind==='unclaimed' &&
+  r.verificationStatus==='unclaimed' && r.ownerUid==null &&
+  Array.isArray(r.managerUids) && r.managerUids.length===0;
 export function socialServices(db, accountExists = null, options = {}) {
   const resolveUser = options.resolveUser;
   const administratorUids = async () => {
@@ -27,6 +35,17 @@ export function socialServices(db, accountExists = null, options = {}) {
     return uids.filter((_,i)=>users[i]?.customClaims?.admin === true && !users[i]?.disabled);
   };
   const doc = path => db.doc(path);
+  function notifySubmission(tx, application, restaurantId, admins) {
+    const uid=application.ownerUid;
+    const eventId=queueVerificationEmails(tx,db,uid,application,'pending');
+    for(const recipientUid of new Set([uid,...admins])){
+      tx.create(doc(`users/${recipientUid}/notifications/verification_${eventId}`),{
+        type:recipientUid===uid?'verification':'verification_admin',actorName:'Dishcrave',recipientUid,
+        targetType:'restaurant',targetId:restaurantId,targetName:application.name,status:'pending',read:false,createdAt:FieldValue.serverTimestamp(),
+      });
+      tx.set(doc(`users/${recipientUid}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
+    }
+  }
   return {
     db,
     async follow(uid, type, target, selected) {
@@ -110,16 +129,40 @@ export function socialServices(db, accountExists = null, options = {}) {
             logoId:data.logoId,coverId:data.coverId,menuIds:data.menuIds,hours:data.hours,contactComplete:!!data.email&&!!data.phone,
             ownerUid:uid,managerUids:[uid],verificationStatus:status,updatedAt:FieldValue.serverTimestamp(),
           },{merge:true});
-          const eventId=queueVerificationEmails(tx,db,uid,application,'pending');
-          for(const recipientUid of new Set([uid,...admins])){
-            tx.create(doc(`users/${recipientUid}/notifications/verification_${eventId}`),{
-              type:recipientUid===uid?'verification':'verification_admin',actorName:'Dishcrave',recipientUid,
-              targetType:'restaurant',targetId:uid,targetName:data.name,status:'pending',read:false,createdAt:FieldValue.serverTimestamp(),
-            });
-            tx.set(doc(`users/${recipientUid}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
-          }
+          notifySubmission(tx,application,uid,admins);
         }
         return {id:uid,status};
+      });
+    },
+    async claimRestaurant(uid, body) {
+      const {restaurantId,applicant,evidence}=claimSchema.parse(body);
+      const admins=await administratorUids();
+      const ref=doc(`businessApplications/${uid}`);
+      const submissionHash=createHash('sha256').update(JSON.stringify({restaurantId,applicant,evidence})).digest('hex');
+      return db.runTransaction(async tx=>{
+        const [user,old,target,own]=await Promise.all([
+          tx.get(doc(`users/${uid}`)),tx.get(ref),
+          tx.get(doc(`restaurants/${restaurantId}`)),tx.get(doc(`restaurants/${uid}`)),
+        ]);
+        if(user.data()?.accountKind!=='business') fail(403,'A business account is required.');
+        if(old.data()?.status==='pending'){
+          if(old.data().claimRestaurantId===restaurantId && old.data().submissionHash===submissionHash){
+            return {id:uid,status:'pending'};
+          }
+          fail(409,'Your application has already been submitted.');
+        }
+        if(old.data()?.status==='approved' || own.exists) fail(409,'Your account already has a business listing.');
+        const r=target.data();
+        if(!isUnclaimed(r)) fail(409,'This restaurant is no longer available to claim.');
+        const application={
+          ownerUid:uid,claimRestaurantId:restaurantId,name:r.name,
+          category:r.category||'',address:r.address||'',location:r.location||'',
+          applicant,evidence,status:'pending',revision:(old.data()?.revision||0)+1,
+          submissionHash,submittedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp(),
+        };
+        tx.set(ref,application);
+        notifySubmission(tx,application,restaurantId,admins);
+        return {id:uid,status:'pending'};
       });
     },
     async decide(admin, applicationId, status, input) {
@@ -133,17 +176,33 @@ export function socialServices(db, accountExists = null, options = {}) {
         if(a?.status!=='pending') fail(409,'This application is not pending review.');
         if(a.ownerUid===admin.uid)fail(403,'An independent administrator must review your business.');
         if(details.expectedRevision && details.expectedRevision!==a.revision)fail(409,'This application changed. Review the latest submission.');
+        const restaurantId=a.claimRestaurantId||applicationId;
+        const restaurant=doc(`restaurants/${restaurantId}`);
+        if(a.claimRestaurantId && status==='approved'){
+          const [existing,owner]=await Promise.all([
+            tx.get(restaurant),tx.get(doc(`users/${a.ownerUid}`)),
+          ]);
+          if(!isUnclaimed(existing.data())) fail(409,'This restaurant is no longer available to claim.');
+          if(owner.data()?.accountKind!=='business') fail(409,'The applicant no longer has a business account.');
+        }
         const decision={status,note:details.publicReason,publicReason:details.publicReason,adminUid:admin.uid,decidedAt:FieldValue.serverTimestamp(),revision:a.revision};
         const eventId=queueVerificationEmails(tx,db,applicationId,{...a,...decision},status);
         tx.update(ref,decision);
-        tx.update(doc(`restaurants/${applicationId}`),{verificationStatus:status});
+        if(!a.claimRestaurantId){
+          tx.update(restaurant,{verificationStatus:status});
+        } else if(status==='approved'){
+          tx.update(restaurant,{
+            listingKind:'managed',verificationStatus:status,ownerUid:a.ownerUid,
+            managerUids:[a.ownerUid],updatedAt:FieldValue.serverTimestamp(),
+          });
+        }
         tx.create(ref.collection('decisions').doc(eventId),decision);
         // Private notes are never on owner-readable documents or email snapshots.
         tx.create(doc(`businessVerificationAudit/${eventId}`),{applicationId,...decision,internalNotes:details.internalNotes});
         tx.set(doc(`users/${a.ownerUid}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
         tx.create(doc(`users/${a.ownerUid}/notifications/verification_${eventId}`),{
           type:'verification',actorName:'Dishcrave',recipientUid:a.ownerUid,
-          targetType:'restaurant',targetId:applicationId,targetName:a.name,status,note:decision.publicReason,
+          targetType:'restaurant',targetId:restaurantId,targetName:a.name,status,note:decision.publicReason,
           read:false,createdAt:FieldValue.serverTimestamp(),
         });
       });

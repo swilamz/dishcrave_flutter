@@ -949,5 +949,27 @@
   "dirGeneralPost": "Restaurant tagging is optional. Your story can stand on its own.",
   "itemDeleteBody": "Your rating and review will be removed from this item.",
   "dirMediaSelected": "Media selected",
-  "dirBrandMenuHint": "These items are documented for the brand. Confirm availability with this branch."
+  "dirBrandMenuHint": "These items are documented for the brand. Confirm availability with this branch.",
+  "restaurantIllustrativePhoto": "Illustrative photo",
+  "restaurantVenuePhotoYear": "Photo from {year}",
+  "restaurantPhotoCredits": "Photo credits",
+  "restaurantPhotoSource": "View original photo",
+  "restaurantPhotoLicense": "View license",
+  "restaurantPhotoChanges": "Cropped and resized for the cover.",
+  "bizClaimExisting": "Claim an existing restaurant",
+  "bizClaimHelp": "If your restaurant is already listed, request management access. We’ll review your evidence before you can manage the listing.",
+  "bizClaimEmpty": "No available restaurants match your search.",
+  "bizClaimSent": "Your request to manage this restaurant is pending review.",
+  "bizClaimFailure": "We couldn’t submit your request. Check your connection and whether the restaurant is still available to claim.",
+  "bizClaimEvidence": "Add at least 20 characters of verifiable ownership information.",
+  "bizClaimApplicant": "Enter the owner or manager’s name.",
+  "bizClaimReview": "Request to manage an existing listing",
+  "@restaurantVenuePhotoYear": {
+    "placeholders": {
+      "year": {
+        "type": "DateTime",
+        "format": "y"
+      }
+    }
+  }
 }

@@ -115,6 +115,9 @@ export function createMediaApp({ config, storage, services, processor = processM
     for(const id of ids) storage.db.prepare("UPDATE media SET state='business' WHERE id=? AND state!='avatar'").run(id);
     res.json(await services.social.application(req.user.uid,data,req.body.submit===true));
   }));
+  app.post('/v1/business/claim', route(async(req,res)=>{
+    res.json(await services.social.claimRestaurant(req.user.uid,req.body));
+  }));
   app.post('/v1/business/applications/:id/decision', route(async(req,res)=>{
     await services.social.decide(req.user,req.params.id,req.body.status,{publicReason:req.body.publicReason??req.body.note??'',internalNotes:req.body.internalNotes??'',...(req.body.expectedRevision?{expectedRevision:req.body.expectedRevision}:{})});res.json({saved:true});
   }));
@@ -198,6 +201,19 @@ export function createMediaApp({ config, storage, services, processor = processM
       res.json({mediaId:m.id});
     } finally { avatarLocks.delete(uid); }
   }));
+  const usesBusinessMedia = (record, mediaId) => record &&
+    [record.logoId,record.coverId,...(record.menuIds||[]),...(record.photoIds||[])].includes(mediaId);
+  async function businessMediaInUse(uid, mediaId, includeDraft = false) {
+    const db=services.social?.db;
+    if(!db)return false;
+    const original=(await db.doc(`restaurants/${uid}`).get()).data();
+    if(usesBusinessMedia(original,mediaId))return true;
+    const application=(await db.doc(`businessApplications/${uid}`).get()).data();
+    if(includeDraft && usesBusinessMedia(application,mediaId))return true;
+    if(application?.status!=='approved' || !application.claimRestaurantId)return false;
+    const claimed=(await db.doc(`restaurants/${application.claimRestaurantId}`).get()).data();
+    return usesBusinessMedia(claimed,mediaId);
+  }
   async function authorized(req) {
     const m = storage.get(req.params.mediaId);
     if (!m) throw new MediaError(404, 'Media not found.');
@@ -209,12 +225,9 @@ export function createMediaApp({ config, storage, services, processor = processM
       }
       throw new MediaError(404,'Media is not available.');
     }
-    if(['business','avatar'].includes(m.state)) {
-      if(m.uid===req.user.uid)return m;
-      const r=services.social?.db?(await services.social.db.doc(`restaurants/${m.uid}`).get()).data():null;
-      if(r && [r.logoId,r.coverId,...(r.menuIds||[]),...(r.photoIds||[])].includes(m.id)) return m;
-    }
+    if(['business','avatar'].includes(m.state) && m.uid===req.user.uid)return m;
     if (m.state === 'avatar' && await services.getAvatar(m.uid) === m.id) return m;
+    if(['business','avatar'].includes(m.state) && await businessMediaInUse(m.uid,m.id))return m;
     if (m.state === 'ready' && m.uid === req.user.uid) return m;
     if (['published','publishing'].includes(m.state)) {
       const post = await services.getPost(m.post);
@@ -235,8 +248,7 @@ export function createMediaApp({ config, storage, services, processor = processM
     if (!m) return res.sendStatus(204);
     if (m.uid !== req.user.uid) throw new MediaError(403, 'Only the uploader can delete this media.');
     if(m.state==='avatar'&&services.social?.db){
-      const [restaurant,application]=await Promise.all(['restaurants','businessApplications'].map(collection=>services.social.db.doc(`${collection}/${m.uid}`).get()));
-      if([restaurant.data(),application.data()].some(r=>r&&[r.logoId,r.coverId,...(r.menuIds||[]),...(r.photoIds||[])].includes(m.id)))throw new MediaError(409,'This image is still used by your restaurant.');
+      if(await businessMediaInUse(m.uid,m.id,true))throw new MediaError(409,'This image is still used by your restaurant.');
     }
     await withPost(m.uid, m.post, async () => {
       if ((m.state === 'avatar' ? await services.getAvatar(m.uid) === m.id : !['ready','uploading'].includes(m.state)) || await services.getPost(m.post)) throw new MediaError(409, 'Delete the published post before deleting its attachments.');

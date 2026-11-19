@@ -83,6 +83,7 @@ flutter:
     - assets/dishcrave-logo.png
     - assets/app-icon.png
     - assets/food/
+    - assets/restaurant-covers/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

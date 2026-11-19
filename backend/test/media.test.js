@@ -153,3 +153,62 @@ test('item-review routes derive authorship from verified tokens and block unauth
  for(const method of ['PUT','DELETE'])assert.equal((await fetch(url,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer alice'},body:JSON.stringify(body)})).status,200);
  assert.equal(calls.length,2);assert.deepEqual(calls[0],['alice','cafe','coffee',body]);assert.equal(calls[1][4],true);
 });
+
+test('branding for a claimed restaurant uses the existing listing ID', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'dishcrave-claimed-media-'));
+  const config = loadConfig({MEDIA_STORAGE_ROOT: root, MIN_FREE_MB: '1'});
+  const storage = await openStorage(config);
+  const records = new Map([
+    ['businessApplications/alice', {status: 'pending', claimRestaurantId: 'directory-cafe'}],
+    ['restaurants/directory-cafe', {name: 'Directory Cafe'}],
+  ]);
+  const services = {
+    verify: async uid => ({uid}),
+    getPost: async () => null,
+    getAvatar: async () => null,
+    social: {
+      db: {doc: key => ({get: async () => ({data: () => records.get(key)})})},
+      claimRestaurant: async uid => {
+        assert.equal(uid, 'alice');
+        return {id: uid, status: 'pending'};
+      },
+      restaurantMedia: async (uid, rid, media) => {
+        assert.equal(uid, 'alice');
+        assert.equal(rid, 'directory-cafe');
+        records.set('restaurants/directory-cafe', media);
+      },
+    },
+  };
+  const server = createMediaApp({config, storage, services}).listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await storage.close();
+    await rm(root, {recursive: true, force: true});
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const request = (url, options = {}, uid = 'alice') => fetch(base+url, {
+    ...options, headers: {Authorization: `Bearer ${uid}`, ...options.headers},
+  });
+  const claim = await request('/v1/business/claim', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({restaurantId: 'directory-cafe', applicant: 'Alice', evidence: 'Business registration number'}),
+  });
+  assert.equal(claim.status, 200);
+  assert.deepEqual(await claim.json(), {id: 'alice', status: 'pending'});
+  const image = await sharp({create: {width: 16, height: 16, channels: 3, background: '#055052'}}).png().toBuffer();
+  const upload = await request('/v1/media/upload?postId=claimed-cover&slot=0', {
+    method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: image,
+  });
+  const {mediaId} = await upload.json();
+  const mediaPath = `/v1/media/${mediaId}`;
+  assert.equal((await request(mediaPath, {}, 'bob')).status, 404);
+  records.set('businessApplications/alice', {status: 'approved', claimRestaurantId: 'directory-cafe'});
+  const branding = await request('/v1/business/restaurants/directory-cafe/media', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({logoId: mediaId, coverId: mediaId, menuIds: [], photoIds: []}),
+  });
+  assert.equal(branding.status, 200);
+  assert.equal((await request(mediaPath, {}, 'bob')).status, 200);
+  assert.equal((await request(mediaPath, {method: 'DELETE'})).status, 409);
+});

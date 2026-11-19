@@ -126,6 +126,9 @@ class _OwnerContentState extends State<_OwnerContent> {
   late Stream<List<RestaurantFeedback>> reviews;
   String rankingKey = '';
   Future<List<FoodPost>>? ranking;
+  String get applicationId => widget.r.text('listingKind') == 'managed'
+      ? widget.config.viewerUid
+      : widget.r.id;
   DateTime now() => (widget.config.now ?? DateTime.now)();
   void period() {
     since = dashboardPeriodStart(now(), days);
@@ -139,7 +142,7 @@ class _OwnerContentState extends State<_OwnerContent> {
   void initState() {
     super.initState();
     period();
-    note = widget.repo.reviewNote(widget.r.id);
+    note = widget.repo.reviewNote(applicationId);
     mentions = widget.repo.profiles.mentions(widget.r.id, 50);
     reviews = widget.repo.profiles.feedback(widget.r.id, reviewLimit);
   }
@@ -294,7 +297,8 @@ class _OwnerContentState extends State<_OwnerContent> {
                           return _StatePanel(
                             title: l.bdNoteError,
                             retry: () => setState(
-                              () => note = widget.repo.reviewNote(r.id),
+                              () =>
+                                  note = widget.repo.reviewNote(applicationId),
                             ),
                           );
                         }
