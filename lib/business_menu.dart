@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'local_media_client.dart';
+import 'restaurant_profile_repository.dart';
 
 String newMenuId() {
   final random = Random.secure();
@@ -232,7 +233,7 @@ class BusinessMenuItem {
 
 class BusinessMenuData {
   BusinessMenuData(this.id, Map<String, dynamic> data)
-    : name = data['name'] as String? ?? '',
+    : _restaurant = RestaurantProfileData(id, data),
       managers = List<String>.unmodifiable(
         (data['managerUids'] as List? ?? []).whereType<String>(),
       ),
@@ -242,7 +243,10 @@ class BusinessMenuData {
             .map(BusinessMenuItem.parse)
             .whereType<BusinessMenuItem>(),
       );
-  final String id, name;
+  final String id;
+  final RestaurantProfileData _restaurant;
+  String get name => _restaurant.name;
+  bool canManage(String? uid) => _restaurant.canManage(uid);
   final List<String> managers;
   final int revision;
   final List<BusinessMenuItem> items;

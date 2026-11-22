@@ -12,6 +12,7 @@ import 'restaurant_media_viewer.dart';
 import 'restaurant_logo.dart';
 import 'restaurant_profile_repository.dart';
 import 'social_models.dart';
+import 'social_actor.dart';
 import 'widgets.dart';
 
 class BusinessDashboardScreen extends StatefulWidget {
@@ -23,7 +24,6 @@ class BusinessDashboardScreen extends StatefulWidget {
     required this.onEdit,
     required this.onMedia,
     required this.onFollowers,
-    required this.onApplication,
     required this.draftBuilder,
     this.repository,
     this.notice,
@@ -38,7 +38,6 @@ class BusinessDashboardScreen extends StatefulWidget {
       onEdit,
       onMedia,
       onFollowers;
-  final VoidCallback onApplication;
   final WidgetBuilder draftBuilder;
   final BusinessDashboardRepository? repository;
   final Widget? notice;
@@ -88,7 +87,7 @@ class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
         if (r == null) return widget.draftBuilder(context);
         // No analytics, application-note or customer listeners until server
         // membership permits access. Firestore remains the security boundary.
-        if (!r.managedBy(widget.viewerUid)) {
+        if (!r.canManage(widget.viewerUid)) {
           return _StatePanel(title: l.bdRestricted);
         }
         return _OwnerContent(
@@ -127,9 +126,10 @@ class _OwnerContentState extends State<_OwnerContent> {
   late Stream<List<RestaurantFeedback>> reviews;
   String rankingKey = '';
   Future<List<FoodPost>>? ranking;
-  String get applicationId => widget.r.text('listingKind') == 'managed'
-      ? widget.config.viewerUid
-      : widget.r.id;
+  Stream<String> _watchReviewNote() => widget.repo.reviewNote(
+    widget.config.viewerUid,
+    restaurantId: widget.r.id,
+  );
   DateTime now() => (widget.config.now ?? DateTime.now)();
   void period() {
     since = dashboardPeriodStart(now(), days);
@@ -143,7 +143,7 @@ class _OwnerContentState extends State<_OwnerContent> {
   void initState() {
     super.initState();
     period();
-    note = widget.repo.reviewNote(applicationId);
+    note = _watchReviewNote();
     mentions = widget.repo.profiles.mentions(widget.r.id, 50);
     reviews = widget.repo.profiles.feedback(widget.r.id, reviewLimit);
   }
@@ -179,11 +179,6 @@ class _OwnerContentState extends State<_OwnerContent> {
           r.values['contactComplete'] == true,
         ].where((v) => v).length /
         7;
-    final needsReview = [
-      'changes_requested',
-      'rejected',
-      'draft',
-    ].contains(r.text('verificationStatus'));
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -300,10 +295,8 @@ class _OwnerContentState extends State<_OwnerContent> {
                         if (snapshot.hasError) {
                           return _StatePanel(
                             title: l.bdNoteError,
-                            retry: () => setState(
-                              () =>
-                                  note = widget.repo.reviewNote(applicationId),
-                            ),
+                            retry: () =>
+                                setState(() => note = _watchReviewNote()),
                           );
                         }
                         if (snapshot.data?.isNotEmpty != true) {
@@ -380,7 +373,7 @@ class _OwnerContentState extends State<_OwnerContent> {
                     const SizedBox(height: 12),
                     _metrics(),
                     const SizedBox(height: 24),
-                    if (completion < 1 || needsReview) ...[
+                    if (completion < 1) ...[
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.all(16),
@@ -423,12 +416,8 @@ class _OwnerContentState extends State<_OwnerContent> {
                             const SizedBox(height: 8),
                             TextButton(
                               style: quiet,
-                              onPressed: needsReview
-                                  ? widget.config.onApplication
-                                  : () => widget.config.onEdit(r),
-                              child: Text(
-                                needsReview ? l.bizReview : l.bdCompleteProfile,
-                              ),
+                              onPressed: () => widget.config.onEdit(r),
+                              child: Text(l.bdCompleteProfile),
                             ),
                           ],
                         ),
@@ -730,53 +719,60 @@ class _OwnerContentState extends State<_OwnerContent> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            avatar(post.author, post.authorName),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  InkWell(
-                    onTap: () => openUserProfile(context, post.author),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        post.authorName,
-                        style: Theme.of(context).textTheme.titleSmall,
+        SocialActor(
+          uid: post.author,
+          name: post.authorName,
+          restaurantId: post.authorRestaurantId,
+          builder: (context, actor) => Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              actor.isBusiness
+                  ? actor.avatar(context)
+                  : avatar(post.author, actor.name),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    InkWell(
+                      onTap: () => actor.open(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          actor.name,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
                       ),
                     ),
-                  ),
-                  if (post.createdAt != null) RelativeTime(post.createdAt!),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 64,
-              height: 64,
-              child: InkWell(
-                onTap: () => open(post),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: post.video
-                      ? restaurantImage(
-                          context,
-                          post.media.replaceFirst('local-media:', ''),
-                          BoxFit.cover,
-                          240,
-                          thumbnail: true,
-                        )
-                      : image(
-                          post.media.replaceFirst('local-media:', ''),
-                          BoxFit.cover,
-                          240,
-                        ),
+                    if (post.createdAt != null) RelativeTime(post.createdAt!),
+                  ],
                 ),
               ),
-            ),
-          ],
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: InkWell(
+                  onTap: () => open(post),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: post.video
+                        ? restaurantImage(
+                            context,
+                            post.media.replaceFirst('local-media:', ''),
+                            BoxFit.cover,
+                            240,
+                            thumbnail: true,
+                          )
+                        : image(
+                            post.media.replaceFirst('local-media:', ''),
+                            BoxFit.cover,
+                            240,
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         Text(post.caption, maxLines: 3, overflow: TextOverflow.ellipsis),
@@ -825,42 +821,49 @@ class _OwnerContentState extends State<_OwnerContent> {
           itemCount: snapshot.data!.length,
           itemBuilder: (context, index) {
             final review = snapshot.data![index];
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  avatar(review.uid, review.name),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        InkWell(
-                          onTap: () => openUserProfile(context, review.uid),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              review.name,
-                              style: Theme.of(context).textTheme.titleSmall,
+            return SocialActor(
+              uid: review.uid,
+              name: review.name,
+              restaurantId: review.authorRestaurantId,
+              builder: (context, actor) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    actor.isBusiness
+                        ? actor.avatar(context)
+                        : avatar(review.uid, actor.name),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          InkWell(
+                            onTap: () => actor.open(context),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(
+                                actor.name,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
                             ),
                           ),
-                        ),
-                        if (review.rating != null)
-                          Text(
-                            '${NumberFormat.decimalPattern(l.localeName).format(review.rating)}/${NumberFormat.decimalPattern(l.localeName).format(5)}',
-                          ),
-                        const SizedBox(height: 6),
-                        Text(review.text),
-                        if (review.createdAt != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: RelativeTime(review.createdAt!),
-                          ),
-                      ],
+                          if (review.rating != null)
+                            Text(
+                              '${NumberFormat.decimalPattern(l.localeName).format(review.rating)}/${NumberFormat.decimalPattern(l.localeName).format(5)}',
+                            ),
+                          const SizedBox(height: 6),
+                          Text(review.text),
+                          if (review.createdAt != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: RelativeTime(review.createdAt!),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },

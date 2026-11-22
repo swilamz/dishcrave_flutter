@@ -47,30 +47,12 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       nextSpot,
       website,
       socialLink,
-      publicEmail,
-      businessName,
-      businessHandle,
-      businessBio,
-      businessTypeDetail,
-      cuisineType,
-      signatureDish,
-      street,
-      area,
-      businessCity,
-      highlights,
-      ownerNote,
-      reservationLink,
-      businessWebsite,
-      phone,
-      businessEmail,
-      eventsContact,
-      businessSocial;
-  late final Map<String, TextEditingController> hours;
+      publicEmail;
   late ProfileDraft draft;
   int step = 0;
   String pendingKind = '';
-  String? formError, handleNote, businessHandleNote;
-  bool busy = false, handleFree = false, businessHandleFree = false;
+  String? formError, handleNote;
+  bool busy = false, handleFree = false;
   Timer? handleTimer;
 
   TextEditingController field(String value) {
@@ -102,24 +84,6 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     website = field(draft.website);
     socialLink = field(draft.socialLink);
     publicEmail = field(draft.publicEmail);
-    businessName = field(draft.businessName);
-    businessHandle = field(draft.businessHandle);
-    businessBio = field(draft.businessBio);
-    businessTypeDetail = field(draft.businessTypeDetail);
-    cuisineType = field(draft.cuisineType);
-    signatureDish = field(draft.signatureDish);
-    street = field(draft.street);
-    area = field(draft.area);
-    businessCity = field(draft.businessCity);
-    highlights = field(draft.highlights);
-    ownerNote = field(draft.ownerNote);
-    reservationLink = field(draft.reservationLink);
-    businessWebsite = field(draft.businessWebsite);
-    phone = field(draft.phone);
-    businessEmail = field(draft.businessEmail);
-    eventsContact = field(draft.eventsContact);
-    businessSocial = field(draft.businessSocial);
-    hours = {for (final day in weekDays) day: field(draft.hours[day] ?? '')};
     pendingKind = draft.kind;
     final oldSteps = [
       'basics',
@@ -143,14 +107,24 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         ? oldSteps[draft.step.clamp(0, oldSteps.length - 1)]
         : draft.stage;
     if (restored == 'identity') restored = 'taste';
+    if (pendingKind == 'business' &&
+        const {'spot', 'cooking', 'find', 'story', 'door'}.contains(restored)) {
+      restored = draft.displayName.trim().length >= 2
+          ? 'permissions'
+          : 'basics';
+    }
     if (restored == 'welcome' && !draft.permissionsReviewed) {
       restored = 'permissions';
     }
-    draft.flowVersion = 2;
+    if (pendingKind != 'reviewer' && pendingKind != 'business') {
+      restored = 'flavor';
+    }
+    draft.flowVersion = 3;
     step = steps.indexOf(restored).clamp(0, steps.length - 1);
-    if (pendingKind.isEmpty && step > 1) step = 1;
     ready = true;
-    if (handle.text.isNotEmpty) checkHandle(handle.text);
+    if (pendingKind != 'business' && handle.text.isNotEmpty) {
+      checkHandle(handle.text);
+    }
   }
 
   @override
@@ -171,19 +145,18 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     }
   }
 
-  List<String> get steps {
-    final kind = step >= 2 ? draft.kind : pendingKind;
-    final rest = kind == 'business'
-        ? ['spot', 'cooking', 'find', 'story', 'door']
-        : ['taste', 'critic', 'map', 'connected'];
-    return ['basics', 'flavor', ...rest, 'permissions', 'welcome'];
-  }
+  List<String> get steps => [
+    'flavor',
+    'basics',
+    if (pendingKind == 'reviewer') ...['taste', 'critic', 'map', 'connected'],
+    'permissions',
+    'welcome',
+  ];
 
   String get stepId => steps[step.clamp(0, steps.length - 1)];
   bool get canSkip =>
       stepId != 'basics' &&
       stepId != 'flavor' &&
-      stepId != 'spot' &&
       stepId != 'permissions' &&
       stepId != 'welcome';
 
@@ -202,51 +175,24 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       ..website = website.text.trim()
       ..socialLink = socialLink.text.trim()
       ..publicEmail = publicEmail.text.trim()
-      ..businessName = businessName.text.trim()
-      ..businessHandle = businessHandle.text.trim()
-      ..businessBio = businessBio.text.trim()
-      ..businessTypeDetail = businessTypeDetail.text.trim()
-      ..cuisineType = cuisineType.text.trim()
-      ..signatureDish = signatureDish.text.trim()
-      ..street = street.text.trim()
-      ..area = area.text.trim()
-      ..businessCity = businessCity.text.trim()
-      ..highlights = highlights.text.trim()
-      ..ownerNote = ownerNote.text.trim()
-      ..reservationLink = reservationLink.text.trim()
-      ..businessWebsite = businessWebsite.text.trim()
-      ..phone = phone.text.trim()
-      ..businessEmail = businessEmail.text.trim()
-      ..eventsContact = eventsContact.text.trim()
-      ..businessSocial = businessSocial.text.trim()
       ..step = step
       ..stage = stepId
-      ..flowVersion = 2;
-    draft.hours = {
-      for (final entry in hours.entries)
-        if (entry.value.text.trim().isNotEmpty)
-          entry.key: entry.value.text.trim(),
-    };
+      ..flowVersion = 3;
   }
 
-  void checkHandle(String value, {bool business = false}) {
+  void checkHandle(String value) {
     handleTimer?.cancel();
     final trimmed = value.trim();
     void apply({required bool free, String? note}) {
-      if (!mounted) return;
+      if (!mounted || handle.text.trim() != trimmed) return;
       setState(() {
-        if (business) {
-          businessHandleFree = free;
-          businessHandleNote = note;
-        } else {
-          handleFree = free;
-          handleNote = note;
-        }
+        handleFree = free;
+        handleNote = note;
       });
     }
 
     if (trimmed.isEmpty) {
-      apply(free: false, note: null);
+      apply(free: false);
       return;
     }
     handleTimer = Timer(const Duration(milliseconds: 280), () async {
@@ -255,11 +201,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         apply(free: false, note: AppLocalizations.of(context).setupHandleHint);
         return;
       }
-      final other = (business ? handle : businessHandle).text.trim();
-      final clashes =
-          other.isNotEmpty && other.toLowerCase() == trimmed.toLowerCase();
       final store = SocialScope.of(context);
-      var taken = clashes || store.handleTaken(trimmed);
+      var taken = store.handleTaken(trimmed);
       final directory = store.directory;
       if (!taken && directory != null) {
         try {
@@ -269,77 +212,37 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         }
       }
       if (!mounted) return;
+      final l = AppLocalizations.of(context);
       apply(
         free: !taken,
-        note: taken
-            ? clashes
-                  ? AppLocalizations.of(context).setupHandleClash
-                  : AppLocalizations.of(context).setupHandleTaken(trimmed)
-            : AppLocalizations.of(context).setupHandleFree(trimmed),
+        note: taken ? l.setupHandleTaken(trimmed) : l.setupHandleFree(trimmed),
       );
     });
-  }
-
-  String? usernameClash(String username, String other) {
-    if (other.isEmpty) return null;
-    if (username.toLowerCase() != other.toLowerCase()) return null;
-    return AppLocalizations.of(context).setupHandleClash;
   }
 
   String? validate() {
     switch (stepId) {
       case 'basics':
+        final l = AppLocalizations.of(context);
         if (displayName.text.trim().length < 2) {
-          return AppLocalizations.of(context).option56;
+          return draft.kind == 'business' ? l.bizClaimApplicant : l.option56;
         }
-        final username = handle.text.trim();
-        if (!handlePattern.hasMatch(username)) {
-          return AppLocalizations.of(context).option57;
-        }
-        if (SocialScope.of(context).handleTaken(username)) {
-          return AppLocalizations.of(context).setupHandleTakenIdeas(username);
-        }
-        final clash = usernameClash(username, businessHandle.text.trim());
-        if (clash != null) return clash;
         if (draft.provider == 'phone' &&
             email.text.trim().isNotEmpty &&
             !_emailOk(email.text)) {
-          return AppLocalizations.of(context).option58;
+          return l.option58;
+        }
+        if (draft.kind == 'business') return null;
+        final username = handle.text.trim();
+        if (!handlePattern.hasMatch(username)) return l.option57;
+        if (SocialScope.of(context).handleTaken(username)) {
+          return l.setupHandleTakenIdeas(username);
         }
         return null;
       case 'flavor':
         if (pendingKind != 'reviewer' && pendingKind != 'business') {
           return AppLocalizations.of(context).option59;
         }
-        return null;
-      case 'spot':
-        if (businessName.text.trim().length < 2) {
-          return AppLocalizations.of(context).option60;
-        }
-        final username = businessHandle.text.trim().isEmpty
-            ? (suggestHandles(
-                    businessName.text,
-                    taken: (value) {
-                      return SocialScope.of(context).handleTaken(value);
-                    },
-                  ).firstOrNull ??
-                  '')
-            : businessHandle.text.trim();
-        if (businessHandle.text.trim().isEmpty && username.isNotEmpty) {
-          businessHandle.text = username;
-        }
-        if (!handlePattern.hasMatch(businessHandle.text.trim())) {
-          return AppLocalizations.of(context).option61;
-        }
-        if (SocialScope.of(context).handleTaken(businessHandle.text.trim())) {
-          return AppLocalizations.of(context)
-              .setupHandleTaken(businessHandle.text.trim());
-        }
-        final clash = usernameClash(
-          businessHandle.text.trim(),
-          handle.text.trim(),
-        );
-        if (clash != null) return clash;
         return null;
       default:
         return null;
@@ -440,32 +343,6 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       if (file != null) {
         final path = await keepMedia(file);
         if (mounted) apply(path);
-      }
-    } catch (_) {
-      if (mounted) {
-        notice(context, AppLocalizations.of(context).completion17);
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> pickGallery() async {
-    setState(() => busy = true);
-    try {
-      final files = await ImagePicker().pickMultiImage(
-        maxWidth: 1400,
-        imageQuality: 85,
-      );
-      if (files.isEmpty || !mounted) return;
-      final paths = <String>[];
-      for (final file in files.take(4 - draft.photos.length)) {
-        paths.add(await keepMedia(file));
-      }
-      if (mounted) {
-        setState(
-          () => draft.photos = [...draft.photos, ...paths].take(4).toList(),
-        );
       }
     } catch (_) {
       if (mounted) {
@@ -578,9 +455,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                                   children: [
                                     Flexible(
                                       child: Text(switch (stepId) {
-                                        'basics' => AppLocalizations.of(
-                                          context,
-                                        ).completion83,
+                                        'basics'
+                                            when draft.kind == 'reviewer' =>
+                                          AppLocalizations.of(context)
+                                              .completion83,
                                         'welcome'
                                             when draft.kind == 'business' =>
                                           AppLocalizations.of(context)
@@ -614,17 +492,12 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
 
   Widget _page() {
     return switch (stepId) {
-      'basics' => _basics(),
+      'basics' => draft.kind == 'business' ? _privateOwnerDetails() : _basics(),
       'flavor' => _flavor(),
       'taste' => _taste(),
       'critic' => _critic(),
       'map' => _map(),
       'connected' => _connected(),
-      'spot' => _spot(),
-      'cooking' => _cooking(),
-      'find' => _find(),
-      'story' => _story(),
-      'door' => _door(),
       'permissions' => PermissionsIntro(
         embedded: true,
         onFinished: completePermissions,
@@ -924,328 +797,23 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     );
   }
 
-  Widget _spot() {
-    final ideas = suggestHandles(
-      businessName.text,
-      taken: (value) => SocialScope.of(context).handleTaken(value),
-    ).where((item) => item != businessHandle.text.trim()).take(3);
+  Widget _privateOwnerDetails() {
+    final l = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Title(
-          AppLocalizations.of(context).completion64,
-          AppLocalizations.of(context).completion65,
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: _PhotoButton(
-            label: AppLocalizations.of(context).setupBusinessLogo,
-            name: businessName.text.isEmpty
-                ? displayName.text
-                : businessName.text,
-            photo: draft.logo,
-            onTap: busy
-                ? null
-                : () => pickPhoto((path) => setState(() => draft.logo = path)),
-          ),
-        ),
-        const SizedBox(height: 16),
+        _Title(l.ownerAccountTitle, l.ownerAccountHint),
+        const SizedBox(height: 22),
         TextField(
-          controller: businessName,
+          controller: displayName,
+          maxLength: 120,
           textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui50,
-          ),
-          onChanged: (_) => setState(() {}),
+          textInputAction: TextInputAction.next,
+          keyboardType: TextInputType.name,
+          decoration: InputDecoration(labelText: l.bizApplicant),
         ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: businessHandle,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui8,
-            prefixText: '@',
-          ),
-          onChanged: (value) => checkHandle(value, business: true),
-        ),
-        if (businessHandleNote != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text(
-              businessHandleNote!,
-              style: TextStyle(
-                color: businessHandleFree
-                    ? Theme.of(context).colorScheme.secondary
-                    : Theme.of(context).colorScheme.tertiary,
-                fontSize: 12,
-                height: 1.35,
-              ),
-            ),
-          ),
-        if (ideas.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final idea in ideas)
-                ActionChip(
-                  label: Text('@$idea'),
-                  onPressed: () => setState(() => businessHandle.text = idea),
-                ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 12),
-        TextField(
-          controller: businessBio,
-          minLines: 2,
-          maxLines: 3,
-          maxLength: 160,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui80,
-            hintText: AppLocalizations.of(context).static2,
-          ),
-        ),
-        _Label(AppLocalizations.of(context).remaining5),
-        ChoiceChips(
-          options: businessTypes,
-          selected: [draft.businessType],
-          onToggle: (value) => setState(() => draft.businessType = value),
-        ),
-        if (draft.businessType == 'Other') ...[
-          const SizedBox(height: 10),
-          TextField(
-            controller: businessTypeDetail,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(context).ui92,
-            ),
-          ),
-        ],
-        _Label(AppLocalizations.of(context).setupCuisine),
-        ChoiceChips(
-          options: cuisineChoices,
-          selected: draft.cuisineType.isEmpty ? [] : [draft.cuisineType],
-          onToggle: (value) => setState(() => draft.cuisineType = value),
-        ),
-      ],
-    );
-  }
-
-  Widget _cooking() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Title(
-          AppLocalizations.of(context).completion66,
-          AppLocalizations.of(context).completion67,
-        ),
-        TextField(
-          controller: signatureDish,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui75,
-          ),
-        ),
-        _Label(AppLocalizations.of(context).setupDiet),
-        ChoiceChips(
-          options: dietChoices,
-          selected: draft.dietaryOptions,
-          onToggle: (value) => setState(
-            () => toggleChoice(
-              draft.dietaryOptions,
-              value,
-              exclusive: 'Everything Goes!',
-            ),
-          ),
-        ),
-        _Label(AppLocalizations.of(context).option19),
-        ChoiceChips(
-          options: vibeChoices,
-          selected: draft.vibes,
-          onToggle: (value) => setState(() => toggleChoice(draft.vibes, value)),
-        ),
-      ],
-    );
-  }
-
-  Widget _find() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Title(
-          AppLocalizations.of(context).completion68,
-          AppLocalizations.of(context).completion69,
-        ),
-        TextField(
-          controller: street,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui78,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _PlaceField(
-          label: AppLocalizations.of(context).setupNeighborhood,
-          controller: area,
-          replace: true,
-        ),
-        const SizedBox(height: 12),
-        _PlaceField(label: 'City', controller: businessCity, replace: true),
-        _Label(AppLocalizations.of(context).option75),
-        for (final day in weekDays) ...[
-          Row(
-            children: [
-              SizedBox(
-                width: 44,
-                child: Text(
-                  day,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              Expanded(
-                child: TextField(
-                  controller: hours[day],
-                  decoration: InputDecoration(
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    hintText: AppLocalizations.of(context).static0,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-        ],
-        _Label(AppLocalizations.of(context).setupService),
-        ChoiceChips(
-          options: serviceChoices,
-          selected: draft.services,
-          onToggle: (value) =>
-              setState(() => toggleChoice(draft.services, value)),
-        ),
-      ],
-    );
-  }
-
-  Widget _story() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Title(
-          AppLocalizations.of(context).completion70,
-          AppLocalizations.of(context).completion71,
-        ),
-        TextField(
-          controller: highlights,
-          minLines: 2,
-          maxLines: 3,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui35,
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: ownerNote,
-          minLines: 3,
-          maxLines: 5,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui55,
-          ),
-        ),
-        const SizedBox(height: 16),
-        _CoverPhoto(
-          photo: draft.coverPhoto,
-          onTap: busy
-              ? null
-              : () => pickPhoto(
-                  (path) => setState(() => draft.coverPhoto = path),
-                ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 72,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final photo in draft.photos)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: SizedBox(
-                      width: 72,
-                      height: 72,
-                      child: FoodImage(photo),
-                    ),
-                  ),
-                ),
-              if (draft.photos.length < 4)
-                OutlinedButton(
-                  onPressed: busy ? null : pickGallery,
-                  child: Text(AppLocalizations.of(context).ui3),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _door() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Title(
-          AppLocalizations.of(context).completion72,
-          AppLocalizations.of(context).completion73,
-        ),
-        TextField(
-          controller: reservationLink,
-          keyboardType: TextInputType.url,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui62,
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: businessWebsite,
-          keyboardType: TextInputType.url,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui51,
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: phone,
-          keyboardType: TextInputType.phone,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui7,
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: businessEmail,
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui59,
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: eventsContact,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui12,
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: businessSocial,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).ui76,
-          ),
-        ),
+        const SizedBox(height: 14),
+        _EmailField(draft: draft, email: email),
       ],
     );
   }
@@ -2013,48 +1581,6 @@ class _PlaceFieldState extends State<_PlaceField> {
   }
 }
 
-class _CoverPhoto extends StatelessWidget {
-  const _CoverPhoto({required this.photo, required this.onTap});
-  final String photo;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Business cover photo',
-    child: GestureDetector(
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: SizedBox(
-          height: 150,
-          width: double.infinity,
-          child: photo.isEmpty
-              ? ColoredBox(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      BrandIcon(
-                        Icons.landscape_outlined,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      SizedBox(height: 6),
-                      Text(
-                        AppLocalizations.of(context).completion4,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              : FoodImage(photo),
-        ),
-      ),
-    ),
-  );
-}
-
 class _WelcomeMark extends StatelessWidget {
   const _WelcomeMark({required this.image});
   final String image;
@@ -2131,98 +1657,65 @@ class _ProfilePreferencesScreenState extends State<ProfilePreferencesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final business = SocialScope.of(context).accountKind == 'business';
+    final l = AppLocalizations.of(context);
+    if (SocialScope.of(context).isBusinessContext) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.remaining1)),
+        body: Center(child: Text(l.profileUnavailable)),
+      );
+    }
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          business
-              ? AppLocalizations.of(context).remaining0
-              : AppLocalizations.of(context).remaining1,
-        ),
-      ),
+      appBar: AppBar(title: Text(l.remaining1)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [
-          if (!business) ...[
-            _Label(AppLocalizations.of(context).completion74),
-            ChoiceChips(
-              options: cuisineChoices,
-              selected: draft.cuisines,
-              onToggle: (value) =>
-                  setState(() => toggleChoice(draft.cuisines, value)),
-            ),
-            _Label(AppLocalizations.of(context).completion75),
-            ChoiceChips(
-              options: dietChoices,
-              selected: draft.diets,
-              onToggle: (value) => setState(
-                () => toggleChoice(
-                  draft.diets,
-                  value,
-                  exclusive: 'Everything Goes!',
-                ),
+          _Label(AppLocalizations.of(context).completion74),
+          ChoiceChips(
+            options: cuisineChoices,
+            selected: draft.cuisines,
+            onToggle: (value) =>
+                setState(() => toggleChoice(draft.cuisines, value)),
+          ),
+          _Label(AppLocalizations.of(context).completion75),
+          ChoiceChips(
+            options: dietChoices,
+            selected: draft.diets,
+            onToggle: (value) => setState(
+              () => toggleChoice(
+                draft.diets,
+                value,
+                exclusive: 'Everything Goes!',
               ),
             ),
-            if (draft.diets.contains('Other'))
-              TextField(
-                controller: note,
-                decoration: InputDecoration(
-                  labelText: AppLocalizations.of(context).ui54,
-                ),
-              ),
-            _Label(AppLocalizations.of(context).remaining2),
-            PriceBands(
-              selected: draft.priceBand,
-              onSelect: (value) => setState(() => draft.priceBand = value),
-            ),
-            _Label(AppLocalizations.of(context).remaining3),
-            ChoiceChips(
-              options: matterChoices,
-              selected: draft.matters,
-              onToggle: (value) =>
-                  setState(() => toggleChoice(draft.matters, value)),
-            ),
-            _Label(AppLocalizations.of(context).remaining4),
-            for (final item in personalityChoices) ...[
-              _SelectRow(
-                selected: draft.personality == item.$1,
-                title: item.$1,
-                body: item.$2,
-                onTap: () => setState(() => draft.personality = item.$1),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ] else ...[
-            _Label(AppLocalizations.of(context).remaining5),
-            ChoiceChips(
-              options: businessTypes,
-              selected: draft.businessType.isEmpty ? [] : [draft.businessType],
-              onToggle: (value) => setState(() => draft.businessType = value),
-            ),
-            _Label(AppLocalizations.of(context).option19),
-            ChoiceChips(
-              options: vibeChoices,
-              selected: draft.vibes,
-              onToggle: (value) =>
-                  setState(() => toggleChoice(draft.vibes, value)),
-            ),
-            _Label(AppLocalizations.of(context).option20),
-            ChoiceChips(
-              options: serviceChoices,
-              selected: draft.services,
-              onToggle: (value) =>
-                  setState(() => toggleChoice(draft.services, value)),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              draft.street.isEmpty
-                  ? 'Address can be added during setup.'
-                  : draft.street,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                height: 1.4,
+          ),
+          if (draft.diets.contains('Other'))
+            TextField(
+              controller: note,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).ui54,
               ),
             ),
+          _Label(AppLocalizations.of(context).remaining2),
+          PriceBands(
+            selected: draft.priceBand,
+            onSelect: (value) => setState(() => draft.priceBand = value),
+          ),
+          _Label(AppLocalizations.of(context).remaining3),
+          ChoiceChips(
+            options: matterChoices,
+            selected: draft.matters,
+            onToggle: (value) =>
+                setState(() => toggleChoice(draft.matters, value)),
+          ),
+          _Label(AppLocalizations.of(context).remaining4),
+          for (final item in personalityChoices) ...[
+            _SelectRow(
+              selected: draft.personality == item.$1,
+              title: item.$1,
+              body: item.$2,
+              onTap: () => setState(() => draft.personality = item.$1),
+            ),
+            const SizedBox(height: 8),
           ],
           const SizedBox(height: 22),
           FilledButton(

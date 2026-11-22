@@ -6,10 +6,13 @@ import {doc,setDoc,getDoc,updateDoc} from 'firebase/firestore';
 import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {socialServices} from '../src/media/social.js';
+import {firestoreServices} from '../src/media/firebase.js';
+import {migrateBusinessActors} from '../src/media/business_actor_migration.js';
 let env,app,db,api;
 before(async()=>{env=await initializeTestEnvironment({projectId:'demo-dishcrave',firestore:{rules:await readFile('../firestore.rules','utf8')}});app=initializeApp({projectId:'demo-dishcrave'},'social-test');db=getFirestore(app);api=socialServices(db);});
 after(async()=>{await env?.cleanup();if(app)await deleteApp(app);});
-beforeEach(async()=>{await env.clearFirestore();await db.doc('users/alice').set({displayName:'Alice',handle:'alice',accountKind:'business'});await db.doc('users/bob').set({displayName:'Bob',handle:'bob'});await db.doc('restaurants/cafe').set({name:'Cafe',ownerUid:'bob',managerUids:['bob'],verificationStatus:'pending'});});
+beforeEach(async()=>{await env.clearFirestore();await db.doc('users/alice').set({displayName:'Alice',handle:'alice',accountKind:'reviewer'});await db.doc('users/bob').set({displayName:'Bob',handle:'bob'});await db.doc('restaurants/cafe').set({name:'Cafe',ownerUid:'bob',managerUids:['bob'],verificationStatus:'approved'});});
+const useBusinessAccount=uid=>db.doc(`users/${uid}`).update({accountKind:'business'});
 test('follow mirrors, counts, idempotency, cooldown, self prevention',async()=>{
  await api.follow('alice','user','bob',true);await api.follow('alice','user','bob',true);
  assert.equal((await db.doc('publicProfiles/bob').get()).data().followerCount,1);
@@ -34,17 +37,23 @@ test('notification private, read-only mutable, client edges denied',async()=>{
  await assertFails(setDoc(doc(alice,'users/alice/following/bob'),{createdAt:new Date()}));
 });
 test('application persists, admin-only approval, duplicate rejection',async()=>{
+ await useBusinessAccount('alice');
  const data={name:'Test Cafe',category:'Cafe',description:'A good test cafe',email:'cafe@example.com',phone:'123456789',applicant:'Alice Owner',address:'123 Test Street',location:'Cairo',evidence:'Business registration number 123456',logoId:'11111111-1111-4111-8111-111111111111',coverId:'22222222-2222-4222-8222-222222222222',menuIds:[],hours:''};
  await api.application('alice',data,true);await api.application('alice',data,true);assert.equal((await db.collection('businessEmailOutbox').get()).size,2);
+ assert.equal((await db.doc('restaurants/alice').get()).exists,false);
+ await assert.rejects(api.editRestaurant('alice','alice',{name:'Unapproved change'}),{status:403});
  await assert.rejects(api.decide({uid:'alice'},'alice','approved',''));
  await api.decide({uid:'admin',admin:true},'alice','approved','Verified ownership');assert.equal((await db.doc('restaurants/alice').get()).data().verificationStatus,'approved');
  await assertFails(updateDoc(doc(env.authenticatedContext('alice').firestore(),'restaurants/alice'),{verificationStatus:'approved'}));
  await assertFails(getDoc(doc(env.authenticatedContext('bob').firestore(),'businessApplications/alice')));
 });
-test('analytics deduplicate and stay manager-only',async()=>{
+test('analytics deduplicate and stay approved-manager-only',async()=>{
+ await db.doc('restaurants/cafe').update({verificationStatus:'pending'});
  await api.metric('alice','cafe','views');await api.metric('alice','cafe','views');
  const metric=(await db.collection('restaurants/cafe/dailyMetrics').get()).docs[0];assert.equal(metric.data().views,1);
  await assertFails(getDoc(doc(env.authenticatedContext('alice').firestore(),metric.ref.path)));
+ await assertFails(getDoc(doc(env.authenticatedContext('bob').firestore(),metric.ref.path)));
+ await db.doc('restaurants/cafe').update({verificationStatus:'approved'});
  await assertSucceeds(getDoc(doc(env.authenticatedContext('bob').firestore(),metric.ref.path)));
  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),'restaurants/cafe')));
 });
@@ -61,6 +70,7 @@ test('saves persist; owners cannot review their own restaurant',async()=>{
 });
 
 test('incomplete drafts stay private and do not create restaurant or email records',async()=>{
+ await useBusinessAccount('alice');
  await api.application('alice',{name:'C'},false);
  assert.equal((await db.doc('businessApplications/alice').get()).data().status,'draft');
  assert.equal((await db.doc('restaurants/alice').get()).exists,false);
@@ -140,9 +150,14 @@ const claimRequest = {
 const independentAdmin = {uid: 'admin', admin: true};
 
 test('an optional claim preserves the public listing until independent approval', async () => {
+  await useBusinessAccount('alice');
   const listing = db.doc('restaurants/directory-cafe');
+  const reviewer = env.authenticatedContext('bob').firestore();
+  const customerListing = doc(reviewer, listing.path);
+  const customerReview = doc(reviewer, listing.collection('reviews').doc('bob').path);
   await listing.set(directoryListing);
-  await listing.collection('reviews').doc('bob').set({rating: 5});
+  const beforeClaim = await assertSucceeds(getDoc(customerListing));
+  assert.deepEqual(beforeClaim.data(), directoryListing);
   await assert.rejects(api.claimRestaurant('bob', claimRequest), {message: 'A business account is required.'});
   await assert.rejects(api.claimRestaurant('alice', {...claimRequest, restaurantId: 'cafe'}));
   await api.claimRestaurant('alice', claimRequest);
@@ -150,7 +165,16 @@ test('an optional claim preserves the public listing until independent approval'
   assert.equal((await db.collection('businessEmailOutbox').get()).size, 2);
   assert.deepEqual((await listing.get()).data(), directoryListing);
   assert.equal((await db.doc('restaurants/alice').get()).exists, false);
-  assert.equal((await db.doc('businessApplications/alice').get()).data().claimRestaurantId, listing.id);
+  const application = (await db.doc('businessApplications/alice').get()).data();
+  assert.equal(application.claimRestaurantId, listing.id);
+  assert.equal(application.status, 'pending');
+  const pendingListing = await assertSucceeds(getDoc(customerListing));
+  assert.deepEqual(pendingListing.data(), directoryListing);
+  await api.review('bob', listing.id, {rating: 5, text: 'Great coffee.'});
+  const pendingReview = (await assertSucceeds(getDoc(customerReview))).data();
+  assert.equal(pendingReview.uid, 'bob');
+  assert.equal(pendingReview.rating, 5);
+  assert.equal(pendingReview.text, 'Great coffee.');
   await assert.rejects(api.decide({uid: 'alice', admin: true}, 'alice', 'approved', ''));
   await assert.rejects(api.editRestaurant('alice', listing.id, {name: directoryListing.name, description: '', hours: ''}));
   await assertFails(updateDoc(doc(env.authenticatedContext('alice').firestore(), listing.path), {managerUids: ['alice']}));
@@ -161,7 +185,7 @@ test('an optional claim preserves the public listing until independent approval'
   assert.equal(approved.verificationStatus, 'approved');
   assert.deepEqual(approved.menuItems, directoryListing.menuItems);
   assert.equal(approved.followerCount, 3);
-  assert.equal((await listing.collection('reviews').doc('bob').get()).data().rating, 5);
+  assert.deepEqual((await assertSucceeds(getDoc(customerReview))).data(), pendingReview);
   await api.editRestaurant('alice', listing.id, {name: approved.name, description: 'Owner update', hours: ''});
   const notices = await db.collection('users/alice/notifications').get();
   assert.equal(notices.size, 2);
@@ -169,8 +193,10 @@ test('an optional claim preserves the public listing until independent approval'
 });
 
 test('claims can be corrected and competing approvals grant management only once', async () => {
+  await useBusinessAccount('alice');
   const listing = db.doc('restaurants/directory-cafe');
   await listing.set(directoryListing);
+  await db.doc('restaurants/cafe').update({ managerUids: [] });
   await db.doc('users/bob').update({accountKind: 'business'});
   await api.claimRestaurant('alice', claimRequest);
   await api.decide(independentAdmin, 'alice', 'changes_requested', {publicReason: 'Confirm registration.'});
@@ -186,4 +212,139 @@ test('claims can be corrected and competing approvals grant management only once
   const other = owner === 'alice' ? 'bob' : 'alice';
   await api.decide(independentAdmin, other, 'rejected', {publicReason: 'This listing already has a verified manager.'});
   assert.deepEqual((await listing.get()).data().managerUids, [owner]);
+});
+
+const testAuth={getUser:async uid=>({uid})};
+const postInput=(uid,requestedId)=>({
+  authorUid:uid,authorRestaurantId:requestedId,
+  publishKey:'signed-post',caption:'An update from the café',category:'Cafe',
+  businessRestaurantId:null,media:[],kind:'post',
+});
+
+test('business activity uses restaurant references and keeps private account details out of responses', async () => {
+  await useBusinessAccount('bob');
+  await db.doc('users/bob').set({email:'private@example.test',draft:{businessBio:'A stale owner biography'}},{merge:true});
+  await db.doc('publicProfiles/bob').set({avatarId:'old-personal-image'});
+  const services=firestoreServices(db,testAuth);
+  assert.deepEqual(await services.publicProfile('bob'),{restaurantId:'cafe'});
+  assert.equal(await services.getPublicAvatar('bob'),null);
+  assert.equal(await services.getAvatar('bob'),'old-personal-image');
+  await assert.rejects(services.setAvatar('bob','another-personal-image'),{status:403});
+  await assert.rejects(services.publish('forged-post',postInput('alice','cafe')),{status:403});
+  await services.publish('brand-post',postInput('bob'));
+  const post=(await db.doc('posts/brand-post').get()).data();
+  assert.equal(post.authorRestaurantId,'cafe');
+  assert.equal(post.authorUid,'bob');
+  assert.equal(post.authorName,undefined);
+  assert.equal(post.authorHandle,undefined);
+  await api.follow('bob','user','alice',true,'cafe');
+  const notification=(await db.collection('users/alice/notifications').get()).docs[0].data();
+  assert.equal(notification.actorRestaurantId,'cafe');
+  assert.equal(notification.actorName,undefined);
+  assert.equal((await db.doc('users/alice/followers/bob').get()).data().actorRestaurantId,'cafe');
+  await assert.rejects(api.follow('alice','user','bob',true),{status:409});
+});
+
+test('café edits use current authorization and identity survives a transfer', async () => {
+  const services=firestoreServices(db,testAuth);
+  await useBusinessAccount('bob');
+  await services.publish('brand-post',postInput('bob','cafe'));
+  await api.editRestaurant('bob','cafe',{name:'The Renamed Café'});
+  await api.restaurantMedia('bob','cafe',{logoId:'11111111-1111-4111-8111-111111111111'});
+  assert.equal((await db.doc('restaurants/cafe').get()).data().name,'The Renamed Café');
+  assert.equal((await db.doc('posts/brand-post').get()).data().authorRestaurantId,'cafe');
+  await db.doc('restaurants/cafe').update({ownerUid:'alice',managerUids:['alice']});
+  await assert.rejects(services.publicProfile('bob'),{status:404});
+  await assert.rejects(services.editPost('brand-post','bob',{caption:'Unauthorized',expectedRevision:0}),{status:403});
+  await assert.rejects(services.deletePost('brand-post','bob'),{status:403});
+  await assert.rejects(api.restaurantMedia('bob','cafe',{logoId:null}),{status:403});
+  await services.editPost('brand-post','alice',{caption:'Managed by the successor',expectedRevision:0});
+  await db.doc('restaurants/cafe').update({suspended:true});
+  await assert.rejects(services.deletePost('brand-post','alice'),{status:403});
+  await assert.rejects(api.editRestaurant('alice','cafe',{name:'Suspended edit'}),{status:403});
+  await db.doc('restaurants/cafe').update({suspended:false});
+  await services.deletePost('brand-post','alice');
+  assert.equal((await db.doc('posts/brand-post').get()).exists,false);
+});
+
+test('personal and explicit business roles can coexist without sharing presentation snapshots', async () => {
+  const services=firestoreServices(db,testAuth);
+  await services.publish('personal-post',postInput('bob',null));
+  await services.publish('brand-post',postInput('bob','cafe'));
+  assert.equal((await db.doc('posts/personal-post').get()).data().authorName,'Bob');
+  assert.equal((await db.doc('posts/brand-post').get()).data().authorName,undefined);
+  await useBusinessAccount('bob');
+  await db.doc('restaurants/cafe-two').set({name:'Another Café',verificationStatus:'approved',managerUids:['bob']});
+  await assert.rejects(services.publish('ambiguous-post',postInput('bob')),{status:403});
+  await services.publish('selected-post',postInput('bob','cafe-two'));
+  assert.equal((await db.doc('posts/selected-post').get()).data().authorRestaurantId,'cafe-two');
+  await db.doc('restaurants/cafe-two').update({deletedAt:new Date()});
+  await assert.rejects(services.publish('archived-post',postInput('bob','cafe-two')),{status:403});
+});
+
+test('restaurant and item reviews authored as a business use only the canonical restaurant ID', async () => {
+  await db.doc('restaurants/reviewed').set({...directoryListing});
+  await useBusinessAccount('bob');
+  const services=firestoreServices(db,testAuth);
+  await api.review('bob','reviewed',{rating:4,text:'Lovely café'});
+  const review=(await db.doc('restaurants/reviewed/reviews/bob').get()).data();
+  assert.equal(review.authorRestaurantId,'cafe');
+  assert.equal(review.name,undefined);
+  await services.itemReview('bob','reviewed','coffee',{
+    rating:5,text:'Great coffee',expectedRevision:0,requestId:'review-business',
+  });
+  const item=(await db.collection('restaurants/reviewed/menuItemReviews').get()).docs[0].data();
+  assert.equal(item.authorRestaurantId,'cafe');
+  assert.equal(item.name,undefined);
+  await assert.rejects(api.review('alice','reviewed',{rating:5,text:'Fake',authorRestaurantId:'cafe'}),{status:403});
+});
+
+test('legacy attribution needs explicit evidence and preserves prior fields in an external backup', async () => {
+  const post=db.doc('posts/legacy-post');
+  const original={authorUid:'bob',authorName:'Personal owner name',authorHandle:'old-owner',caption:'Original content',media:[{mediaId:'legacy-photo'}]};
+  await post.set(original);
+  await db.doc('posts/another-post').set(original);
+  const manifest={entries:[{path:post.path,actorUid:'bob',restaurantId:'cafe',evidence:'Verified historical brand campaign record'}]};
+  assert.deepEqual(await migrateBusinessActors(db,manifest),{planned:1,unchanged:0,applied:0});
+  assert.deepEqual((await post.get()).data(),original);
+  await assert.rejects(migrateBusinessActors(db,{entries:[{...manifest.entries[0],actorUid:'alice'}]}),/does not match/);
+  await assert.rejects(migrateBusinessActors(db,manifest,{backup:async()=>{throw new Error('Backup unavailable')}}),/Backup unavailable/);
+  assert.deepEqual((await post.get()).data(),original);
+  let archived;
+  assert.deepEqual(await migrateBusinessActors(db,manifest,{backup:async entries=>{archived=entries}}),{planned:1,unchanged:0,applied:1});
+  assert.deepEqual(archived[0].prior,{authorName:original.authorName,authorHandle:original.authorHandle});
+  assert.deepEqual((await post.get()).data(),{
+    authorUid:'bob',authorRestaurantId:'cafe',caption:original.caption,media:original.media,
+  });
+  assert.deepEqual((await db.doc('posts/another-post').get()).data(),original);
+  assert.deepEqual(await migrateBusinessActors(db,manifest),{planned:0,unchanged:1,applied:0});
+});
+
+test('only the current manager publishes opt-in business contacts', async () => {
+  await db.doc('users/bob').update({email:'private-login@example.com'});
+  await assert.rejects(
+    api.editRestaurant('alice','cafe',{publicEmail:'fake@example.com'}),
+    {status:403},
+  );
+  await assert.rejects(api.editRestaurant('bob','cafe',{publicPhone:'......'}));
+  await api.editRestaurant('bob','cafe',{publicEmail:'orders@example.com',publicPhone:'+20 100 123 4567'});
+  let restaurant=(await db.doc('restaurants/cafe').get()).data();
+  assert.equal(restaurant.publicEmail,'orders@example.com');
+  assert.equal(restaurant.publicPhone,'+20 100 123 4567');
+  assert.equal(restaurant.email,undefined);
+  assert.equal((await db.doc('users/bob').get()).data().email,'private-login@example.com');
+  await api.editRestaurant('bob','cafe',{publicEmail:''});
+  restaurant=(await db.doc('restaurants/cafe').get()).data();
+  assert.equal(restaurant.publicEmail,'');
+  assert.equal(restaurant.publicPhone,'+20 100 123 4567');
+});
+
+test('a revoked manager can remove their account follow without reauthorizing the business', async () => {
+  await api.follow('bob','user','alice',true,'cafe');
+  assert.equal((await db.doc('users/alice/followers/bob').get()).data().actorRestaurantId,'cafe');
+  await db.doc('restaurants/cafe').update({managerUids:[]});
+  await api.follow('bob','user','alice',false,'cafe');
+  assert.equal((await db.doc('users/alice/followers/bob').get()).exists,false);
+  assert.equal((await db.doc('publicProfiles/alice').get()).data().followerCount,0);
+  await assert.rejects(api.follow('bob','user','alice',true,'cafe'),{status:403});
 });

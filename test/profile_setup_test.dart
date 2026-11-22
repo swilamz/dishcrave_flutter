@@ -1,4 +1,6 @@
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
+import 'package:dishcrave_flutter/profile_draft.dart';
+import 'package:dishcrave_flutter/profile_remote.dart';
 import 'package:dishcrave_flutter/profile_setup.dart';
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:flutter/material.dart';
@@ -7,8 +9,35 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dishcrave_flow_test.dart';
 
+class _SavedProfiles extends ProfileDirectory {
+  final records = <String, ProfileRecord>{};
+
+  @override
+  Future<ProfileRecord?> load(String userId) async => records[userId];
+
+  @override
+  Future<void> save({
+    required String userId,
+    required ProfileDraft draft,
+    required bool profileComplete,
+    required String accountKind,
+    required String displayName,
+    required String handle,
+  }) async {
+    records[userId] = ProfileRecord(
+      draft: ProfileDraft.fromJson(draft.toJson()),
+      profileComplete: profileComplete,
+      accountKind: accountKind,
+      displayName: displayName,
+      handle: handle,
+    );
+  }
+}
+
 void main() {
-  testWidgets('a taken username stays on the first step', (tester) async {
+  testWidgets('a taken username stays on the reviewer details step', (
+    tester,
+  ) async {
     await launch(
       tester,
       preferences: {'social.onboarding': true},
@@ -24,6 +53,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
+    await selectSetupRole(tester, 'reviewer');
     expect(find.text('Connected to your Google account 🔒'), findsNothing);
     expect(find.textContaining('signs you in'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(1), 'maya.tastes');
@@ -49,9 +79,12 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
+    await selectSetupRole(tester, 'reviewer');
     await tester.enterText(find.byType(TextField).at(0), 'Nour');
     await tester.pump();
     expect(find.text('Nour'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('setup-back')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('setup-back')));
     await tester.pumpAndSettle();
     expect(find.text('Good food.\nBetter together.'), findsOneWidget);
@@ -64,11 +97,14 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
+    await selectSetupRole(tester, 'reviewer');
     expect(find.text('Hey there, foodie! 👋'), findsOneWidget);
     expect(find.text('Nour'), findsNothing);
   });
 
-  testWidgets('business setup opens the business dashboard', (tester) async {
+  testWidgets('business setup uses private details and opens the dashboard', (
+    tester,
+  ) async {
     await launch(
       tester,
       preferences: {'social.onboarding': true},
@@ -84,20 +120,14 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
+    await selectSetupRole(tester, 'business');
+    expect(find.text('Set up your account'), findsOneWidget);
+    expect(find.text('Owner or manager name'), findsOneWidget);
+    expect(find.text('Username'), findsNothing);
+    expect(find.byTooltip('Profile photo'), findsNothing);
+    await tester.enterText(find.byType(TextField).at(0), 'Private owner name');
     await tester.tap(find.byKey(const ValueKey('setup-next')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('kind-business')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('setup-next')));
-    await tester.pumpAndSettle();
-    expect(find.text('Let\'s put your spot on the map! 📍'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), 'Golden Crumb');
-    await tester.tap(find.byKey(const ValueKey('setup-next')));
-    await tester.pumpAndSettle();
-    while (find.byKey(const ValueKey('setup-skip')).evaluate().isNotEmpty) {
-      await tester.tap(find.byKey(const ValueKey('setup-skip')));
-      await tester.pumpAndSettle();
-    }
     await tester.ensureVisible(
       find.byKey(const ValueKey('permissions-optional')),
     );
@@ -109,13 +139,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Set up your restaurant'), findsOneWidget);
     expect(find.byKey(const ValueKey('nav-Dashboard')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('nav-Profile')));
+    await tester.pumpAndSettle();
+    expect(find.text('Restaurant profile'), findsOneWidget);
+    expect(find.text('Private owner name'), findsNothing);
+    await tester.tap(find.byTooltip('Profile settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit profile'), findsNothing);
+    expect(find.text('Sign out'), findsOneWidget);
   });
 
   testWidgets('a finished profile is skipped on the next sign-in', (
     tester,
   ) async {
     final auth = FakeAuth();
-    await launch(tester, preferences: {'social.onboarding': true}, auth: auth);
+    await launch(
+      tester,
+      preferences: {'social.onboarding': true},
+      auth: auth,
+      directory: _SavedProfiles(),
+    );
     await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Test food lover');
@@ -145,7 +188,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
-    expect(find.text('Hey there, foodie! 👋'), findsOneWidget);
+    expect(find.byKey(const ValueKey('nav-Home')), findsOneWidget);
+    expect(find.byKey(const ValueKey('setup-next')), findsNothing);
   });
 
   testWidgets('Apple private relay email stays locked and unchanged', (
@@ -174,6 +218,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await selectSetupRole(tester, 'reviewer');
     expect(find.text('xyz@privaterelay.appleid.com'), findsOneWidget);
     expect(find.text('Connected to your Apple account 🔒'), findsOneWidget);
     expect(find.byIcon(Icons.lock_outline), findsOneWidget);
@@ -199,6 +244,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await selectSetupRole(tester, 'reviewer');
     expect(find.text('Hey there, foodie! 👋'), findsOneWidget);
     expect(
       find.text(

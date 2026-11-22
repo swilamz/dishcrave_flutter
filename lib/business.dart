@@ -6,15 +6,11 @@ import 'menu_scanner.dart';
 import 'dish_plate_icon.dart';
 import 'business_dashboard_screen.dart';
 import 'restaurant_profile_screen.dart';
-import 'post_engagement.dart';
 import 'verification_email_ui.dart';
+import 'phone_number_input.dart';
 import 'app_preferences.dart';
 import 'social_connections.dart';
 import 'widgets.dart';
-import 'public_profile.dart';
-import 'relative_time.dart';
-import 'social_models.dart';
-import 'post_widgets.dart';
 
 import 'dart:io';
 
@@ -41,8 +37,9 @@ String businessStatus(BuildContext context, String? status) {
 }
 
 class BusinessDashboard extends StatefulWidget {
-  const BusinessDashboard({super.key, this.restaurantId});
+  const BusinessDashboard({super.key, this.restaurantId, this.onProfile});
   final String? restaurantId;
+  final VoidCallback? onProfile;
   @override
   State<BusinessDashboard> createState() => _DashboardState();
 }
@@ -67,6 +64,26 @@ class _DashboardState extends State<BusinessDashboard> {
       return Center(child: Text(l.bizSetup));
     }
     if (widget.restaurantId case final id?) return _dashboard(uid, id);
+    if (store.businessContextLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (store.businessContextError != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l.bizLoadError),
+            TextButton(
+              onPressed: () => store.connectBusinessContext(),
+              child: Text(l.retry),
+            ),
+          ],
+        ),
+      );
+    }
+    if (store.activeBusiness case final restaurant?) {
+      return _dashboard(uid, restaurant.id);
+    }
     if (_applicationUid != uid) _watchApplication(uid);
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       key: ValueKey(uid),
@@ -83,31 +100,30 @@ class _DashboardState extends State<BusinessDashboard> {
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final application = snapshot.data!.data();
-        final claimedId = _approvedClaimId(application);
-        return _dashboard(uid, claimedId ?? uid, application);
+        return BusinessDraftDashboard(uid: uid, data: snapshot.data!.data());
       },
     );
   }
 
-  Widget _dashboard(
-    String uid,
-    String id, [
-    Map<String, dynamic>? application,
-  ]) {
+  Widget _dashboard(String uid, String id) {
     return BusinessDashboardScreen(
       id: id,
       viewerUid: uid,
       notice: const VerificationEmailNotice(),
-      draftBuilder: (_) => BusinessDraftDashboard(uid: uid, data: application),
-      onApplication: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const BusinessApplicationScreen()),
-      ),
-      onProfile: (r) => Navigator.push<void>(
-        context,
-        MaterialPageRoute(builder: (_) => RestaurantBusinessProfile(id: r.id)),
-      ),
+      draftBuilder: (_) =>
+          Center(child: Text(AppLocalizations.of(context).rpUnavailable)),
+      onProfile: (r) async {
+        if (widget.onProfile case final showProfile?) {
+          showProfile();
+          return;
+        }
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => RestaurantBusinessProfile(id: r.id),
+          ),
+        );
+      },
       onEdit: (r) => Navigator.push<void>(
         context,
         MaterialPageRoute(
@@ -127,35 +143,6 @@ class _DashboardState extends State<BusinessDashboard> {
               ConnectionsScreen(uid: r.id, following: false, restaurant: true),
         ),
       ),
-    );
-  }
-}
-
-String? _approvedClaimId(Map<String, dynamic>? application) =>
-    application?['status'] == 'approved'
-    ? (application?['claimRestaurantId'] as String?)
-    : null;
-
-Future<void> openBusinessMenuScanner(BuildContext context) async {
-  final store = SocialScope.of(context);
-  final uid = store.profileUserId;
-  if (uid == null || store.accountKind != 'business') return;
-  try {
-    final application = await FirebaseFirestore.instance
-        .collection('businessApplications')
-        .doc(uid)
-        .get();
-    if (!context.mounted || store.profileUserId != uid) return;
-    if (ModalRoute.of(context)?.isCurrent == false) return;
-    final id = _approvedClaimId(application.data()) ?? uid;
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(builder: (_) => MenuScannerScreen(restaurantId: id)),
-    );
-  } catch (_) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).bizLoadError)),
     );
   }
 }
@@ -495,28 +482,45 @@ class _ApplicationState extends State<BusinessApplicationScreen> {
 }
 
 class RestaurantBusinessProfile extends StatelessWidget {
-  const RestaurantBusinessProfile({super.key, required this.id});
+  const RestaurantBusinessProfile({
+    super.key,
+    required this.id,
+    this.repository,
+    this.actions,
+    this.dashboardAction,
+  });
   final String id;
+  final RestaurantProfileRepository? repository;
+  final List<Widget>? actions;
+  final VoidCallback? dashboardAction;
   @override
   Widget build(BuildContext context) => RestaurantProfileScreen(
     id: id,
+    repository: repository,
+    actions: actions,
     onEdit: (r) => Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) => EditRestaurantScreen(id: r.id, data: r.values),
       ),
     ),
-    onDashboard: (r) => Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          appBar: AppBar(
-            title: Text(AppLocalizations.of(context).bizDashboard),
+    onDashboard: (r) async {
+      if (dashboardAction case final showDashboard?) {
+        showDashboard();
+        return;
+      }
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(
+              title: Text(AppLocalizations.of(context).bizDashboard),
+            ),
+            body: BusinessDashboard(restaurantId: r.id),
           ),
-          body: BusinessDashboard(restaurantId: r.id),
         ),
-      ),
-    ),
+      );
+    },
     onManageMedia: (r) => Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -546,68 +550,200 @@ class EditRestaurantScreen extends StatefulWidget {
 }
 
 class _EditRestaurantState extends State<EditRestaurantScreen> {
-  late final description = TextEditingController(
-    text: widget.data['description'],
-  );
-  late final hours = TextEditingController(text: widget.data['hours']);
+  final form = GlobalKey<FormState>();
+  late final name = TextEditingController(text: original.name);
+  late final description = TextEditingController(text: original.description);
+  late final hours = TextEditingController(text: original.hours);
+  late final publicEmail = TextEditingController(text: original.publicEmail);
+  late final publicPhone = TextEditingController(text: original.publicPhone);
+  late final original = RestaurantProfileData(widget.id, widget.data);
   bool busy = false;
+
+  String get _path =>
+      '/v1/business/restaurants/${Uri.encodeComponent(widget.id)}';
+
   @override
   void dispose() {
+    name.dispose();
     description.dispose();
     hours.dispose();
+    publicEmail.dispose();
+    publicPhone.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveDetails(String uid) async {
+    if (!form.currentState!.validate()) return;
+    final l = AppLocalizations.of(context);
+    final phone = asciiPhoneDigits(publicPhone.text).trim();
+    final changes = {
+      if (name.text.trim() != original.name) 'name': name.text.trim(),
+      if (description.text.trim() != original.description)
+        'description': description.text.trim(),
+      if (hours.text.trim() != original.hours) 'hours': hours.text.trim(),
+      if (publicEmail.text.trim() != original.publicEmail)
+        'publicEmail': publicEmail.text.trim(),
+      if (phone != original.publicPhone) 'publicPhone': phone,
+    };
+    if (changes.isEmpty) {
+      Navigator.pop(context);
+      return;
+    }
+
+    setState(() => busy = true);
+    try {
+      await LocalMediaClient.shared.socialRequest(
+        _path,
+        changes,
+        method: 'PATCH',
+        expectedUid: uid,
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (mounted) notice(context, l.bizSaveError);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _changeLogo(String uid) async {
+    final l = AppLocalizations.of(context);
+    final media = LocalMediaClient.shared;
+    setState(() => busy = true);
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        imageQuality: 85,
+        requestFullMetadata: false,
+      );
+      if (image == null || !mounted) return;
+      final store = SocialScope.of(context);
+      if (store.profileUserId != uid ||
+          media.userId != uid ||
+          !store.managedBusinesses.any((r) => r.id == widget.id)) {
+        notice(context, l.bdRestricted);
+        return;
+      }
+      final upload = await media.upload(
+        image.path,
+        'business-${DateTime.now().microsecondsSinceEpoch}',
+        0,
+        onProgress: (_) {},
+      );
+      await media.socialRequest(
+        '$_path/media',
+        {'logoId': upload['mediaId']},
+        method: 'PUT',
+        expectedUid: uid,
+      );
+      if (mounted) notice(context, l.ownerLogoSaved);
+    } catch (_) {
+      if (mounted) notice(context, l.bizSaveError);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final store = SocialScope.of(context);
+    final uid = store.profileUserId;
+    final business = store.managedBusinesses
+        .where((r) => r.id == widget.id)
+        .firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text(l.bizEdit)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(widget.data['name']),
-          TextField(
-            controller: description,
-            maxLines: 5,
-            decoration: InputDecoration(labelText: l.bizDescription),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: hours,
-            maxLines: 5,
-            decoration: InputDecoration(labelText: l.bizHours),
-          ),
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () async {
-                    setState(() => busy = true);
-                    try {
-                      await LocalMediaClient.shared.socialRequest(
-                        '/v1/business/restaurants/${widget.id}',
-                        {
-                          'name': widget.data['name'],
-                          'description': description.text,
-                          'hours': hours.text,
-                        },
-                        method: 'PATCH',
-                      );
-                      if (context.mounted) Navigator.pop(context);
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text(l.bizSaveError)));
-                      }
-                    } finally {
-                      if (mounted) setState(() => busy = false);
-                    }
-                  },
-            child: Text(l.bizSave),
-          ),
-        ],
-      ),
+      body: store.businessContextLoading
+          ? const Center(child: CircularProgressIndicator())
+          : uid == null || business == null
+          ? Center(child: Text(l.bdRestricted))
+          : Form(
+              key: form,
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  if (busy) const LinearProgressIndicator(),
+                  Center(
+                    child: RestaurantLogo(
+                      business,
+                      size: 78,
+                      radius: 16,
+                      decodeWidth: 234,
+                    ),
+                  ),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: busy ? null : () => _changeLogo(uid),
+                      icon: const BrandIcon(Icons.photo_outlined),
+                      label: Text(l.bizLogo),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: name,
+                    maxLength: 120,
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(labelText: l.bizName),
+                    validator: (value) =>
+                        (value?.trim().length ?? 0) < 2 ? l.option60 : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: description,
+                    maxLength: 2000,
+                    maxLines: 5,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(labelText: l.bizDescription),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: hours,
+                    maxLength: 1000,
+                    maxLines: 5,
+                    decoration: InputDecoration(labelText: l.bizHours),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: publicEmail,
+                    maxLength: 200,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(labelText: l.ownerPublicEmail),
+                    validator: (input) {
+                      final value = input?.trim() ?? '';
+                      return value.isEmpty ||
+                              RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                                  .hasMatch(value)
+                          ? null
+                          : l.ownerPublicContactInvalid;
+                    },
+                  ),
+                  TextFormField(
+                    controller: publicPhone,
+                    maxLength: 32,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(labelText: l.ownerPublicPhone),
+                    validator: (input) {
+                      final value = asciiPhoneDigits(input ?? '').trim();
+                      return value.isEmpty ||
+                              (RegExp(r'^\+?[0-9(). -]{6,31}$')
+                                      .hasMatch(value) &&
+                                  value.replaceAll(RegExp(r'\D'), '').length >=
+                                      6)
+                          ? null
+                          : l.ownerPublicContactInvalid;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: busy ? null : () => _saveDetails(uid),
+                    child: Text(l.saveChanges),
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }
@@ -815,46 +951,6 @@ class BusinessDirectory extends StatelessWidget {
       );
 }
 
-class BusinessReviews extends StatelessWidget {
-  const BusinessReviews({super.key, required this.id});
-  final String id;
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('restaurants')
-          .doc(id)
-          .collection('reviews')
-          .orderBy('createdAt', descending: true)
-          .limit(30)
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return Text(l.bizLoadError);
-        if (!snapshot.hasData) return const LinearProgressIndicator();
-        if (snapshot.data!.docs.isEmpty) return Text(l.bizNoData);
-        return Column(
-          children: [
-            for (final row in snapshot.data!.docs)
-              ListTile(
-                leading: UserAvatar(
-                  row.id,
-                  row.data()['name'],
-                  onTap: () => openUserProfile(context, row.id),
-                ),
-                title: Text(
-                  '${row.data()['name']} · ${row.data()['rating']}/5',
-                ),
-                subtitle: Text(row.data()['text']),
-                onTap: () => openUserProfile(context, row.id),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
 class BusinessReviewEditor extends StatefulWidget {
   const BusinessReviewEditor({super.key, required this.id});
   final String id;
@@ -866,6 +962,7 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
   final text = TextEditingController();
   int rating = 5;
   bool busy = false;
+  late final principal = SocialScope.of(context).authorContext;
   @override
   void dispose() {
     text.dispose();
@@ -875,6 +972,7 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final identity = principal;
     return Scaffold(
       appBar: AppBar(title: Text(l.bizFeedback)),
       body: ListView(
@@ -900,11 +998,21 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
                 ? null
                 : () async {
                     if (text.text.trim().isEmpty) return;
+                    if (SocialScope.of(context).authorContext != identity ||
+                        (identity.business && identity.restaurantId == null)) {
+                      notice(context, l.bdRestricted);
+                      return;
+                    }
                     setState(() => busy = true);
                     try {
                       await LocalMediaClient.shared.socialRequest(
                         '/v1/business/restaurants/${widget.id}/reviews',
-                        {'rating': rating, 'text': text.text.trim()},
+                        {
+                          'rating': rating,
+                          'text': text.text.trim(),
+                          'authorRestaurantId': ?identity.restaurantId,
+                        },
+                        expectedUid: identity.uid,
                       );
                       if (context.mounted) Navigator.pop(context);
                     } catch (_) {
@@ -937,11 +1045,17 @@ class _BusinessMediaEditorState extends State<BusinessMediaEditor> {
   bool busy = false;
   Future<void> pick(bool menu) async {
     final l = AppLocalizations.of(context);
+    final store = SocialScope.of(context);
+    final uid = store.profileUserId;
+    if (uid == null || !store.managedBusinesses.any((r) => r.id == widget.id)) {
+      return;
+    }
     final files = await ImagePicker().pickMultiImage(
       limit: 6,
       imageQuality: 85,
     );
     if (files.isEmpty || !mounted) return;
+    if (LocalMediaClient.shared.userId != uid) return;
     setState(() => busy = true);
     try {
       final ids = <String>[];
@@ -955,14 +1069,10 @@ class _BusinessMediaEditorState extends State<BusinessMediaEditor> {
         ids.add(response['mediaId']);
       }
       await LocalMediaClient.shared.socialRequest(
-        '/v1/business/restaurants/${widget.id}/media',
-        {
-          'logoId': widget.data['logoId'],
-          'coverId': widget.data['coverId'],
-          'menuIds': menu ? ids : widget.data['menuIds'] ?? [],
-          'photoIds': menu ? widget.data['photoIds'] ?? [] : ids,
-        },
+        '/v1/business/restaurants/${Uri.encodeComponent(widget.id)}/media',
+        {(menu ? 'menuIds' : 'photoIds'): ids},
         method: 'PUT',
+        expectedUid: uid,
       );
       if (mounted) Navigator.pop(context);
     } catch (_) {
@@ -978,6 +1088,17 @@ class _BusinessMediaEditorState extends State<BusinessMediaEditor> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final store = SocialScope.of(context);
+    if (!store.managedBusinesses.any((r) => r.id == widget.id)) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.rpManageMedia)),
+        body: Center(
+          child: store.businessContextLoading
+              ? const CircularProgressIndicator()
+              : Text(l.bdRestricted),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l.rpManageMedia)),
       body: ListView(
@@ -1033,128 +1154,6 @@ class _BusinessMediaEditorState extends State<BusinessMediaEditor> {
   }
 }
 
-class BusinessMentions extends StatefulWidget {
-  const BusinessMentions({
-    super.key,
-    required this.id,
-    required this.days,
-    this.top = false,
-  });
-  final String id;
-  final int days;
-  final bool top;
-  @override
-  State<BusinessMentions> createState() => _BusinessMentionsState();
-}
-
-class _BusinessMentionsState extends State<BusinessMentions> {
-  String rankingKey = '';
-  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>>? ranking;
-  @override
-  Widget build(BuildContext context) {
-    final id = widget.id, days = widget.days, top = widget.top;
-    final l = AppLocalizations.of(context);
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('posts')
-          .where('businessRestaurantId', isEqualTo: id)
-          .orderBy('createdAt', descending: true)
-          .limit(50)
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return Text(l.bizLoadError);
-        if (!snapshot.hasData) return const LinearProgressIndicator();
-        final rows = snapshot.data!.docs
-            .where(
-              (d) =>
-                  (d.data()['createdAt'] as Timestamp?)?.toDate().isAfter(
-                    DateTime.now().subtract(Duration(days: days)),
-                  ) ??
-                  false,
-            )
-            .toList();
-        if (rows.isEmpty) return Text(l.bizNoData);
-        Widget content(
-          List<QueryDocumentSnapshot<Map<String, dynamic>>> ordered,
-        ) => Column(
-          children: [
-            for (final d in ordered.take(top ? 5 : 20))
-              Builder(
-                builder: (context) {
-                  final p = d.data(), media = p['media'] as List;
-                  final post = FoodPost(
-                    id: d.id,
-                    author: p['authorUid'],
-                    authorName: p['authorName'] ?? '',
-                    authorHandle: p['authorHandle'] ?? '',
-                    caption: p['caption'],
-                    category: p['category'],
-                    businessRestaurantId: id,
-                    restaurantId: p['restaurantId'],
-                    createdAt: (p['createdAt'] as Timestamp?)?.toDate(),
-                    attachments: media
-                        .map(
-                          (m) => PostMedia(
-                            'local-media:${m['mediaId']}',
-                            video: m['mediaType'] == 'video',
-                          ),
-                        )
-                        .toList(),
-                  );
-                  return ListTile(
-                    leading: UserAvatar(
-                      post.author,
-                      post.authorName,
-                      onTap: () => openUserProfile(context, post.author),
-                    ),
-                    title: Text(post.authorName),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          post.caption,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (post.createdAt != null)
-                          RelativeTime(post.createdAt!),
-                        PostEngagementLine(id: post.id),
-                      ],
-                    ),
-                    trailing: SizedBox(
-                      width: 55,
-                      height: 55,
-                      child: RemoteMediaImage(
-                        media.first['mediaId'],
-                        thumbnail: true,
-                      ),
-                    ),
-                    onTap: () => openPost(context, post),
-                  );
-                },
-              ),
-          ],
-        );
-        if (!top) return content(rows);
-        final key =
-            '${rows.map((r) => r.id).join(',')}:$days:${DateTime.now().millisecondsSinceEpoch ~/ 60000}';
-        if (key != rankingKey) {
-          rankingKey = key;
-          ranking = rankMentions(rows);
-        }
-        return FutureBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
-          future: ranking,
-          builder: (context, ranked) {
-            if (ranked.hasError) return Text(l.bizLoadError);
-            if (!ranked.hasData) return const LinearProgressIndicator();
-            return content(ranked.data!);
-          },
-        );
-      },
-    );
-  }
-}
-
 class SavedBusinessPlaces extends StatelessWidget {
   const SavedBusinessPlaces({super.key});
   @override
@@ -1174,32 +1173,7 @@ class SavedBusinessPlaces extends StatelessWidget {
           for (final d
               in snapshot.data?.docs ??
                   <QueryDocumentSnapshot<Map<String, dynamic>>>[])
-            FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              future: FirebaseFirestore.instance
-                  .collection('restaurants')
-                  .doc(d.id)
-                  .get(),
-              builder: (context, snapshot) {
-                final data = snapshot.data?.data();
-                if (data == null) return const SizedBox.shrink();
-                final r = RestaurantProfileData(d.id, data);
-                return ListTile(
-                  title: Text(r.name),
-                  leading: RestaurantLogo(
-                    r,
-                    size: 44,
-                    radius: 12,
-                    decodeWidth: 132,
-                  ),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => RestaurantBusinessProfile(id: d.id),
-                    ),
-                  ),
-                );
-              },
-            ),
+            RestaurantConnectionRow(key: ValueKey(d.id), id: d.id),
         ],
       ),
     );
@@ -1219,7 +1193,10 @@ class BusinessDraftDashboard extends StatelessWidget {
     final store = SocialScope.of(context);
     final isClaim = data?['claimRestaurantId'] is String;
     final status = data?['status'] as String?;
-    final pending = isClaim && status == 'pending';
+    final pending = status == 'pending';
+    if (status == 'approved') {
+      return Center(child: Text(l.bdRestricted));
+    }
     final completion = data == null
         ? 0
         : [
@@ -1256,17 +1233,18 @@ class BusinessDraftDashboard extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          isClaim ? businessStatus(context, status) : l.bizDraftStatus,
+          status == null || status == 'draft'
+              ? l.bizDraftStatus
+              : businessStatus(context, status),
           style: theme.textTheme.labelLarge,
         ),
         const SizedBox(height: 24),
-        if (isClaim) ...[
-          if (pending) ...[
-            Text(l.bizClaimSent),
-            const VerificationEmailNotice(),
-          ],
-          if (note.isNotEmpty) Text(note),
-        ] else ...[
+        if (pending) ...[
+          Text(isClaim ? l.bizClaimSent : l.bizPendingDescription),
+          const VerificationEmailNotice(),
+        ],
+        if (note.isNotEmpty) Text(note),
+        if (!isClaim && !pending) ...[
           Text('${l.bizCompletion} — ${(completion / 7 * 100).round()}%'),
           const SizedBox(height: 10),
           LinearProgressIndicator(value: completion / 7),
@@ -1274,7 +1252,6 @@ class BusinessDraftDashboard extends StatelessWidget {
           Text(l.bizDraftHint),
         ],
         if (!pending &&
-            status != 'approved' &&
             store.accountKind == 'business' &&
             store.profileUserId == uid) ...[
           const SizedBox(height: 24),
@@ -1293,7 +1270,7 @@ class BusinessDraftDashboard extends StatelessWidget {
             onPressed: () => openRestaurantClaim(
               context,
               uid: uid,
-              name: store.name,
+              name: store.draft.displayName,
               prior: isClaim ? data : null,
             ),
             icon: const BrandIcon(Icons.add_business_outlined),

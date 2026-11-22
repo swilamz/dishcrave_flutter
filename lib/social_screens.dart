@@ -1,7 +1,6 @@
 import 'business_place_card.dart';
 import 'verification_email_ui.dart';
 import 'business.dart';
-import 'public_profile.dart';
 import 'relative_time.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -14,12 +13,14 @@ import 'package:flutter/material.dart';
 
 import 'social_models.dart';
 import 'social_store.dart';
+import 'social_actor.dart';
 import 'widgets.dart';
 import 'post_widgets.dart';
 import 'profile.dart';
 import 'composer.dart';
 import 'restaurant_picker.dart';
 import 'restaurant_directions.dart';
+import 'restaurant_logo.dart';
 import 'ios_refresh.dart';
 
 class SocialShell extends StatefulWidget {
@@ -116,6 +117,8 @@ class _SocialShellState extends State<SocialShell> {
   @override
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
+    final activeBusiness = s.activeBusiness;
+    final businessContext = s.isBusinessContext;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -129,7 +132,6 @@ class _SocialShellState extends State<SocialShell> {
                     content: Text(
                       s.error!.contains('following') ||
                               s.error!.contains('social activity') ||
-                              s.error!.contains('followed posts') ||
                               s.error!.contains('notification')
                           ? AppLocalizations.of(context).bizLoadError
                           : s.error!,
@@ -159,7 +161,7 @@ class _SocialShellState extends State<SocialShell> {
                       HomeFeed(
                         key: homeKey,
                         onExplore: () {
-                          if (s.accountKind == 'business') {
+                          if (businessContext) {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -173,15 +175,18 @@ class _SocialShellState extends State<SocialShell> {
                           }
                         },
                       ),
-                      s.accountKind == 'business'
-                          ? const BusinessDashboard()
+                      businessContext
+                          ? BusinessDashboard(onProfile: () => selectTab(4))
                           : const ExploreScreen(),
                       CreateScreen(
                         active: tab == 2,
                         onPublished: () => selectTab(4),
                       ),
                       const ActivityScreen(),
-                      ProfileScreen(onSignOut: widget.onSignOut),
+                      ProfileScreen(
+                        onSignOut: widget.onSignOut,
+                        onDashboard: () => selectTab(1),
+                      ),
                     ].map((child) => _RetainedTab(child: child)).toList(),
                   ),
                 ),
@@ -209,19 +214,21 @@ class _SocialShellState extends State<SocialShell> {
                   children: List.generate(5, (i) {
                     final label = [
                       'Home',
-                      s.accountKind == 'business' ? 'Dashboard' : 'Explore',
+                      businessContext ? 'Dashboard' : 'Explore',
                       'Create',
                       'Activity',
                       'Profile',
                     ][i];
                     final icon = [
                       Icons.home_outlined,
-                      s.accountKind == 'business'
+                      businessContext
                           ? Icons.storefront_outlined
                           : Icons.explore_outlined,
                       Icons.add,
                       Icons.favorite_border,
-                      Icons.person_outline,
+                      businessContext
+                          ? Icons.storefront_outlined
+                          : Icons.person_outline,
                     ][i];
                     return Expanded(
                       child: Semantics(
@@ -252,6 +259,13 @@ class _SocialShellState extends State<SocialShell> {
                                     size: 27,
                                   ),
                                 )
+                              else if (i == 4 && activeBusiness != null)
+                                RestaurantLogo(
+                                  activeBusiness,
+                                  size: 25,
+                                  radius: 7,
+                                  decodeWidth: 75,
+                                )
                               else
                                 Badge(
                                   isLabelVisible: i == 3 && s.unread > 0,
@@ -271,7 +285,7 @@ class _SocialShellState extends State<SocialShell> {
                               Text(
                                 [
                                   AppLocalizations.of(context).home,
-                                  s.accountKind == 'business'
+                                  businessContext
                                       ? AppLocalizations.of(context)
                                             .bizDashboard
                                       : AppLocalizations.of(context).explore,
@@ -353,6 +367,7 @@ class HomeFeedState extends State<HomeFeed> {
               .where(
                 (p) =>
                     s.following.contains(p.author) ||
+                    s.followedRestaurants.contains(p.authorRestaurantId) ||
                     s.followedRestaurants.contains(p.businessRestaurantId) ||
                     (p.author == 'me' || p.author == s.profileUserId),
               )
@@ -467,7 +482,19 @@ class HomeFeedState extends State<HomeFeed> {
               ],
             ),
           ),
-          if (posts.isEmpty)
+          if (following && s.followingFeedHasError)
+            SliverToBoxAdapter(
+              child: MaterialBanner(
+                content: Text(AppLocalizations.of(context).bizLoadError),
+                actions: [
+                  TextButton(
+                    onPressed: s.watchFollowingFeed,
+                    child: Text(AppLocalizations.of(context).retry),
+                  ),
+                ],
+              ),
+            ),
+          if (posts.isEmpty && !(following && s.followingFeedHasError))
             SliverToBoxAdapter(
               child: Column(
                 children: [
@@ -538,7 +565,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final people =
         <String, Creator>{
               for (final p in s.posts)
-                if (!p.demo && p.author != 'me')
+                if (!p.demo && p.author != 'me' && p.authorRestaurantId == null)
                   p.author: Creator(
                     p.author,
                     p.authorName,
@@ -701,24 +728,37 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget creatorTile(SocialStore s, Creator c) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-    leading: s.cloudSocial == null
-        ? Avatar(c.name, onTap: () => openUserProfile(context, c.id))
-        : UserAvatar(c.id, c.name, onTap: () => openUserProfile(context, c.id)),
-    title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-    subtitle: Text('@${c.handle}', style: const TextStyle(fontSize: 12)),
-    onTap: () => openUserProfile(context, c.id),
-    trailing: !s.canFollow(c.id)
-        ? null
-        : TextButton(
-            onPressed: () => s.toggle(s.following, c.id),
-            child: Text(
-              s.following.contains(c.id)
-                  ? AppLocalizations.of(context).following
-                  : AppLocalizations.of(context).follow,
-            ),
-          ),
+  Widget creatorTile(SocialStore s, Creator c) => SocialActor(
+    key: ValueKey(c.id),
+    uid: c.id,
+    name: c.name,
+    handle: c.handle,
+    builder: (context, actor) {
+      if (actor.profileObscured) return const SizedBox.shrink();
+      return ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+        leading: actor.avatar(context, local: s.cloudSocial == null),
+        title: Text(
+          actor.name,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          '@${actor.handle}',
+          style: const TextStyle(fontSize: 12),
+        ),
+        onTap: () => actor.open(context),
+        trailing: !s.canFollow(c.id)
+            ? null
+            : TextButton(
+                onPressed: () => s.toggle(s.following, c.id),
+                child: Text(
+                  s.following.contains(c.id)
+                      ? AppLocalizations.of(context).following
+                      : AppLocalizations.of(context).follow,
+                ),
+              ),
+      );
+    },
   );
 }
 
@@ -807,86 +847,101 @@ class _ActivityScreenState extends State<ActivityScreen> {
             icon: Icons.favorite_border,
           ),
         ...list.map(
-          (a) => ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 22,
-              vertical: 12,
+          (a) => SocialActor(
+            key: a['id'] is String ? ValueKey(a['id']) : null,
+            uid: a['actorUid'] as String? ?? '',
+            name: a['actorName'] as String? ?? 'Dishcrave',
+            handle: a['actorHandle'] as String? ?? '',
+            restaurantId: a['actorRestaurantId'] as String?,
+            builder: (context, actor) => SocialActor(
+              uid: '',
+              name: a['targetName'] as String? ?? '',
+              restaurantId:
+                  a['targetRestaurantId'] as String? ??
+                  (a['targetType'] == 'restaurant' &&
+                          ['followers', 'reviews'].contains(a['type'])
+                      ? a['targetId'] as String?
+                      : null),
+              builder: (context, target) => ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+                leading: actor.uid.isNotEmpty || actor.isBusiness
+                    ? actor.avatar(
+                        context,
+                        onTap: () async {
+                          await s.readNotification(a);
+                          if (context.mounted) {
+                            await actor.open(context);
+                          }
+                        },
+                      )
+                    : const BrandIcon(Icons.check),
+                title: Text(
+                  a['type'] == 'followers'
+                      ? '${actor.name} ${a['targetType'] == 'restaurant' ? AppLocalizations.of(context).bizRestaurantFollower : AppLocalizations.of(context).bizNewFollower}${a['targetType'] == 'restaurant' ? ' ${target.name}' : ''}'
+                      : a['type'] == 'verification'
+                      ? verificationActivityLabel(
+                          AppLocalizations.of(context),
+                          a['status'],
+                        )
+                      : a['type'] == 'verification_admin'
+                      ? '${AppLocalizations.of(context).emailActivityAdmin} · ${target.name}'
+                      : a['type'] == 'mentions'
+                      ? '${actor.name} ${AppLocalizations.of(context).bizMentionNotification} · ${target.name}'
+                      : a['type'] == 'reviews'
+                      ? '${actor.name} ${AppLocalizations.of(context).bizReviewNotification} · ${target.name}'
+                      : a['text'] ?? '',
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (actor.handle.isNotEmpty) Text('@${actor.handle}'),
+                    if (a['createdAt'] is Timestamp)
+                      RelativeTime((a['createdAt'] as Timestamp).toDate()),
+                  ],
+                ),
+                trailing: a['read'] == true
+                    ? null
+                    : BrandIcon(
+                        Icons.circle,
+                        color: Theme.of(context).colorScheme.tertiary,
+                        size: 8,
+                      ),
+                onTap: () {
+                  if (a['type'] == 'verification_admin') {
+                    s.readNotification(a);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const BusinessAdminScreen(),
+                      ),
+                    );
+                    return;
+                  }
+                  if (a['type'] == 'verification' || a['type'] == 'reviews') {
+                    s.readNotification(a);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            RestaurantBusinessProfile(id: a['targetId']),
+                      ),
+                    );
+                    return;
+                  }
+                  if (actor.uid.isNotEmpty || actor.isBusiness) {
+                    s.readNotification(a);
+                    actor.open(context);
+                    return;
+                  }
+                  s.markRead();
+                  final p = s.posts.where((p) => p.id == a['post']).firstOrNull;
+                  if (p != null) openPost(context, p);
+                },
+              ),
             ),
-            leading: a['actorUid'] != null
-                ? UserAvatar(
-                    a['actorUid'],
-                    a['actorName'] ?? 'Dishcrave',
-                    onTap: () async {
-                      await s.readNotification(a);
-                      if (context.mounted) {
-                        await openUserProfile(context, a['actorUid']);
-                      }
-                    },
-                  )
-                : const BrandIcon(Icons.check),
-            title: Text(
-              a['type'] == 'followers'
-                  ? '${a['actorName']} ${a['targetType'] == 'restaurant' ? AppLocalizations.of(context).bizRestaurantFollower : AppLocalizations.of(context).bizNewFollower}${a['targetType'] == 'restaurant' ? ' ${a['targetName']}' : ''}'
-                  : a['type'] == 'verification'
-                  ? verificationActivityLabel(
-                      AppLocalizations.of(context),
-                      a['status'],
-                    )
-                  : a['type'] == 'verification_admin'
-                  ? '${AppLocalizations.of(context).emailActivityAdmin} · ${a['targetName']}'
-                  : a['type'] == 'mentions'
-                  ? '${a['actorName']} ${AppLocalizations.of(context).bizMentionNotification} · ${a['targetName']}'
-                  : a['type'] == 'reviews'
-                  ? '${a['actorName']} ${AppLocalizations.of(context).bizReviewNotification} · ${a['targetName']}'
-                  : a['text'] ?? '',
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if ((a['actorHandle'] ?? '').isNotEmpty)
-                  Text('@${a['actorHandle']}'),
-                if (a['createdAt'] is Timestamp)
-                  RelativeTime((a['createdAt'] as Timestamp).toDate()),
-              ],
-            ),
-            trailing: a['read'] == true
-                ? null
-                : BrandIcon(
-                    Icons.circle,
-                    color: Theme.of(context).colorScheme.tertiary,
-                    size: 8,
-                  ),
-            onTap: () {
-              if (a['type'] == 'verification_admin') {
-                s.readNotification(a);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const BusinessAdminScreen(),
-                  ),
-                );
-                return;
-              }
-              if (a['type'] == 'verification' || a['type'] == 'reviews') {
-                s.readNotification(a);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        RestaurantBusinessProfile(id: a['targetId']),
-                  ),
-                );
-                return;
-              }
-              if (a['actorUid'] != null) {
-                s.readNotification(a);
-                openUserProfile(context, a['actorUid']);
-                return;
-              }
-              s.markRead();
-              final p = s.posts.where((p) => p.id == a['post']).firstOrNull;
-              if (p != null) openPost(context, p);
-            },
           ),
         ),
         if (s.cloudSocial != null && list.length >= s.notificationLimit)

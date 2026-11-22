@@ -19,14 +19,12 @@ Every cold launch shows the animated brand reveal, then a one-time permissions i
 - Explore: food/category/hashtag/place/creator search, trending by sample engagement, asymmetric photo discovery, creator profiles, restaurant pages.
 - Create: native multi-select photo/video library (up to six mixed items per post), swipeable previews, item removal, durable media copies, captions, hashtags, category, optional restaurant/location, preview and publish to this installation.
 - Activity: actual local publishing updates, read state, incoming interaction categories with honest empty states.
-- Profile: post count/grid, following list, editable avatar/name/username/bio, interests, saved posts and restaurants.
+- Profile: reviewers have their personal profile and preferences. Business context opens the live restaurant profile with approved management controls and private account settings. See [business identity and ownership](docs/BUSINESS_IDENTITY.md).
 - Restaurant discovery: community stories, locally written reviews/ratings, recommendations, saved places. No cart, checkout or delivery prices.
 
 ## Backend status
 
-The original project had **no backend or authentication service**. This build does not invent remote users or claim local data has been uploaded. Login, registration and recovery forms validate input and expose an injectable `AuthRepository`; the default implementation explains that accounts are not connected. Passwords are not stored. Successful login/registration and restored-session navigation are covered using a test repository.
-
-To go live, implement the authentication adapter and secure per-user data APIs, media uploads/storage/transcoding, pagination, real restaurant data, search/recommendations, moderation and push/realtime notifications. See [the architecture and backend plan](docs/SOCIAL_TRANSFORMATION.md).
+The configured app uses Firebase Authentication for login and recovery, Firestore for profile, restaurant, and social records, and the authenticated Node.js service for media and trusted mutations. Reviewer and business actions share the same login. The selected restaurant supplies the public identity for business actions.
 
 All local preview data is stored on this device using the existing SharedPreferences stack. Media is copied to application documents. Android picker recovery is handled; iOS photo usage is configured. Video plays on tap and pauses in background/when leaving Create. Mobile file storage currently targets iOS/Android; web needs a separate storage adapter.
 

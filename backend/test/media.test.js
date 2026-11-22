@@ -154,7 +154,7 @@ test('item-review routes derive authorship from verified tokens and block unauth
  assert.equal(calls.length,2);assert.deepEqual(calls[0],['alice','cafe','coffee',body]);assert.equal(calls[1][4],true);
 });
 
-test('branding for a claimed restaurant uses the existing listing ID', async t => {
+test('branding for a claimed restaurant stays public across management transfer while personal avatars stay private', async t => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'dishcrave-claimed-media-'));
   const config = loadConfig({MEDIA_STORAGE_ROOT: root, MIN_FREE_MB: '1'});
   const storage = await openStorage(config);
@@ -162,20 +162,36 @@ test('branding for a claimed restaurant uses the existing listing ID', async t =
     ['businessApplications/alice', {status: 'pending', claimRestaurantId: 'directory-cafe'}],
     ['restaurants/directory-cafe', {name: 'Directory Cafe'}],
   ]);
+  let personalAvatar;
   const services = {
     verify: async uid => ({uid}),
     getPost: async () => null,
-    getAvatar: async () => null,
+    getAvatar: async () => personalAvatar,
+    getPublicAvatar: async () => null,
+    setAvatar: async (_uid, mediaId) => {personalAvatar=mediaId;},
     social: {
-      db: {doc: key => ({get: async () => ({data: () => records.get(key)})})},
+      db: {
+        doc: key => ({get: async () => ({data: () => records.get(key)})}),
+        collection: () => ({
+          where: (field,op,value) => ({
+            get: async () => ({
+              docs: [...records.entries()]
+                .filter(([key,data])=>key.startsWith('restaurants/')&&(op==='array-contains'?data[field]?.includes(value):data[field]===value))
+                .map(([,data])=>({data:()=>data})),
+            }),
+          }),
+        }),
+      },
       claimRestaurant: async uid => {
         assert.equal(uid, 'alice');
         return {id: uid, status: 'pending'};
       },
-      restaurantMedia: async (uid, rid, media) => {
-        assert.equal(uid, 'alice');
+      restaurantMedia: async (uid, rid, media, prepare) => {
         assert.equal(rid, 'directory-cafe');
-        records.set('restaurants/directory-cafe', media);
+        const listing=records.get('restaurants/directory-cafe');
+        if(!listing.managerUids.includes(uid))throw new MediaError(403,'Forbidden.');
+        await prepare(listing);
+        records.set('restaurants/directory-cafe', {...listing,...media});
       },
     },
   };
@@ -197,18 +213,36 @@ test('branding for a claimed restaurant uses the existing listing ID', async t =
   assert.equal(claim.status, 200);
   assert.deepEqual(await claim.json(), {id: 'alice', status: 'pending'});
   const image = await sharp({create: {width: 16, height: 16, channels: 3, background: '#055052'}}).png().toBuffer();
-  const upload = await request('/v1/media/upload?postId=claimed-cover&slot=0', {
+  const upload = await request('/v1/media/upload?postId=avatar-legacy-logo&slot=0', {
     method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: image,
   });
   const {mediaId} = await upload.json();
+  const imageContent = {'Content-Type': 'application/json'};
+  const setAvatar = await request('/v1/profile/avatar', {
+    method: 'POST', headers: imageContent, body: JSON.stringify({mediaId}),
+  });
+  assert.equal(setAvatar.status,200);
   const mediaPath = `/v1/media/${mediaId}`;
   assert.equal((await request(mediaPath, {}, 'bob')).status, 404);
+  assert.equal((await request(mediaPath)).status,200);
   records.set('businessApplications/alice', {status: 'approved', claimRestaurantId: 'directory-cafe'});
-  const branding = await request('/v1/business/restaurants/directory-cafe/media', {
-    method: 'PUT', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({logoId: mediaId, coverId: mediaId, menuIds: [], photoIds: []}),
-  });
+  const listingKey='restaurants/directory-cafe';
+  records.set(listingKey,{name:'Directory Cafe',managerUids:['alice'],verificationStatus:'approved'});
+  const updateBranding = (body,uid='alice') => request('/v1/business/restaurants/directory-cafe/media', {
+    method: 'PUT', headers: imageContent, body: JSON.stringify(body),
+  },uid);
+  const branding = await updateBranding({logoId:mediaId});
   assert.equal(branding.status, 200);
   assert.equal((await request(mediaPath, {}, 'bob')).status, 200);
+
+  // A successor can keep the same image after the uploader loses access.
+  records.delete('businessApplications/alice');
+  records.get(listingKey).managerUids=['bob'];
+  assert.equal((await updateBranding({logoId:mediaId},'bob')).status,200);
+  assert.equal((await updateBranding({logoId:null})).status,403);
+  assert.equal((await request(mediaPath, {}, 'bob')).status,200);
+  personalAvatar='replacement';
   assert.equal((await request(mediaPath, {method: 'DELETE'})).status, 409);
+  records.get(listingKey).suspended=true;
+  assert.equal((await request(mediaPath, {}, 'bob')).status,404);
 });

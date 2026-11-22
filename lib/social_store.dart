@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
 
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,18 +11,109 @@ import 'local_media_client.dart';
 import 'profile_remote.dart';
 import 'social_models.dart';
 import 'data.dart';
+import 'restaurant_profile_repository.dart';
 
 class SocialStore extends ChangeNotifier {
   SocialStore({this.directory, this.remotePosts, this.demoContent = false});
   final bool demoContent;
 
   final FirestorePosts? remotePosts;
+  StreamSubscription? _businessSubscription;
+  List<RestaurantProfileData> _managedBusinesses = const [];
+  List<RestaurantProfileData> get managedBusinesses => _managedBusinesses;
+  String? _selectedBusinessId;
+  bool businessContextLoading = false;
+  bool profileResolving = false;
+  int _profileSession = 0;
+  Object? businessContextError;
+
+  RestaurantProfileData? get activeBusiness => _managedBusinesses
+      .where((r) => r.id == _selectedBusinessId && r.canManage(profileUserId))
+      .firstOrNull;
+  bool get isBusinessContext =>
+      accountKind == 'business' || activeBusiness != null;
+  ({String? uid, String? restaurantId, bool business}) get authorContext => (
+    uid: profileUserId,
+    restaurantId: activeBusiness?.id,
+    business: isBusinessContext,
+  );
+
+  /// An authenticated login can manage multiple restaurants. The public
+  /// identity is always the selected restaurant's live document.
+  void selectBusiness(String? restaurantId) {
+    if (restaurantId == null && accountKind == 'business') return;
+    if (restaurantId != null &&
+        !_managedBusinesses.any(
+          (r) => r.id == restaurantId && r.canManage(profileUserId),
+        )) {
+      return;
+    }
+    _selectedBusinessId = restaurantId;
+    notifyListeners();
+  }
+
+  void _selectDefaultBusiness() {
+    if (activeBusiness == null) {
+      _selectedBusinessId = accountKind == 'business'
+          ? _managedBusinesses.firstOrNull?.id
+          : null;
+    }
+  }
+
+  void connectBusinessContext() {
+    _businessSubscription?.cancel();
+    final uid = profileUserId;
+    final remote = remotePosts;
+    if (uid == null || remote == null || !_cloudId(uid)) return;
+    businessContextLoading = true;
+    businessContextError = null;
+    notifyListeners();
+    _businessSubscription = remote.db
+        .collection('restaurants')
+        .where('managerUids', arrayContains: uid)
+        .snapshots(includeMetadataChanges: true)
+        .listen(
+          (snapshot) {
+            if (profileUserId != uid) return;
+            if (snapshot.metadata.isFromCache) {
+              _managedBusinesses = const [];
+              businessContextLoading = false;
+              businessContextError = StateError(
+                'Restaurant permissions are offline.',
+              );
+              notifyListeners();
+              return;
+            }
+            final rows =
+                snapshot.docs
+                    .map((doc) => RestaurantProfileData(doc.id, doc.data()))
+                    .where((restaurant) => restaurant.canManage(uid))
+                    .toList()
+                  ..sort((a, b) => a.id.compareTo(b.id));
+            _managedBusinesses = List.unmodifiable(rows);
+            _selectDefaultBusiness();
+            businessContextLoading = false;
+            businessContextError = null;
+            notifyListeners();
+          },
+          onError: (Object error) {
+            if (profileUserId != uid) return;
+            _managedBusinesses = const [];
+            businessContextLoading = false;
+            businessContextError = error;
+            notifyListeners();
+          },
+        );
+  }
+
   CloudSocial? get cloudSocial => remotePosts == null
       ? null
       : CloudSocial(remotePosts!.db, remotePosts!.media);
   final _socialSubscriptions = <StreamSubscription>[];
   final _followingSubscriptions = <StreamSubscription>[];
   final _followingPosts = <String, Map<String, FoodPost>>{};
+  final _followingErrors = <String>{};
+  bool get followingFeedHasError => _followingErrors.isNotEmpty;
   List<FoodPost> get followingFeed {
     final combined = <String, FoodPost>{
       for (final group in _followingPosts.values) ...group,
@@ -43,10 +133,12 @@ class SocialStore extends ChangeNotifier {
     }
     _followingSubscriptions.clear();
     _followingPosts.clear();
+    _followingErrors.clear();
     final remote = remotePosts, uid = profileUserId;
     if (remote == null || uid == null) return;
     for (final entry in {
       'authorUid': following.toList(),
+      'authorRestaurantId': followedRestaurants.toList(),
       'businessRestaurantId': followedRestaurants.toList(),
     }.entries) {
       for (var start = 0; start < entry.value.length; start += 30) {
@@ -62,6 +154,7 @@ class SocialStore extends ChangeNotifier {
               .listen(
                 (snapshot) {
                   if (profileUserId != uid) return;
+                  _followingErrors.remove(key);
                   _followingPosts[key] = {
                     for (final d in snapshot.docs)
                       d.id: remote.decode(d.id, d.data()),
@@ -70,7 +163,7 @@ class SocialStore extends ChangeNotifier {
                 },
                 onError: (Object _) {
                   if (profileUserId == uid) {
-                    error = 'Could not load followed posts. Please retry.';
+                    _followingErrors.add(key);
                     notifyListeners();
                   }
                 },
@@ -152,6 +245,7 @@ class SocialStore extends ChangeNotifier {
   Future<void> followCloud(String id, {bool restaurant = false}) async {
     final api = cloudSocial, uid = profileUserId;
     if (api == null || uid == null || (!restaurant && !canFollow(id))) return;
+    if (isBusinessContext && activeBusiness == null) return;
     final key = '${restaurant ? 'restaurant' : 'user'}:$id';
     if (!_followPending.add(key)) return;
     final set = restaurant ? followedRestaurants : following,
@@ -164,6 +258,7 @@ class SocialStore extends ChangeNotifier {
         id,
         !previous,
         expectedUid: uid,
+        actorRestaurantId: activeBusiness?.id,
       );
     } catch (_) {
       if (profileUserId == uid) {
@@ -260,6 +355,8 @@ class SocialStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    _profileSession++;
+    _businessSubscription?.cancel();
     _feedSubscription?.cancel();
     _interactionsSubscription?.cancel();
     _savesSubscription?.cancel();
@@ -348,6 +445,14 @@ class SocialStore extends ChangeNotifier {
   }
 
   void clearAccount() {
+    _profileSession++;
+    profileResolving = false;
+    _businessSubscription?.cancel();
+    _businessSubscription = null;
+    _managedBusinesses = const [];
+    _selectedBusinessId = null;
+    businessContextLoading = false;
+    businessContextError = null;
     for (final sub in _socialSubscriptions) {
       sub.cancel();
     }
@@ -357,6 +462,7 @@ class SocialStore extends ChangeNotifier {
     }
     _followingSubscriptions.clear();
     _followingPosts.clear();
+    _followingErrors.clear();
     followedRestaurants.clear();
     _followPending.clear();
     followerCount = 0;
@@ -649,6 +755,12 @@ class SocialStore extends ChangeNotifier {
 
   Future<bool> publish(FoodPost post) async {
     if (remotePosts != null) {
+      if (post.authorRestaurantId != activeBusiness?.id ||
+          (isBusinessContext && activeBusiness == null)) {
+        error = 'Select an approved business before publishing.';
+        notifyListeners();
+        return false;
+      }
       try {
         await remotePosts!.publish(post, (value) {
           uploadProgress = value;
@@ -710,130 +822,160 @@ class SocialStore extends ChangeNotifier {
     final switching = profileUserId != null && profileUserId != userId;
     if (switching) clearAccount();
     profileUserId = userId;
-    following.remove(userId);
-    following.remove('me');
-    connectFeed();
-    // Migrate only this persisted account's real UID relationships. Demo IDs
-    // are deliberately kept out of Firestore; the server validates all targets.
-    final migrationKey = 'social.pendingFollowMigration.$userId';
-    final legacyFollows =
-        {...following, ...?_prefs?.getStringList(migrationKey)}
-            .where(
-              (id) =>
-                  id.length >= 20 && !id.startsWith('demo-') && id != userId,
-            )
-            .toList();
-    if (cloudSocial != null &&
-        _prefs?.getBool('social.followMigration.$userId') != true) {
-      // Retain the source queue before the live listener replaces local follows.
-      await _prefs?.setStringList(migrationKey, legacyFollows);
-      final retry = <String>[];
-      for (final target in legacyFollows) {
-        if (profileUserId != userId) {
-          retry.add(target);
-          continue;
-        }
-        try {
-          await cloudSocial!.follow('user', target, true, expectedUid: userId);
-        } on MediaFailure catch (failure) {
-          if (failure.message != 'This account or restaurant is unavailable.' &&
-              failure.message != 'This account is no longer available.') {
+    final session = ++_profileSession;
+    bool current() => _profileSession == session && profileUserId == userId;
+    profileResolving = true;
+    notifyListeners();
+    try {
+      following.remove(userId);
+      following.remove('me');
+      // Migrate only this persisted account's real UID relationships. Demo IDs
+      // are deliberately kept out of Firestore; the server validates all targets.
+      final migrationKey = 'social.pendingFollowMigration.$userId';
+      final legacyFollows =
+          {...following, ...?_prefs?.getStringList(migrationKey)}
+              .where(
+                (id) =>
+                    id.length >= 20 && !id.startsWith('demo-') && id != userId,
+              )
+              .toList();
+      if (cloudSocial != null &&
+          _prefs?.getBool('social.followMigration.$userId') != true) {
+        // Retain the source queue before the live listener replaces local follows.
+        await _prefs?.setStringList(migrationKey, legacyFollows);
+        final retry = <String>[];
+        for (final target in legacyFollows) {
+          if (!current()) return;
+          try {
+            await cloudSocial!.follow(
+              'user',
+              target,
+              true,
+              expectedUid: userId,
+            );
+          } on MediaFailure catch (failure) {
+            if (failure.message !=
+                    'This account or restaurant is unavailable.' &&
+                failure.message != 'This account is no longer available.') {
+              retry.add(target);
+            }
+          } catch (_) {
             retry.add(target);
           }
-        } catch (_) {
-          retry.add(target);
+        }
+        await _prefs?.setStringList(migrationKey, retry);
+        if (retry.isEmpty) {
+          await _prefs?.setBool('social.followMigration.$userId', true);
         }
       }
-      await _prefs?.setStringList(migrationKey, retry);
-      if (retry.isEmpty) {
-        await _prefs?.setBool('social.followMigration.$userId', true);
-      }
-    }
-    connectSocial();
-    if (directory != null && _cloudId(userId)) {
-      try {
-        final remote = await directory!.load(userId);
-        if (remote == null && profileComplete && profileUserId == userId) {
-          // Carry this account's completed local profile into the intended
-          // Firestore backend instead of discarding onboarding work.
-          if (await _syncProfile()) {
-            profilePending = false;
+      if (!current()) return;
+      if (directory != null && _cloudId(userId)) {
+        try {
+          final remote = await directory!.load(userId);
+          if (!current()) return;
+          if (remote == null && profileComplete && profileUserId == userId) {
+            // Carry this account's completed local profile into the intended
+            // Firestore backend instead of discarding onboarding work.
+            final synced = await _syncProfile();
+            if (!current()) return;
+            if (synced) {
+              profilePending = false;
+              notifyListeners();
+              return;
+            }
+            return;
+          }
+          if (remote != null) {
+            draft = remote.draft;
+            profileUserId = userId;
+            following.remove(userId);
+            following.remove('me');
+            profileComplete = remote.profileComplete;
+            profilePending = !remote.profileComplete;
+            accountKind = remote.accountKind;
+            _selectDefaultBusiness();
+            if (remote.displayName.isNotEmpty) name = remote.displayName;
+            if (remote.handle.isNotEmpty) handle = remote.handle;
+            if (accountKind != 'business') {
+              bio = draft.bio.trim().isEmpty ? bio : draft.bio.trim();
+              avatar = draft.avatar;
+            } else {
+              bio = '';
+              avatar = '';
+              handle = '';
+              if (draft.displayName.trim().isNotEmpty) {
+                name = draft.displayName.trim();
+              }
+            }
+            error = null;
+            await persist();
             notifyListeners();
             return;
           }
-          return;
-        }
-        if (remote != null) {
-          draft = remote.draft;
+        } on ProfileApiException catch (failure) {
+          if (!current()) return;
+          error = failure.message;
           profileUserId = userId;
           following.remove(userId);
           following.remove('me');
-          profileComplete = remote.profileComplete;
-          profilePending = !remote.profileComplete;
-          accountKind = remote.accountKind;
-          if (remote.displayName.isNotEmpty) name = remote.displayName;
-          if (remote.handle.isNotEmpty) handle = remote.handle;
-          if (accountKind != 'business') {
-            bio = draft.bio.trim().isEmpty ? bio : draft.bio.trim();
-            avatar = draft.avatar;
-          }
-          error = null;
-          await persist();
+          profileComplete = false;
+          profilePending = true;
+          notifyListeners();
+          return;
+        } on StateError catch (failure) {
+          if (!current()) return;
+          error = failure.message;
+          profileUserId = userId;
+          following.remove(userId);
+          following.remove('me');
+          profileComplete = false;
+          profilePending = true;
+          notifyListeners();
+          return;
+        } catch (_) {
+          if (!current()) return;
+          error = 'Looks like we\'ve lost the connection. Your cravings aren\'t going anywhere! 🍔';
+          profileUserId = userId;
+          following.remove(userId);
+          following.remove('me');
+          profileComplete = false;
+          profilePending = true;
           notifyListeners();
           return;
         }
-      } on ProfileApiException catch (failure) {
-        error = failure.message;
-        profileUserId = userId;
-        following.remove(userId);
-        following.remove('me');
-        profileComplete = false;
-        profilePending = true;
-        notifyListeners();
-        return;
-      } on StateError catch (failure) {
-        error = failure.message;
-        profileUserId = userId;
-        following.remove(userId);
-        following.remove('me');
-        profileComplete = false;
-        profilePending = true;
-        notifyListeners();
-        return;
-      } catch (_) {
-        error = 'Looks like we\'ve lost the connection. Your cravings aren\'t going anywhere! 🍔';
-        profileUserId = userId;
-        following.remove(userId);
-        following.remove('me');
-        profileComplete = false;
-        profilePending = true;
+      }
+      if (directory == null && profileComplete && profileUserId == userId) {
+        profilePending = false;
         notifyListeners();
         return;
       }
+      final resume = profilePending && profileUserId == userId;
+      profileUserId = userId;
+      following.remove(userId);
+      following.remove('me');
+      profilePending = true;
+      if (!resume) draft = ProfileDraft();
+      draft.provider = provider;
+      if ((email ?? '').isNotEmpty) draft.email = email!.trim();
+      if (draft.displayName.isEmpty && suggestedName.trim().isNotEmpty) {
+        draft.displayName = suggestedName.trim();
+      }
+      if (draft.handle.isEmpty) {
+        final ideas = suggestHandles(draft.displayName, taken: handleTaken);
+        if (ideas.isNotEmpty) draft.handle = ideas.first;
+      }
+      await persist();
+      if (!current()) return;
+      await _syncProfile();
+    } finally {
+      if (current()) {
+        profileResolving = false;
+        connectFeed();
+        connectSocial();
+        connectBusinessContext();
+        notifyListeners();
+      }
     }
-    if (directory == null && profileComplete && profileUserId == userId) {
-      profilePending = false;
-      notifyListeners();
-      return;
-    }
-    final resume = profilePending && profileUserId == userId;
-    profileUserId = userId;
-    following.remove(userId);
-    following.remove('me');
-    profilePending = true;
-    if (!resume) draft = ProfileDraft();
-    draft.provider = provider;
-    if ((email ?? '').isNotEmpty) draft.email = email!.trim();
-    if (draft.displayName.isEmpty && suggestedName.trim().isNotEmpty) {
-      draft.displayName = suggestedName.trim();
-    }
-    if (draft.handle.isEmpty) {
-      final ideas = suggestHandles(draft.displayName, taken: handleTaken);
-      if (ideas.isNotEmpty) draft.handle = ideas.first;
-    }
-    await persist();
-    await _syncProfile();
-    notifyListeners();
   }
 
   Future<void> enterProviderDemo(String provider) async {
@@ -864,20 +1006,12 @@ class SocialStore extends ChangeNotifier {
       return false;
     }
     final kind = draft.kind == 'business' ? 'business' : 'reviewer';
-    final nextName = kind == 'business'
-        ? _or(draft.businessName, draft.displayName, name)
-        : (draft.displayName.trim().isEmpty ? name : draft.displayName.trim());
+    final nextName = draft.displayName.trim().isEmpty
+        ? name
+        : draft.displayName.trim();
     final nextHandle = kind == 'business'
-        ? _or(draft.businessHandle, draft.handle, handle)
+        ? ''
         : (draft.handle.trim().isEmpty ? handle : draft.handle.trim());
-    final nextBio = kind == 'business'
-        ? (draft.businessBio.trim().isEmpty
-              ? draft.bio.trim()
-              : draft.businessBio.trim())
-        : draft.bio.trim();
-    final nextAvatar = kind == 'business'
-        ? (draft.logo.isNotEmpty ? draft.logo : draft.avatar)
-        : draft.avatar;
     profilePending = true;
     final saved = await persist();
     if (!saved) {
@@ -897,10 +1031,11 @@ class SocialStore extends ChangeNotifier {
       return false;
     }
     accountKind = kind;
+    _selectDefaultBusiness();
     name = nextName;
     handle = nextHandle;
-    bio = nextBio;
-    avatar = nextAvatar;
+    bio = kind == 'business' ? '' : draft.bio.trim();
+    avatar = kind == 'business' ? '' : draft.avatar;
     if (kind != 'business') {
       interests
         ..clear()
@@ -922,27 +1057,16 @@ class SocialStore extends ChangeNotifier {
   }
 
   Future<void> saveProfileDetails() async {
-    if (profileComplete) {
-      if (accountKind == 'business') {
-        if (draft.businessName.trim().isNotEmpty) {
-          name = draft.businessName.trim();
-        }
-        if (draft.businessHandle.trim().isNotEmpty) {
-          handle = draft.businessHandle.trim();
-        }
-        bio = draft.businessBio.trim();
-        if (draft.logo.isNotEmpty) avatar = draft.logo;
-      } else {
-        if (draft.displayName.trim().isNotEmpty) {
-          name = draft.displayName.trim();
-        }
-        if (draft.handle.trim().isNotEmpty) handle = draft.handle.trim();
-        bio = draft.bio.trim();
-        avatar = draft.avatar;
-        interests
-          ..clear()
-          ..addAll(draft.cuisines);
+    if (profileComplete && accountKind != 'business') {
+      if (draft.displayName.trim().isNotEmpty) {
+        name = draft.displayName.trim();
       }
+      if (draft.handle.trim().isNotEmpty) handle = draft.handle.trim();
+      bio = draft.bio.trim();
+      avatar = draft.avatar;
+      interests
+        ..clear()
+        ..addAll(draft.cuisines);
     }
     await persist();
     await _syncProfile();
@@ -950,22 +1074,16 @@ class SocialStore extends ChangeNotifier {
   }
 
   Future<bool> updateProfile(String n, String h, String b, String photo) async {
+    if (isBusinessContext) return false;
     error = null;
     name = n.trim();
     handle = h.trim();
     bio = b.trim();
     avatar = photo;
-    if (accountKind == 'business') {
-      draft.businessName = name;
-      draft.businessHandle = handle;
-      draft.businessBio = bio;
-      draft.logo = photo;
-    } else {
-      draft.displayName = name;
-      draft.handle = handle;
-      draft.bio = bio;
-      draft.avatar = photo;
-    }
+    draft.displayName = name;
+    draft.handle = handle;
+    draft.bio = bio;
+    draft.avatar = photo;
     notifyListeners();
     if (!await persist()) return false;
     final saved = await _syncProfile();
@@ -983,18 +1101,31 @@ class SocialStore extends ChangeNotifier {
     final id = profileUserId;
     final remote = directory;
     if (remote == null || id == null || !_cloudId(id)) return true;
+    final kind =
+        accountKind ??
+        (this.accountKind.isEmpty && draft.kind == 'business'
+            ? 'business'
+            : this.accountKind);
     try {
       await remote.save(
         userId: id,
         draft: draft,
         profileComplete: markComplete || profileComplete,
-        accountKind: accountKind ?? this.accountKind,
-        displayName: displayName ?? _publicName(),
-        handle: handle ?? _publicHandle(),
+        accountKind: kind,
+        displayName:
+            displayName ??
+            (draft.displayName.trim().isEmpty
+                ? name
+                : draft.displayName.trim()),
+        handle: kind == 'business'
+            ? ''
+            : handle ??
+                  (draft.handle.trim().isEmpty
+                      ? this.handle
+                      : draft.handle.trim()),
       );
-      avatar = (accountKind ?? this.accountKind) == 'business'
-          ? draft.logo
-          : draft.avatar;
+      if (profileUserId != id) return false;
+      avatar = kind == 'business' ? '' : draft.avatar;
       return true;
     } on ProfileApiException catch (failure) {
       error = failure.message;
@@ -1010,22 +1141,6 @@ class SocialStore extends ChangeNotifier {
 
   bool _cloudId(String id) =>
       !id.startsWith('local-') && !id.startsWith('preview-');
-
-  String _publicName() {
-    if (accountKind == 'business' && draft.businessName.trim().isNotEmpty) {
-      return draft.businessName.trim();
-    }
-    if (draft.displayName.trim().isNotEmpty) return draft.displayName.trim();
-    return name;
-  }
-
-  String _publicHandle() {
-    if (accountKind == 'business' && draft.businessHandle.trim().isNotEmpty) {
-      return draft.businessHandle.trim();
-    }
-    if (draft.handle.trim().isNotEmpty) return draft.handle.trim();
-    return handle;
-  }
 
   void markRead() {
     if (cloudSocial != null && profileUserId != null) {
@@ -1054,12 +1169,6 @@ class SocialStore extends ChangeNotifier {
   }
 }
 
-String _or(String first, String second, String fallback) {
-  if (first.trim().isNotEmpty) return first.trim();
-  if (second.trim().isNotEmpty) return second.trim();
-  return fallback;
-}
-
 class SocialScope extends InheritedNotifier<SocialStore> {
   const SocialScope({
     super.key,
@@ -1068,4 +1177,6 @@ class SocialScope extends InheritedNotifier<SocialStore> {
   }) : super(notifier: store);
   static SocialStore of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SocialScope>()!.notifier!;
+  static SocialStore? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SocialScope>()?.notifier;
 }

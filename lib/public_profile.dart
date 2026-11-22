@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'social_connections.dart';
+import 'business.dart';
 import 'l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
@@ -22,10 +23,15 @@ Future<void> openUserProfile(BuildContext context, String uid) async {
       await Navigator.push<void>(
         context,
         MaterialPageRoute(
-          builder: (_) => Scaffold(
-            appBar: AppBar(title: Text(AppLocalizations.of(context).profile)),
-            body: const ProfileScreen(),
-          ),
+          builder: (context) {
+            if (SocialScope.of(context).isBusinessContext) {
+              return const ProfileScreen();
+            }
+            return Scaffold(
+              appBar: AppBar(title: Text(AppLocalizations.of(context).profile)),
+              body: const ProfileScreen(),
+            );
+          },
         ),
       );
       return;
@@ -80,14 +86,19 @@ class PublicUserProfile extends StatefulWidget {
 class _PublicUserProfileState extends State<PublicUserProfile> {
   late Future<Map<String, dynamic>> request = LocalMediaClient.shared
       .publicProfile(widget.uid);
-  @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget _page(BuildContext context, Widget body) => Scaffold(
     appBar: AppBar(title: Text(AppLocalizations.of(context).profile)),
-    body: FutureBuilder<Map<String, dynamic>>(
-      future: request,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Center(
+    body: body,
+  );
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
+    future: request,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return _page(
+          context,
+          Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -102,15 +113,23 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
                 ),
               ],
             ),
-          );
-        }
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final p = snapshot.data!;
-        final store = SocialScope.of(context);
-        final posts = store.posts.where((p) => p.author == widget.uid).toList();
-        return ListView(
+          ),
+        );
+      }
+      if (!snapshot.hasData) {
+        return _page(context, const Center(child: CircularProgressIndicator()));
+      }
+      final p = snapshot.data!;
+      if (p['restaurantId'] case final String id) {
+        return RestaurantBusinessProfile(id: id);
+      }
+      final store = SocialScope.of(context);
+      final posts = store.posts
+          .where((p) => p.author == widget.uid && p.authorRestaurantId == null)
+          .toList();
+      return _page(
+        context,
+        ListView(
           padding: const EdgeInsets.all(24),
           children: [
             Center(child: UserAvatar(widget.uid, p['name'], size: 88)),
@@ -177,8 +196,8 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
             else
               PhotoGrid(posts),
           ],
-        );
-      },
-    ),
+        ),
+      );
+    },
   );
 }

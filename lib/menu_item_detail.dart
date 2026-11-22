@@ -9,7 +9,8 @@ import 'package:intl/intl.dart';
 import 'business_menu_widgets.dart';
 import 'l10n/app_localizations.dart';
 import 'local_media_client.dart';
-import 'public_profile.dart';
+import 'social_actor.dart';
+import 'social_store.dart';
 import 'relative_time.dart';
 import 'restaurant_picker.dart';
 import 'restaurant_profile_repository.dart';
@@ -207,38 +208,45 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
     final name = d['name'] as String? ?? '',
         uid = d['uid'] as String? ?? '',
         scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          UserAvatar(uid, name, onTap: () => openUserProfile(context, uid)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextButton(
-                  onPressed: () => openUserProfile(context, uid),
-                  child: Text(name),
-                ),
-                Row(
-                  children: List.generate(
-                    5,
-                    (i) => Icon(
-                      i < (d['rating'] as num) ? Icons.star : Icons.star_border,
-                      size: 17,
-                      color: scheme.tertiary,
+    return SocialActor(
+      uid: uid,
+      name: name,
+      restaurantId: d['authorRestaurantId'] as String?,
+      builder: (context, actor) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            actor.avatar(context),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextButton(
+                    onPressed: () => actor.open(context),
+                    child: Text(actor.name),
+                  ),
+                  Row(
+                    children: List.generate(
+                      5,
+                      (i) => Icon(
+                        i < (d['rating'] as num)
+                            ? Icons.star
+                            : Icons.star_border,
+                        size: 17,
+                        color: scheme.tertiary,
+                      ),
                     ),
                   ),
-                ),
-                if ((d['text'] as String? ?? '').isNotEmpty) Text(d['text']),
-                if (d['createdAt'] is Timestamp)
-                  RelativeTime((d['createdAt'] as Timestamp).toDate()),
-              ],
+                  if ((d['text'] as String? ?? '').isNotEmpty) Text(d['text']),
+                  if (d['createdAt'] is Timestamp)
+                    RelativeTime((d['createdAt'] as Timestamp).toDate()),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -260,6 +268,7 @@ class ItemReviewEditor extends StatefulWidget {
 }
 
 class _ItemReviewEditorState extends State<ItemReviewEditor> {
+  late final principal = SocialScope.maybeOf(context)?.authorContext;
   late final text = TextEditingController(
     text: widget.initial?['text'] as String? ?? '',
   );
@@ -300,13 +309,21 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
       );
       if (confirmed != true || !mounted) return;
     }
+    final identity = principal;
+    if (SocialScope.maybeOf(context)?.authorContext != identity ||
+        (identity?.business == true && identity?.restaurantId == null)) {
+      setState(() => error = l.bdRestricted);
+      return;
+    }
     setState(() => busy = true);
     requestId ??=
         'review-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
+    final restaurantId = identity?.restaurantId;
     final body = <String, dynamic>{
       'expectedRevision': widget.initial?['revision'] ?? 0,
       if (!remove) ...{
         'rating': rating,
+        'authorRestaurantId': ?restaurantId,
         'text': text.text.trim(),
         'requestId': requestId,
       },
@@ -320,7 +337,7 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
           '/v1/business/restaurants/${widget.restaurantId}/items/${widget.itemId}/review',
           body,
           method: remove ? 'DELETE' : 'PUT',
-          expectedUid: media.userId,
+          expectedUid: identity?.uid,
         );
       }
       if (mounted) {
@@ -340,6 +357,8 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context),
         scheme = Theme.of(context).colorScheme;
+    final principalChanged =
+        SocialScope.maybeOf(context)?.authorContext != principal;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -389,7 +408,7 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: busy ? null : submit,
+                onPressed: busy || principalChanged ? null : submit,
                 child: busy
                     ? SizedBox.square(
                         dimension: 20,
@@ -403,7 +422,9 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
             ),
             if (widget.initial != null)
               TextButton(
-                onPressed: busy ? null : () => submit(remove: true),
+                onPressed: busy || principalChanged
+                    ? null
+                    : () => submit(remove: true),
                 child: Text(
                   l.deletePost,
                   style: TextStyle(color: scheme.error),

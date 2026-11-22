@@ -1,6 +1,9 @@
-// Threaded comments: uid/name/text/parentId/createdAt; immutable, max 1000 chars.
+// Threaded comments: immutable uid/text/parentId/createdAt and either a
+// personal name or authorRestaurantId. Business identity resolves from the
+// restaurant document, which controls verification, suspension and managers.
 // Comment likes: deterministic UID document containing only createdAt.
-// publicProfiles: server-owned avatarId/updatedAt, readable by signed-in users.
+// publicProfiles: server-owned legacy user avatar references and counters.
+// Business accounts' retained person profiles are readable only by themselves.
 // Posts: trusted media server writes verified media IDs, authorUid, public author
 // name/handle, caption, category, restaurantId, location, createdAt and publishKey.
 // Private user documents remain readable only by their owner.
@@ -72,10 +75,23 @@ service cloud.firestore {
         && isValidSave(request.resource.data);
       allow delete: if signedIn() && request.auth.uid == userId;
     }
+    function isBusinessAccount(uid) {
+      let profile = /databases/$(database)/documents/users/$(uid);
+      return exists(profile) && get(profile).data.get('accountKind', '') == 'business';
+    }
+    function validCommentAuthor(data) {
+      let rid = data.get('authorRestaurantId', null);
+      return data.uid == request.auth.uid && (
+        (rid == null && data.keys().hasOnly(['uid','name','text','parentId','createdAt'])
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 64
+          && !isBusinessAccount(request.auth.uid))
+        || (rid != null
+          && data.keys().hasOnly(['uid','authorRestaurantId','text','parentId','createdAt'])
+          && manager(rid))
+      );
+    }
     function validComment(data, postId) {
-      return data.keys().hasOnly(['uid','name','text','parentId','createdAt'])
-        && data.uid == request.auth.uid
-        && data.name is string && data.name.size() > 0 && data.name.size() <= 64
+      return validCommentAuthor(data)
         && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
         && data.createdAt == request.time
         && exists(/databases/$(database)/documents/posts/$(postId))
@@ -86,7 +102,11 @@ service cloud.firestore {
       allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
       allow create: if signedIn() && validComment(request.resource.data, postId);
       allow update: if false; // Immutable comments; retries read the existing document.
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && (
+        resource.data.get('authorRestaurantId', null) == null
+          ? resource.data.uid == request.auth.uid
+          : manager(resource.data.authorRestaurantId)
+      );
       match /likes/{uid} {
         allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
         allow create, update: if signedIn() && uid == request.auth.uid
@@ -102,8 +122,8 @@ service cloud.firestore {
       allow write: if false;
     }
     match /publicProfiles/{uid} {
-      allow read: if signedIn();
-      allow write: if false;
+      allow get: if signedIn() && (request.auth.uid == uid || !isBusinessAccount(uid));
+      allow list, write: if false;
     }
     // Social edges, counters, restaurant membership and verification are
     // written only by the authenticated trusted server transaction.
@@ -147,8 +167,20 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.token.admin == true;
       allow write: if false;
     }
+    function approvedManager(rid) {
+      let restaurant = get(/databases/$(database)/documents/restaurants/$(rid)).data;
+      return restaurant.get('verificationStatus', '') == 'approved'
+        && restaurant.get('suspended', null) in [null, false]
+        && restaurant.get('deleted', null) in [null, false]
+        && restaurant.get('deletedAt', null) == null
+        && !(restaurant.get('status', '') in ['deleted', 'suspended'])
+        && restaurant.get('managerUids', []) is list
+        && request.auth.uid in restaurant.managerUids;
+    }
     function manager(rid) {
-      return signedIn() && request.auth.uid in get(/databases/$(database)/documents/restaurants/$(rid)).data.managerUids;
+      return signedIn() && rid is string && rid.matches('^[A-Za-z0-9_-]{1,128}$')
+        && exists(/databases/$(database)/documents/restaurants/$(rid))
+        && approvedManager(rid);
     }
     match /restaurants/{rid} {
       allow read: if signedIn(); allow write: if false;

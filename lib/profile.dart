@@ -1,5 +1,7 @@
 import 'social_connections.dart';
 import 'business.dart';
+import 'restaurant_logo.dart';
+import 'restaurant_profile_repository.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -87,8 +89,15 @@ class CreatorProfile extends StatelessWidget {
 }
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.onSignOut});
+  const ProfileScreen({
+    super.key,
+    this.onSignOut,
+    this.onDashboard,
+    this.restaurantProfiles,
+  });
   final Future<void> Function()? onSignOut;
+  final VoidCallback? onDashboard;
+  final RestaurantProfileRepository? restaurantProfiles;
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -162,6 +171,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _openProfileMenu(BuildContext context, SocialStore s) async {
+    final l = AppLocalizations.of(context);
     final action = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -181,34 +191,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   sheetContext,
                   'settings',
                   Icons.settings_outlined,
-                  'Settings',
+                  l.settings,
                 ),
-                _menuRow(
-                  sheetContext,
-                  'edit',
-                  Icons.person_outline,
-                  'Edit profile',
-                ),
-                if (s.accountKind == 'business')
+                if (s.activeBusiness != null)
                   _menuRow(
                     sheetContext,
-                    'scanner',
-                    Icons.auto_awesome,
-                    'Scan a Menu with AI',
+                    'edit-restaurant',
+                    Icons.storefront_outlined,
+                    l.bizEdit,
+                  )
+                else if (!s.isBusinessContext)
+                  _menuRow(
+                    sheetContext,
+                    'edit',
+                    Icons.person_outline,
+                    l.editProfile,
                   ),
-                _menuRow(
-                  sheetContext,
-                  'intro',
-                  Icons.replay,
-                  'Replay introduction',
-                ),
+                if (s.managedBusinesses.isNotEmpty &&
+                    (s.accountKind != 'business' ||
+                        s.managedBusinesses.length > 1))
+                  _menuRow(
+                    sheetContext,
+                    'switch',
+                    Icons.swap_horiz,
+                    l.ownerSwitchProfile,
+                  ),
+                _menuRow(sheetContext, 'intro', Icons.replay, l.replayIntro),
                 const Divider(height: 18),
                 if (widget.onSignOut != null)
                   _menuRow(
                     sheetContext,
                     'signout',
                     Icons.logout,
-                    'Sign out',
+                    l.logout,
                     color: Theme.of(context).colorScheme.tertiary,
                   ),
               ],
@@ -225,12 +240,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
           MaterialPageRoute<void>(builder: (_) => const DishcraveSettings()),
         );
       case 'edit':
-        await Navigator.push(
-          context,
-          MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()),
-        );
-      case 'scanner':
-        await openBusinessMenuScanner(context);
+        if (!s.isBusinessContext) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()),
+          );
+        }
+      case 'edit-restaurant':
+        if (s.activeBusiness case final restaurant?) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => EditRestaurantScreen(
+                id: restaurant.id,
+                data: restaurant.values,
+              ),
+            ),
+          );
+        }
+      case 'switch':
+        await _openProfileSwitcher(context, s);
       case 'intro':
         await s.resetOnboarding();
       case 'signout':
@@ -257,9 +286,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         );
-        if (confirmed == true) await widget.onSignOut?.call();
+        if (context.mounted && confirmed == true) {
+          await widget.onSignOut?.call();
+        }
     }
   }
+
+  Future<void> _openProfileSwitcher(BuildContext context, SocialStore s) =>
+      showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (sheetContext) {
+          final store = SocialScope.of(sheetContext);
+          final l = AppLocalizations.of(sheetContext);
+          void choose(String? restaurantId) {
+            store.selectBusiness(restaurantId);
+            Navigator.pop(sheetContext);
+          }
+
+          return SafeArea(
+            top: false,
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                if (s.accountKind != 'business')
+                  ListTile(
+                    leading: const BrandIcon(Icons.person_outline),
+                    title: Text(l.ownerCustomerProfile),
+                    trailing: store.isBusinessContext
+                        ? null
+                        : const BrandIcon(Icons.check),
+                    onTap: () => choose(null),
+                  ),
+                for (final restaurant in store.managedBusinesses)
+                  ListTile(
+                    leading: RestaurantLogo(
+                      restaurant,
+                      size: 44,
+                      radius: 12,
+                      decodeWidth: 132,
+                    ),
+                    title: Text(restaurant.name),
+                    trailing: store.activeBusiness?.id == restaurant.id
+                        ? const BrandIcon(Icons.check)
+                        : null,
+                    onTap: () => choose(restaurant.id),
+                  ),
+              ],
+            ),
+          );
+        },
+      );
 
   Widget _menuRow(
     BuildContext sheetContext,
@@ -272,14 +351,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       key: ValueKey('menu-$value'),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       leading: BrandIcon(icon, color: color),
-      title: Text(switch (value) {
-        'settings' => AppLocalizations.of(context).settings,
-        'edit' => AppLocalizations.of(context).editProfile,
-        'signout' => AppLocalizations.of(context).logout,
-        'intro' => AppLocalizations.of(context).replayIntro,
-        'scanner' => AppLocalizations.of(context).completion36,
-        _ => label,
-      }, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+      title: Text(
+        label,
+        style: TextStyle(color: color, fontWeight: FontWeight.w600),
+      ),
       onTap: () => Navigator.pop(sheetContext, value),
     );
   }
@@ -287,6 +362,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
+    final menu = IconButton(
+      key: const ValueKey('profile-menu'),
+      tooltip: AppLocalizations.of(context).ui58,
+      onPressed: () => _openProfileMenu(context, s),
+      icon: BrandIcon(
+        Icons.more_horiz,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+    );
+    if (s.isBusinessContext) {
+      final active = s.activeBusiness;
+      if (active != null) {
+        return RestaurantBusinessProfile(
+          key: ValueKey(active.id),
+          id: active.id,
+          repository: widget.restaurantProfiles,
+          actions: [menu],
+          dashboardAction: widget.onDashboard,
+        );
+      }
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(AppLocalizations.of(context).bizProfile),
+          actions: [menu],
+        ),
+        body: const BusinessDashboard(),
+      );
+    }
     return IosRefreshView(
       onRefresh: s.refreshLocal,
       children: [
@@ -304,15 +407,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
-              IconButton(
-                key: const ValueKey('profile-menu'),
-                tooltip: AppLocalizations.of(context).ui58,
-                onPressed: () => _openProfileMenu(context, s),
-                icon: BrandIcon(
-                  Icons.more_horiz,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
+              menu,
             ],
           ),
         ),
@@ -404,9 +499,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          s.accountKind == 'business'
-                              ? AppLocalizations.of(context).last0
-                              : AppLocalizations.of(context).completion86,
+                          AppLocalizations.of(context).completion86,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w700,
@@ -414,13 +507,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          s.accountKind == 'business'
-                              ? AppLocalizations.of(context).hostedBy(
-                                  s.draft.displayName.isEmpty
-                                      ? s.name
-                                      : s.draft.displayName,
-                                )
-                              : AppLocalizations.of(context).completion89,
+                          AppLocalizations.of(context).completion89,
                           style: TextStyle(
                             color: Theme.of(context)
                                 .colorScheme
@@ -440,9 +527,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             ),
                             child: Text(
-                              s.accountKind == 'business'
-                                  ? AppLocalizations.of(context).completion88
-                                  : AppLocalizations.of(context).completion87,
+                              AppLocalizations.of(context).completion87,
                             ),
                           ),
                         ),
@@ -465,37 +550,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              if (s.accountKind == 'business')
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonal(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      foregroundColor: Theme.of(context).colorScheme.primary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                    ),
-                    onPressed: () => openBusinessMenuScanner(context),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          BrandIcon(Icons.auto_awesome, size: 18),
-                          SizedBox(width: 8),
-                          Text(
-                            AppLocalizations.of(context).completion36,
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
               const SizedBox(height: 20),
               Row(
                 children: ['Posts', 'Saved', 'Places']
@@ -624,6 +678,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
+    if (s.isBusinessContext) return const ProfileScreen();
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context).editProfile)),
       body: Form(
@@ -738,6 +793,7 @@ class DishcraveSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final business = SocialScope.of(context).isBusinessContext;
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context).settings)),
       body: ListView(
@@ -761,16 +817,17 @@ class DishcraveSettings extends StatelessWidget {
                   )
                 : const SizedBox.shrink(),
           ),
-          ListTile(
-            leading: const BrandIcon(Icons.person_outline),
-            title: Text(AppLocalizations.of(context).editProfile),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => const EditProfileScreen(),
+          if (!business)
+            ListTile(
+              leading: const BrandIcon(Icons.person_outline),
+              title: Text(AppLocalizations.of(context).editProfile),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const EditProfileScreen(),
+                ),
               ),
             ),
-          ),
 
           Text(
             AppLocalizations.of(context).preferences,
@@ -842,7 +899,9 @@ class DishcraveSettings extends StatelessWidget {
           ),
 
           Text(
-            AppLocalizations.of(context).accountInfo,
+            business
+                ? AppLocalizations.of(context).ownerAccountHint
+                : AppLocalizations.of(context).accountInfo,
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,

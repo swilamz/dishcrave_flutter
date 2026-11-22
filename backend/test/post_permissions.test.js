@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
 import {assertEditable} from '../src/media/post_permissions.js';
 test('edit deadline uses server time, ownership and original publication timestamp',()=>{
  const post={authorUid:'alice',createdAt:{toMillis:()=>1000000}};
@@ -19,7 +20,10 @@ test('authenticated edit endpoint rejects foreign authors, expired edits and sta
   if(data.expectedRevision!==post.revision)throw new MediaError(409,'Changed');
   post={...post,caption:data.caption,revision:post.revision+1};
  }};
- const server=createMediaApp({config:{},storage:{},services}).listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));t.after(()=>new Promise(r=>server.close(r)));
+ const storage={db:new DatabaseSync(':memory:')};
+ const server=createMediaApp({config:{},storage,services}).listen(0,'127.0.0.1');
+ await new Promise(r=>server.once('listening',r));
+ t.after(async()=>{await new Promise(r=>server.close(r));storage.db.close();});
  const patch=(uid,revision)=>fetch(`http://127.0.0.1:${server.address().port}/v1/posts/post-edit-test`,{method:'PATCH',headers:{Authorization:`Bearer ${uid}`,'Content-Type':'application/json'},body:JSON.stringify({caption:'Updated',category:'Pasta',expectedRevision:revision})});
  assert.equal((await patch('bob',0)).status,403);
  assert.equal((await patch('alice',0)).status,200);

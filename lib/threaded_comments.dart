@@ -4,7 +4,7 @@ import 'l10n/app_localizations.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import 'public_profile.dart';
+import 'social_actor.dart';
 import 'widgets.dart';
 import 'relative_time.dart';
 import 'social_models.dart';
@@ -21,7 +21,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
   final input = TextEditingController(), focus = FocusNode();
   String? parent, replyingTo, error, pendingId;
   bool sending = false;
-  String? pendingText, pendingParent;
+  String? pendingText, pendingParent, pendingRestaurant;
   final likeStreams = <String, Stream<QuerySnapshot<Map<String, dynamic>>>>{};
   int limit = 100;
   bool localLoaded = false;
@@ -99,18 +99,25 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
         });
       } else {
         final db = s.remotePosts?.db, uid = s.profileUserId;
+        final restaurant = s.activeBusiness;
         if (db == null || uid == null) {
           throw StateError('Sign in to send a comment.');
+        }
+        if (s.isBusinessContext && restaurant == null) {
+          throw StateError('Select an approved business before commenting.');
         }
         final collection = db
             .collection('posts')
             .doc(widget.post.id)
             .collection('comments');
-        if (pendingText != text || pendingParent != replyParent) {
+        if (pendingText != text ||
+            pendingParent != replyParent ||
+            pendingRestaurant != restaurant?.id) {
           pendingId = null;
         }
         pendingText = text;
         pendingParent = replyParent;
+        pendingRestaurant = restaurant?.id;
         pendingId ??= collection.doc().id;
         final ref = collection.doc(pendingId);
         await db.runTransaction((transaction) async {
@@ -119,6 +126,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
             final saved = existing.data()!;
             if (saved['uid'] != uid ||
                 saved['text'] != text ||
+                saved['authorRestaurantId'] != restaurant?.id ||
                 saved['parentId'] != replyParent) {
               throw StateError('Retry with a new comment.');
             }
@@ -126,7 +134,8 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
           }
           transaction.set(ref, {
             'uid': uid,
-            'name': s.handle,
+            if (restaurant == null) 'name': s.handle,
+            if (restaurant != null) 'authorRestaurantId': restaurant.id,
             'text': text,
             'parentId': replyParent,
             'createdAt': FieldValue.serverTimestamp(),
@@ -173,122 +182,118 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
         if (count > 0) Text('$count', style: const TextStyle(fontSize: 11)),
       ],
     );
-    return Padding(
-      padding: EdgeInsetsDirectional.only(start: reply ? 34 : 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          local
-              ? Avatar(
-                  row['name'] as String,
-                  size: 30,
-                  onTap: () => openUserProfile(context, row['uid']),
-                )
-              : UserAvatar(
-                  row['uid'],
-                  row['name'],
-                  size: 30,
-                  onTap: () => openUserProfile(context, row['uid']),
-                ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => openUserProfile(context, row['uid']),
-                  child: Text(
-                    row['name'] as String,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
+    return SocialActor(
+      uid: row['uid'] as String? ?? '',
+      name:
+          row['name'] as String? ??
+          AppLocalizations.of(context).profileUnavailable,
+      restaurantId: row['authorRestaurantId'] as String?,
+      builder: (context, actor) => Padding(
+        padding: EdgeInsetsDirectional.only(start: reply ? 34 : 0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            actor.avatar(context, local: local, size: 30),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => actor.open(context),
+                    child: Text(
+                      actor.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
-                ),
-                Text(row['text'] as String),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  children: [
-                    if (row['date'] is DateTime) RelativeTime(row['date']),
-                    TextButton(
-                      onPressed: sending
-                          ? null
-                          : () {
-                              setState(() {
-                                parent = reply ? row['parent'] : id;
-                                replyingTo = row['name'];
-                                pendingId = null;
-                              });
-                              focus.requestFocus();
-                            },
-                      child: Text(AppLocalizations.of(context).reply),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (local)
-            heart(
-              demoLikes.contains(id) ? 1 : 0,
-              demoLikes.contains(id),
-              () => setState(
-                () => demoLikes.contains(id)
-                    ? demoLikes.remove(id)
-                    : demoLikes.add(id),
+                  Text(row['text'] as String),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (row['date'] is DateTime) RelativeTime(row['date']),
+                      TextButton(
+                        onPressed: sending
+                            ? null
+                            : () {
+                                setState(() {
+                                  parent = reply ? row['parent'] : id;
+                                  replyingTo = actor.name;
+                                  pendingId = null;
+                                });
+                                focus.requestFocus();
+                              },
+                        child: Text(AppLocalizations.of(context).reply),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            )
-          else if (db != null)
-            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: likeStreams.putIfAbsent(
-                id,
-                () => db
-                    .collection('posts')
-                    .doc(widget.post.id)
-                    .collection('comments')
-                    .doc(id)
-                    .collection('likes')
-                    .snapshots(),
-              ),
-              builder: (context, snapshot) {
-                final likes = snapshot.data?.docs ?? [];
-                final selected = likes.any((d) => d.id == uid);
-                return heart(
-                  likes.length,
-                  selected,
-                  uid == null
-                      ? null
-                      : () async {
-                          try {
-                            final ref = db
-                                .collection('posts')
-                                .doc(widget.post.id)
-                                .collection('comments')
-                                .doc(id)
-                                .collection('likes')
-                                .doc(uid);
-                            if (selected) {
-                              await ref.delete();
-                            } else {
-                              await ref.set({
-                                'createdAt': FieldValue.serverTimestamp(),
-                              });
-                            }
-                          } catch (_) {
-                            if (mounted) {
-                              setState(
-                                () => error =
-                                    'Could not save this like. Try again.',
-                              );
-                            }
-                          }
-                        },
-                );
-              },
             ),
-        ],
+            if (local)
+              heart(
+                demoLikes.contains(id) ? 1 : 0,
+                demoLikes.contains(id),
+                () => setState(
+                  () => demoLikes.contains(id)
+                      ? demoLikes.remove(id)
+                      : demoLikes.add(id),
+                ),
+              )
+            else if (db != null)
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: likeStreams.putIfAbsent(
+                  id,
+                  () => db
+                      .collection('posts')
+                      .doc(widget.post.id)
+                      .collection('comments')
+                      .doc(id)
+                      .collection('likes')
+                      .snapshots(),
+                ),
+                builder: (context, snapshot) {
+                  final likes = snapshot.data?.docs ?? [];
+                  final selected = likes.any((d) => d.id == uid);
+                  return heart(
+                    likes.length,
+                    selected,
+                    uid == null
+                        ? null
+                        : () async {
+                            try {
+                              final ref = db
+                                  .collection('posts')
+                                  .doc(widget.post.id)
+                                  .collection('comments')
+                                  .doc(id)
+                                  .collection('likes')
+                                  .doc(uid);
+                              if (selected) {
+                                await ref.delete();
+                              } else {
+                                await ref.set({
+                                  'createdAt': FieldValue.serverTimestamp(),
+                                });
+                              }
+                            } catch (_) {
+                              if (mounted) {
+                                setState(
+                                  () => error =
+                                      'Could not save this like. Try again.',
+                                );
+                              }
+                            }
+                          },
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -372,6 +377,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                               'id': d.id,
                               'uid': j['uid'],
                               'name': j['name'],
+                              'authorRestaurantId': j['authorRestaurantId'],
                               'text': j['text'],
                               'parent': j['parentId'],
                               'date': (j['createdAt'] as Timestamp?)?.toDate(),

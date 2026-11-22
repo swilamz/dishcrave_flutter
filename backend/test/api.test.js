@@ -71,13 +71,11 @@ test('session, profile, role, and restaurant access', async (t) => {
   });
   assert.equal(reviewer.status, 403);
 
-  const username = `guest${String(Date.now()).slice(-6)}`;
   const saved = await fetch(`${base}/v1/me/profile`, {
     method: 'PUT',
     headers: auth,
     body: JSON.stringify({
       displayName: 'Test Guest',
-      username,
       bio: 'Loves breakfast.',
       cuisines: ['Egyptian'],
       priceBand: 2,
@@ -85,6 +83,9 @@ test('session, profile, role, and restaurant access', async (t) => {
     }),
   });
   assert.equal(saved.status, 200);
+  assert.equal((await fetch(`${base}/v1/me/onboarding/complete`, {
+    method: 'POST', headers: auth,
+  })).status,400);
 
   const role = await fetch(`${base}/v1/me/onboarding`, {
     method: 'PUT',
@@ -114,6 +115,10 @@ test('session, profile, role, and restaurant access', async (t) => {
   const createdPlace = await place.json();
   assert.equal(createdPlace.restaurant.verified, false);
   const restaurantId = createdPlace.restaurant.id;
+  const listing=await (await fetch(`${base}/v1/restaurants`,{headers:auth})).json();
+  assert.equal(listing.restaurants[0].id,restaurantId);
+  assert.equal(listing.restaurants[0].ownerId,undefined);
+  assert.equal(listing.restaurants[0].owner,undefined);
 
   const review = await fetch(`${base}/v1/restaurants/${restaurantId}/reviews`, {
     method: 'POST',

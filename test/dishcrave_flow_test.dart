@@ -1,5 +1,6 @@
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/main.dart';
+import 'package:dishcrave_flutter/profile_remote.dart';
 import 'package:dishcrave_flutter/composer.dart';
 import 'package:dishcrave_flutter/auth.dart';
 import 'package:dishcrave_flutter/permissions.dart';
@@ -70,11 +71,15 @@ class FakeAuth implements AuthRepository {
   }
 }
 
-Future<void> finishReviewerSetup(WidgetTester tester) async {
+Future<void> selectSetupRole(WidgetTester tester, String role) async {
+  await tester.tap(find.byKey(ValueKey('kind-$role')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('setup-next')));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('kind-reviewer')));
-  await tester.pumpAndSettle();
+}
+
+Future<void> finishReviewerSetup(WidgetTester tester) async {
+  await selectSetupRole(tester, 'reviewer');
   await tester.tap(find.byKey(const ValueKey('setup-next')));
   await tester.pumpAndSettle();
   while (find.byKey(const ValueKey('setup-skip')).evaluate().isNotEmpty) {
@@ -96,6 +101,7 @@ Future<void> launch(
   Map<String, Object> preferences = const {},
   Size size = const Size(402, 874),
   AuthRepository? auth,
+  ProfileDirectory? directory,
 }) async {
   stubPermissions();
   SharedPreferences.setMockInitialValues({
@@ -106,7 +112,12 @@ Future<void> launch(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(DishcraveApp(auth: auth, store: SocialStore(demoContent: true)));
+  await tester.pumpWidget(
+    DishcraveApp(
+      auth: auth,
+      store: SocialStore(demoContent: true, directory: directory),
+    ),
+  );
   await tester.pump();
   await tester.pump(const Duration(seconds: 2));
   await tester.pumpAndSettle();
@@ -250,11 +261,13 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
-    expect(find.text('Hey there, foodie! 👋'), findsOneWidget);
+    expect(find.byKey(const ValueKey('kind-reviewer')), findsOneWidget);
     await finishReviewerSetup(tester);
     expect(find.byKey(const ValueKey('nav-Home')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(DishcraveApp(auth: auth, store: SocialStore(demoContent: true)));
+    await tester.pumpWidget(
+      DishcraveApp(auth: auth, store: SocialStore(demoContent: true)),
+    );
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();

@@ -17,6 +17,8 @@ class RestaurantProfileData {
   String get address => text('address');
   String get location => address.isNotEmpty ? address : text('location');
   String get hours => text('hours');
+  String get publicEmail => text('publicEmail');
+  String get publicPhone => text('publicPhone');
   String get logo => text('logoId');
   String get cover => text('coverId');
   bool get verified => text('verificationStatus') == 'approved';
@@ -38,6 +40,21 @@ class RestaurantProfileData {
       uid != null &&
       values['managerUids'] is List &&
       (values['managerUids'] as List).contains(uid);
+  bool get active =>
+      (values['suspended'] == null || values['suspended'] == false) &&
+      (values['deleted'] == null || values['deleted'] == false) &&
+      values['deletedAt'] == null &&
+      !['suspended', 'deleted'].contains(text('verificationStatus')) &&
+      !['suspended', 'deleted'].contains(text('status'));
+  bool canManage(String? uid) => verified && active && managedBy(uid);
+  bool get discoverable =>
+      active &&
+      ![
+        'pending',
+        'draft',
+        'rejected',
+        'changes_requested',
+      ].contains(text('verificationStatus'));
 
   /// Prefer an exact provider listing when one is available.
   Uri? get directionsUri {
@@ -55,6 +72,7 @@ class RestaurantProfileData {
 class RestaurantFeedback {
   RestaurantFeedback(this.id, Map<String, dynamic> data)
     : uid = data['uid'] as String? ?? id,
+      authorRestaurantId = data['authorRestaurantId'] as String?,
       name = data['name'] as String? ?? '',
       text = data['text'] as String? ?? '',
       rating = data['rating'] is num
@@ -64,6 +82,7 @@ class RestaurantFeedback {
           ? (data['createdAt'] as Timestamp).toDate()
           : data['createdAt'] as DateTime?;
   final String id, uid, name, text;
+  final String? authorRestaurantId;
   final double? rating;
   final DateTime? createdAt;
 }
@@ -73,6 +92,7 @@ abstract class RestaurantProfileRepository {
   Stream<bool> saved(String restaurantId, String uid);
   Stream<List<RestaurantFeedback>> feedback(String restaurantId, int limit);
   Stream<List<FoodPost>> mentions(String restaurantId, int limit);
+  Stream<List<FoodPost>> authoredPosts(String restaurantId, int limit);
   Future<void> save(String restaurantId, String uid, bool selected);
   Future<void> metric(String restaurantId, String uid, String kind);
 }
@@ -110,44 +130,53 @@ class FirestoreRestaurantProfileRepository
                 s.docs.map((d) => RestaurantFeedback(d.id, d.data())).toList(),
           );
   @override
-  Stream<List<FoodPost>> mentions(String restaurantId, int limit) => db
-      .collection('posts')
-      .where('businessRestaurantId', isEqualTo: restaurantId)
-      .orderBy('createdAt', descending: true)
-      .limit(limit.clamp(1, 100))
-      .snapshots()
-      .map(
-        (s) => s.docs
-            .where(
-              (d) =>
-                  d.data()['media'] is List &&
-                  (d.data()['media'] as List).isNotEmpty,
-            )
-            .map((d) {
-              final p = d.data();
-              return FoodPost(
-                id: d.id,
-                author: p['authorUid'] as String? ?? '',
-                authorName: p['authorName'] as String? ?? '',
-                authorHandle: p['authorHandle'] as String? ?? '',
-                caption: p['caption'] as String? ?? '',
-                category: p['category'] as String? ?? '',
-                businessRestaurantId: restaurantId,
-                businessMenuItemId: p['businessMenuItemId'] as String?,
-                restaurantId: p['restaurantId'] as int?,
-                createdAt: (p['createdAt'] as Timestamp?)?.toDate(),
-                attachments: (p['media'] as List)
-                    .map(
-                      (m) => PostMedia(
-                        'local-media:${m['mediaId']}',
-                        video: m['mediaType'] == 'video',
-                      ),
-                    )
-                    .toList(),
-              );
-            })
-            .toList(),
-      );
+  Stream<List<FoodPost>> mentions(String restaurantId, int limit) =>
+      _posts('businessRestaurantId', restaurantId, limit);
+  @override
+  Stream<List<FoodPost>> authoredPosts(String restaurantId, int limit) =>
+      _posts('authorRestaurantId', restaurantId, limit);
+
+  Stream<List<FoodPost>> _posts(String field, String restaurantId, int limit) =>
+      db
+          .collection('posts')
+          .where(field, isEqualTo: restaurantId)
+          .orderBy('createdAt', descending: true)
+          .limit(limit.clamp(1, 100))
+          .snapshots()
+          .map(
+            (s) => s.docs
+                .where(
+                  (d) =>
+                      d.data()['media'] is List &&
+                      (d.data()['media'] as List).isNotEmpty,
+                )
+                .map((d) {
+                  final p = d.data();
+                  return FoodPost(
+                    id: d.id,
+                    author: p['authorUid'] as String? ?? '',
+                    authorRestaurantId: p['authorRestaurantId'] as String?,
+                    authorName: p['authorName'] as String? ?? '',
+                    authorHandle: p['authorHandle'] as String? ?? '',
+                    revision: (p['revision'] as num?)?.toInt() ?? 0,
+                    caption: p['caption'] as String? ?? '',
+                    category: p['category'] as String? ?? '',
+                    businessRestaurantId: p['businessRestaurantId'] as String?,
+                    businessMenuItemId: p['businessMenuItemId'] as String?,
+                    restaurantId: p['restaurantId'] as int?,
+                    createdAt: (p['createdAt'] as Timestamp?)?.toDate(),
+                    attachments: (p['media'] as List)
+                        .map(
+                          (m) => PostMedia(
+                            'local-media:${m['mediaId']}',
+                            video: m['mediaType'] == 'video',
+                          ),
+                        )
+                        .toList(),
+                  );
+                })
+                .toList(),
+          );
   @override
   Future<void> save(String id, String uid, bool selected) async {
     await media.socialRequest(

@@ -103,6 +103,36 @@ void main() {
     expect(find.text(_managed.name), findsNothing);
   });
 
+  testWidgets('illustrative cover shows only the photo and keeps its credit', (
+    tester,
+  ) async {
+    final photo = restaurantListingPhotos[_available.id]!;
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: Column(
+            children: [
+              SizedBox(
+                height: 160,
+                child: RestaurantListingCover(photo: photo),
+              ),
+              RestaurantPhotoCredit(photo: photo),
+            ],
+          ),
+        ),
+      ),
+    );
+    final l = AppLocalizations.of(
+      tester.element(find.byType(RestaurantListingCover)),
+    );
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.text(l.restaurantIllustrativePhoto), findsNothing);
+    await tester.tap(find.text(l.restaurantPhotoCredits));
+    await tester.pumpAndSettle();
+    expect(find.text(l.restaurantIllustrativePhoto), findsOneWidget);
+    expect(find.text(photo.title), findsOneWidget);
+  });
+
   testWidgets(
     'Arabic claim form validates and keeps evidence after a failed request',
     (tester) async {

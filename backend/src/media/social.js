@@ -4,6 +4,16 @@ import { z } from 'zod';
 import { MediaError } from './config.js';
 import { queueVerificationEmails } from './verification_emails.js';
 import { menuItemSchema } from './menu_schema.js';
+import {
+  canManageRestaurant,
+  isAvailableRestaurant,
+  isDiscoverableRestaurant,
+  isApprovedRestaurant,
+  managedRestaurantIds,
+  optionalBusinessActor,
+  resolveBusinessActor,
+  restaurantMediaSchema,
+} from './business_identity.js';
 export { deliverBusinessEmails } from './verification_emails.js';
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 const text = max => z.string().trim().max(max);
@@ -23,7 +33,7 @@ const claimSchema = z.object({
   applicant:text(120).min(2),
   evidence:text(2000).min(20),
 }).strict();
-const isUnclaimed = r => r?.listingKind==='unclaimed' &&
+const isUnclaimed = r => isAvailableRestaurant(r) && r.listingKind==='unclaimed' &&
   r.verificationStatus==='unclaimed' && r.ownerUid==null &&
   Array.isArray(r.managerUids) && r.managerUids.length===0;
 export function socialServices(db, accountExists = null, options = {}) {
@@ -48,8 +58,9 @@ export function socialServices(db, accountExists = null, options = {}) {
   }
   return {
     db,
-    async follow(uid, type, target, selected) {
+    async follow(uid, type, target, selected, requestedActor) {
       id.parse(uid); id.parse(target);
+      const requestedId=optionalBusinessActor.parse(requestedActor);
       if (!['user','restaurant'].includes(type) || typeof selected !== 'boolean') fail(400,'Invalid follow request.');
       if (type === 'user' && uid === target) fail(403,'You cannot follow yourself.');
       if(type==='user'&&selected&&accountExists&&!(await accountExists(target)))fail(404,'This account is no longer available.');
@@ -58,30 +69,43 @@ export function socialServices(db, accountExists = null, options = {}) {
       const reverse = doc(`${root}/followers/${uid}`);
       return db.runTransaction(async tx => {
         const [actor, recipient, relation] = await Promise.all([tx.get(doc(`users/${uid}`)),tx.get(doc(root)),tx.get(edge)]);
-        if (!actor.exists || !recipient.exists) fail(404,'This account or restaurant is unavailable.');
-        const managers = type === 'user' ? [target] : (recipient.data().managerUids || []);
-        if (managers.includes(uid)) fail(403,'You cannot follow your own restaurant.');
-        const eventId = createHash('sha256').update(`${type}:${target}:${uid}`).digest('hex');
-        const notices = await Promise.all(managers.map(manager => tx.get(doc(`users/${manager}/notifications/${eventId}`))));
+        if (!actor.exists || (selected && !recipient.exists) ||
+            (type==='restaurant' && selected && !isDiscoverableRestaurant(recipient.data()))) fail(404,'This account or restaurant is unavailable.');
+        const recipientData=recipient.data() || {};
+        const managers = type === 'user'
+          ? [target]
+          : (isApprovedRestaurant(recipientData) ? recipientData.managerUids || [] : []);
+        if (selected && type==='restaurant' && (recipientData.managerUids || []).includes(uid)) fail(403,'You cannot follow your own restaurant.');
+        if (selected && type==='user' && recipientData.accountKind==='business') fail(409,'Follow this account through its restaurant profile.');
         if (relation.exists === selected) return {following:selected};
         const profile = actor.data();
+        const actorRestaurantId = selected
+          ? await resolveBusinessActor(db,tx,uid,profile,requestedId)
+          : null;
+        const eventId = createHash('sha256').update(`${type}:${target}:${uid}`).digest('hex');
+        const notices = selected
+          ? await Promise.all(managers.map(manager => tx.get(doc(`users/${manager}/notifications/${eventId}`))))
+          : [];
         if (selected) {
-          tx.create(edge,{createdAt:FieldValue.serverTimestamp()});
-          tx.set(reverse,{createdAt:FieldValue.serverTimestamp()});
+          const relationship={createdAt:FieldValue.serverTimestamp(), ...(actorRestaurantId ? {actorRestaurantId} : {})};
+          tx.create(edge,relationship);
+          tx.set(reverse,relationship);
           managers.forEach((manager,i) => {
             const last = notices[i].data()?.createdAt?.toMillis() || 0;
             if (Date.now()-last < 86400000) return;
             if(!notices[i].exists||notices[i].data().read===true)tx.set(doc(`users/${manager}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
             tx.set(doc(`users/${manager}/notifications/${eventId}`),{
-              type:'followers',actorUid:uid,actorName:profile.displayName || 'Food lover',actorHandle:profile.handle || '',
-              recipientUid:manager,targetType:type,targetId:target,targetName:type==='restaurant'?recipient.data().name:'',
+              type:'followers',actorUid:uid,
+              ...(actorRestaurantId ? {actorRestaurantId} : {actorName:profile.displayName || 'Food lover',actorHandle:profile.handle || ''}),
+              recipientUid:manager,targetType:type,targetId:target,
+              ...(type==='restaurant' ? {targetRestaurantId:target} : {}),
               relatedFollowId:edge.path,createdAt:FieldValue.serverTimestamp(),read:false,
             });
           });
         } else { tx.delete(edge); tx.delete(reverse); }
         const delta = selected?1:-1;
         tx.set(doc(`publicProfiles/${uid}`),{[type==='user'?'followingCount':'restaurantFollowingCount']:FieldValue.increment(delta)},{merge:true});
-        tx.set(doc(type==='user'?`publicProfiles/${target}`:root),{followerCount:FieldValue.increment(delta)},{merge:true});
+        if(recipient.exists)tx.set(doc(type==='user'?`publicProfiles/${target}`:root),{followerCount:FieldValue.increment(delta)},{merge:true});
         return {following:selected};
       });
     },
@@ -119,18 +143,16 @@ export function socialServices(db, accountExists = null, options = {}) {
           fail(409,'Your application has already been submitted.');
         }
         if (old.data()?.status==='approved') fail(409,'Your application is already approved.');
+        if(submit){
+          const listing=(await tx.get(doc(`restaurants/${uid}`))).data();
+          if(listing&&(listing.ownerUid!==uid||isApprovedRestaurant(listing)))fail(409,'A managed restaurant already occupies this listing.');
+          if((await managedRestaurantIds(db,uid,tx)).length)fail(409,'Your account already manages an approved restaurant.');
+        }
         const status = submit?'pending':'draft';
         const revision = (old.data()?.revision || 0)+1;
         const application={...data,ownerUid:uid,status,revision,submissionHash,submittedAt:submit?FieldValue.serverTimestamp():null,updatedAt:FieldValue.serverTimestamp()};
         tx.set(ref,application);
-        if(submit){
-          tx.set(doc(`restaurants/${uid}`),{
-            name:data.name,category:data.category,description:data.description,address:data.address,location:data.location,
-            logoId:data.logoId,coverId:data.coverId,menuIds:data.menuIds,hours:data.hours,contactComplete:!!data.email&&!!data.phone,
-            ownerUid:uid,managerUids:[uid],verificationStatus:status,updatedAt:FieldValue.serverTimestamp(),
-          },{merge:true});
-          notifySubmission(tx,application,uid,admins);
-        }
+        if(submit)notifySubmission(tx,application,uid,admins);
         return {id:uid,status};
       });
     },
@@ -152,6 +174,7 @@ export function socialServices(db, accountExists = null, options = {}) {
           fail(409,'Your application has already been submitted.');
         }
         if(old.data()?.status==='approved' || own.exists) fail(409,'Your account already has a business listing.');
+        if((await managedRestaurantIds(db,uid,tx)).length)fail(409,'Your account already manages an approved restaurant.');
         const r=target.data();
         if(!isUnclaimed(r)) fail(409,'This restaurant is no longer available to claim.');
         const application={
@@ -178,18 +201,31 @@ export function socialServices(db, accountExists = null, options = {}) {
         if(details.expectedRevision && details.expectedRevision!==a.revision)fail(409,'This application changed. Review the latest submission.');
         const restaurantId=a.claimRestaurantId||applicationId;
         const restaurant=doc(`restaurants/${restaurantId}`);
-        if(a.claimRestaurantId && status==='approved'){
-          const [existing,owner]=await Promise.all([
-            tx.get(restaurant),tx.get(doc(`users/${a.ownerUid}`)),
-          ]);
-          if(!isUnclaimed(existing.data())) fail(409,'This restaurant is no longer available to claim.');
+        // New applications stay private until approval. A previously created
+        // legacy listing keeps its ID and existing public content.
+        const existing=await tx.get(restaurant);
+        if(status==='approved'){
+          const owner=await tx.get(doc(`users/${a.ownerUid}`));
+          if(a.claimRestaurantId && !isUnclaimed(existing.data())) fail(409,'This restaurant is no longer available to claim.');
+          if(!a.claimRestaurantId && existing.exists &&
+            (existing.data().ownerUid!==a.ownerUid || isApprovedRestaurant(existing.data()))) fail(409,'This restaurant application no longer matches the listing.');
           if(owner.data()?.accountKind!=='business') fail(409,'The applicant no longer has a business account.');
         }
         const decision={status,note:details.publicReason,publicReason:details.publicReason,adminUid:admin.uid,decidedAt:FieldValue.serverTimestamp(),revision:a.revision};
         const eventId=queueVerificationEmails(tx,db,applicationId,{...a,...decision},status);
         tx.update(ref,decision);
         if(!a.claimRestaurantId){
-          tx.update(restaurant,{verificationStatus:status});
+          if(status==='approved'){
+            const fields=['name','category','description','address','location','logoId','coverId','menuIds','hours'];
+            const publicDetails=Object.fromEntries(fields.filter(key=>a[key]!=null).map(key=>[key,a[key]]));
+            tx.set(restaurant,{
+              ...publicDetails, contactComplete:!!a.email&&!!a.phone,
+              listingKind:'managed', ownerUid:a.ownerUid, managerUids:[a.ownerUid],
+              verificationStatus:status, updatedAt:FieldValue.serverTimestamp(),
+            },{merge:true});
+          } else if(existing.exists && existing.data().ownerUid===a.ownerUid && !isApprovedRestaurant(existing.data())){
+            tx.update(restaurant,{verificationStatus:status,managerUids:[],updatedAt:FieldValue.serverTimestamp()});
+          }
         } else if(status==='approved'){
           tx.update(restaurant,{
             listingKind:'managed',verificationStatus:status,ownerUid:a.ownerUid,
@@ -209,18 +245,23 @@ export function socialServices(db, accountExists = null, options = {}) {
     },
     async editRestaurant(uid, rid, body) {
       id.parse(rid);
-      const data=z.object({name:text(120).min(2),description:text(2000),hours:text(1000)}).strict().parse(body);
+      const data=z.object({
+        name:text(120).min(2).optional(),
+        description:text(2000).optional(),
+        hours:text(1000).optional(),
+        publicEmail:text(200).refine(value=>value===''||z.email().safeParse(value).success).optional(),
+        publicPhone:text(32).refine(value=>value===''||
+          (/^\+?[0-9(). -]{6,31}$/.test(value)&&value.replace(/\D/g,'').length>=6)).optional(),
+      }).strict().refine(data=>Object.keys(data).length>0).parse(body);
       await db.runTransaction(async tx=>{
         const ref=doc(`restaurants/${rid}`), current=await tx.get(ref);
-        if(!current.data()?.managerUids?.includes(uid)) fail(403,'Restaurant manager access required.');
-        // A renamed business requires a fresh verification decision.
-        if(data.name!==current.data().name) fail(409,'Contact an administrator to change the verified business name.');
+        if(!canManageRestaurant(current.data(),uid)) fail(403,'Approved restaurant manager access required.');
         tx.update(ref,{...data,updatedAt:FieldValue.serverTimestamp()});
       });
     },
     async saveRestaurant(uid,rid,selected) {
       id.parse(rid);if(typeof selected!=='boolean')fail(400,'Invalid save request.');
-      await db.runTransaction(async tx=>{const restaurant=await tx.get(doc(`restaurants/${rid}`));if(!restaurant.exists)fail(404,'Restaurant unavailable.');
+      await db.runTransaction(async tx=>{const restaurant=await tx.get(doc(`restaurants/${rid}`));if(selected&&!isDiscoverableRestaurant(restaurant.data()))fail(404,'Restaurant unavailable.');
         const ref=doc(`users/${uid}/savedRestaurants/${rid}`),old=await tx.get(ref);
         if(old.exists===selected)return;
         if(selected)tx.set(ref,{createdAt:FieldValue.serverTimestamp()});else tx.delete(ref);
@@ -238,7 +279,7 @@ export function socialServices(db, accountExists = null, options = {}) {
         const ref=doc(`restaurants/${rid}`), snapshot=await tx.get(ref);
         if(!snapshot.exists)fail(404,'Restaurant unavailable.');
         const restaurant=snapshot.data();
-        if(!(restaurant.managerUids||[]).includes(uid)&&isAdmin!==true)fail(403,'Only restaurant managers can update this menu.');
+        if(!canManageRestaurant(restaurant,uid)&&isAdmin!==true)fail(403,'Only approved restaurant managers can update this menu.');
         const revision=restaurant.menuVersion||0;
         if(restaurant.lastMenuRequest?.id===data.requestId){
           if(restaurant.lastMenuRequest.hash!==hash)fail(409,'Start a new save for changed menu items.');
@@ -249,25 +290,44 @@ export function socialServices(db, accountExists = null, options = {}) {
         return {saved:true,revision:revision+1};
       });
     },
-    async restaurantMedia(uid,rid,media) {
-      const data=z.object({logoId:z.string().uuid(),coverId:z.string().uuid(),menuIds:z.array(z.string().uuid()).max(6),photoIds:z.array(z.string().uuid()).max(6)}).strict().parse(media);
+    async restaurantMedia(uid,rid,media,prepareMedia) {
+      id.parse(rid);
+      const data=restaurantMediaSchema.parse(media);
       await db.runTransaction(async tx=>{const ref=doc(`restaurants/${rid}`), current=await tx.get(ref);
-        if(!current.data()?.managerUids?.includes(uid))fail(403,'Restaurant manager access required.');
+        if(!canManageRestaurant(current.data(),uid))fail(403,'Approved restaurant manager access required.');
+        await prepareMedia?.(current.data());
         tx.update(ref,{...data,updatedAt:FieldValue.serverTimestamp()});
       });
     },
     async review(uid,rid,body) {
       id.parse(rid);
-      const data=z.object({rating:z.number().int().min(1).max(5),text:text(2000).min(1)}).strict().parse(body);
+      const data=z.object({
+        rating:z.number().int().min(1).max(5),
+        text:text(2000).min(1),
+        authorRestaurantId:optionalBusinessActor,
+      }).strict().parse(body);
       await db.runTransaction(async tx=>{
-        const [r,user]=await Promise.all([tx.get(doc(`restaurants/${rid}`)),tx.get(doc(`users/${uid}`))]);
-        if(!r.exists||!user.exists)fail(404,'Restaurant unavailable.');
-        if(r.data().managerUids.includes(uid))fail(403,'You cannot review your own restaurant.');
-        const notices=await Promise.all(r.data().managerUids.map(manager=>tx.get(doc(`users/${manager}/notifications/review_${rid}_${uid}`))));
-        tx.set(doc(`restaurants/${rid}/reviews/${uid}`),{...data,uid,name:user.data().displayName,createdAt:FieldValue.serverTimestamp()});
-        for(const [index,manager] of r.data().managerUids.entries()){
+        const review=doc(`restaurants/${rid}/reviews/${uid}`);
+        const [r,user,previous]=await Promise.all([tx.get(doc(`restaurants/${rid}`)),tx.get(doc(`users/${uid}`)),tx.get(review)]);
+        if(!isDiscoverableRestaurant(r.data())||!user.exists)fail(404,'Restaurant unavailable.');
+        if((r.data().managerUids||[]).includes(uid)||r.data().ownerUid===uid)fail(403,'You cannot review your own restaurant.');
+        const formerActor=previous.data()?.authorRestaurantId;
+        if (formerActor && data.authorRestaurantId!=null && formerActor!==data.authorRestaurantId) fail(409,'The review author cannot change.');
+        const authorRestaurantId=await resolveBusinessActor(db,tx,uid,user.data(),formerActor??data.authorRestaurantId);
+        const managers=isApprovedRestaurant(r.data()) ? r.data().managerUids || [] : [];
+        const notices=await Promise.all(managers.map(manager=>tx.get(doc(`users/${manager}/notifications/review_${rid}_${uid}`))));
+        tx.set(review,{
+          rating:data.rating,text:data.text,uid,
+          ...(authorRestaurantId ? {authorRestaurantId} : {name:user.data().displayName||'Food lover'}),
+          createdAt:FieldValue.serverTimestamp(),
+        });
+        for(const [index,manager] of managers.entries()){
           if(!notices[index].exists||notices[index].data().read===true)tx.set(doc(`users/${manager}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
-          tx.set(doc(`users/${manager}/notifications/review_${rid}_${uid}`),{type:'reviews',actorUid:uid,actorName:user.data().displayName,actorHandle:user.data().handle||'',recipientUid:manager,targetType:'restaurant',targetId:rid,targetName:r.data().name,read:false,createdAt:FieldValue.serverTimestamp()});
+          tx.set(doc(`users/${manager}/notifications/review_${rid}_${uid}`),{
+            type:'reviews',actorUid:uid,
+            ...(authorRestaurantId ? {actorRestaurantId:authorRestaurantId} : {actorName:user.data().displayName||'Food lover',actorHandle:user.data().handle||''}),
+            recipientUid:manager,targetType:'restaurant',targetId:rid,targetRestaurantId:rid,read:false,createdAt:FieldValue.serverTimestamp(),
+          });
         }
       });
     },
@@ -277,8 +337,8 @@ export function socialServices(db, accountExists = null, options = {}) {
       const day=new Date().toISOString().slice(0,10), key=createHash('sha256').update(`${uid}:${kind}:${day}`).digest('hex');
       await db.runTransaction(async tx=>{
         const restaurant=await tx.get(doc(`restaurants/${rid}`));
-        if(!restaurant.exists) fail(404,'Restaurant unavailable.');
-        if(restaurant.data().managerUids.includes(uid)) return;
+        if(!isAvailableRestaurant(restaurant.data())) fail(404,'Restaurant unavailable.');
+        if(canManageRestaurant(restaurant.data(),uid)) return;
         const event=doc(`restaurants/${rid}/metricEvents/${key}`), old=await tx.get(event);
         if(old.exists) return;
         tx.create(event,{kind,uid,createdAt:FieldValue.serverTimestamp()});

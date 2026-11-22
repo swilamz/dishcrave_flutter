@@ -20,6 +20,7 @@ import 'restaurant_listing_photo.dart';
 import 'restaurant_logo.dart';
 import 'restaurant_profile_repository.dart';
 import 'social_models.dart';
+import 'social_actor.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 
@@ -44,6 +45,7 @@ class RestaurantProfileScreen extends StatefulWidget {
     this.engagementBuilder,
     this.openDirections,
     this.onPost,
+    this.actions,
   });
   final String id;
   final RestaurantProfileRepository? repository;
@@ -57,6 +59,7 @@ class RestaurantProfileScreen extends StatefulWidget {
   final Widget Function(String uid, String name)? avatarBuilder;
   final Future<bool> Function(Uri uri)? openDirections;
   final Future<void> Function(FoodPost post)? onPost;
+  final List<Widget>? actions;
   @override
   State<RestaurantProfileScreen> createState() =>
       _RestaurantProfileScreenState();
@@ -68,6 +71,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
   Stream<bool>? saved;
   late Stream<List<RestaurantFeedback>> reviews;
   late Stream<List<FoodPost>> mentions;
+  Stream<List<FoodPost>>? authoredPosts;
   String? uid;
   final viewed = <String>{};
   int tab = 0, reviewLimit = 5, mentionLimit = 5;
@@ -82,6 +86,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
     profile = repo.restaurant(widget.id);
     reviews = repo.feedback(widget.id, reviewLimit);
     mentions = repo.mentions(widget.id, mentionLimit);
+    authoredPosts = null;
   }
 
   @override
@@ -212,6 +217,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         centerTitle: true,
+        actions: widget.actions,
       ),
       body: SafeArea(
         top: false,
@@ -234,14 +240,14 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
               return const Center(child: CircularProgressIndicator());
             }
             final r = snapshot.data;
-            if (r == null) {
+            if (r == null || !r.discoverable) {
               return _Status(
                 icon: Icons.storefront_outlined,
                 title: l.rpUnavailable,
               );
             }
             recordView(r);
-            final owner = r.managedBy(uid);
+            final owner = r.canManage(uid);
             final listingPhoto = r.cover.isEmpty && widget.imageBuilder == null
                 ? restaurantListingPhotos[r.id]
                 : null;
@@ -387,6 +393,16 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                 icon: Icons.schedule_outlined,
                                 text: r.hours,
                               ),
+                            if (r.publicEmail.isNotEmpty)
+                              _Detail(
+                                icon: Icons.mail_outline,
+                                text: r.publicEmail,
+                              ),
+                            if (r.publicPhone.isNotEmpty)
+                              _Detail(
+                                icon: Icons.phone_outlined,
+                                text: r.publicPhone,
+                              ),
                             if (r.description.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: 12),
@@ -427,7 +443,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                               ),
                               const SizedBox(height: 8),
                             ],
-                            _actions(r, owner),
+                            _actions(r, r.managedBy(uid)),
                             const SizedBox(height: 24),
                           ],
                         ),
@@ -445,7 +461,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                       ),
                     ),
                     if (tab == 0)
-                      ..._community(r, owner)
+                      ..._community(r, r.managedBy(uid))
                     else
                       ..._gallery(r, owner, menu: tab == 2),
                     const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -549,6 +565,32 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (r.verified)
+                StreamBuilder<List<FoodPost>>(
+                  stream: authoredPosts ??= repo.authoredPosts(r.id, 50),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return _Status(
+                        icon: Icons.cloud_off_outlined,
+                        title: l.bizLoadError,
+                        action: l.retry,
+                        onAction: () => setState(
+                          () => authoredPosts = repo.authoredPosts(r.id, 50),
+                        ),
+                      );
+                    }
+                    final posts = snapshot.data ?? const [];
+                    if (posts.isEmpty) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _Heading(l.posts),
+                        PhotoGrid(posts),
+                        const SizedBox(height: 24),
+                      ],
+                    );
+                  },
+                ),
               _Heading(
                 l.bizFeedback,
                 action: !owner && uid != null ? l.rpWriteReview : null,
@@ -657,62 +699,69 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
 
   Widget _feedback(RestaurantFeedback review) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          avatar(review.uid, review.name),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        foregroundColor: scheme.onSurface,
-                        minimumSize: const Size(44, 44),
-                        alignment: AlignmentDirectional.centerStart,
+    return SocialActor(
+      uid: review.uid,
+      name: review.name,
+      restaurantId: review.authorRestaurantId,
+      builder: (context, actor) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            actor.isBusiness
+                ? actor.avatar(context)
+                : avatar(review.uid, actor.name),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          foregroundColor: scheme.onSurface,
+                          minimumSize: const Size(44, 44),
+                          alignment: AlignmentDirectional.centerStart,
+                        ),
+                        onPressed: () => actor.open(context),
+                        child: Text(
+                          actor.name,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
                       ),
-                      onPressed: () => openUserProfile(context, review.uid),
-                      child: Text(
-                        review.name,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                    ),
-                    if (review.rating != null)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.star_rounded,
-                            size: 18,
-                            color: scheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${NumberFormat.decimalPattern(AppLocalizations.of(context).localeName).format(review.rating)}/5',
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-                Text(review.text),
-                if (review.createdAt != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: RelativeTime(review.createdAt!),
+                      if (review.rating != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.star_rounded,
+                              size: 18,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${NumberFormat.decimalPattern(AppLocalizations.of(context).localeName).format(review.rating)}/5',
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
-              ],
+                  Text(review.text),
+                  if (review.createdAt != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: RelativeTime(review.createdAt!),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -730,29 +779,38 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            avatar(post.author, post.authorName),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(44, 44),
-                      foregroundColor: Theme.of(context).colorScheme.onSurface,
-                      alignment: AlignmentDirectional.centerStart,
+        SocialActor(
+          uid: post.author,
+          name: post.authorName,
+          restaurantId: post.authorRestaurantId,
+          builder: (context, actor) => Row(
+            children: [
+              actor.isBusiness
+                  ? actor.avatar(context)
+                  : avatar(post.author, actor.name),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(44, 44),
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .onSurface,
+                        alignment: AlignmentDirectional.centerStart,
+                      ),
+                      onPressed: () => actor.open(context),
+                      child: Text(actor.name),
                     ),
-                    onPressed: () => openUserProfile(context, post.author),
-                    child: Text(post.authorName),
-                  ),
-                  if (post.createdAt != null) RelativeTime(post.createdAt!),
-                ],
+                    if (post.createdAt != null) RelativeTime(post.createdAt!),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         InkWell(

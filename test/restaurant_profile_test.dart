@@ -38,6 +38,7 @@ class _Repository implements RestaurantProfileRepository {
   final rows = StreamController<RestaurantProfileData?>.broadcast();
   final saves = StreamController<bool>.broadcast();
   int listeners = 0, savesSent = 0;
+  int authoredPostQueries = 0;
   final metrics = <String>[];
   bool failSave = false, failMetric = false;
   Completer<void>? pendingSave;
@@ -56,6 +57,12 @@ class _Repository implements RestaurantProfileRepository {
   Stream<List<RestaurantFeedback>> feedback(String id, int limit) => failReviews
       ? Stream.error(StateError('offline'))
       : Stream.value(feedbackRows.take(limit).toList());
+  @override
+  Stream<List<FoodPost>> authoredPosts(String id, int limit) {
+    authoredPostQueries++;
+    return Stream.value([]);
+  }
+
   @override
   Stream<List<FoodPost>> mentions(String id, int limit) => failMentions
       ? Stream.error(StateError('offline'))
@@ -357,12 +364,12 @@ void main() {
         store,
         owner: true,
         routes: routes,
-        verified: false,
+        verified: true,
       );
       final l = AppLocalizations.of(
         tester.element(find.byType(RestaurantProfileScreen)),
       );
-      expect(find.byIcon(Icons.verified), findsNothing);
+      expect(find.byIcon(Icons.verified), findsOneWidget);
       expect(find.byKey(const ValueKey('restaurant-follow')), findsNothing);
       expect(find.text(l.rpWriteReview), findsNothing);
       expect(repo.metrics, isEmpty);
@@ -370,6 +377,38 @@ void main() {
       await tester.tap(find.text(l.bizDashboard));
       await tester.tap(find.byKey(const ValueKey('restaurant-followers')));
       expect(routes, ['edit', 'dashboard', 'followers']);
+      repo.rows.add(
+        RestaurantProfileData('restaurant', {
+          ...data(owner: true),
+          'name': 'Updated restaurant name',
+          'logoId': 'updated-logo',
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('restaurant-name')))
+            .textSpan!
+            .toPlainText(includePlaceholders: false),
+        'Updated restaurant name',
+      );
+      expect(find.text('updated-logo'), findsOneWidget);
+      repo.rows.add(
+        RestaurantProfileData('restaurant', data(owner: true, verified: false)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.verified), findsNothing);
+      expect(find.text(l.editProfile), findsNothing);
+      expect(find.text(l.bizDashboard), findsNothing);
+      repo.rows.add(
+        RestaurantProfileData('restaurant', {
+          ...data(owner: true),
+          'suspended': true,
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l.rpUnavailable), findsOneWidget);
+      expect(find.text(l.editProfile), findsNothing);
     },
   );
   testWidgets(
@@ -525,6 +564,37 @@ void main() {
     expect(find.text('2 hours ago'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'unclaimed listing offers reviews before it requests authored posts',
+    (tester) async {
+      final repo = _Repository(), store = _Store(), routes = <String>[];
+      await _mount(
+        tester,
+        repo,
+        store,
+        fields: {
+          ...data(),
+          'verificationStatus': 'unclaimed',
+          'listingKind': 'unclaimed',
+          'managerUids': <String>[],
+        },
+        routes: routes,
+      );
+      final l = AppLocalizations.of(
+        tester.element(find.byType(RestaurantProfileScreen)),
+      );
+      final writeReview = find.text(l.rpWriteReview);
+      await _reach(tester, writeReview);
+      await tester.tap(writeReview);
+      expect(routes, ['review']);
+      expect(repo.authoredPostQueries, 0);
+
+      repo.rows.add(RestaurantProfileData('restaurant', data()));
+      await tester.pumpAndSettle();
+      expect(repo.authoredPostQueries, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('real tagged post preview opens the existing post route', (
     tester,
   ) async {

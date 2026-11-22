@@ -103,6 +103,16 @@ void main() {
       expect(find.text('Take a photo'), findsNothing);
     },
   );
+  testWidgets('an approved manager can scan from a reviewer login', (
+    tester,
+  ) async {
+    await _mount(tester, MenuMemoryRepository(), role: 'reviewer');
+    expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
+  });
+  testWidgets('pending verification cannot unlock the scanner', (tester) async {
+    await _mount(tester, MenuMemoryRepository(status: 'pending'));
+    expect(find.byIcon(Icons.auto_awesome), findsNothing);
+  });
   testWidgets(
     'manual item validates EGP price, uses stable restaurant identity and persists on save',
     (tester) async {

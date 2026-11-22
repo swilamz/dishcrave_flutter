@@ -15,7 +15,10 @@ for(const doc of old.docs) {
  const target=post.ref.collection('comments').doc(`legacy-${doc.id}`);
  if((await target.get()).exists) { existing++; continue; }
  const profile=(await db.collection('users').doc(j.uid).get()).data();
- await target.create({uid:j.uid,name:profile?.handle || profile?.displayName || 'Food lover', text:j.text, parentId:null, createdAt:j.createdAt});
+ // Old interactions do not contain a trusted operating context. Keep the text
+ // and stable principal, but never introduce a business owner's personal label.
+ const name=profile?.accountKind==='business'?'Food lover':profile?.handle||profile?.displayName||'Food lover';
+ await target.create({uid:j.uid,name, text:j.text, parentId:null, createdAt:j.createdAt});
  copied++;
 }
 console.log(JSON.stringify({copied,existing,skipped}));

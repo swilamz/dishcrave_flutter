@@ -3,8 +3,6 @@ import 'menu_item_detail.dart';
 import 'restaurant_picker.dart';
 import 'restaurant_profile_repository.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 import 'brand_icons.dart';
 import 'remote_media_image.dart';
 import 'interface_labels.dart';
@@ -13,11 +11,11 @@ import 'l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
-import 'public_profile.dart';
 import 'post_management.dart';
 import 'relative_time.dart';
 import 'threaded_comments.dart';
 import 'social_models.dart';
+import 'social_actor.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 import 'discovery.dart';
@@ -62,7 +60,9 @@ class _PostCardState extends State<PostCard> {
   Widget build(BuildContext context) {
     final s = SocialScope.of(context), p = widget.post;
     final creator = creators.where((c) => c.id == p.author).firstOrNull;
-    final own = (p.author == 'me' || p.author == s.profileUserId);
+    final own = p.authorRestaurantId == null
+        ? p.author == 'me' || p.author == s.profileUserId
+        : s.activeBusiness?.id == p.authorRestaurantId;
     final name = own
         ? s.name
         : creator?.name ?? (p.authorName.isEmpty ? 'Food lover' : p.authorName);
@@ -73,75 +73,86 @@ class _PostCardState extends State<PostCard> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
-          child: Row(
-            children: [
-              if (!p.demo && s.remotePosts != null)
-                UserAvatar(
-                  p.author,
-                  name,
-                  onTap: () => openUserProfile(context, p.author),
-                )
-              else
-                Avatar(
-                  name,
+          child: SocialActor(
+            uid: p.author,
+            name: name,
+            handle: creator?.handle ?? p.authorHandle,
+            restaurantId: p.authorRestaurantId,
+            builder: (context, actor) => Row(
+              children: [
+                actor.avatar(
+                  context,
+                  local: p.demo || s.remotePosts == null,
                   photo: own
                       ? s.avatar
                       : p.demo
                       ? 'assets/food/coffee.jpg'
                       : '',
-                  onTap: () => openUserProfile(context, p.author),
                 ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: InkWell(
-                  onTap: () => openUserProfile(context, p.author),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                      ),
-
-                      if (p.demo)
+                const SizedBox(width: 8),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => actor.open(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          AppLocalizations.of(context).completion23,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
+                          actor.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
                           ),
                         ),
-                      const SizedBox(height: 2),
-                      Text(
-                        own
-                            ? AppLocalizations.of(context).yourStory
-                            : creator?.handle ?? p.authorHandle,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
+                        if (p.demo)
+                          Text(
+                            AppLocalizations.of(context).completion23,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                        if (own || actor.handle.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            own
+                                ? AppLocalizations.of(context).yourStory
+                                : actor.handle,
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (!own)
-                TextButton(
-                  onPressed: () => s.toggle(s.following, p.author),
-                  child: Text(
-                    s.following.contains(p.author)
-                        ? AppLocalizations.of(context).following
-                        : AppLocalizations.of(context).follow,
-                    style: const TextStyle(fontSize: 12),
+                if (!own && (!actor.isBusiness || actor.business != null))
+                  TextButton(
+                    onPressed: actor.isBusiness
+                        ? () => s.followCloud(
+                            actor.restaurantId!,
+                            restaurant: true,
+                          )
+                        : () => s.toggle(s.following, actor.uid),
+                    child: Text(
+                      (actor.isBusiness
+                              ? s.followedRestaurants.contains(
+                                  actor.restaurantId,
+                                )
+                              : s.following.contains(actor.uid))
+                          ? AppLocalizations.of(context).following
+                          : AppLocalizations.of(context).follow,
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ),
-                ),
-              if (own && s.remotePosts != null) OwnerPostOptions(p),
-            ],
+                if (own && s.remotePosts != null) OwnerPostOptions(p),
+              ],
+            ),
           ),
         ),
 
@@ -555,23 +566,25 @@ class _RestaurantTag extends StatefulWidget {
 }
 
 class _RestaurantTagState extends State<_RestaurantTag> {
-  late Future<DocumentSnapshot<Map<String, dynamic>>> request = load();
-  Future<DocumentSnapshot<Map<String, dynamic>>> load() =>
-      FirebaseFirestore.instance.collection('restaurants').doc(widget.id).get();
+  late Stream<RestaurantProfileData?> restaurant = load();
+  Stream<RestaurantProfileData?> load() =>
+      FirestoreRestaurantProfileRepository().restaurant(widget.id);
   @override
   void didUpdateWidget(covariant _RestaurantTag old) {
     super.didUpdateWidget(old);
-    if (old.id != widget.id) request = load();
+    if (old.id != widget.id) restaurant = load();
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-    future: request,
+  Widget build(BuildContext context) => StreamBuilder<RestaurantProfileData?>(
+    key: ValueKey(widget.id),
+    stream: restaurant,
     builder: (context, snapshot) {
-      final data = snapshot.data?.data();
-      if (data == null) return const SizedBox.shrink();
+      final data = snapshot.data;
+      if (data == null || !data.discoverable) return const SizedBox.shrink();
+      final item = restaurantItems(data)
+          .where((i) => i.id == widget.itemId)
+          .firstOrNull;
       return TextButton.icon(
         onPressed: () => Navigator.push(
           context,
@@ -586,7 +599,7 @@ class _RestaurantTagState extends State<_RestaurantTag> {
         ),
         icon: const BrandIcon(Icons.storefront_outlined, size: 16),
         label: Text(
-          '${data['name']}${widget.itemId == null ? '' : ' · ${restaurantItems(RestaurantProfileData(widget.id, data)).where((i) => i.id == widget.itemId).firstOrNull?.name ?? ''}'}',
+          item == null ? data.name : '${data.name} · ${item.name}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

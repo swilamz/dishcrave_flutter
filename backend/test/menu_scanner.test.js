@@ -83,7 +83,7 @@ test('Gemini adapter sends actual image bytes and strict schema, protects secret
 
 test('authenticated scanner enforces ownership, durable quotas, private sources, idempotency and safe retry after restart',async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'dishcrave-ai-menu-')),settings=config({MEDIA_STORAGE_ROOT:root,MIN_FREE_MB:'1'});
- const restaurant={managerUids:['owner'],menuItems:[]};let calls=0;
+ const restaurant={managerUids:['owner'],verificationStatus:'approved',menuItems:[]};let calls=0;
  const provider={configured:true,name:'mock',model:'synthetic-fixture',analyze:async()=>{calls++;return raw();}};
  const services={verify:async token=>{if(!['owner','reviewer'].includes(token))throw new MediaError(401,'Invalid identity');return {uid:token};},getPost:async()=>null,social:{db:{doc:()=>({get:async()=>({exists:true,data:()=>restaurant})})},restaurantMenu:async()=>({saved:true})}};
  let storage=await openStorage(settings),server;

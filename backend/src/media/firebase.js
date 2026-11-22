@@ -6,6 +6,8 @@ import { MediaError } from './config.js';
 import { itemReviewService } from './item_reviews.js';
 import { socialServices } from './social.js';
 import { assertEditable } from './post_permissions.js';
+import { canManageRestaurant, isDiscoverableRestaurant, managedRestaurantIds, resolveBusinessActor } from './business_identity.js';
+
 export async function firebaseServices(env = process.env) {
   const projectId = env.FIREBASE_PROJECT_ID || 'dishcrave-app';
   if (projectId !== 'dishcrave-app') throw new Error('Expected Firebase project dishcrave-app');
@@ -15,19 +17,42 @@ export async function firebaseServices(env = process.env) {
   // Fail startup instead of accepting uploads when credentials are unusable.
   await credential.getAccessToken();
   const app = initializeApp({ credential, projectId }, 'local-media');
-  const firestore = getFirestore(app);
-  const resolveUser=async uid=>{try{return await getAuth(app).getUser(uid);}catch(error){if(error.code==='auth/user-not-found')return null;throw error;}};
+  return firestoreServices(getFirestore(app), getAuth(app), {
+    adminUids: (env.BUSINESS_ADMIN_UIDS||'').split(',').map(v=>v.trim()).filter(Boolean),
+  });
+}
+
+export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
+  const resolveUser=async uid=>{try{return await auth.getUser(uid);}catch(error){if(error.code==='auth/user-not-found')return null;throw error;}};
+  const profiles = firestore.collection('publicProfiles');
+  const users = firestore.collection('users');
+  async function getAvatar(uid) {
+    return (await profiles.doc(uid).get()).data()?.avatarId;
+  }
+  async function readBusinessAccess(transaction, post) {
+    if (!post?.authorRestaurantId) return null;
+    return (await transaction.get(firestore.doc(`restaurants/${post.authorRestaurantId}`))).data();
+  }
   return {
     resolveUser,
     itemReview: itemReviewService(firestore),
-    social: socialServices(firestore,async uid=>{const u=await resolveUser(uid);return !!u&&!u.disabled;},{resolveUser,adminUids:(env.BUSINESS_ADMIN_UIDS||'').split(',').map(v=>v.trim()).filter(Boolean)}),
+    social: socialServices(firestore,async uid=>{const u=await resolveUser(uid);return !!u&&!u.disabled;},{resolveUser,adminUids}),
     async setAvatar(uid, mediaId) {
-      const ref = firestore.collection('publicProfiles').doc(uid);
-      await ref.set({avatarId:mediaId, updatedAt:FieldValue.serverTimestamp()}, {merge:true});
+      await firestore.runTransaction(async tx=>{
+        const account=await tx.get(users.doc(uid));
+        if(account.data()?.accountKind==='business') {
+          throw new MediaError(403,'Change your restaurant picture in business settings.');
+        }
+        tx.set(profiles.doc(uid),{avatarId:mediaId, updatedAt:FieldValue.serverTimestamp()}, {merge:true});
+      });
     },
-    async getAvatar(uid) { return (await firestore.collection('publicProfiles').doc(uid).get()).data()?.avatarId; },
+    getAvatar,
+    async getPublicAvatar(uid) {
+      const account = await users.doc(uid).get();
+      return account.data()?.accountKind==='business' ? null : getAvatar(uid);
+    },
     async verify(token) {
-      try { return await getAuth(app).verifyIdToken(token, true); }
+      try { return await auth.verifyIdToken(token, true); }
       catch { throw new MediaError(401, 'Sign in again to continue.'); }
     },
     async getPost(id) { const doc = await firestore.collection('posts').doc(id).get(); return doc.exists ? doc.data() : null; },
@@ -37,50 +62,78 @@ export async function firebaseServices(env = process.env) {
         const existing = await tx.get(ref);
         if (existing.exists) {
           if (existing.data().authorUid !== data.authorUid || existing.data().publishKey !== data.publishKey) throw new MediaError(409, 'This post ID has already been published.');
+          if (existing.data().authorRestaurantId) {
+            const business = await readBusinessAccess(tx, existing.data());
+            if (!canManageRestaurant(business, data.authorUid)) throw new MediaError(403,'Approved restaurant manager access required.');
+          }
           return existing.data();
         }
-        const profile = await tx.get(firestore.collection('users').doc(data.authorUid));
+        const profile = await tx.get(users.doc(data.authorUid));
         const restaurant=data.businessRestaurantId?await tx.get(firestore.doc(`restaurants/${data.businessRestaurantId}`)):null;
-        if(data.businessRestaurantId&&!restaurant.exists)throw new MediaError(404,'Restaurant unavailable.');
+        if(data.businessRestaurantId&&!isDiscoverableRestaurant(restaurant.data()))throw new MediaError(404,'Restaurant unavailable.');
         if(data.businessMenuItemId && !(restaurant?.data()?.menuItems||[]).some(item=>item.id===data.businessMenuItemId))throw new MediaError(400,'Choose an item from this restaurant menu.');
         const p = profile.data();
-        const post = { ...data, revision:0, authorName: String(p?.displayName || 'Food lover').slice(0,120), authorHandle: String(p?.handle || '').slice(0,64), createdAt: FieldValue.serverTimestamp() };
+        const {authorRestaurantId:requestedId, ...content}=data;
+        const authorRestaurantId=await resolveBusinessActor(firestore,tx,data.authorUid,p,requestedId);
+        const identity=authorRestaurantId
+          ? {authorRestaurantId}
+          : {authorName:String(p?.displayName || 'Food lover').slice(0,120),authorHandle:String(p?.handle || '').slice(0,64)};
+        const post = {...content,...identity,revision:0,createdAt:FieldValue.serverTimestamp()};
         tx.create(ref, post);
         for(const manager of restaurant?.data()?.managerUids||[]){
           if(manager===data.authorUid)continue;
+          if(!canManageRestaurant(restaurant.data(),manager))continue;
           tx.set(firestore.doc(`users/${manager}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
-          tx.create(firestore.doc(`users/${manager}/notifications/mention_${id}`),{type:'mentions',actorUid:data.authorUid,actorName:p?.displayName||'Food lover',actorHandle:p?.handle||'',recipientUid:manager,targetType:'post',targetId:id,targetName:restaurant.data().name,post:id,read:false,createdAt:FieldValue.serverTimestamp()});
+          tx.create(firestore.doc(`users/${manager}/notifications/mention_${id}`),{
+            type:'mentions',actorUid:data.authorUid,
+            ...(authorRestaurantId ? {actorRestaurantId:authorRestaurantId} : {actorName:p?.displayName||'Food lover',actorHandle:p?.handle||''}),
+            recipientUid:manager,targetType:'post',targetId:id,targetRestaurantId:data.businessRestaurantId,post:id,read:false,createdAt:FieldValue.serverTimestamp(),
+          });
         }
         return post;
       });
     },
     async publicProfile(uid) {
-      try { await getAuth(app).getUser(uid); } catch { throw new MediaError(404,'This account is no longer available.'); }
-      const p=(await firestore.collection('users').doc(uid).get()).data();
+      if (typeof uid !== 'string' || !uid || uid.length>128 || uid.includes('/')) throw new MediaError(404,'This profile is not available.');
+      const account=await resolveUser(uid);
+      if(!account||account.disabled)throw new MediaError(404,'This account is no longer available.');
+      const p=(await users.doc(uid).get()).data();
       if(!p) throw new MediaError(404,'This profile is not available.');
-      return {uid, name:p.displayName || 'Food lover',handle:p.handle || '',bio:p.accountKind==='business' ? p.draft?.businessBio || '' : p.draft?.bio || ''};
+      if(p.accountKind==='business'){
+        const ids=await managedRestaurantIds(firestore,uid);
+        if(ids.length!==1)throw new MediaError(404,'This profile is not available.');
+        return {restaurantId:ids[0]};
+      }
+      return {uid,name:p.displayName||'Food lover',handle:p.handle||'',bio:p.draft?.bio||''};
     },
     async editPost(id, uid, metadata) {
       const ref = firestore.collection('posts').doc(id);
       await firestore.runTransaction(async tx => {
         const snapshot = await tx.get(ref); const post = snapshot.data();
-        assertEditable(post,uid);
-        const {expectedRevision,...changes}=metadata;
-        if(changes.businessRestaurantId){const restaurant=await tx.get(firestore.doc(`restaurants/${changes.businessRestaurantId}`));if(!restaurant.exists)throw new MediaError(404,'Restaurant unavailable.');if(changes.businessMenuItemId&&!(restaurant.data()?.menuItems||[]).some(i=>i.id===changes.businessMenuItemId))throw new MediaError(400,'Choose an item from this restaurant menu.');}else if(changes.businessMenuItemId)throw new MediaError(400,'Choose a restaurant for this menu item.');
+        assertEditable(post,uid,Date.now(),await readBusinessAccess(tx,post));
+        const {expectedRevision,authorRestaurantId,...changes}=metadata;
+        if(authorRestaurantId!==undefined)throw new MediaError(400,'The post author cannot change.');
+        if(changes.businessRestaurantId){const restaurant=await tx.get(firestore.doc(`restaurants/${changes.businessRestaurantId}`));if(!isDiscoverableRestaurant(restaurant.data()))throw new MediaError(404,'Restaurant unavailable.');if(changes.businessMenuItemId&&!(restaurant.data()?.menuItems||[]).some(i=>i.id===changes.businessMenuItemId))throw new MediaError(400,'Choose an item from this restaurant menu.');}else if(changes.businessMenuItemId)throw new MediaError(400,'Choose a restaurant for this menu item.');
         if(expectedRevision !== (post.revision || 0)) throw new MediaError(409,'This post changed on another device. Copy your changes, then reopen the latest version.');
         tx.update(ref, {...changes, revision:(post.revision || 0)+1, editedAt:FieldValue.serverTimestamp()});
       });
     },
     async deletePost(id, uid) {
       const ref = firestore.collection('posts').doc(id);
-      await firestore.runTransaction(async tx => {
-        const post = await tx.get(ref);
-        if (post.exists && post.data().authorUid !== uid) throw new MediaError(403, 'Only the author can delete this post.');
+      const deleted=await firestore.runTransaction(async tx => {
+        const post=(await tx.get(ref)).data();
+        if(!post)return null;
+        if(post.authorRestaurantId) {
+          if(!canManageRestaurant(await readBusinessAccess(tx,post),uid)) throw new MediaError(403,'Approved restaurant manager access required.');
+        } else if(post.authorUid!==uid) throw new MediaError(403,'Only the author can delete this post.');
         tx.delete(ref);
+        return post;
       });
+      if(!deleted)return null;
       await firestore.recursiveDelete(ref);
       const interactions=await firestore.collection('postInteractions').where('postId','==',id).get();
       for(const doc of interactions.docs) await doc.ref.delete();
+      return deleted;
     },
   };
 }

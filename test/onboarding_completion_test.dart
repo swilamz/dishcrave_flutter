@@ -106,10 +106,7 @@ void main() {
     final gate = Completer<void>();
     final directory = GateDirectory(gate: gate);
     final store = await openSetup(tester, directory);
-    await tester.tap(find.byKey(const ValueKey('setup-next')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('kind-reviewer')));
-    await tester.pumpAndSettle();
+    await selectSetupRole(tester, 'reviewer');
     await tester.tap(find.byKey(const ValueKey('setup-next')));
     await tester.pumpAndSettle();
     while (find.byKey(const ValueKey('setup-skip')).evaluate().isNotEmpty) {

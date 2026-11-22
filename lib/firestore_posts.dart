@@ -12,7 +12,7 @@ class FirestorePosts {
   final _uploads = <String, Map<String, String>>{};
   FoodPost decode(String id, Map<String, dynamic> j) => FoodPost(
     id: id,
-    revision: j['revision'] ?? 0,
+    revision: (j['revision'] as num?)?.toInt() ?? 0,
     createdAt: (j['createdAt'] as Timestamp?)?.toDate(),
     author: j['authorUid'],
     authorName: j['authorName'] ?? '',
@@ -21,6 +21,7 @@ class FirestorePosts {
     category: j['category'],
     location: j['location'] ?? '',
     restaurantId: j['restaurantId'],
+    authorRestaurantId: j['authorRestaurantId'] as String?,
     businessRestaurantId: j['businessRestaurantId'],
     businessMenuItemId: j['businessMenuItemId'],
     attachments: (j['media'] as List)
@@ -38,31 +39,8 @@ class FirestorePosts {
       .limit(50)
       .snapshots()
       .map(
-        (snapshot) => snapshot.docs.map((doc) {
-          final j = doc.data();
-          return FoodPost(
-            id: doc.id,
-            revision: (j['revision'] as num?)?.toInt() ?? 0,
-            createdAt: (j['createdAt'] as Timestamp?)?.toDate(),
-            author: j['authorUid'],
-            authorName: j['authorName'] ?? 'Food lover',
-            authorHandle: j['authorHandle'] ?? '',
-            caption: j['caption'],
-            category: j['category'],
-            location: j['location'] ?? '',
-            restaurantId: j['restaurantId'],
-            businessRestaurantId: j['businessRestaurantId'],
-            businessMenuItemId: j['businessMenuItemId'],
-            attachments: (j['media'] as List)
-                .map(
-                  (m) => PostMedia(
-                    'local-media:${m['mediaId']}',
-                    video: m['mediaType'] == 'video',
-                  ),
-                )
-                .toList(),
-          );
-        }).toList(),
+        (snapshot) =>
+            snapshot.docs.map((doc) => decode(doc.id, doc.data())).toList(),
       );
   Future<void> refresh() async {
     await db
@@ -98,6 +76,8 @@ class FirestorePosts {
       'category': post.category,
       'location': post.location,
       'restaurantId': post.restaurantId,
+      if (post.authorRestaurantId != null)
+        'authorRestaurantId': post.authorRestaurantId,
       'businessRestaurantId': post.businessRestaurantId,
       'businessMenuItemId': post.businessMenuItemId,
       'mediaIds': ids,

@@ -13,6 +13,7 @@ List<BusinessMenuItem> restaurantItems(RestaurantProfileData r) =>
         .toList();
 
 bool restaurantMatches(RestaurantProfileData r, String query) {
+  if (!r.discoverable) return false;
   final q = query.trim().toLowerCase();
   return '${r.name} ${r.text('nameAr')} ${r.category} ${r.location} ${restaurantItems(r).map((i) => i.name).join(' ')}'
       .toLowerCase()

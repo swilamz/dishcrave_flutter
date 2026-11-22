@@ -123,7 +123,7 @@ class _DishcraveAppState extends State<DishcraveApp> {
                   },
                 );
               }
-              if (!store.loaded || !authLoaded) {
+              if (!store.loaded || !authLoaded || store.profileResolving) {
                 return const Scaffold(
                   body: Center(child: CircularProgressIndicator()),
                 );

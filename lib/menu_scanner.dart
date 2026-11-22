@@ -64,10 +64,8 @@ class _MenuScannerScreenState extends State<MenuScannerScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final store = SocialScope.of(context);
-    final nextUid = store.accountKind == 'business'
-        ? store.profileUserId
-        : null;
-    final nextId = widget.restaurantId ?? nextUid;
+    final nextUid = store.profileUserId;
+    final nextId = widget.restaurantId ?? store.activeBusiness?.id;
     if (uid != nextUid || id != nextId) {
       if (uid != null && uid != nextUid) {
         final ownRoute = ModalRoute.of(context);
@@ -539,7 +537,7 @@ class _MenuScannerScreenState extends State<MenuScannerScreen> {
                         )
                       : Center(child: Text(l.msSetup));
                 }
-                if (!data.managers.contains(uid)) {
+                if (!data.canManage(uid)) {
                   return Center(child: Text(l.msOwnersOnly));
                 }
                 if (base == null) {

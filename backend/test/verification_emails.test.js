@@ -120,7 +120,9 @@ for(const status of ['approved','rejected','changes_requested'])test(`${status} 
  const decision=all.find(j=>j.data().type===`business_verification_${status}`);
  assert.ok(decision);assert.equal(decision.data().snapshot.publicReason,'Please check your address');
  assert.ok(all.every(j=>!JSON.stringify(j.data()).includes('INTERNAL ONLY')));
- assert.equal((await db.doc('restaurants/alice').get()).data().verificationStatus,status);
+ const listing=await db.doc('restaurants/alice').get();
+ assert.equal(listing.exists,status==='approved');
+ if(listing.exists)assert.equal(listing.data().verificationStatus,'approved');
  const owner=env.authenticatedContext('alice').firestore();
  const audit=(await db.collection('businessVerificationAudit').get()).docs[0];
  await assertFails(getDoc(doc(owner,audit.ref.path)));

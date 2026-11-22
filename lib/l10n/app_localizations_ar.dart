@@ -907,7 +907,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get completion47 =>
-      'تُحفظ تفاصيل نشاطك مع ملفك في Dishcrave. تظل الصفحة غير موثقة حتى نؤكدها.';
+      'انتقل إلى لوحة التحكم لتسجيل مطعمك أو طلب إدارة مطعم مدرج.';
 
   @override
   String get completion48 => 'تساعد اختياراتك في تخصيص المنشورات المقترحة لك.';
@@ -1629,7 +1629,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bizDraftHint =>
-      'أكمل بيانات مطعمك وأرسلها للتحقق. تظل مسودتك خاصة، وتبدأ الإحصاءات بعد إرسال الطلب.';
+      'أرسل بيانات مطعمك للتحقق منها. تبقى المسودة خاصة حتى تكتمل المراجعة.';
 
   @override
   String get bizValidEmail => 'أدخل بريدًا إلكترونيًا صالحًا للنشاط.';
@@ -2628,4 +2628,32 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bizClaimReview => 'طلب إدارة صفحة مطعم مُدرج';
+
+  @override
+  String get ownerAccountTitle => 'إعداد حسابك';
+
+  @override
+  String get ownerAccountHint => 'تبقى بيانات تسجيل الدخول واسم المدير خاصة.';
+
+  @override
+  String get ownerSwitchProfile => 'تبديل الملف الشخصي';
+
+  @override
+  String get ownerCustomerProfile => 'الملف الشخصي';
+
+  @override
+  String get ownerLogoSaved => 'تم تحديث شعار المطعم.';
+
+  @override
+  String get bizPendingDescription => 'طلبك قيد المراجعة.';
+
+  @override
+  String get ownerPublicEmail => 'البريد الإلكتروني العام للمطعم';
+
+  @override
+  String get ownerPublicPhone => 'رقم الهاتف العام للمطعم';
+
+  @override
+  String get ownerPublicContactInvalid =>
+      'أدخل بيانات اتصال صالحة أو اترك هذا الحقل فارغًا.';
 }

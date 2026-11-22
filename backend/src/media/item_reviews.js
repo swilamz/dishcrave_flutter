@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { MediaError } from './config.js';
+import { isDiscoverableRestaurant, optionalBusinessActor, resolveBusinessActor } from './business_identity.js';
 
 const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 export const itemReviewSchema = z.object({
@@ -9,6 +10,7 @@ export const itemReviewSchema = z.object({
   text: z.string().trim().max(2000).default(''),
   expectedRevision: z.number().int().min(0),
   requestId: z.string().regex(/^[A-Za-z0-9_-]{8,100}$/),
+  authorRestaurantId: optionalBusinessActor,
 }).strict();
 export const itemReviewId = (itemId, uid) => createHash('sha256').update(`${itemId}:${uid}`).digest('hex');
 
@@ -27,7 +29,7 @@ export function itemReviewService(db) {
       const [restaurant, prior, aggregate, profile] = await Promise.all([
         tx.get(root), tx.get(ref), tx.get(stats), tx.get(db.doc(`users/${uid}`)),
       ]);
-      if (!restaurant.exists || !profile.exists) throw new MediaError(404, 'Restaurant or account unavailable.');
+      if (!isDiscoverableRestaurant(restaurant.data()) || !profile.exists) throw new MediaError(404, 'Restaurant or account unavailable.');
       if ((restaurant.data().managerUids || []).includes(uid) || restaurant.data().ownerUid === uid) {
         throw new MediaError(403, 'You cannot review your own restaurant.');
       }
@@ -35,8 +37,14 @@ export function itemReviewService(db) {
         throw new MediaError(404, 'This menu item is no longer available.');
       }
       const old = prior.data();
+      if (old?.authorRestaurantId && data.authorRestaurantId!=null && old.authorRestaurantId!==data.authorRestaurantId) {
+        throw new MediaError(409,'The review author cannot change.');
+      }
+      const authorRestaurantId=(!remove||old?.authorRestaurantId)
+        ? await resolveBusinessActor(db,tx,uid,profile.data(),old?.authorRestaurantId??data.authorRestaurantId)
+        : null;
       if (!remove && old?.requestId === data.requestId) {
-        if (old.rating !== data.rating || old.text !== data.text) throw new MediaError(409, 'Review retry does not match.');
+        if (old.rating !== data.rating || old.text !== data.text || (old.authorRestaurantId??null)!==authorRestaurantId) throw new MediaError(409, 'Review retry does not match.');
         return {saved:true, revision:old.revision};
       }
       if (remove && !old) return {deleted:true};
@@ -53,7 +61,7 @@ export function itemReviewService(db) {
       if (remove) { tx.delete(ref); return {deleted:true}; }
       const revision = (old?.revision || 0) + 1;
       tx.set(ref, {uid, restaurantId:rid, itemId, rating:data.rating, text:data.text,
-        name:String(profile.data().displayName || 'Food lover').slice(0,120),
+        ...(authorRestaurantId ? {authorRestaurantId} : {name:String(profile.data().displayName || 'Food lover').slice(0,120)}),
         revision, requestId:data.requestId, createdAt:old?.createdAt || FieldValue.serverTimestamp(),
         updatedAt:FieldValue.serverTimestamp()});
       return {saved:true, revision};

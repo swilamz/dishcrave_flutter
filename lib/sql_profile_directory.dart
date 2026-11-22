@@ -64,9 +64,11 @@ class SqlProfileDirectory implements ProfileDirectory {
         : 'reviewer';
     await _send('PUT', '/v1/me/profile', {
       'displayName': displayName,
-      'username': handle,
-      'bio': kind == 'business' ? draft.businessBio : draft.bio,
-      'photoUrl': kind == 'business' ? draft.logo : draft.avatar,
+      if (kind != 'business') ...{
+        'username': handle,
+        'bio': draft.bio,
+        'photoUrl': draft.avatar,
+      },
       'cuisines': draft.cuisines,
       'diets': draft.diets,
       'priceBand': draft.priceBand,

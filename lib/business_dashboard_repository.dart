@@ -125,7 +125,7 @@ abstract class BusinessDashboardRepository {
     DateTime since, {
     required int days,
   });
-  Stream<String> reviewNote(String id);
+  Stream<String> reviewNote(String uid, {required String restaurantId});
   Future<List<FoodPost>> topPosts(List<FoodPost> posts);
 }
 
@@ -196,14 +196,14 @@ class FirestoreBusinessDashboardRepository
   }
 
   @override
-  Stream<String> reviewNote(String id) => db
-      .doc('businessApplications/$id')
-      .snapshots()
-      .map(
-        (row) => row.data()?['note'] is String
-            ? (row.data()!['note'] as String).trim()
-            : '',
-      );
+  Stream<String> reviewNote(String uid, {required String restaurantId}) =>
+      db.doc('businessApplications/$uid').snapshots().map((row) {
+        final application = row.data();
+        if ((application?['claimRestaurantId'] ?? uid) != restaurantId) {
+          return '';
+        }
+        return (application?['note'] as String? ?? '').trim();
+      });
   @override
   Future<List<FoodPost>> topPosts(List<FoodPost> posts) async {
     final scores = <String, int>{};

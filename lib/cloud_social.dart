@@ -30,10 +30,11 @@ class CloudSocial {
     String id,
     bool selected, {
     String? expectedUid,
+    String? actorRestaurantId,
   }) async {
     await media.socialRequest(
       '/v1/social/follow/$type/${Uri.encodeComponent(id)}',
-      {'selected': selected},
+      {'selected': selected, 'actorRestaurantId': ?actorRestaurantId},
       method: 'PUT',
       expectedUid: expectedUid,
     );

@@ -24,6 +24,9 @@ class _Profiles extends Fake implements RestaurantProfileRepository {
   }
 
   @override
+  Stream<List<FoodPost>> authoredPosts(String id, int limit) =>
+      Stream.value([]);
+  @override
   Stream<List<FoodPost>> mentions(String id, int limit) {
     mentionCalls++;
     return failMentions
@@ -72,7 +75,7 @@ class _Repository implements BusinessDashboardRepository {
   }
 
   @override
-  Stream<String> reviewNote(String id) {
+  Stream<String> reviewNote(String uid, {required String restaurantId}) {
     noteCalls++;
     return Stream.value(note);
   }
@@ -140,7 +143,6 @@ Future<void> _mount(
           repository: repo,
           now: () => _today,
           draftBuilder: (_) => const Text('Resume application'),
-          onApplication: () => route('application'),
           onProfile: (_) => route('profile'),
           onEdit: (_) => route('edit'),
           onMedia: (_) => route('media'),

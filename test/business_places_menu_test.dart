@@ -51,6 +51,8 @@ class _Repository extends Fake implements RestaurantProfileRepository {
   Stream<List<RestaurantFeedback>> feedback(String id, int limit) =>
       Stream.value([]);
   @override
+  Stream<List<Never>> authoredPosts(String id, int limit) => Stream.value([]);
+  @override
   Stream<List<Never>> mentions(String id, int limit) => Stream.value([]);
 }
 

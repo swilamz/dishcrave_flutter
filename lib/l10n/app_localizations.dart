@@ -1757,7 +1757,7 @@ abstract class AppLocalizations {
   /// No description provided for @completion47.
   ///
   /// In en, this message translates to:
-  /// **'Your business details save with your Dishcrave profile. The page stays unverified until Dishcrave confirms it.'**
+  /// **'Go to your dashboard to register your restaurant or request access to an existing listing.'**
   String get completion47;
 
   /// No description provided for @completion48.
@@ -3149,7 +3149,7 @@ abstract class AppLocalizations {
   /// No description provided for @bizDraftHint.
   ///
   /// In en, this message translates to:
-  /// **'Complete your restaurant details and submit for verification. Your draft stays private, and analytics begin after submission.'**
+  /// **'Submit your restaurant details for verification. Your draft stays private until review is complete.'**
   String get bizDraftHint;
 
   /// No description provided for @bizValidEmail.
@@ -4903,6 +4903,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Request to manage an existing listing'**
   String get bizClaimReview;
+
+  /// No description provided for @ownerAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your account'**
+  String get ownerAccountTitle;
+
+  /// No description provided for @ownerAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in details and manager name stay private.'**
+  String get ownerAccountHint;
+
+  /// No description provided for @ownerSwitchProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch profile'**
+  String get ownerSwitchProfile;
+
+  /// No description provided for @ownerCustomerProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal profile'**
+  String get ownerCustomerProfile;
+
+  /// No description provided for @ownerLogoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant logo updated.'**
+  String get ownerLogoSaved;
+
+  /// No description provided for @bizPendingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application is under review.'**
+  String get bizPendingDescription;
+
+  /// No description provided for @ownerPublicEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Public business email'**
+  String get ownerPublicEmail;
+
+  /// No description provided for @ownerPublicPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Public business phone'**
+  String get ownerPublicPhone;
+
+  /// No description provided for @ownerPublicContactInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid contact detail or leave this field blank.'**
+  String get ownerPublicContactInvalid;
 }
 
 class _AppLocalizationsDelegate

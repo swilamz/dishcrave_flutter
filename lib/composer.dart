@@ -305,6 +305,13 @@ class _CreateScreenState extends State<CreateScreen>
   }
 
   Future<void> preview() async {
+    final store = SocialScope.of(context);
+    final author = store.activeBusiness;
+    final principal = store.authorContext;
+    if (principal.business && author == null) {
+      notice(context, AppLocalizations.of(context).bdRestricted);
+      return;
+    }
     if (media.isEmpty) {
       notice(context, AppLocalizations.of(context).completion11);
       return;
@@ -340,6 +347,13 @@ class _CreateScreenState extends State<CreateScreen>
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (author != null) ...[
+                  Text(
+                    author.name,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: SizedBox(
@@ -381,6 +395,10 @@ class _CreateScreenState extends State<CreateScreen>
     if (!mounted) return;
     setState(() => previewing = false);
     if (accepted != true) return;
+    if (store.authorContext != principal) {
+      notice(context, AppLocalizations.of(context).bdRestricted);
+      return;
+    }
     setState(() => busy = true);
     final hashtags = tags.text
         .split(RegExp(r'[\s,]+'))
@@ -394,6 +412,7 @@ class _CreateScreenState extends State<CreateScreen>
       FoodPost(
         id: draftPostId ??= 'post-${DateTime.now().microsecondsSinceEpoch}',
         author: 'me',
+        authorRestaurantId: author?.id,
         attachments: List.of(media),
         caption:
             '${caption.text.trim()}${hashtags.isEmpty ? '' : '\n$hashtags'}',

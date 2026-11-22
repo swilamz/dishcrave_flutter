@@ -304,7 +304,7 @@
   "completion44": "Verify your\nnumber.",
   "completion45": "Where did you eat?",
   "completion46": "Write a few words about your experience.",
-  "completion47": "Your business details save with your Dishcrave profile. The page stays unverified until Dishcrave confirms it.",
+  "completion47": "Go to your dashboard to register your restaurant or request access to an existing listing.",
   "completion48": "Your choices shape the For you feed.",
   "completion49": "Your media is stored on your MacBook. Keep both devices on the same Wi-Fi while publishing.",
   "completion50": "Hey there, foodie! 👋",
@@ -550,7 +550,7 @@
   "bizReviewNotification": "reviewed your restaurant",
   "googleSignInFailed": "Google sign-in could not be completed. Please try again.",
   "bizDraftStatus": "Private draft",
-  "bizDraftHint": "Complete your restaurant details and submit for verification. Your draft stays private, and analytics begin after submission.",
+  "bizDraftHint": "Submit your restaurant details for verification. Your draft stays private until review is complete.",
   "bizValidEmail": "Enter a valid business email.",
   "bizValidPhone": "Enter a valid business phone number.",
   "bizMoreDetails": "Please provide more detail.",
@@ -971,5 +971,14 @@
         "format": "y"
       }
     }
-  }
+  },
+  "ownerAccountTitle": "Set up your account",
+  "ownerAccountHint": "Your sign-in details and manager name stay private.",
+  "ownerSwitchProfile": "Switch profile",
+  "ownerCustomerProfile": "Personal profile",
+  "ownerLogoSaved": "Restaurant logo updated.",
+  "bizPendingDescription": "Your application is under review.",
+  "ownerPublicEmail": "Public business email",
+  "ownerPublicPhone": "Public business phone",
+  "ownerPublicContactInvalid": "Enter a valid contact detail or leave this field blank."
 }

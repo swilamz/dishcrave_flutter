@@ -1,6 +1,4 @@
-import 'business.dart';
-import 'restaurant_logo.dart';
-import 'restaurant_profile_repository.dart';
+import 'social_actor.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -86,9 +84,19 @@ class _ConnectionsState extends State<ConnectionsScreen> {
                 return ListView(
                   children: [
                     for (final row in rows)
-                      restaurants
-                          ? RestaurantConnectionRow(id: row.id)
-                          : ConnectionRow(uid: row.id),
+                      if (restaurants)
+                        RestaurantConnectionRow(
+                          key: ValueKey(row.id),
+                          id: row.id,
+                        )
+                      else if (!widget.following &&
+                          row.data()['actorRestaurantId'] is String)
+                        RestaurantConnectionRow(
+                          key: ValueKey(row.id),
+                          id: row.data()['actorRestaurantId'] as String,
+                        )
+                      else
+                        ConnectionRow(key: ValueKey(row.id), uid: row.id),
                     if (rows.length == limit)
                       TextButton(
                         onPressed: () => setState(() => limit += 30),
@@ -105,39 +113,20 @@ class _ConnectionsState extends State<ConnectionsScreen> {
   }
 }
 
-class RestaurantConnectionRow extends StatefulWidget {
+class RestaurantConnectionRow extends StatelessWidget {
   const RestaurantConnectionRow({super.key, required this.id});
   final String id;
   @override
-  State<RestaurantConnectionRow> createState() =>
-      _RestaurantConnectionRowState();
-}
-
-class _RestaurantConnectionRowState extends State<RestaurantConnectionRow> {
-  late final request = FirebaseFirestore.instance
-      .collection('restaurants')
-      .doc(widget.id)
-      .get();
-  @override
-  Widget build(BuildContext context) =>
-      FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        future: request,
-        builder: (context, snapshot) {
-          final data = snapshot.data?.data();
-          if (data == null) return const SizedBox.shrink();
-          final r = RestaurantProfileData(widget.id, data);
-          return ListTile(
-            leading: RestaurantLogo(r, size: 44, radius: 12, decodeWidth: 132),
-            title: Text(r.name),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => RestaurantBusinessProfile(id: widget.id),
-              ),
-            ),
-          );
-        },
-      );
+  Widget build(BuildContext context) => SocialActor(
+    uid: '',
+    name: '',
+    restaurantId: id,
+    builder: (context, actor) => ListTile(
+      leading: actor.avatar(context, size: 44),
+      title: Text(actor.name),
+      onTap: actor.business == null ? null : () => actor.open(context),
+    ),
+  );
 }
 
 class ConnectionRow extends StatefulWidget {
@@ -154,6 +143,9 @@ class _ConnectionRowState extends State<ConnectionRow> {
   Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
     future: profile,
     builder: (context, snapshot) {
+      if (snapshot.data?['restaurantId'] case final String id) {
+        return RestaurantConnectionRow(id: id);
+      }
       final data = snapshot.data,
           name =
               data?['name'] as String? ?? AppLocalizations.of(context).profile;

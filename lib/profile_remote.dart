@@ -91,15 +91,13 @@ class FirestoreProfileDirectory implements ProfileDirectory {
     required String displayName,
     required String handle,
   }) async {
-    if (accountKind == 'business') {
-      draft.logo = await LocalMediaClient.shared.uploadAvatar(draft.logo);
-    } else {
+    if (accountKind != 'business' && draft.kind != 'business') {
       draft.avatar = await LocalMediaClient.shared.uploadAvatar(draft.avatar);
     }
     await _doc(userId).set({
       'email': draft.email,
       'displayName': displayName,
-      'handle': handle,
+      'handle': accountKind == 'business' ? '' : handle,
       'provider': draft.provider.isEmpty ? 'email' : draft.provider,
       'profileComplete': profileComplete,
       'accountKind': accountKind,

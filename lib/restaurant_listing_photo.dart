@@ -113,17 +113,20 @@ class RestaurantListingCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cover = Image.asset(
+      photo.asset,
+      fit: BoxFit.cover,
+      cacheWidth: 1000,
+      excludeFromSemantics: true,
+    );
+    if (photo.captureYear == null) return cover;
+
     final l = AppLocalizations.of(context);
     final reduceTransparency = MediaQuery.highContrastOf(context);
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(
-          photo.asset,
-          fit: BoxFit.cover,
-          cacheWidth: 1000,
-          excludeFromSemantics: true,
-        ),
+        cover,
         PositionedDirectional(
           start: 10,
           bottom: 10,
@@ -174,6 +177,7 @@ class RestaurantPhotoCredit extends StatelessWidget {
                 children: [
                   Text(photo.title),
                   Text('${photo.author} · ${photo.license}'),
+                  if (photo.captureYear == null) Text(photo.label(l)),
                   const SizedBox(height: 8),
                   Text(l.restaurantPhotoChanges),
                   TextButton(

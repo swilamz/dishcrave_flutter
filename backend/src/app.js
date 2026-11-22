@@ -135,9 +135,11 @@ export function createApp({ prisma }) {
 
   app.post('/v1/me/onboarding/complete', async (req, res, next) => {
     try {
-      if (!req.user.username || !req.user.displayName) {
+      if (!req.user.displayName || (req.user.role === 'reviewer' && !req.user.username)) {
         return res.status(400).json({
-          error: 'Add your name and username before finishing.',
+          error: req.user.role === 'business'
+            ? 'Add your account name before finishing.'
+            : 'Add your name and username before finishing.',
         });
       }
       const user = await prisma.user.update({
@@ -155,7 +157,7 @@ export function createApp({ prisma }) {
       const restaurants = await prisma.restaurant.findMany({
         orderBy: { createdAt: 'desc' },
         take: 50,
-        include: { owner: { select: { username: true, displayName: true } } },
+        omit: { ownerId: true },
       });
       res.json({ restaurants });
     } catch (error) {

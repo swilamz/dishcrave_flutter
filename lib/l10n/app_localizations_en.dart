@@ -883,7 +883,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completion47 =>
-      'Your business details save with your Dishcrave profile. The page stays unverified until Dishcrave confirms it.';
+      'Go to your dashboard to register your restaurant or request access to an existing listing.';
 
   @override
   String get completion48 => 'Your choices shape the For you feed.';
@@ -1614,7 +1614,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bizDraftHint =>
-      'Complete your restaurant details and submit for verification. Your draft stays private, and analytics begin after submission.';
+      'Submit your restaurant details for verification. Your draft stays private until review is complete.';
 
   @override
   String get bizValidEmail => 'Enter a valid business email.';
@@ -2628,4 +2628,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bizClaimReview => 'Request to manage an existing listing';
+
+  @override
+  String get ownerAccountTitle => 'Set up your account';
+
+  @override
+  String get ownerAccountHint =>
+      'Your sign-in details and manager name stay private.';
+
+  @override
+  String get ownerSwitchProfile => 'Switch profile';
+
+  @override
+  String get ownerCustomerProfile => 'Personal profile';
+
+  @override
+  String get ownerLogoSaved => 'Restaurant logo updated.';
+
+  @override
+  String get bizPendingDescription => 'Your application is under review.';
+
+  @override
+  String get ownerPublicEmail => 'Public business email';
+
+  @override
+  String get ownerPublicPhone => 'Public business phone';
+
+  @override
+  String get ownerPublicContactInvalid =>
+      'Enter a valid contact detail or leave this field blank.';
 }

@@ -9,9 +9,11 @@ class MenuMemoryRepository implements BusinessMenuRepository {
   MenuMemoryRepository({
     List<BusinessMenuItem> items = const [],
     String manager = 'owner',
+    String status = 'approved',
   }) : record = BusinessMenuData('restaurant', {
          'name': 'Test Café',
          'managerUids': [manager],
+         'verificationStatus': status,
          'menuVersion': 0,
          'menuItems': items.map((v) => v.toJson()).toList(),
        });
@@ -37,13 +39,14 @@ class MenuMemoryRepository implements BusinessMenuRepository {
     lastRequestId = requestId;
     if (pending != null) await pending!.future;
     if (fail) throw StateError('offline');
-    if (!record.managers.contains(uid) || record.revision != revision) {
+    if (!record.canManage(uid) || record.revision != revision) {
       throw StateError('conflict');
     }
     savedItems = List.of(items);
     record = BusinessMenuData(id, {
       'name': record.name,
       'managerUids': record.managers,
+      'verificationStatus': 'approved',
       'menuVersion': revision + 1,
       'menuItems': items.map((v) => v.toJson()).toList(),
     });
