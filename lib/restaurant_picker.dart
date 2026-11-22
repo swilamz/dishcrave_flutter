@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'business_menu.dart';
-import 'restaurant_media_viewer.dart';
+import 'restaurant_logo.dart';
 import 'l10n/app_localizations.dart';
 import 'restaurant_profile_repository.dart';
 
@@ -140,17 +140,11 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
                         ),
                       for (final r in rows)
                         ListTile(
-                          leading: SizedBox.square(
-                            dimension: 44,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: restaurantImage(
-                                context,
-                                r.logo,
-                                BoxFit.cover,
-                                100,
-                              ),
-                            ),
+                          leading: RestaurantLogo(
+                            r,
+                            size: 44,
+                            radius: 12,
+                            decodeWidth: 100,
                           ),
                           title: Text(r.name),
                           subtitle: Text(

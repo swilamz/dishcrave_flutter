@@ -8,8 +8,7 @@ import 'restaurant_picker.dart';
 import 'restaurant_profile_repository.dart';
 import 'widgets.dart';
 
-/// Never assigns guessed coordinates to imported listings. Maps receives the
-/// researched address; the provider resolves it and lets the visitor confirm.
+/// Opens the verified place in Maps when a provider ID is known.
 class RestaurantDirections extends StatefulWidget {
   const RestaurantDirections({super.key, required this.query});
   final String query;
@@ -60,7 +59,7 @@ class _RestaurantDirectionsState extends State<RestaurantDirections> {
                           ),
                         ),
                         trailing: IconButton(
-                          tooltip: l.dirAddressOnly,
+                          tooltip: l.rpDirections,
                           icon: const Icon(Icons.directions_outlined),
                           onPressed: () async {
                             final uri = RestaurantProfileData(

@@ -1,5 +1,6 @@
 import 'business.dart';
-import 'remote_media_image.dart';
+import 'restaurant_logo.dart';
+import 'restaurant_profile_repository.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -124,13 +125,10 @@ class _RestaurantConnectionRowState extends State<RestaurantConnectionRow> {
         builder: (context, snapshot) {
           final data = snapshot.data?.data();
           if (data == null) return const SizedBox.shrink();
+          final r = RestaurantProfileData(widget.id, data);
           return ListTile(
-            leading: SizedBox(
-              width: 44,
-              height: 44,
-              child: RemoteMediaImage(data['logoId']),
-            ),
-            title: Text(data['name']),
+            leading: RestaurantLogo(r, size: 44, radius: 12, decodeWidth: 132),
+            title: Text(r.name),
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(

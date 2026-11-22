@@ -72,6 +72,7 @@ Widget restaurantImage(
   BoxFit fit,
   int? decodeWidth, {
   bool thumbnail = false,
+  Widget Function(VoidCallback retry)? errorBuilder,
 }) {
   final scheme = Theme.of(context).colorScheme;
   if (id.isEmpty) {
@@ -89,16 +90,18 @@ Widget restaurantImage(
     fit: fit,
     decodeWidth: decodeWidth,
     thumbnail: thumbnail,
-    errorBuilder: (retry) => ColoredBox(
-      color: scheme.surfaceContainerHighest,
-      child: Center(
-        child: IconButton(
-          onPressed: retry,
-          tooltip: AppLocalizations.of(context).retry,
-          icon: Icon(Icons.refresh, color: scheme.onSurfaceVariant),
+    errorBuilder:
+        errorBuilder ??
+        (retry) => ColoredBox(
+          color: scheme.surfaceContainerHighest,
+          child: Center(
+            child: IconButton(
+              onPressed: retry,
+              tooltip: AppLocalizations.of(context).retry,
+              icon: Icon(Icons.refresh, color: scheme.onSurfaceVariant),
+            ),
+          ),
         ),
-      ),
-    ),
   );
 }
 

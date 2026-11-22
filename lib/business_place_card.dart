@@ -6,6 +6,7 @@ import 'restaurant_picker.dart';
 import 'l10n/app_localizations.dart';
 import 'restaurant_media_viewer.dart';
 import 'restaurant_listing_photo.dart';
+import 'restaurant_logo.dart';
 import 'restaurant_profile_repository.dart';
 import 'social_store.dart';
 import 'widgets.dart';
@@ -283,19 +284,12 @@ class _BusinessPlaceCardState extends State<BusinessPlaceCard> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox.square(
-                    dimension: 32,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child:
-                          (widget.imageBuilder ??
-                          (id, fit, width) => restaurantImage(
-                            context,
-                            id,
-                            fit,
-                            width,
-                          ))(r.logo, BoxFit.contain, 120),
-                    ),
+                  RestaurantLogo(
+                    r,
+                    size: 32,
+                    radius: 8,
+                    decodeWidth: 120,
+                    imageBuilder: widget.imageBuilder,
                   ),
                   const SizedBox(width: 8),
                   Expanded(

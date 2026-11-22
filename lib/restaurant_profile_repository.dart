@@ -39,13 +39,15 @@ class RestaurantProfileData {
       values['managerUids'] is List &&
       (values['managerUids'] as List).contains(uid);
 
-  /// A genuine stored address/place description; never fabricated coordinates.
+  /// Prefer an exact provider listing when one is available.
   Uri? get directionsUri {
-    final destination = address.isNotEmpty ? address : location;
+    final destination = location;
     if (destination.isEmpty) return null;
+    final placeId = text('googlePlaceId');
     return Uri.https('www.google.com', '/maps/dir/', {
       'api': '1',
       'destination': [name, destination].where((v) => v.isNotEmpty).join(', '),
+      if (placeId.isNotEmpty) 'destination_place_id': placeId,
     });
   }
 }

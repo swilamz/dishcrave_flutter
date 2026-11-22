@@ -187,6 +187,10 @@ void main() {
         r.directionsUri!.queryParameters['destination'],
         'Starbucks, Alexandria, Egypt',
       );
+      expect(
+        r.directionsUri!.queryParameters,
+        isNot(contains('destination_place_id')),
+      );
       expect(RestaurantProfileData('id', {}).directionsUri, isNull);
       expect(
         RestaurantProfileData('id', {'verificationStatus': 'pending'}).verified,
@@ -200,6 +204,23 @@ void main() {
       );
     },
   );
+
+  test('verified San Stefano Place ID selects the exact Starbucks branch', () {
+    final restaurant = RestaurantProfileData('starbucks', {
+      'name': 'Starbucks',
+      'address':
+          'San Stefano Grand Plaza Mall, El Geish Road, Alexandria, Egypt',
+      'googlePlaceId': 'ChIJBc8zSy7F9RQR5mNni7V4Rxs',
+    });
+    final uri = restaurant.directionsUri!;
+    expect(uri.host, 'www.google.com');
+    expect(uri.path, '/maps/dir/');
+    expect(uri.queryParameters, {
+      'api': '1',
+      'destination': 'Starbucks, San Stefano Grand Plaza Mall, El Geish Road, Alexandria, Egypt',
+      'destination_place_id': 'ChIJBc8zSy7F9RQR5mNni7V4Rxs',
+    });
+  });
   for (final locale in ['en', 'ar']) {
     for (final brightness in Brightness.values) {
       for (final width in [320.0, 430.0]) {

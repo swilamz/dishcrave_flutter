@@ -84,6 +84,7 @@ flutter:
     - assets/app-icon.png
     - assets/food/
     - assets/restaurant-covers/
+    - assets/restaurant-logos/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -17,6 +17,7 @@ import 'public_profile.dart';
 import 'relative_time.dart';
 import 'restaurant_media_viewer.dart';
 import 'restaurant_listing_photo.dart';
+import 'restaurant_logo.dart';
 import 'restaurant_profile_repository.dart';
 import 'social_models.dart';
 import 'social_store.dart';
@@ -289,9 +290,12 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                           .outlineVariant,
                                     ),
                                   ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(13),
-                                    child: image(r.logo, BoxFit.contain, 240),
+                                  child: RestaurantLogo(
+                                    r,
+                                    size: 64,
+                                    radius: 13,
+                                    decodeWidth: 240,
+                                    imageBuilder: widget.imageBuilder,
                                   ),
                                 ),
                                 const SizedBox(width: 12),

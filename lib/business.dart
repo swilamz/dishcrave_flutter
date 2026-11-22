@@ -1,5 +1,6 @@
 import 'restaurant_picker.dart';
 import 'restaurant_profile_repository.dart';
+import 'restaurant_logo.dart';
 import 'business_claim.dart';
 import 'menu_scanner.dart';
 import 'dish_plate_icon.dart';
@@ -785,34 +786,26 @@ class BusinessDirectory extends StatelessWidget {
             return Text(AppLocalizations.of(context).bizLoadError);
           }
           if (!snapshot.hasData) return const LinearProgressIndicator();
-          final rows = snapshot.data!.docs.where(
-            (d) =>
-                restaurantMatches(RestaurantProfileData(d.id, d.data()), query),
-          );
+          final rows = snapshot.data!.docs
+              .map((d) => RestaurantProfileData(d.id, d.data()))
+              .where((r) => restaurantMatches(r, query));
           return Column(
             children: [
-              for (final d in rows)
+              for (final r in rows)
                 ListTile(
-                  leading: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: (d.data()['logoId'] as String? ?? '').isEmpty
-                        ? const Icon(Icons.storefront_outlined)
-                        : RemoteMediaImage(d.data()['logoId']),
+                  leading: RestaurantLogo(
+                    r,
+                    size: 44,
+                    radius: 12,
+                    decodeWidth: 132,
                   ),
-                  title: Text(d.data()['name']),
-                  subtitle: Text(
-                    d.data()['address'] as String? ??
-                        d.data()['location'] as String? ??
-                        '',
-                  ),
-                  trailing: d.data()['verificationStatus'] == 'approved'
-                      ? const BrandIcon(Icons.verified)
-                      : null,
+                  title: Text(r.name),
+                  subtitle: Text(r.location),
+                  trailing: r.verified ? const BrandIcon(Icons.verified) : null,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => RestaurantBusinessProfile(id: d.id),
+                      builder: (_) => RestaurantBusinessProfile(id: r.id),
                     ),
                   ),
                 ),
@@ -1186,15 +1179,17 @@ class SavedBusinessPlaces extends StatelessWidget {
                   .collection('restaurants')
                   .doc(d.id)
                   .get(),
-              builder: (context, r) {
-                final data = r.data?.data();
+              builder: (context, snapshot) {
+                final data = snapshot.data?.data();
                 if (data == null) return const SizedBox.shrink();
+                final r = RestaurantProfileData(d.id, data);
                 return ListTile(
-                  title: Text(data['name']),
-                  leading: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: RemoteMediaImage(data['logoId']),
+                  title: Text(r.name),
+                  leading: RestaurantLogo(
+                    r,
+                    size: 44,
+                    radius: 12,
+                    decodeWidth: 132,
                   ),
                   onTap: () => Navigator.push(
                     context,

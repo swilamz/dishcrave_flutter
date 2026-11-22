@@ -9,6 +9,7 @@ import 'post_widgets.dart';
 import 'public_profile.dart';
 import 'relative_time.dart';
 import 'restaurant_media_viewer.dart';
+import 'restaurant_logo.dart';
 import 'restaurant_profile_repository.dart';
 import 'social_models.dart';
 import 'widgets.dart';
@@ -220,9 +221,12 @@ class _OwnerContentState extends State<_OwnerContent> {
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: scheme.outlineVariant),
                           ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: image(r.logo, BoxFit.contain, 240),
+                          child: RestaurantLogo(
+                            r,
+                            size: 58,
+                            radius: 12,
+                            decodeWidth: 240,
+                            imageBuilder: widget.config.imageBuilder,
                           ),
                         ),
                         const SizedBox(width: 12),
