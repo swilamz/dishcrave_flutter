@@ -1,6 +1,7 @@
-// Threaded comments: immutable uid/text/parentId/createdAt and either a
-// personal name or authorRestaurantId. Business identity resolves from the
-// restaurant document, which controls verification, suspension and managers.
+// Threaded comments: trusted server writes uid/text/parentId/createdAt and
+// either a personal name or authorRestaurantId after verifying authorship.
+// Post likes and comments share a server-written engagement/summary document
+// with exact integer likes, comments and revision values for each post.
 // Comment likes: deterministic UID document containing only createdAt.
 // publicProfiles: server-owned legacy user avatar references and counters.
 // Business accounts' retained person profiles are readable only by themselves.
@@ -46,24 +47,11 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if false;
     }
-    // Interactions contain only uid, postId, kind, text and server timestamp.
-    function isValidInteraction(data) {
-      return data.keys().hasOnly(['uid','postId','kind','text','createdAt'])
-        && data.uid == request.auth.uid
-        && data.postId is string && data.postId.size() >= 8 && data.postId.size() <= 100
-        && exists(/databases/$(database)/documents/posts/$(data.postId))
-        && data.kind in ['like','comment']
-        && data.text is string && data.text.size() <= 1000
-        && (data.kind == 'like' ? data.text == '' : data.text.size() > 0)
-        && data.createdAt == request.time;
-    }
     match /postInteractions/{interactionId} {
       allow read: if signedIn();
-      allow create, update: if signedIn() && isValidInteraction(request.resource.data)
-        && (request.resource.data.kind == 'like'
-          ? interactionId == request.auth.uid + '_' + request.resource.data.postId + '_like'
-          : !exists(/databases/$(database)/documents/postInteractions/$(interactionId)));
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      // Keep historical reads and the viewer's like lookup. The trusted
+      // service updates each like and its post summary in one transaction.
+      allow write: if false;
     }
     function isValidSave(data) {
       return data.keys().hasOnly(['createdAt']) && data.createdAt == request.time;
@@ -79,34 +67,9 @@ service cloud.firestore {
       let profile = /databases/$(database)/documents/users/$(uid);
       return exists(profile) && get(profile).data.get('accountKind', '') == 'business';
     }
-    function validCommentAuthor(data) {
-      let rid = data.get('authorRestaurantId', null);
-      return data.uid == request.auth.uid && (
-        (rid == null && data.keys().hasOnly(['uid','name','text','parentId','createdAt'])
-          && data.name is string && data.name.size() > 0 && data.name.size() <= 64
-          && !isBusinessAccount(request.auth.uid))
-        || (rid != null
-          && data.keys().hasOnly(['uid','authorRestaurantId','text','parentId','createdAt'])
-          && manager(rid))
-      );
-    }
-    function validComment(data, postId) {
-      return validCommentAuthor(data)
-        && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
-        && data.createdAt == request.time
-        && exists(/databases/$(database)/documents/posts/$(postId))
-        && (data.parentId == null || (data.parentId is string && data.parentId.size() <= 100
-          && get(/databases/$(database)/documents/posts/$(postId)/comments/$(data.parentId)).data.parentId == null));
-    }
     match /posts/{postId}/comments/{commentId} {
       allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
-      allow create: if signedIn() && validComment(request.resource.data, postId);
-      allow update: if false; // Immutable comments; retries read the existing document.
-      allow delete: if signedIn() && (
-        resource.data.get('authorRestaurantId', null) == null
-          ? resource.data.uid == request.auth.uid
-          : manager(resource.data.authorRestaurantId)
-      );
+      allow write: if false;
       match /likes/{uid} {
         allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
         allow create, update: if signedIn() && uid == request.auth.uid
@@ -120,6 +83,10 @@ service cloud.firestore {
       // Admin publish validates disk ownership and completion. Clients cannot
       // forge post metadata, change authors, or attach arbitrary media IDs.
       allow write: if false;
+      match /engagement/summary {
+        allow get: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
+        allow list, write: if false;
+      }
     }
     match /publicProfiles/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || !isBusinessAccount(uid));

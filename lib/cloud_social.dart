@@ -6,12 +6,20 @@ class CloudSocial {
   CloudSocial(this.db, this.media);
   final FirebaseFirestore db;
   final LocalMediaClient media;
-  Stream<Set<String>> following(String uid, {bool restaurants = false}) => db
+  Stream<({Set<String> ids, bool cached})> following(
+    String uid, {
+    bool restaurants = false,
+  }) => db
       .collection('users')
       .doc(uid)
       .collection(restaurants ? 'followingRestaurants' : 'following')
-      .snapshots()
-      .map((s) => s.docs.map((d) => d.id).toSet());
+      .snapshots(includeMetadataChanges: true)
+      .map(
+        (s) => (
+          ids: s.docs.map((d) => d.id).toSet(),
+          cached: s.metadata.isFromCache,
+        ),
+      );
   Stream<int> followerCount(String uid) => db
       .collection('publicProfiles')
       .doc(uid)

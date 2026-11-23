@@ -52,45 +52,57 @@ class _MediaCarouselState extends State<MediaCarousel> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        PageView.builder(
-          controller: controller,
-          itemCount: widget.items.length,
-          onPageChanged: (i) => setState(() => page = i),
-          itemBuilder: (context, i) {
-            final item = widget.items[i];
-            return Semantics(
-              label:
-                  '${item.video ? 'Video' : 'Photo'} ${i + 1} of ${widget.items.length}',
-              child: !item.video
-                  ? FoodImage(item.path)
-                  : widget.playVideos && i == page && widget.active
-                  ? VideoMedia(item.path, key: ValueKey(item.path))
-                  : ColoredBox(
-                      color: Theme.of(context).colorScheme.primary,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (item.path.startsWith('local-media:'))
-                            RemoteMediaImage(
-                              item.path.substring(12),
-                              thumbnail: true,
-                            ),
-                          Center(
-                            child: IconButton(
-                              tooltip: 'Open video',
-                              onPressed: widget.onOpenVideo == null
-                                  ? null
-                                  : () => widget.onOpenVideo!(i),
-                              icon: BrandIcon(
-                                Icons.play_circle_outline,
-                                color: Colors.white,
-                                size: 64,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final extent = constraints.biggest.longestSide;
+            final pixels = extent.isFinite
+                ? extent * MediaQuery.devicePixelRatioOf(context)
+                : 1000.0;
+            // Buckets share decodes across small layout changes. The cap also
+            // bounds decoded memory for the largest media slots.
+            final decodeSize = ((pixels / 128).ceil() * 128).clamp(128, 1600);
+            return PageView.builder(
+              controller: controller,
+              itemCount: widget.items.length,
+              onPageChanged: (i) => setState(() => page = i),
+              itemBuilder: (context, i) {
+                final item = widget.items[i];
+                return Semantics(
+                  label:
+                      '${item.video ? 'Video' : 'Photo'} ${i + 1} of ${widget.items.length}',
+                  child: !item.video
+                      ? FoodImage(item.path, decodeSize: decodeSize)
+                      : widget.playVideos && i == page && widget.active
+                      ? VideoMedia(item.path, key: ValueKey(item.path))
+                      : ColoredBox(
+                          color: Theme.of(context).colorScheme.primary,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (item.path.startsWith('local-media:'))
+                                RemoteMediaImage(
+                                  item.path.substring(12),
+                                  thumbnail: true,
+                                  decodeWidth: 480,
+                                ),
+                              Center(
+                                child: IconButton(
+                                  tooltip: 'Open video',
+                                  onPressed: widget.onOpenVideo == null
+                                      ? null
+                                      : () => widget.onOpenVideo!(i),
+                                  icon: BrandIcon(
+                                    Icons.play_circle_outline,
+                                    color: Colors.white,
+                                    size: 64,
+                                  ),
+                                ),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                );
+              },
             );
           },
         ),

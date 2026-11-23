@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show VoidCallback, kReleaseMode;
 import 'package:http/http.dart' as http;
 
 class MediaFailure implements Exception {
@@ -12,6 +14,20 @@ class MediaFailure implements Exception {
   final String? code;
   @override
   String toString() => message;
+}
+
+typedef MediaImageRequest = ({Future<Uint8List> bytes, VoidCallback cancel});
+
+class _ImageDownload {
+  final _abort = Completer<void>();
+  Future<void> get aborted => _abort.future;
+  bool get cancelled => _abort.isCompleted;
+  late final Future<Uint8List> bytes;
+  int subscribers = 0;
+
+  void cancel() {
+    if (!cancelled) _abort.complete();
+  }
 }
 
 /// Stable IDs are persisted; the development LAN address is never saved in posts.
@@ -43,6 +59,8 @@ class LocalMediaClient {
   final http.Client _client;
   final http.Client Function() _uploadClient;
   String? get userId => _userId();
+  int get mediaSessionVersion => _mediaSession;
+
   Uri uri(String path) {
     final base = Uri.tryParse(baseUrl);
     if (base == null ||
@@ -71,9 +89,11 @@ class LocalMediaClient {
   Future<({Uri url, Map<String, String> headers})> videoSource(
     String id,
   ) async {
-    final owner = userId;
+    final owner = _observeAccount();
+    final session = _mediaSession;
     final auth = await headers();
     _checkUser(owner);
+    if (session != _mediaSession) throw _mediaCancelled;
     return (url: uri('/v1/media/$id'), headers: auth);
   }
 
@@ -286,60 +306,196 @@ class LocalMediaClient {
     }
   }
 
-  final _imageCache = <String, (DateTime, Uint8List)>{};
+  static const _imageBudget = 24 * 1024 * 1024;
+  static const _imageEntryLimit = 128;
+  static const _imageExpiry = Duration(minutes: 1);
+  static const _mediaCancelled = MediaFailure(
+    'The media request was cancelled.',
+  );
+  final _imageCache = <(String, bool), (DateTime, Uint8List)>{};
+  final _downloads = <(String, bool), _ImageDownload>{};
+  String? _mediaOwner;
+  int _mediaSession = 0;
+  int _cacheVersion = 0;
   int _cachedBytes = 0;
+
+  String? _observeAccount() {
+    final owner = userId;
+    if (_mediaOwner != owner) {
+      clearSession();
+      _mediaOwner = owner;
+    }
+    return owner;
+  }
+
   void clearCache() {
+    _cacheVersion++;
     _imageCache.clear();
     _cachedBytes = 0;
   }
 
+  /// Invalidates pending downloads and cached bytes even if the same UID
+  /// immediately signs back in.
+  void clearSession() {
+    _mediaSession++;
+    _mediaOwner = null;
+    for (final download in _downloads.values) {
+      download.cancel();
+    }
+    _downloads.clear();
+    clearCache();
+  }
+
+  void evictImage(String id, {bool thumbnail = false}) {
+    final removed = _imageCache.remove((id, thumbnail));
+    if (removed != null) _cachedBytes -= removed.$2.length;
+  }
+
   Future<Uint8List> image(String id, {bool thumbnail = false}) async {
-    final key = '${userId ?? ''}/$id/$thumbnail';
-    final cached = _imageCache[key];
-    if (cached != null && DateTime.now().difference(cached.$1).inSeconds < 60) {
-      return cached.$2;
+    final request = requestImage(id, thumbnail: thumbnail);
+    try {
+      return await request.bytes;
+    } finally {
+      request.cancel();
     }
-    final bytes = await _loadImage(id, thumbnail: thumbnail);
+  }
+
+  MediaImageRequest requestImage(String id, {bool thumbnail = false}) {
+    final owner = _observeAccount();
+    if (owner == null) {
+      return (
+        bytes: Future.error(
+          const MediaFailure('Please sign in to view media.'),
+        ),
+        cancel: () {},
+      );
+    }
+    final key = (id, thumbnail);
+    final cached = _imageCache.remove(key);
     if (cached != null) {
+      if (DateTime.now().difference(cached.$1) < _imageExpiry) {
+        // Reinserting moves the entry to the end of the LRU map.
+        _imageCache[key] = cached;
+        final session = _mediaSession;
+        return (
+          bytes: Future.value(cached.$2).then((bytes) {
+            _checkUser(owner);
+            if (session != _mediaSession) throw _mediaCancelled;
+            return bytes;
+          }),
+          cancel: () {},
+        );
+      }
       _cachedBytes -= cached.$2.length;
-      _imageCache.remove(key);
     }
+    final download = _downloads.putIfAbsent(
+      key,
+      () => _startImageDownload(key, owner),
+    );
+    download.subscribers++;
+    var released = false;
+    return (
+      bytes: download.bytes,
+      cancel: () {
+        if (released) return;
+        released = true;
+        if (--download.subscribers == 0 &&
+            identical(_downloads[key], download)) {
+          _downloads.remove(key);
+          download.cancel();
+        }
+      },
+    );
+  }
+
+  _ImageDownload _startImageDownload((String, bool) key, String owner) {
+    final (id, thumbnail) = key;
+    final download = _ImageDownload();
+    final version = _cacheVersion;
+    download.bytes = () async {
+      final measurement = developer.TimelineTask()
+        ..start('media.image.download', arguments: {'thumbnail': thumbnail});
+      int? bytesReceived;
+      try {
+        final bytes = await _loadImage(
+          id,
+          owner,
+          download,
+          thumbnail: thumbnail,
+        );
+        _checkUser(owner);
+        if (download.cancelled) throw _mediaCancelled;
+        if (_cacheVersion == version) _cacheImage(key, bytes);
+        bytesReceived = bytes.length;
+        return bytes;
+      } finally {
+        if (identical(_downloads[key], download)) _downloads.remove(key);
+        download.cancel();
+        measurement.finish(arguments: {'bytes': bytesReceived});
+      }
+    }();
+    return download;
+  }
+
+  void _cacheImage((String, bool) key, Uint8List bytes) {
     while (_imageCache.isNotEmpty &&
-        _cachedBytes + bytes.length > 24 * 1024 * 1024) {
+        (_imageCache.length >= _imageEntryLimit ||
+            _cachedBytes + bytes.length > _imageBudget)) {
       final removed = _imageCache.remove(_imageCache.keys.first)!;
       _cachedBytes -= removed.$2.length;
     }
-    if (bytes.length <= 24 * 1024 * 1024) {
-      _imageCache[key] = (DateTime.now(), bytes);
-      _cachedBytes += bytes.length;
-    }
-    return bytes;
+    _imageCache[key] = (DateTime.now(), bytes);
+    _cachedBytes += bytes.length;
   }
 
-  Future<Uint8List> _loadImage(String id, {bool thumbnail = false}) async {
-    final owner = userId;
+  Future<Uint8List> _loadImage(
+    String id,
+    String owner,
+    _ImageDownload download, {
+    required bool thumbnail,
+  }) async {
+    const timeout = Duration(seconds: 25);
     try {
       final url = uri('/v1/media/$id${thumbnail ? '/thumbnail' : ''}');
-      Future<http.Response> read(bool refresh) async {
+      Future<http.StreamedResponse> read(bool refresh) async {
         final auth = await headers(refresh: refresh);
         _checkUser(owner);
-        final request = http.Request('GET', url)..followRedirects = false;
+        if (download.cancelled) throw _mediaCancelled;
+        final request = http.AbortableRequest(
+          'GET',
+          url,
+          abortTrigger: download.aborted,
+        )..followRedirects = false;
         request.headers.addAll(auth);
-        final response = await _client
-            .send(request)
-            .timeout(const Duration(seconds: 25));
-        return http.Response.fromStream(response)
-            .timeout(const Duration(seconds: 25));
+        return _client.send(request).timeout(timeout);
       }
 
       var response = await read(false);
-      if (response.statusCode == 401) response = await read(true);
+      if (response.statusCode == 401) {
+        await response.stream.listen(null).cancel();
+        response = await read(true);
+      }
       _checkUser(owner);
-      if (response.statusCode != 200) {
+      if (response.statusCode != 200 ||
+          (response.contentLength ?? 0) > _imageBudget) {
+        await response.stream.listen(null).cancel();
         throw const MediaFailure('Media is unavailable.');
       }
-      return response.bodyBytes;
+      Future<Uint8List> readBody() async {
+        final bytes = BytesBuilder(copy: false);
+        await for (final chunk in response.stream) {
+          if (download.cancelled) throw _mediaCancelled;
+          if (bytes.length + chunk.length > _imageBudget) {
+            throw const MediaFailure('Media is unavailable.');
+          }
+          bytes.add(chunk);
+        }
+        return bytes.takeBytes();
+      }
+
+      return await readBody().timeout(timeout);
     } catch (_) {
+      if (download.cancelled) throw _mediaCancelled;
       throw const MediaFailure(
         'Media unavailable. Check Tailscale or the local Wi-Fi connection and confirm the MacBook server is running.',
       );

@@ -2656,4 +2656,29 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ownerPublicContactInvalid =>
       'أدخل بيانات اتصال صالحة أو اترك هذا الحقل فارغًا.';
+
+  @override
+  String get feedOffline =>
+      'أنت غير متصل بالإنترنت. اتصل لتحميل أحدث المنشورات.';
+
+  @override
+  String get feedRefreshFailed => 'تعذّر تحديث الخلاصة. أعد المحاولة.';
+
+  @override
+  String get feedNewPosts => 'عرض المنشورات الجديدة';
+
+  @override
+  String get feedLoadFailed => 'تعذّر تحميل الخلاصة. أعد المحاولة.';
+
+  @override
+  String get feedMoreFailed => 'تعذّر تحميل المزيد من المنشورات.';
+
+  @override
+  String get feedEmpty => 'لا توجد منشورات بعد';
+
+  @override
+  String get feedEmptyDetail => 'ستظهر القصص الجديدة هنا.';
+
+  @override
+  String get feedPostUnavailable => 'هذا المنشور لم يعد متاحًا.';
 }

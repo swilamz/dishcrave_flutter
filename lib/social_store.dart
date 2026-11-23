@@ -1,13 +1,17 @@
 import 'dart:convert';
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'profile_draft.dart';
 import 'cloud_social.dart';
+import 'feed_timeline.dart';
 import 'firestore_posts.dart';
 import 'local_media_client.dart';
+import 'post_engagement.dart';
 import 'profile_remote.dart';
 import 'social_models.dart';
 import 'data.dart';
@@ -110,67 +114,79 @@ class SocialStore extends ChangeNotifier {
       ? null
       : CloudSocial(remotePosts!.db, remotePosts!.media);
   final _socialSubscriptions = <StreamSubscription>[];
-  final _followingSubscriptions = <StreamSubscription>[];
-  final _followingPosts = <String, Map<String, FoodPost>>{};
-  final _followingErrors = <String>{};
-  bool get followingFeedHasError => _followingErrors.isNotEmpty;
-  List<FoodPost> get followingFeed {
-    final combined = <String, FoodPost>{
-      for (final group in _followingPosts.values) ...group,
-    };
-    final result = combined.values.toList()
-      ..sort(
-        (a, b) => (b.createdAt ?? DateTime(2000)).compareTo(
-          a.createdAt ?? DateTime(2000),
-        ),
-      );
-    return result.take(50).toList();
+  late final FeedTimeline? homeTimeline = _timeline('home');
+  late final FeedTimeline? followingTimeline = _timeline('following');
+  FeedTimeline? _timeline(String name) {
+    final remote = remotePosts;
+    return remote == null
+        ? null
+        : FeedTimeline(
+            name: name,
+            watchPost: remote.watchPost,
+            connectionError: (error) =>
+                error is TimeoutException ||
+                (error is FirebaseException &&
+                    ['unavailable', 'deadline-exceeded'].contains(error.code)),
+          );
   }
 
-  void watchFollowingFeed() {
-    for (final sub in _followingSubscriptions) {
-      sub.cancel();
+  Set<String>? _timelineFollowedUsers, _timelineFollowedRestaurants;
+  bool _followingUsersLoaded = false, _followingRestaurantsLoaded = false;
+  bool _followingRequested = false;
+  Timer? _followingDeadline;
+  int _socialGeneration = 0;
+  StreamSubscription? _notificationsSubscription;
+
+  bool _inFollowing(FoodPost post) =>
+      following.contains(post.author) ||
+      followedRestaurants.contains(post.authorRestaurantId) ||
+      followedRestaurants.contains(post.businessRestaurantId);
+
+  void _configureFollowing() {
+    if (!_followingRequested ||
+        !_followingUsersLoaded ||
+        !_followingRestaurantsLoaded) {
+      return;
     }
-    _followingSubscriptions.clear();
-    _followingPosts.clear();
-    _followingErrors.clear();
-    final remote = remotePosts, uid = profileUserId;
-    if (remote == null || uid == null) return;
-    for (final entry in {
-      'authorUid': following.toList(),
-      'authorRestaurantId': followedRestaurants.toList(),
-      'businessRestaurantId': followedRestaurants.toList(),
-    }.entries) {
-      for (var start = 0; start < entry.value.length; start += 30) {
-        final values = entry.value.skip(start).take(30).toList(),
-            key = '${entry.key}:$start';
-        _followingSubscriptions.add(
-          remote.db
-              .collection('posts')
-              .where(entry.key, whereIn: values)
-              .orderBy('createdAt', descending: true)
-              .limit(30)
-              .snapshots()
-              .listen(
-                (snapshot) {
-                  if (profileUserId != uid) return;
-                  _followingErrors.remove(key);
-                  _followingPosts[key] = {
-                    for (final d in snapshot.docs)
-                      d.id: remote.decode(d.id, d.data()),
-                  };
-                  notifyListeners();
-                },
-                onError: (Object _) {
-                  if (profileUserId == uid) {
-                    _followingErrors.add(key);
-                    notifyListeners();
-                  }
-                },
-              ),
+    _followingDeadline?.cancel();
+    final timeline = followingTimeline, remote = remotePosts;
+    if (timeline == null || remote == null) return;
+    final users = _timelineFollowedUsers;
+    final restaurants = _timelineFollowedRestaurants;
+    if (users != null &&
+        restaurants != null &&
+        users.length == following.length &&
+        users.containsAll(following) &&
+        restaurants.length == followedRestaurants.length &&
+        restaurants.containsAll(followedRestaurants)) {
+      return;
+    }
+    _timelineFollowedUsers = Set.of(following);
+    _timelineFollowedRestaurants = Set.of(followedRestaurants);
+    unawaited(
+      timeline.setSources(
+        remote.followingSources(following, followedRestaurants),
+        keep: _inFollowing,
+      ),
+    );
+  }
+
+  void activateFollowingFeed() {
+    if (followingTimeline == null) return;
+    _followingRequested = true;
+    _configureFollowing();
+    if ((_followingUsersLoaded && _followingRestaurantsLoaded) ||
+        (_followingDeadline?.isActive ?? false)) {
+      return;
+    }
+    final generation = _socialGeneration;
+    _followingDeadline = Timer(const Duration(seconds: 8), () {
+      if (_socialGeneration == generation) {
+        followingTimeline?.sourceFailed(
+          TimeoutException('Following is offline'),
         );
       }
-    }
+    });
   }
 
   final followedRestaurants = <String>{};
@@ -178,41 +194,61 @@ class SocialStore extends ChangeNotifier {
   int followerCount = 0, notificationLimit = 30, _cloudUnread = 0;
   void connectSocial() {
     for (final sub in _socialSubscriptions) {
-      sub.cancel();
+      unawaited(sub.cancel());
     }
     _socialSubscriptions.clear();
+    final generation = ++_socialGeneration;
     final api = cloudSocial, uid = profileUserId;
     if (api == null || uid == null) return;
-    void failed(Object _) {
-      if (profileUserId == uid) {
-        error = 'Could not load social activity. Please retry.';
-        notifyListeners();
+    bool current() => _socialGeneration == generation && profileUserId == uid;
+    _followingUsersLoaded = _followingRestaurantsLoaded = false;
+    _followingDeadline?.cancel();
+    void failed(Object failure) {
+      if (!current()) return;
+      error = 'Could not load social activity. Please retry.';
+      notifyListeners();
+    }
+
+    void followFailed(Object failure, {required bool restaurants}) {
+      if (!current()) return;
+      if (restaurants) {
+        _followingRestaurantsLoaded = false;
+      } else {
+        _followingUsersLoaded = false;
       }
+      _followingDeadline?.cancel();
+      _timelineFollowedUsers = _timelineFollowedRestaurants = null;
+      followingTimeline?.sourceFailed(failure);
     }
 
     _socialSubscriptions.add(
-      api.following(uid).listen((ids) {
-        if (profileUserId != uid) return;
-        following
-          ..clear()
-          ..addAll(ids);
-        watchFollowingFeed();
-        notifyListeners();
-      }, onError: failed),
+      api.following(uid).listen(
+        (update) {
+          if (!current() || update.cached) return;
+          following
+            ..clear()
+            ..addAll(update.ids);
+          _followingUsersLoaded = true;
+          _configureFollowing();
+          notifyListeners();
+        },
+        onError: (Object failure) => followFailed(failure, restaurants: false),
+      ),
     );
     _socialSubscriptions.add(
-      api.following(uid, restaurants: true).listen((ids) {
-        if (profileUserId != uid) return;
+      api.following(uid, restaurants: true).listen((update) {
+        if (!current() || update.cached) return;
         followedRestaurants
           ..clear()
-          ..addAll(ids);
-        watchFollowingFeed();
+          ..addAll(update.ids);
+        _followingRestaurantsLoaded = true;
+        _configureFollowing();
         notifyListeners();
-      }, onError: failed),
+      }, onError: (Object failure) => followFailed(failure, restaurants: true)),
     );
     _socialSubscriptions.add(
       api.followerCount(uid).listen((count) {
-        if (profileUserId == uid) {
+        if (current()) {
           followerCount = count;
           notifyListeners();
         }
@@ -220,37 +256,59 @@ class SocialStore extends ChangeNotifier {
     );
     _socialSubscriptions.add(
       api.unread(uid).listen((count) {
-        if (profileUserId == uid) {
+        if (current()) {
           _cloudUnread = count;
           notifyListeners();
         }
       }, onError: failed),
     );
-    _socialSubscriptions.add(
-      api.notifications(uid, notificationLimit).listen((rows) {
-        if (profileUserId != uid) return;
-        activity
-          ..clear()
-          ..addAll(rows);
-        notifyListeners();
-      }, onError: failed),
-    );
+    _watchNotifications();
+    if (_followingRequested) activateFollowingFeed();
+  }
+
+  void _watchNotifications() {
+    _notificationsSubscription?.cancel();
+    final api = cloudSocial, uid = profileUserId;
+    if (api == null || uid == null) return;
+    final generation = _socialGeneration, limit = notificationLimit;
+    bool current() =>
+        generation == _socialGeneration &&
+        uid == profileUserId &&
+        limit == notificationLimit;
+    _notificationsSubscription = api
+        .notifications(uid, limit)
+        .listen(
+          (rows) {
+            if (!current()) return;
+            activity
+              ..clear()
+              ..addAll(rows);
+            notifyListeners();
+          },
+          onError: (Object _) {
+            if (!current()) return;
+            error = 'Could not load social activity. Please retry.';
+            notifyListeners();
+          },
+        );
   }
 
   void moreNotifications() {
     notificationLimit += 30;
-    connectSocial();
+    _watchNotifications();
   }
 
   Future<void> followCloud(String id, {bool restaurant = false}) async {
     final api = cloudSocial, uid = profileUserId;
     if (api == null || uid == null || (!restaurant && !canFollow(id))) return;
     if (isBusinessContext && activeBusiness == null) return;
-    final key = '${restaurant ? 'restaurant' : 'user'}:$id';
+    final generation = _profileSession;
+    final key = '$generation:${restaurant ? 'restaurant' : 'user'}:$id';
     if (!_followPending.add(key)) return;
     final set = restaurant ? followedRestaurants : following,
         previous = (restaurant ? followedRestaurants : following).contains(id);
     previous ? set.remove(id) : set.add(id);
+    _configureFollowing();
     notifyListeners();
     try {
       await api.follow(
@@ -261,13 +319,16 @@ class SocialStore extends ChangeNotifier {
         actorRestaurantId: activeBusiness?.id,
       );
     } catch (_) {
-      if (profileUserId == uid) {
+      if (profileUserId == uid && generation == _profileSession) {
         previous ? set.add(id) : set.remove(id);
+        _configureFollowing();
         error = 'Could not update following. Please retry.';
       }
     } finally {
       _followPending.remove(key);
-      notifyListeners();
+      if (profileUserId == uid && generation == _profileSession) {
+        notifyListeners();
+      }
     }
   }
 
@@ -283,89 +344,110 @@ class SocialStore extends ChangeNotifier {
     }
   }
 
-  StreamSubscription<List<FoodPost>>? _feedSubscription;
-  StreamSubscription? _interactionsSubscription, _savesSubscription;
-  final onlineLikeCounts = <String, int>{};
-  final _community = <FoodPost>[];
+  String? _feedUserId;
+  late final PostEngagementController? postEngagement = remotePosts == null
+      ? null
+      : PostEngagementController(
+          FirestorePostEngagementDataSource(
+            remotePosts!.db,
+            remotePosts!.media,
+          ),
+        );
+  List<FoodPost> _community = const [];
+  List<FoodPost>? _discovery;
+  bool _discoveryRequested = false;
+  Object? _discoveryRequest;
+  DateTime? _discoveryRetryAfter;
+  List<FoodPost> get discoveryPosts => _discovery == null
+      ? recommended
+      : {
+          for (final post in [..._community, ..._discovery!]) post.id: post,
+          for (final post in _community) post.id: post,
+        }.values.take(50).toList();
+
+  void connectDiscovery() {
+    _discoveryRequested = true;
+    final remote = remotePosts, uid = profileUserId, timeline = homeTimeline;
+    if (remote == null ||
+        uid == null ||
+        timeline == null ||
+        timeline.loadingInitial ||
+        _discovery != null ||
+        _discoveryRequest != null ||
+        (_discoveryRetryAfter?.isAfter(DateTime.now()) ?? false)) {
+      return;
+    }
+    final request = _discoveryRequest = Object();
+    bool current() => profileUserId == uid && _discoveryRequest == request;
+    unawaited(
+      Future<void>.microtask(() async {
+        if (!current()) return;
+        final prefix = timeline.leadingEntries(50);
+        try {
+          final tail =
+              prefix.length < 50 && (prefix.isEmpty || timeline.hasOlder)
+              ? await remote.homeFeed.fetch(
+                  FeedDirection.older,
+                  prefix.lastOrNull?.cursor,
+                  50 - prefix.length,
+                )
+              : const <FeedEntry>[];
+          if (current()) {
+            _discovery = [...prefix, ...tail].map((e) => e.post).toList();
+            notifyListeners();
+          }
+        } catch (_) {
+          // Continue showing the recent Home data. The next visit can retry.
+          if (current()) {
+            _discoveryRetryAfter = DateTime.now().add(
+              const Duration(seconds: 15),
+            );
+          }
+        } finally {
+          if (current()) _discoveryRequest = null;
+        }
+      }),
+    );
+  }
+
+  void _updateHomePreview() {
+    final visible = homeTimeline!.posts;
+    if (homeTimeline!.refreshing || homeTimeline!.loadingInitial) return;
+    if (visible.isEmpty || !homeTimeline!.hasNewer) {
+      final preview = visible.take(48).toList();
+      if (!listEquals(_community, preview)) {
+        _community = preview;
+        notifyListeners();
+      }
+    }
+    if (_discoveryRequested) connectDiscovery();
+  }
+
   double uploadProgress = 0;
   void connectFeed() {
-    _feedSubscription?.cancel();
-    if (remotePosts == null) return;
-    final uid = profileUserId;
-    _interactionsSubscription?.cancel();
-    _savesSubscription?.cancel();
-    if (uid != null) {
-      _interactionsSubscription = remotePosts!.interactions().listen(
-        (rows) {
-          if (uid != profileUserId) return;
-          onlineLikeCounts.clear();
-          liked.clear();
-          comments.clear();
-          for (final row in rows) {
-            final post = row['postId'] as String;
-            if (row['kind'] == 'like') {
-              onlineLikeCounts[post] = (onlineLikeCounts[post] ?? 0) + 1;
-              if (row['uid'] == uid) liked.add(post);
-            } else {
-              comments.putIfAbsent(post, () => []).add(row['text'] as String);
-            }
-          }
-          notifyListeners();
-        },
-        onError: (Object _) {
-          error = 'Could not load post interactions.';
-          notifyListeners();
-        },
-      );
-      _savesSubscription = remotePosts!
-          .saves(uid)
-          .listen(
-            (ids) {
-              if (uid != profileUserId) return;
-              savedPosts
-                ..clear()
-                ..addAll(ids);
-              notifyListeners();
-            },
-            onError: (Object _) {
-              error = 'Could not load saved posts.';
-              notifyListeners();
-            },
-          );
-    }
-    _feedSubscription = remotePosts!.watch().listen(
-      (posts) {
-        if (uid != profileUserId) return;
-        _community
-          ..clear()
-          ..addAll(posts);
-        ownPosts
-          ..clear()
-          ..addAll(posts.where((p) => p.author == uid));
-        feedOnline = true;
-        notifyListeners();
-      },
-      onError: (Object failure) {
-        feedOnline = false;
-        error = "Community posts could not be loaded. Check your connection and retry.";
-        notifyListeners();
-      },
-    );
+    final remote = remotePosts, uid = profileUserId;
+    if (remote == null || uid == null) return;
+    if (_feedUserId == uid) return;
+    _feedUserId = uid;
+    homeTimeline!
+      ..removeListener(_updateHomePreview)
+      ..addListener(_updateHomePreview);
+    unawaited(homeTimeline!.setSources([remote.homeFeed]));
   }
 
   @override
   void dispose() {
     _profileSession++;
+    _socialGeneration++;
     _businessSubscription?.cancel();
-    _feedSubscription?.cancel();
-    _interactionsSubscription?.cancel();
-    _savesSubscription?.cancel();
+    _notificationsSubscription?.cancel();
+    _followingDeadline?.cancel();
+    postEngagement?.dispose();
     for (final sub in _socialSubscriptions) {
-      sub.cancel();
+      unawaited(sub.cancel());
     }
-    for (final sub in _followingSubscriptions) {
-      sub.cancel();
-    }
+    homeTimeline?.dispose();
+    followingTimeline?.dispose();
     super.dispose();
   }
 
@@ -376,7 +458,11 @@ class SocialStore extends ChangeNotifier {
       previewSession = false,
       permissionsIntroSeen = false;
   bool profileComplete = false, profilePending = false, replayIntro = false;
-  bool feedOnline = false;
+  bool get feedOnline =>
+      homeTimeline != null &&
+      !homeTimeline!.offline &&
+      !homeTimeline!.loadingInitial &&
+      homeTimeline!.initialError == null;
   String? profileUserId;
   String accountKind = '';
   ProfileDraft draft = ProfileDraft();
@@ -419,29 +505,17 @@ class SocialStore extends ChangeNotifier {
     return result;
   }
 
-  Future<void>? _refreshingFeed;
-
-  /// The community feed has no live endpoint yet, so this does not reshuffle
-  /// the on-device sample stories or present them as newly fetched posts.
-  Future<void> refreshFeed() {
-    return _refreshingFeed ??= _refreshFeedBody().whenComplete(
-      () => _refreshingFeed = null,
-    );
-  }
-
-  Future<void> _refreshFeedBody() async {
-    if (remotePosts != null) {
-      try {
-        await remotePosts!.refresh();
-        feedOnline = true;
-      } catch (_) {
-        error = "Could not refresh community posts.";
-        feedOnline = false;
+  final _idleFeedRefresh = Future<void>.value();
+  Future<void> refreshFeed({bool following = false}) {
+    if (following) {
+      activateFollowingFeed();
+      if (!_followingUsersLoaded || !_followingRestaurantsLoaded) {
+        connectSocial();
+        return _idleFeedRefresh;
       }
-    } else {
-      feedOnline = false;
     }
-    notifyListeners();
+    return (following ? followingTimeline : homeTimeline)?.refresh() ??
+        _idleFeedRefresh;
   }
 
   void clearAccount() {
@@ -457,25 +531,30 @@ class SocialStore extends ChangeNotifier {
       sub.cancel();
     }
     _socialSubscriptions.clear();
-    for (final sub in _followingSubscriptions) {
-      sub.cancel();
-    }
-    _followingSubscriptions.clear();
-    _followingPosts.clear();
-    _followingErrors.clear();
+    _socialGeneration++;
+    _notificationsSubscription?.cancel();
+    _timelineFollowedUsers = _timelineFollowedRestaurants = null;
+    _followingUsersLoaded = _followingRestaurantsLoaded = false;
+    _followingRequested = false;
+    _followingDeadline?.cancel();
+    homeTimeline?.removeListener(_updateHomePreview);
+    homeTimeline?.clear();
+    followingTimeline?.clear();
     followedRestaurants.clear();
     _followPending.clear();
     followerCount = 0;
     notificationLimit = 30;
     _cloudUnread = 0;
 
-    _interactionsSubscription?.cancel();
-    _savesSubscription?.cancel();
-    onlineLikeCounts.clear();
-    _feedSubscription?.cancel();
-    _community.clear();
+    postEngagement?.clear();
+    _feedUserId = null;
+    _community = const [];
+    _discovery = null;
+    _discoveryRequested = false;
+    _discoveryRequest = null;
+    _discoveryRetryAfter = null;
     remotePosts?.clear();
-    LocalMediaClient.shared.clearCache();
+    LocalMediaClient.shared.clearSession();
     imageCache.clear();
     imageCache.clearLiveImages();
     profileUserId = null;
@@ -628,11 +707,13 @@ class SocialStore extends ChangeNotifier {
       'profileUserId': profileUserId,
       'accountKind': accountKind,
       'draft': draft.toJson(),
-      'liked': liked.toList(),
-      'saved': savedPosts.toList(),
+      'liked': remotePosts == null ? liked.toList() : const [],
+      'saved': remotePosts == null ? savedPosts.toList() : const [],
       'following': remotePosts == null ? following.toList() : <String>[],
       'interests': interests.toList(),
-      'posts': ownPosts.map((p) => p.toJson()).toList(),
+      'posts': remotePosts == null
+          ? ownPosts.map((p) => p.toJson()).toList()
+          : const [],
       'comments': comments,
       'reviews': reviews,
       'activity': remotePosts == null ? activity : <Map<String, dynamic>>[],
@@ -713,19 +794,6 @@ class SocialStore extends ChangeNotifier {
       followCloud(id);
       return;
     }
-    if (remotePosts != null &&
-        !id.startsWith('demo-') &&
-        (identical(set, liked) || identical(set, savedPosts))) {
-      final selected = !set.contains(id);
-      final operation = identical(set, liked)
-          ? remotePosts!.like(id, selected)
-          : remotePosts!.save(id, selected);
-      operation.catchError((Object _) {
-        error = 'Could not save that interaction. Please retry.';
-        notifyListeners();
-      });
-      return;
-    }
     set.contains(id) ? set.remove(id) : set.add(id);
     notifyListeners();
     persist();
@@ -741,13 +809,6 @@ class SocialStore extends ChangeNotifier {
 
   void comment(FoodPost post, String text) {
     if (text.trim().isEmpty) return;
-    if (remotePosts != null) {
-      remotePosts!.comment(post.id, text).catchError((Object _) {
-        error = 'Could not send the comment. Please retry.';
-        notifyListeners();
-      });
-      return;
-    }
     comments.putIfAbsent(post.id, () => []).add(text.trim());
     notifyListeners();
     persist();
@@ -1177,6 +1238,8 @@ class SocialScope extends InheritedNotifier<SocialStore> {
   }) : super(notifier: store);
   static SocialStore of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SocialScope>()!.notifier!;
+  static SocialStore read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SocialScope>()!.notifier!;
   static SocialStore? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SocialScope>()?.notifier;
 }

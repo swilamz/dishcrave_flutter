@@ -15,7 +15,7 @@ Every cold launch shows the animated brand reveal, then a one-time permissions i
 
 ## Working in this build
 
-- Home: interest-ranked photography feed, following feed, follow/unfollow, like/double-tap, comments, native sharing, save posts, restaurant tags.
+- Home: cursor-paginated photography and Following feeds, follow/unfollow, like/double-tap, comments, native sharing, saved posts, and restaurant tags. See [feed pagination and profiling](docs/FEED_PERFORMANCE.md).
 - Explore: food/category/hashtag/place/creator search, trending by sample engagement, asymmetric photo discovery, creator profiles, restaurant pages.
 - Create: native multi-select photo/video library (up to six mixed items per post), swipeable previews, item removal, durable media copies, captions, hashtags, category, optional restaurant/location, preview and publish to this installation.
 - Activity: actual local publishing updates, read state, incoming interaction categories with honest empty states.

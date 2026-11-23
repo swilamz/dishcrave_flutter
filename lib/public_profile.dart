@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import 'social_store.dart';
 import 'profile.dart';
+import 'profile_post_grid.dart';
 import 'social_models.dart';
 import 'post_widgets.dart';
 import 'widgets.dart';
@@ -188,7 +189,9 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
                 ),
               ),
             const SizedBox(height: 20),
-            if (posts.isEmpty)
+            if (store.remotePosts case final repository?)
+              ProfilePostGrid(repository: repository, uid: widget.uid)
+            else if (posts.isEmpty)
               EmptyState(
                 AppLocalizations.of(context).noRecent,
                 AppLocalizations.of(context).newStories,

@@ -1,3 +1,14 @@
+import 'dart:async';
+import 'dart:developer' as developer;
+import 'dart:io' show ProcessInfo;
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
+
+import 'feed_timeline.dart';
+
 import 'business_place_card.dart';
 import 'verification_email_ui.dart';
 import 'business.dart';
@@ -35,13 +46,39 @@ class _SocialShellState extends State<SocialShell> {
   late int tab = widget.initialTab.clamp(0, 4);
   late final pages = PageController(initialPage: tab);
   final homeKey = GlobalKey<HomeFeedState>();
+  late final homeActive = ValueNotifier(tab == 0);
+  late final home = HomeFeed(
+    key: homeKey,
+    active: homeActive,
+    onExplore: _openExplore,
+  );
+
+  void _openExplore() {
+    if (SocialScope.read(context).isBusinessContext) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              const Scaffold(body: SafeArea(child: ExploreScreen())),
+        ),
+      );
+      return;
+    }
+    selectTab(1);
+  }
+
   void selectTab(int value) {
     FocusScope.of(context).unfocus();
     if (value == 0 && tab == 0) {
       homeKey.currentState?.returnToTop();
       return;
     }
+    if (value == 1) {
+      final store = SocialScope.read(context);
+      if (!store.isBusinessContext) store.connectDiscovery();
+    }
     setState(() => tab = value);
+    homeActive.value = value == 0;
     pages.jumpToPage(value);
   }
 
@@ -111,6 +148,7 @@ class _SocialShellState extends State<SocialShell> {
   @override
   void dispose() {
     pages.dispose();
+    homeActive.dispose();
     super.dispose();
   }
 
@@ -158,23 +196,7 @@ class _SocialShellState extends State<SocialShell> {
                     controller: pages,
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
-                      HomeFeed(
-                        key: homeKey,
-                        onExplore: () {
-                          if (businessContext) {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const Scaffold(
-                                  body: SafeArea(child: ExploreScreen()),
-                                ),
-                              ),
-                            );
-                          } else {
-                            selectTab(1);
-                          }
-                        },
-                      ),
+                      home,
                       businessContext
                           ? BusinessDashboard(onProfile: () => selectTab(4))
                           : const ExploreScreen(),
@@ -322,215 +344,826 @@ class _SocialShellState extends State<SocialShell> {
 }
 
 class HomeFeed extends StatefulWidget {
-  const HomeFeed({super.key, required this.onExplore});
+  const HomeFeed({super.key, required this.onExplore, this.active});
+
   final VoidCallback onExplore;
+  final ValueListenable<bool>? active;
+
   @override
   State<HomeFeed> createState() => HomeFeedState();
 }
 
-class HomeFeedState extends State<HomeFeed> {
-  bool following = false, refreshing = false;
-  double overscroll = 0;
-  final scroll = ScrollController();
+class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
+  static const _traceFrames = bool.fromEnvironment('DISHCRAVE_FEED_TIMINGS');
+  SocialStore? _store;
+  FeedTimeline? _timeline;
+  String? _viewer;
+  bool _following = false, _routeCurrent = true;
+  bool _foreground = true;
+  bool _inspectionScheduled = false;
+  int _session = 0;
+  _FeedViewport _forYou = _FeedViewport();
+  _FeedViewport _followingFeed = _FeedViewport();
+  Set<String> _observed = const {};
+  int _frames = 0, _slowFrames = 0, _maxBuild = 0, _maxRaster = 0;
+  int _frameBudget = 16667;
+
+  _FeedViewport get _viewport => _following ? _followingFeed : _forYou;
+  ScrollController get scroll => _viewport.scroll;
+  bool get _present =>
+      _foreground && _routeCurrent && (widget.active?.value ?? true);
+
+  @override
+  void initState() {
+    super.initState();
+    final binding = WidgetsBinding.instance;
+    final lifecycle = binding.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    binding.addObserver(this);
+    widget.active?.addListener(_activityChanged);
+    if (_traceFrames) SchedulerBinding.instance.addTimingsCallback(_onTimings);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _routeCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    final store = SocialScope.read(context);
+    if (!identical(_store, store)) {
+      _store?.removeListener(_storeChanged);
+      _store = store;
+      _viewer = store.profileUserId;
+      store.addListener(_storeChanged);
+      _bindTimeline();
+    }
+    if (_traceFrames) {
+      final rate = View.of(context).display.refreshRate;
+      _frameBudget = rate > 0 ? (1000000 / rate).round() : 16667;
+    }
+    _activityChanged();
+  }
+
+  @override
+  void didUpdateWidget(HomeFeed oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.active, widget.active)) {
+      oldWidget.active?.removeListener(_activityChanged);
+      widget.active?.addListener(_activityChanged);
+      _activityChanged();
+    }
+  }
+
   @override
   void dispose() {
-    scroll.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    widget.active?.removeListener(_activityChanged);
+    _store?.removeListener(_storeChanged);
+    _timeline?.removeListener(_timelineChanged);
+    if (_observed.isNotEmpty) _timeline?.observePosts(const {});
+    _forYou.dispose();
+    _followingFeed.dispose();
+    if (_traceFrames) {
+      SchedulerBinding.instance.removeTimingsCallback(_onTimings);
+    }
     super.dispose();
   }
 
-  Future<void> refresh() async {
-    if (refreshing) return;
-    setState(() => refreshing = true);
-    await SocialScope.of(context).refreshFeed();
-    if (mounted) setState(() => refreshing = false);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _activityChanged();
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    _store?.remotePosts?.media.clearCache();
+  }
+
+  void _storeChanged() {
+    final store = _store!;
+    if (_viewer != store.profileUserId) {
+      _clearObservation();
+      _viewer = store.profileUserId;
+      _session++;
+      final previousForYou = _forYou;
+      final previousFollowing = _followingFeed;
+      _forYou = _FeedViewport();
+      _followingFeed = _FeedViewport();
+      _following = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        previousForYou.dispose();
+        previousFollowing.dispose();
+      });
+      _bindTimeline();
+      setState(() {});
+    } else if (_bindTimeline() || _timeline == null) {
+      // Only a new timeline or a legacy local feed needs a global-store update.
+      setState(() {});
+    }
+    _scheduleViewportInspection();
+  }
+
+  bool _bindTimeline() {
+    final next = _following ? _store?.followingTimeline : _store?.homeTimeline;
+    if (identical(_timeline, next)) return false;
+    _timeline?.removeListener(_timelineChanged);
+    _clearObservation();
+    _timeline = next;
+    next?.addListener(_timelineChanged);
+    return true;
+  }
+
+  void _select(bool following) {
+    if (following == _following) return;
+    if (following) _store?.activateFollowingFeed();
+    _clearObservation();
+    setState(() {
+      _following = following;
+      _bindTimeline();
+      _frames = _slowFrames = _maxBuild = _maxRaster = 0;
+    });
+    _scheduleViewportInspection();
+  }
+
+  void _activityChanged() {
+    if (!_present) {
+      _clearObservation();
+      return;
+    }
+    _scheduleViewportInspection();
+  }
+
+  void _clearObservation() {
+    _viewport.activePosts(const {});
+    if (_observed.isEmpty) return;
+    _observed = const {};
+    _timeline?.observePosts(_observed);
+  }
+
+  void _timelineChanged() {
+    final current = _timeline?.posts;
+    final viewport = _viewport;
+    if (_present &&
+        current != null &&
+        !identical(current, viewport.posts) &&
+        !viewport.resetOnRefresh &&
+        viewport.scroll.hasClients &&
+        viewport.scroll.position.hasContentDimensions &&
+        viewport.scroll.offset > viewport.scroll.position.minScrollExtent) {
+      viewport.prepareAnchor(current);
+    }
+    setState(() {});
+    _scheduleViewportInspection();
+  }
+
+  void _scheduleViewportInspection() {
+    if (_inspectionScheduled || !_present) return;
+    if (_traceFrames) _viewport.firstVisibleCard ??= Stopwatch()..start();
+    _inspectionScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _inspectionScheduled = false;
+      if (!mounted || !_present) return;
+      final viewport = _viewport;
+      if (!viewport.scroll.hasClients ||
+          !viewport.scroll.position.hasContentDimensions) {
+        return;
+      }
+      viewport.restoreAnchor();
+      final visible = viewport.visibleRows().map((row) => row.id).toSet();
+      _observed = visible;
+      viewport.activePosts(visible);
+      final firstCard = viewport.firstVisibleCard;
+      if (_traceFrames && visible.isNotEmpty && firstCard?.isRunning == true) {
+        firstCard!.stop();
+        developer.Timeline.instantSync(
+          'dishcrave.feed.firstVisibleCard',
+          arguments: {
+            ..._timingContext(),
+            'elapsedMicros': firstCard.elapsedMicroseconds,
+          },
+        );
+      }
+      // The timeline reconciles existing subscriptions and may have reset its
+      // source generation without changing the visible IDs.
+      _timeline?.observePosts(visible);
+      _pageNearBoundary(viewport);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _pageNearBoundary(_FeedViewport viewport) {
+    final timeline = _timeline;
+    if (timeline == null ||
+        timeline.loadingInitial ||
+        timeline.refreshing ||
+        timeline.loadingOlder ||
+        timeline.loadingNewer) {
+      return;
+    }
+    final position = viewport.scroll.position;
+    final distance = position.viewportDimension * .8;
+    if (viewport.towardNewer &&
+        timeline.hasNewer &&
+        timeline.newerError == null &&
+        position.extentBefore <= distance) {
+      unawaited(timeline.loadNewer());
+    } else if (timeline.hasOlder &&
+        timeline.olderError == null &&
+        position.extentAfter <= distance) {
+      unawaited(timeline.loadOlder());
+    }
+  }
+
+  Future<void> refresh({bool revealHead = false}) async {
+    final timeline = _timeline;
+    final viewport = _viewport;
+    if (timeline == null) {
+      await _store!.refreshFeed(following: _following);
+      return;
+    }
+    if (viewport.resetOnRefresh) return;
+    viewport
+      ..resetOnRefresh = true
+      ..clearAnchor();
+    try {
+      await _store!.refreshFeed(following: _following);
+      if (mounted &&
+          revealHead &&
+          timeline.refreshError == null &&
+          timeline.initialError == null) {
+        viewport.scroll.resetOffset();
+      }
+    } finally {
+      viewport.resetOnRefresh = false;
+      if (mounted) _scheduleViewportInspection();
+    }
   }
 
   Future<void> returnToTop() async {
     if (!scroll.hasClients) return;
+    final timeline = _timeline;
+    if (timeline != null && (timeline.hasNewer || timeline.newPostsAvailable)) {
+      await refresh(revealHead: true);
+      return;
+    }
+    final top = scroll.position.minScrollExtent;
     if (MediaQuery.disableAnimationsOf(context)) {
-      scroll.jumpTo(0);
+      scroll.jumpTo(top);
     } else {
       await scroll.animateTo(
-        0,
+        top,
         duration: const Duration(milliseconds: 350),
         curve: Curves.easeOutCubic,
       );
     }
-    if (mounted) await refresh();
   }
+
+  void _onTimings(List<FrameTiming> frames) {
+    if (!_present ||
+        !scroll.hasClients ||
+        !scroll.position.isScrollingNotifier.value) {
+      return;
+    }
+    for (final frame in frames) {
+      final build = frame.buildDuration.inMicroseconds;
+      final raster = frame.rasterDuration.inMicroseconds;
+      _frames++;
+      _maxBuild = math.max(_maxBuild, build);
+      _maxRaster = math.max(_maxRaster, raster);
+      if (build > _frameBudget || raster > _frameBudget) _slowFrames++;
+      if (_frames == 120) {
+        developer.Timeline.instantSync(
+          'dishcrave.feed.scrollFrames',
+          arguments: {
+            ..._timingContext(),
+            'frames': _frames,
+            'budgetMicros': _frameBudget,
+            'framesOverBudget': _slowFrames,
+            'maxBuildMicros': _maxBuild,
+            'maxRasterMicros': _maxRaster,
+          },
+        );
+        _frames = _slowFrames = _maxBuild = _maxRaster = 0;
+      }
+    }
+  }
+
+  Map<String, Object?> _timingContext() {
+    int? residentBytes;
+    if (!kIsWeb) {
+      try {
+        residentBytes = ProcessInfo.currentRss;
+      } on UnsupportedError {
+        // Process memory is unavailable on some targets.
+      }
+    }
+    return {
+      'feed': _following ? 'following' : 'forYou',
+      'residentPosts': _viewport.posts.length,
+      'visiblePosts': _observed.length,
+      'decodedImageCacheBytes':
+          PaintingBinding.instance.imageCache.currentSizeBytes,
+      'rssBytes': residentBytes,
+    };
+  }
+
+  List<FoodPost> _localPosts(SocialStore store) => !_following
+      ? store.recommended
+      : store.posts
+            .where(
+              (post) =>
+                  store.following.contains(post.author) ||
+                  (post.authorRestaurantId != null &&
+                      store.followedRestaurants.contains(
+                        post.authorRestaurantId,
+                      )) ||
+                  (post.businessRestaurantId != null &&
+                      store.followedRestaurants.contains(
+                        post.businessRestaurantId,
+                      )) ||
+                  post.author == 'me' ||
+                  post.author == store.profileUserId,
+            )
+            .toList();
 
   @override
   Widget build(BuildContext context) {
-    final s = SocialScope.of(context);
-    final posts = following
-        ? (s.cloudSocial != null ? s.followingFeed : s.posts)
-              .where(
-                (p) =>
-                    s.following.contains(p.author) ||
-                    s.followedRestaurants.contains(p.authorRestaurantId) ||
-                    s.followedRestaurants.contains(p.businessRestaurantId) ||
-                    (p.author == 'me' || p.author == s.profileUserId),
-              )
-              .toList()
-        : s.recommended;
-    return NotificationListener<ScrollNotification>(
-      onNotification: (event) {
-        if (event is OverscrollNotification &&
-            event.overscroll > 0 &&
-            event.metrics.extentAfter == 0) {
-          overscroll += event.overscroll;
-        }
-        if (event is ScrollEndNotification) {
-          if (overscroll > 45) refresh();
-          overscroll = 0;
-        }
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final timeline = _timeline;
+    final viewport = _viewport;
+    final posts = timeline?.posts ?? _localPosts(_store!);
+    viewport.present(posts);
+    final networkWarning =
+        timeline?.offline == true || timeline?.refreshError != null;
+    _scheduleViewportInspection();
+
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) {
+        if (notification.depth == 0) _scheduleViewportInspection();
         return false;
       },
-      child: CustomScrollView(
-        controller: scroll,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        key: const PageStorageKey('home-feed'),
-        slivers: [
-          IosRefreshControl(
-            onRefresh: () => SocialScope.of(context).refreshFeed(),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification.depth == 0) {
+            if (notification is UserScrollNotification &&
+                notification.direction != ScrollDirection.idle) {
+              viewport.towardNewer =
+                  notification.direction == ScrollDirection.forward;
+            }
+            _scheduleViewportInspection();
+          }
+          return false;
+        },
+        child: CustomScrollView(
+          controller: viewport.scroll,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
           ),
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 12, 0),
-                  child: Row(
-                    children: [
-                      const BrandLogo(width: 140),
-                      if (refreshing)
-                        const Padding(
-                          padding: EdgeInsetsDirectional.only(start: 8),
-                          child: SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      const Spacer(),
-                      IconButton(
-                        tooltip: AppLocalizations.of(context).ui26,
-                        onPressed: widget.onExplore,
-                        icon: BrandIcon(
-                          Icons.search,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 27,
-                        ),
+          key: ValueKey('home-feed-$_session-$_following'),
+          slivers: [
+            IosRefreshControl(onRefresh: refresh),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 12, 0),
+                child: Row(
+                  children: [
+                    const BrandLogo(width: 140),
+                    const Spacer(),
+                    if (timeline?.refreshing == true)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
-                    ],
-                  ),
-                ),
-                if (!s.feedOnline)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(22, 0, 22, 8),
-                    child: Text(
-                      AppLocalizations.of(context).completion14,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        height: 1.35,
+                    if (networkWarning && posts.isNotEmpty)
+                      IconButton(
+                        tooltip: timeline?.offline == true
+                            ? l.feedOffline
+                            : l.feedRefreshFailed,
+                        onPressed: () => refresh(revealHead: true),
+                        icon: const BrandIcon(Icons.cloud_off_outlined),
+                      ),
+                    IconButton(
+                      tooltip: l.ui26,
+                      onPressed: widget.onExplore,
+                      icon: BrandIcon(
+                        Icons.search,
+                        color: theme.colorScheme.primary,
+                        size: 27,
                       ),
                     ),
-                  ),
-                Padding(
+                  ],
+                ),
+              ),
+            ),
+            PinnedHeaderSliver(
+              child: Material(
+                key: viewport.header,
+                color: theme.scaffoldBackgroundColor,
+                child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 22),
-                  child: Wrap(
+                  child: Row(
                     children: [
-                      for (final item in ['For you', 'Following'])
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 22),
-                          child: InkWell(
-                            onTap: () =>
-                                setState(() => following = item == 'Following'),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 7),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(
-                                    width: 2,
-                                    color: (following == (item == 'Following'))
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Colors.transparent,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                discoveryLabel(context, item),
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: (following == (item == 'Following'))
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                      Flexible(child: _tab(context, l.forYou, false)),
+                      const SizedBox(width: 18),
+                      Flexible(child: _tab(context, l.following, true)),
+                      const Spacer(),
+                      SizedBox.square(
+                        dimension: 48,
+                        child: timeline?.newPostsAvailable == true
+                            ? IconButton(
+                                key: const ValueKey('feed-new-posts'),
+                                tooltip: l.feedNewPosts,
+                                onPressed: () => refresh(revealHead: true),
+                                icon: const BrandIcon(Icons.arrow_upward),
+                              )
+                            : null,
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
-              ],
-            ),
-          ),
-          if (following && s.followingFeedHasError)
-            SliverToBoxAdapter(
-              child: MaterialBanner(
-                content: Text(AppLocalizations.of(context).bizLoadError),
-                actions: [
-                  TextButton(
-                    onPressed: s.watchFollowingFeed,
-                    child: Text(AppLocalizations.of(context).retry),
-                  ),
-                ],
               ),
             ),
-          if (posts.isEmpty && !(following && s.followingFeedHasError))
-            SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  EmptyState(
-                    AppLocalizations.of(context).ui40,
-                    AppLocalizations.of(context).ui30,
-                    icon: Icons.people_outline,
-                  ),
-                  TextButton(
-                    onPressed: widget.onExplore,
-                    child: Text(AppLocalizations.of(context).ui25),
-                  ),
-                ],
-              ),
-            ),
-          SliverList.builder(
-            itemCount: posts.length,
-            itemBuilder: (_, i) =>
-                PostCard(posts[i], key: ValueKey(posts[i].id)),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(28),
-              child: Text(
-                AppLocalizations.of(context).completion41,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 12,
+            const SliverToBoxAdapter(child: SizedBox(height: 6)),
+            if (timeline?.loadingInitial == true && posts.isEmpty)
+              const SliverToBoxAdapter(
+                child: _FeedProgress(key: ValueKey('feed-initial-loading')),
+              )
+            else if (posts.isEmpty && timeline?.initialError != null)
+              SliverToBoxAdapter(
+                child: _FeedRetry(
+                  key: const ValueKey('feed-initial-error'),
+                  text: timeline?.offline == true
+                      ? l.feedOffline
+                      : l.feedLoadFailed,
+                  onRetry: refresh,
+                ),
+              )
+            else if (posts.isEmpty)
+              SliverToBoxAdapter(
+                child: Column(
+                  children: [
+                    EmptyState(
+                      _following ? l.ui40 : l.feedEmpty,
+                      _following ? l.ui30 : l.feedEmptyDetail,
+                      icon: _following
+                          ? Icons.people_outline
+                          : Icons.dynamic_feed_outlined,
+                    ),
+                    TextButton(
+                      onPressed: widget.onExplore,
+                      child: Text(l.ui25),
+                    ),
+                  ],
                 ),
               ),
+            if (timeline?.loadingNewer == true)
+              const SliverToBoxAdapter(
+                child: _FeedProgress(key: ValueKey('feed-loading-newer')),
+              ),
+            if (timeline?.newerError != null)
+              SliverToBoxAdapter(
+                child: _FeedRetry(
+                  key: const ValueKey('feed-newer-error'),
+                  text: l.feedMoreFailed,
+                  onRetry: timeline!.loadNewer,
+                ),
+              ),
+            SliverList.builder(
+              itemCount: posts.length,
+              findChildIndexCallback: (key) =>
+                  key is _FeedRowKey ? viewport.indices[key.postId] : null,
+              itemBuilder: (_, index) => viewport.card(
+                posts[index],
+                trackVisibility: timeline != null,
+              ),
             ),
-          ),
-        ],
+            if (timeline?.loadingOlder == true)
+              const SliverToBoxAdapter(
+                child: _FeedProgress(key: ValueKey('feed-loading-older')),
+              )
+            else if (timeline?.olderError != null)
+              SliverToBoxAdapter(
+                child: _FeedRetry(
+                  key: const ValueKey('feed-older-error'),
+                  text: l.feedMoreFailed,
+                  onRetry: timeline!.loadOlder,
+                ),
+              )
+            else if (posts.isNotEmpty && timeline?.hasOlder != true)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Text(
+                    l.completion41,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _tab(BuildContext context, String label, bool following) {
+    final selected = _following == following;
+    final palette = Theme.of(context).colorScheme;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        key: ValueKey(following ? 'feed-following' : 'feed-for-you'),
+        onTap: () => _select(following),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                width: 2,
+                color: selected ? palette.primary : Colors.transparent,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: selected ? palette.primary : palette.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedProgress extends StatelessWidget {
+  const _FeedProgress({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.all(20),
+    child: Center(
+      child: SizedBox.square(
+        dimension: 24,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+    ),
+  );
+}
+
+class _FeedRetry extends StatelessWidget {
+  const _FeedRetry({super.key, required this.text, required this.onRetry});
+
+  final String text;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(text, textAlign: TextAlign.center),
+        TextButton(
+          onPressed: onRetry,
+          child: Text(AppLocalizations.of(context).retry),
+        ),
+      ],
+    ),
+  );
+}
+
+class _FeedRowKey extends GlobalKey {
+  const _FeedRowKey(this.postId) : super.constructor();
+  final String postId;
+}
+
+typedef _FeedRow = ({String id, double offset, double height});
+
+class _FeedViewport {
+  final scroll = _RememberingFeedScroll();
+  final header = GlobalKey();
+  Stopwatch? firstVisibleCard;
+  final _rowKeys = <String, _FeedRowKey>{};
+  final _cards = <String, ({FoodPost post, Widget child, bool tracked})>{};
+  final _engagement = <String, ValueNotifier<bool>>{};
+  final _heights = <String, double>{};
+  Set<String> _activePostIds = const {};
+  List<FoodPost> posts = const [];
+  Map<String, int> indices = const {};
+  bool towardNewer = false, resetOnRefresh = false;
+  _FeedRow? _anchor;
+
+  void dispose() {
+    scroll.dispose();
+    for (final active in _engagement.values) {
+      active.dispose();
+    }
+  }
+
+  void activePosts(Set<String> ids) {
+    for (final id in _activePostIds.difference(ids)) {
+      _engagement[id]?.value = false;
+    }
+    for (final id in ids.difference(_activePostIds)) {
+      _engagement[id]?.value = true;
+    }
+    _activePostIds = ids;
+  }
+
+  void present(List<FoodPost> next) {
+    if (identical(posts, next)) return;
+    posts = next;
+    indices = {for (var i = 0; i < next.length; i++) next[i].id: i};
+    _cards.removeWhere((id, _) => !indices.containsKey(id));
+    _rowKeys.removeWhere((id, _) => !indices.containsKey(id));
+    for (final id in _engagement.keys.toList()) {
+      if (!indices.containsKey(id)) _engagement.remove(id)!.dispose();
+    }
+  }
+
+  Widget card(FoodPost post, {required bool trackVisibility}) {
+    final cached = _cards[post.id];
+    if (identical(cached?.post, post) && cached!.tracked == trackVisibility) {
+      return cached.child;
+    }
+    final key = _rowKeys.putIfAbsent(post.id, () => _FeedRowKey(post.id));
+    final child = KeyedSubtree(
+      key: key,
+      child: trackVisibility
+          ? ValueListenableBuilder(
+              valueListenable: _engagement.putIfAbsent(
+                post.id,
+                () => ValueNotifier(_activePostIds.contains(post.id)),
+              ),
+              builder: (_, active, _) => PostCard(
+                post,
+                key: ValueKey(post.id),
+                engagementActive: active,
+              ),
+            )
+          : PostCard(post, key: ValueKey(post.id)),
+    );
+    _cards[post.id] = (post: post, child: child, tracked: trackVisibility);
+    return child;
+  }
+
+  _FeedRow? _measure(_FeedRowKey key) {
+    final box = key.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    if (viewport == null) return null;
+    final offset = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+    return (id: key.postId, offset: offset, height: box.size.height);
+  }
+
+  List<_FeedRow> visibleRows() {
+    if (!scroll.hasClients || !scroll.position.hasContentDimensions) {
+      return const [];
+    }
+    final headerBox = header.currentContext?.findRenderObject();
+    final headerViewport = headerBox == null
+        ? null
+        : RenderAbstractViewport.maybeOf(headerBox);
+    final top =
+        headerBox is RenderBox && headerBox.hasSize && headerViewport != null
+        ? headerBox
+              .localToGlobal(
+                Offset(0, headerBox.size.height),
+                ancestor: headerViewport,
+              )
+              .dy
+        : 0.0;
+    final bottom = scroll.position.viewportDimension;
+    final visible = <_FeedRow>[];
+    for (final key in _rowKeys.values) {
+      final row = _measure(key);
+      if (row == null) continue;
+      _heights.remove(row.id);
+      _heights[row.id] = row.height;
+      if (_heights.length > 384) _heights.remove(_heights.keys.first);
+      if (row.offset + row.height > math.max(0, top) && row.offset < bottom) {
+        visible.add(row);
+      }
+    }
+    return visible..sort((a, b) => a.offset.compareTo(b.offset));
+  }
+
+  void prepareAnchor(List<FoodPost> next) {
+    final retained = next.map((post) => post.id).toSet();
+    final anchor = _anchor != null && retained.contains(_anchor!.id)
+        ? _anchor
+        : visibleRows().where((row) => retained.contains(row.id)).firstOrNull;
+    if (anchor == null) return;
+    _anchor = anchor;
+    final before = posts
+        .takeWhile((post) => post.id != anchor.id)
+        .map((post) => post.id)
+        .toSet();
+    final after = next
+        .takeWhile((post) => post.id != anchor.id)
+        .map((post) => post.id)
+        .toSet();
+    final inserted = after.difference(before),
+        removed = before.difference(after);
+    if (inserted.isEmpty && removed.isEmpty) return;
+    final estimate = _heights.isEmpty
+        ? anchor.height
+        : _heights.values.reduce((a, b) => a + b) / _heights.length;
+    double extent(Iterable<String> ids) =>
+        ids.fold(0.0, (height, id) => height + (_heights[id] ?? estimate));
+    scroll.correctOnLayout(scroll.offset + extent(inserted) - extent(removed));
+  }
+
+  void clearAnchor() {
+    _anchor = null;
+    scroll.correctOnLayout(null);
+  }
+
+  void restoreAnchor() {
+    final anchor = _anchor;
+    if (anchor == null) return;
+    clearAnchor();
+    final key = _rowKeys[anchor.id];
+    if (key == null) return;
+    final row = _measure(key);
+    if (row == null) return;
+    final position = scroll.position;
+    final corrected = (position.pixels + row.offset - anchor.offset).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if ((corrected - position.pixels).abs() > .5) scroll.jumpTo(corrected);
+  }
+}
+
+class _RememberingFeedScroll extends ScrollController {
+  _RememberingFeedScroll() : super(keepScrollOffset: false);
+
+  double _offset = 0;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _FeedScrollPosition(
+    physics: physics,
+    context: context,
+    oldPosition: oldPosition,
+    initialPixels: _offset,
+  );
+
+  @override
+  void detach(ScrollPosition position) {
+    if (position.hasPixels) {
+      _offset = position.hasContentDimensions
+          ? math.max(position.minScrollExtent, position.pixels)
+          : position.pixels;
+    }
+    super.detach(position);
+  }
+
+  void correctOnLayout(double? offset) {
+    if (hasClients) (position as _FeedScrollPosition).correction = offset;
+  }
+
+  void resetOffset() {
+    _offset = 0;
+    if (hasClients) jumpTo(position.minScrollExtent);
+  }
+}
+
+class _FeedScrollPosition extends ScrollPositionWithSingleContext {
+  _FeedScrollPosition({
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+    super.initialPixels,
+  }) : super(keepScrollOffset: false);
+
+  double? correction;
+
+  @override
+  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
+    final target = correction;
+    correction = null;
+    if (target != null) {
+      final constrained = target.clamp(minScrollExtent, maxScrollExtent);
+      if ((constrained - pixels).abs() > .5) {
+        correctPixels(constrained);
+        return false; // Re-layout in the same frame with the preserved anchor.
+      }
+    }
+    return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
   }
 }
 
@@ -544,6 +1177,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String query = '', category = 'All', section = 'For you';
   final search = TextEditingController();
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    SocialScope.of(context).connectDiscovery();
+  }
+
+  @override
   void dispose() {
     search.dispose();
     super.dispose();
@@ -553,7 +1192,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
     final q = query.trim().toLowerCase();
-    final posts = s.recommended
+    final posts = s.discoveryPosts
         .where(
           (p) =>
               (category == 'All' || p.category == category) &&
@@ -564,7 +1203,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         .toList();
     final people =
         <String, Creator>{
-              for (final p in s.posts)
+              for (final p in s.discoveryPosts)
                 if (!p.demo && p.author != 'me' && p.authorRestaurantId == null)
                   p.author: Creator(
                     p.author,
@@ -769,6 +1408,7 @@ class ActivityScreen extends StatefulWidget {
 }
 
 class _ActivityScreenState extends State<ActivityScreen> {
+  final _openingPosts = <String>{};
   String filter = 'All';
   @override
   Widget build(BuildContext context) {
@@ -909,7 +1549,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                         color: Theme.of(context).colorScheme.tertiary,
                         size: 8,
                       ),
-                onTap: () {
+                onTap: () async {
                   if (a['type'] == 'verification_admin') {
                     s.readNotification(a);
                     Navigator.push(
@@ -937,8 +1577,40 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     return;
                   }
                   s.markRead();
-                  final p = s.posts.where((p) => p.id == a['post']).firstOrNull;
-                  if (p != null) openPost(context, p);
+                  final id = a['post'];
+                  if (id is! String || id.isEmpty || !_openingPosts.add(id)) {
+                    return;
+                  }
+                  final viewer = s.profileUserId;
+                  try {
+                    final post =
+                        s.posts.where((p) => p.id == id).firstOrNull ??
+                        await s.remotePosts?.loadPost(id);
+                    if (!context.mounted ||
+                        !identical(s, SocialScope.read(context)) ||
+                        s.profileUserId != viewer) {
+                      return;
+                    }
+                    if (post == null) {
+                      notice(
+                        context,
+                        AppLocalizations.of(context).feedPostUnavailable,
+                      );
+                      return;
+                    }
+                    openPost(context, post);
+                  } catch (_) {
+                    if (context.mounted &&
+                        identical(s, SocialScope.read(context)) &&
+                        s.profileUserId == viewer) {
+                      notice(
+                        context,
+                        AppLocalizations.of(context).bizLoadError,
+                      );
+                    }
+                  } finally {
+                    _openingPosts.remove(id);
+                  }
                 },
               ),
             ),

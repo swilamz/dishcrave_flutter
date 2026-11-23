@@ -972,5 +972,13 @@
   "bizPendingDescription": "طلبك قيد المراجعة.",
   "ownerPublicEmail": "البريد الإلكتروني العام للمطعم",
   "ownerPublicPhone": "رقم الهاتف العام للمطعم",
-  "ownerPublicContactInvalid": "أدخل بيانات اتصال صالحة أو اترك هذا الحقل فارغًا."
+  "ownerPublicContactInvalid": "أدخل بيانات اتصال صالحة أو اترك هذا الحقل فارغًا.",
+  "feedOffline": "أنت غير متصل بالإنترنت. اتصل لتحميل أحدث المنشورات.",
+  "feedRefreshFailed": "تعذّر تحديث الخلاصة. أعد المحاولة.",
+  "feedNewPosts": "عرض المنشورات الجديدة",
+  "feedLoadFailed": "تعذّر تحميل الخلاصة. أعد المحاولة.",
+  "feedMoreFailed": "تعذّر تحميل المزيد من المنشورات.",
+  "feedEmpty": "لا توجد منشورات بعد",
+  "feedEmptyDetail": "ستظهر القصص الجديدة هنا.",
+  "feedPostUnavailable": "هذا المنشور لم يعد متاحًا."
 }

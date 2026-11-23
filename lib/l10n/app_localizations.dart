@@ -4957,6 +4957,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid contact detail or leave this field blank.'**
   String get ownerPublicContactInvalid;
+
+  /// No description provided for @feedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Connect to load the latest posts.'**
+  String get feedOffline;
+
+  /// No description provided for @feedRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t refresh the feed. Try again.'**
+  String get feedRefreshFailed;
+
+  /// No description provided for @feedNewPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show new posts'**
+  String get feedNewPosts;
+
+  /// No description provided for @feedLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the feed. Try again.'**
+  String get feedLoadFailed;
+
+  /// No description provided for @feedMoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load more posts.'**
+  String get feedMoreFailed;
+
+  /// No description provided for @feedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts yet'**
+  String get feedEmpty;
+
+  /// No description provided for @feedEmptyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'New stories will appear here.'**
+  String get feedEmptyDetail;
+
+  /// No description provided for @feedPostUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This post is no longer available.'**
+  String get feedPostUnavailable;
 }
 
 class _AppLocalizationsDelegate

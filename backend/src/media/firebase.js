@@ -6,6 +6,7 @@ import { MediaError } from './config.js';
 import { itemReviewService } from './item_reviews.js';
 import { socialServices } from './social.js';
 import { assertEditable } from './post_permissions.js';
+import { initialEngagement, postEngagementServices } from './post_engagement.js';
 import { canManageRestaurant, isDiscoverableRestaurant, managedRestaurantIds, resolveBusinessActor } from './business_identity.js';
 
 export async function firebaseServices(env = process.env) {
@@ -36,6 +37,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
   return {
     resolveUser,
     itemReview: itemReviewService(firestore),
+    engagement: postEngagementServices(firestore),
     social: socialServices(firestore,async uid=>{const u=await resolveUser(uid);return !!u&&!u.disabled;},{resolveUser,adminUids}),
     async setAvatar(uid, mediaId) {
       await firestore.runTransaction(async tx=>{
@@ -80,6 +82,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
           : {authorName:String(p?.displayName || 'Food lover').slice(0,120),authorHandle:String(p?.handle || '').slice(0,64)};
         const post = {...content,...identity,revision:0,createdAt:FieldValue.serverTimestamp()};
         tx.create(ref, post);
+        tx.create(ref.collection('engagement').doc('summary'),initialEngagement);
         for(const manager of restaurant?.data()?.managerUids||[]){
           if(manager===data.authorUid)continue;
           if(!canManageRestaurant(restaurant.data(),manager))continue;

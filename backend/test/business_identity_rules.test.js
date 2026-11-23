@@ -7,12 +7,13 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp,
-  setDoc, updateDoc, where, writeBatch,
+  collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, query,
+  serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 const restaurantPath = 'restaurants/approved-cafe';
 const postPath = 'posts/cafe-thread';
+const summaryPath = `${postPath}/engagement/summary`;
 let env;
 
 const client = uid => env.authenticatedContext(uid).firestore();
@@ -60,83 +61,154 @@ beforeEach(async () => {
   });
 });
 
-test('current managers can author and reply as the restaurant without a personal name', async () => {
+test('trusted comments remain readable while clients cannot mutate them directly', async () => {
+  await seed(async db => {
+    const batch = writeBatch(db);
+    batch.set(comment(db, 'owner-comment'), branded());
+    batch.set(comment(db, 'manager-reply'), {
+      ...branded('manager'), parentId: 'owner-comment',
+    });
+    batch.set(comment(db, 'customer'), personal('customer'));
+    await batch.commit();
+  });
   const owner = client('owner');
   const manager = client('manager');
-  await assertSucceeds(setDoc(comment(owner, 'owner-comment'), branded()));
-  await assertSucceeds(setDoc(comment(manager, 'manager-reply'), {
-    ...branded('manager'), parentId: 'owner-comment',
-  }));
-  const data = (await getDoc(comment(client('customer'), 'owner-comment'))).data();
+  const customer = client('customer');
+  const anonymous = env.unauthenticatedContext().firestore();
+  const data = (await assertSucceeds(getDoc(comment(customer, 'owner-comment')))).data();
   assert.equal(data.authorRestaurantId, 'approved-cafe');
   assert.equal(data.uid, 'owner');
   assert.equal(data.name, undefined);
+  const reply = (await assertSucceeds(getDoc(comment(customer, 'manager-reply')))).data();
+  assert.equal(reply.parentId, 'owner-comment');
+  assert.equal((await assertSucceeds(getDoc(comment(owner, 'customer')))).data().name, 'Local diner');
+  const count = await assertSucceeds(getCountFromServer(collection(customer, `${postPath}/comments`)));
+  assert.equal(count.data().count, 3);
+  await assertFails(getDoc(comment(anonymous, 'owner-comment')));
+  await assertFails(setDoc(comment(owner, 'new-business-comment'), branded()));
+  await assertFails(setDoc(comment(customer, 'new-personal-comment'), personal('customer')));
   await assertFails(updateDoc(comment(owner, 'owner-comment'), { text: 'Rewrite' }));
-  await assertFails(setDoc(comment(owner, 'nested-reply'), {
-    ...branded(), parentId: 'manager-reply',
-  }));
+  await assertFails(deleteDoc(comment(owner, 'owner-comment')));
+  await assertFails(deleteDoc(comment(manager, 'owner-comment')));
+  await assertFails(deleteDoc(comment(customer, 'customer')));
 });
 
-test('rules reject foreign restaurants, forged UIDs and mixed or malformed business authors', async () => {
+test('engagement summary can be read only by authenticated readers of an existing post', async () => {
+  const totals = { likes: 2, comments: 3, revision: 4 };
+  await seed(async db => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, summaryPath), totals);
+    batch.set(doc(db, `${postPath}/engagement/internal`), totals);
+    batch.set(doc(db, 'posts/deleted-thread/engagement/summary'), totals);
+    await batch.commit();
+  });
   const owner = client('owner');
   const customer = client('customer');
   const anonymous = env.unauthenticatedContext().firestore();
-  await assertFails(setDoc(comment(customer, 'forged-business'), branded('customer')));
-  await assertFails(setDoc(comment(owner, 'forged-uid'), branded('manager')));
-  await assertFails(setDoc(comment(anonymous, 'no-auth'), branded()));
-  await assertFails(setDoc(comment(owner, 'wrong-business'), branded('owner', 'unknown')));
-  await assertFails(setDoc(comment(owner, 'invalid-id'), branded('owner', '../approved-cafe')));
-  await assertFails(setDoc(comment(owner, 'mixed-author'), { ...branded(), name: 'Private Owner' }));
-  await assertFails(setDoc(comment(owner, 'oversized-comment'), { ...branded(), text: 'x'.repeat(1001) }));
-  await assertFails(setDoc(comment(owner, 'forged-time'), { ...branded(), createdAt: new Date(0) }));
+  assert.deepEqual((await assertSucceeds(getDoc(doc(customer, summaryPath)))).data(), totals);
+  await assertFails(getDoc(doc(anonymous, summaryPath)));
+  await assertFails(getDoc(doc(customer, 'posts/deleted-thread/engagement/summary')));
+  await assertFails(getDoc(doc(customer, `${postPath}/engagement/internal`)));
+  await assertFails(getDocs(collection(customer, `${postPath}/engagement`)));
+  await assertFails(updateDoc(doc(customer, summaryPath), { likes: 20 }));
+  await assertFails(deleteDoc(doc(customer, summaryPath)));
+  await assertFails(setDoc(doc(owner, `${postPath}/engagement/new`), totals));
+  await seed(db => deleteDoc(doc(db, summaryPath)));
+  await assertFails(setDoc(doc(owner, summaryPath), totals));
   await assertFails(updateDoc(doc(customer, restaurantPath), { managerUids: ['customer'] }));
+});
+
+test('legacy interaction counts and viewer like reads work, but all direct mutations fail', async () => {
+  const path = 'postInteractions/customer_cafe-thread_like';
+  const like = uid => ({
+    uid, postId: 'cafe-thread', kind: 'like', text: '', createdAt: serverTimestamp(),
+  });
+  await seed(db => setDoc(doc(db, path), like('customer')));
+  const customer = client('customer');
+  const owner = client('owner');
+  const anonymous = env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(customer, path)));
+  await assertFails(getDoc(doc(anonymous, path)));
+  const likes = query(
+    collection(customer, 'postInteractions'),
+    where('postId', '==', 'cafe-thread'),
+    where('kind', '==', 'like'),
+  );
+  assert.equal((await assertSucceeds(getCountFromServer(likes))).data().count, 1);
+  await assertFails(setDoc(doc(owner, 'postInteractions/owner_cafe-thread_like'), like('owner')));
+  await assertFails(setDoc(doc(customer, 'postInteractions/legacy-comment'), {
+    ...like('customer'), kind: 'comment', text: 'This would skew the count.',
+  }));
+  await assertFails(updateDoc(doc(customer, path), { createdAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(customer, path)));
 });
 
 test('pending, rejected, suspended and deleted restaurants grant no management access', async () => {
   const owner = client('owner');
   for (const status of ['pending', 'rejected', 'unclaimed', 'suspended']) {
     await seed(db => updateDoc(doc(db, restaurantPath), { verificationStatus: status }));
-    await assertFails(setDoc(comment(owner, `status-${status}`), branded()));
     await assertFails(getDoc(doc(owner, `${restaurantPath}/dailyMetrics/today`)));
   }
   const inactiveStates = [
     { suspended: true }, { deleted: true }, { deletedAt: new Date() },
     { status: 'suspended' }, { status: 'deleted' },
   ];
-  for (const [i, state] of inactiveStates.entries()) {
+  for (const state of inactiveStates) {
     await seed(db => setDoc(doc(db, restaurantPath), {
       verificationStatus: 'approved', managerUids: ['owner'], ...state,
     }));
-    await assertFails(setDoc(comment(owner, `inactive-${i}`), branded()));
     await assertFails(getDoc(doc(owner, `${restaurantPath}/dailyMetrics/today`)));
   }
   await seed(db => deleteDoc(doc(db, restaurantPath)));
-  await assertFails(setDoc(comment(owner, 'deleted-restaurant'), branded()));
+  await assertFails(getDoc(doc(owner, `${restaurantPath}/dailyMetrics/today`)));
 });
 
-test('revocation affects existing sessions and transfer preserves management of branded content', async () => {
+test('restaurant transfer revokes private analytics access on the former owner’s session', async () => {
   const owner = client('owner');
   const successor = client('successor');
-  await assertSucceeds(setDoc(comment(owner, 'legacy-owner-comment'), branded()));
   await assertSucceeds(getDoc(doc(owner, `${restaurantPath}/dailyMetrics/today`)));
   await seed(db => updateDoc(doc(db, restaurantPath), {
     ownerUid: 'successor', managerUids: ['successor'],
   }));
-  await assertFails(setDoc(comment(owner, 'after-transfer'), branded()));
-  await assertFails(deleteDoc(comment(owner, 'legacy-owner-comment')));
   await assertFails(getDoc(doc(owner, `${restaurantPath}/dailyMetrics/today`)));
-  await assertSucceeds(setDoc(comment(successor, 'new-manager-comment'), branded('successor')));
-  await assertSucceeds(deleteDoc(comment(successor, 'legacy-owner-comment')));
+  await assertSucceeds(getDoc(doc(successor, `${restaurantPath}/dailyMetrics/today`)));
 });
 
-test('customers retain ordinary commenting and the business account cannot write a personal alias', async () => {
+test('post saves are private and the authenticated account can save and unsave', async () => {
   const customer = client('customer');
-  const oldAccount = client('legacy-customer');
-  await assertSucceeds(setDoc(comment(customer, 'customer'), personal('customer')));
-  await assertSucceeds(setDoc(comment(oldAccount, 'legacy-customer'), personal('legacy-customer')));
-  await assertFails(setDoc(comment(client('owner'), 'owner-alias'), personal('owner')));
-  await assertFails(deleteDoc(comment(oldAccount, 'customer')));
-  await assertSucceeds(deleteDoc(comment(customer, 'customer')));
+  const owner = client('owner');
+  const path = 'users/customer/savedPosts/cafe-thread';
+  const saved = doc(customer, path);
+  const valid = () => ({ createdAt: serverTimestamp() });
+  await assertSucceeds(setDoc(saved, valid()));
+  await assertSucceeds(updateDoc(saved, valid()));
+  assert.equal((await assertSucceeds(getDoc(saved))).exists(), true);
+  const saves = await assertSucceeds(getDocs(collection(customer, 'users/customer/savedPosts')));
+  assert.deepEqual(saves.docs.map(d => d.id), ['cafe-thread']);
+  await assertFails(updateDoc(saved, { likes: 10 }));
+  await assertFails(getDoc(doc(owner, path)));
+  await assertFails(deleteDoc(doc(owner, path)));
+  await assertFails(setDoc(doc(customer, 'users/customer/savedPosts/missing-post'), valid()));
+  await assertSucceeds(deleteDoc(saved));
+  assert.equal((await assertSucceeds(getDoc(saved))).exists(), false);
+});
+
+test('comment likes retain signed-in reads and viewer-only writes', async () => {
+  await seed(db => setDoc(comment(db, 'root'), personal('customer')));
+  const customer = client('customer');
+  const owner = client('owner');
+  const anonymous = env.unauthenticatedContext().firestore();
+  const path = `${postPath}/comments/root/likes/customer`;
+  const like = doc(customer, path);
+  await assertSucceeds(setDoc(like, { createdAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(doc(owner, path)));
+  await assertFails(getDoc(doc(anonymous, path)));
+  await assertFails(updateDoc(like, { extra: true }));
+  await assertFails(deleteDoc(doc(owner, path)));
+  await assertFails(setDoc(doc(customer, `${postPath}/comments/missing/likes/customer`), {
+    createdAt: serverTimestamp(),
+  }));
+  await assertSucceeds(deleteDoc(like));
 });
 
 test('manager query works with existing rules and does not expose private documents', async () => {

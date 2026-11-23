@@ -4,9 +4,12 @@ import 'brand_icons.dart';
 import 'clickable_avatar.dart';
 import 'interface_labels.dart';
 
+import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:video_player/video_player.dart';
 
 import 'data.dart';
@@ -43,9 +46,15 @@ class BrandLogo extends StatelessWidget {
 }
 
 class FoodImage extends StatelessWidget {
-  const FoodImage(this.path, {super.key, this.fit = BoxFit.cover});
+  const FoodImage(
+    this.path, {
+    super.key,
+    this.fit = BoxFit.cover,
+    this.decodeSize = 1000,
+  });
   final String path;
   final BoxFit fit;
+  final int decodeSize;
   @override
   Widget build(BuildContext context) {
     Widget failure(BuildContext c, Object e, StackTrace? s) => ColoredBox(
@@ -58,25 +67,29 @@ class FoodImage extends StatelessWidget {
       ),
     );
     if (path.startsWith('local-media:')) {
-      return RemoteMediaImage(path.substring(12), fit: fit);
+      // The server's small derivative is suitable for grids and avatars.
+      return RemoteMediaImage(
+        path.substring(12),
+        fit: fit,
+        decodeWidth: decodeSize,
+        thumbnail: decodeSize <= 480,
+      );
     }
-    return path.startsWith('assets/')
-        ? Image.asset(
-            path,
-            fit: fit,
-            cacheWidth: 1000,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: failure,
-          )
-        : Image.file(
-            File(path),
-            fit: fit,
-            cacheWidth: 1000,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: failure,
-          );
+    final ImageProvider source = path.startsWith('assets/')
+        ? AssetImage(path)
+        : FileImage(File(path));
+    return Image(
+      image: ResizeImage(
+        source,
+        width: decodeSize,
+        height: decodeSize,
+        policy: ResizeImagePolicy.fit,
+      ),
+      fit: fit,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: failure,
+    );
   }
 }
 
@@ -123,15 +136,19 @@ class Avatar extends StatelessWidget {
             ? RemoteMediaImage(
                 photo.substring(12),
                 thumbnail: true,
+                decodeWidth: _avatarDecodeSize(context),
                 fallback: Avatar(name, size: size),
               )
-            : FoodImage(photo),
+            : FoodImage(photo, decodeSize: _avatarDecodeSize(context)),
       ),
     );
     return onTap == null
         ? image
         : ClickableAvatar(label: name, onTap: onTap!, child: image);
   }
+
+  int _avatarDecodeSize(BuildContext context) =>
+      (size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(1, 480);
 }
 
 class EmptyState extends StatelessWidget {
@@ -280,73 +297,212 @@ class VideoMedia extends StatefulWidget {
 class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   VideoPlayerController? player;
   bool failed = false;
-  int generation = 0;
+  bool _loading = false;
+  bool _visible = false;
+  bool _playing = false;
+  bool _routeCurrent = true;
+  bool _visibilityCheckScheduled = false;
+  int _generation = 0;
+  AppLifecycleState? _lifecycle;
+  Set<ScrollPosition> _positions = {};
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = WidgetsBinding.instance.lifecycleState;
     WidgetsBinding.instance.addObserver(this);
-    load();
   }
 
-  Future<void> load() async {
-    final current = ++generation;
-    final old = player;
-    player = null;
-    if (old != null) await old.dispose();
-    if (!mounted || current != generation) return;
-    setState(() => failed = false);
-    try {
-      final remote = widget.path.startsWith('local-media:');
-      final source = remote
-          ? await LocalMediaClient.shared.videoSource(widget.path.substring(12))
-          : null;
-      if (!mounted || current != generation) return;
-      final p = source != null
-          ? VideoPlayerController.networkUrl(
-              source.url,
-              httpHeaders: source.headers,
-            )
-          : VideoPlayerController.file(File(widget.path));
-      player = p;
-      p.addListener(() {
-        if (mounted && current == generation && p.value.hasError && !failed) {
-          setState(() => failed = true);
-        }
-      });
-      // This bounds only startup, not the duration of playback/range requests.
-      await p.initialize().timeout(const Duration(seconds: 45));
-      if (!mounted || current != generation) return;
-      setState(() {});
-    } catch (_) {
-      if (mounted && current == generation) setState(() => failed = true);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _routeCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    final positions = {
+      if (Scrollable.maybeOf(context, axis: Axis.vertical) case final scroll?)
+        scroll.position,
+      if (Scrollable.maybeOf(context, axis: Axis.horizontal) case final scroll?)
+        scroll.position,
+    };
+    for (final position in _positions.difference(positions)) {
+      position.removeListener(_scheduleVisibilityCheck);
     }
+    for (final position in positions.difference(_positions)) {
+      position.addListener(_scheduleVisibilityCheck);
+    }
+    _positions = positions;
+    _scheduleVisibilityCheck();
   }
 
   @override
   void didUpdateWidget(covariant VideoMedia oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.path != widget.path) {
-      load();
-    } else if (!widget.active) {
-      player?.pause();
-    }
+    if (oldWidget.path != widget.path) _releasePlayer();
+    _scheduleVisibilityCheck();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) player?.pause();
+    _lifecycle = state;
+    if (state != AppLifecycleState.resumed) {
+      _visible = false;
+      _pauseWhenHidden();
+    }
+    _scheduleVisibilityCheck();
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    if (!_visible && (player != null || _loading)) {
+      setState(_releasePlayer);
+    }
+  }
+
+  void _scheduleVisibilityCheck() {
+    if (_visibilityCheckScheduled) return;
+    _visibilityCheckScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _visibilityCheckScheduled = false;
+      if (!mounted) return;
+      _visible =
+          widget.active &&
+          _routeCurrent &&
+          (_lifecycle == null || _lifecycle == AppLifecycleState.resumed) &&
+          _intersectsViewports();
+      if (!_visible) {
+        _pauseWhenHidden();
+      } else if (player == null && !_loading && !failed) {
+        unawaited(load());
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  bool _intersectsViewports() {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    // A selected carousel page can still be clipped by its vertical scroll
+    // view or the outer tab pager. Check each viewport after layout.
+    var bounds = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      box.paintBounds,
+    );
+    if (!bounds.isFinite || bounds.isEmpty) return false;
+    var viewport = RenderAbstractViewport.maybeOf(box.parent);
+    while (viewport != null) {
+      bounds = bounds.intersect(
+        MatrixUtils.transformRect(
+          viewport.getTransformTo(null),
+          viewport.paintBounds,
+        ),
+      );
+      if (!bounds.isFinite || bounds.isEmpty) return false;
+      viewport = RenderAbstractViewport.maybeOf(viewport.parent);
+    }
+    return true;
+  }
+
+  Future<void> load() async {
+    if (!_visible || _loading) return;
+    final generation = ++_generation;
+    setState(() {
+      failed = false;
+      _loading = true;
+    });
+    final measurement = developer.TimelineTask()
+      ..start('media.video.initialize');
+    var initialized = false;
+    try {
+      final remote = widget.path.startsWith('local-media:');
+      final source = remote
+          ? await LocalMediaClient.shared.videoSource(widget.path.substring(12))
+          : null;
+      if (!mounted || generation != _generation || !_visible) return;
+      // Own playback policy here so the plugin cannot resume an offscreen
+      // controller after the app returns to the foreground.
+      final options = VideoPlayerOptions(allowBackgroundPlayback: true);
+      final p = source != null
+          ? VideoPlayerController.networkUrl(
+              source.url,
+              httpHeaders: source.headers,
+              videoPlayerOptions: options,
+            )
+          : VideoPlayerController.file(
+              File(widget.path),
+              videoPlayerOptions: options,
+            );
+      player = p;
+      p.addListener(() => _playerChanged(p, generation));
+      // Bounds startup, not the time spent playing or seeking.
+      await p.initialize().timeout(const Duration(seconds: 45));
+      initialized = true;
+    } catch (_) {
+      if (mounted && generation == _generation) _showPlaybackFailure();
+    } finally {
+      measurement.finish(arguments: {'initialized': initialized});
+      if (mounted && generation == _generation) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  void _playerChanged(VideoPlayerController p, int generation) {
+    if (!mounted || generation != _generation || p != player) return;
+    if (p.value.hasError && !_loading) {
+      _showPlaybackFailure();
+    } else if (p.value.isPlaying != _playing) {
+      setState(() => _playing = p.value.isPlaying);
+      if (!_visible) _pauseWhenHidden();
+    }
+  }
+
+  Future<void> _setPlaying(VideoPlayerController p, bool playing) async {
+    if (p != player || (playing && !_visible)) return;
+    try {
+      if (playing) {
+        await p.play();
+      } else {
+        await p.pause();
+      }
+    } catch (_) {
+      if (mounted && p == player) _showPlaybackFailure();
+    }
+  }
+
+  void _pauseWhenHidden() {
+    final p = player;
+    if (p != null && p.value.isPlaying) unawaited(_setPlaying(p, false));
+  }
+
+  void _showPlaybackFailure() {
+    setState(() {
+      _releasePlayer();
+      failed = true;
+    });
+  }
+
+  void _releasePlayer() {
+    _generation++;
+    final old = player;
+    player = null;
+    _playing = false;
+    _loading = false;
+    failed = false;
+    if (old != null) unawaited(old.dispose().catchError((Object _) {}));
   }
 
   @override
   void dispose() {
-    generation++;
     WidgetsBinding.instance.removeObserver(this);
-    player?.dispose();
+    for (final position in _positions) {
+      position.removeListener(_scheduleVisibilityCheck);
+    }
+    _releasePlayer();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    _scheduleVisibilityCheck();
     final p = player;
     return ColoredBox(
       color: Theme.of(context).colorScheme.onSurface,
@@ -388,10 +544,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
                     backgroundColor: Theme.of(context).colorScheme.primary
                         .withValues(alpha: .85),
                   ),
-                  onPressed: () async {
-                    p.value.isPlaying ? await p.pause() : await p.play();
-                    if (mounted) setState(() {});
-                  },
+                  onPressed: () => _setPlaying(p, !p.value.isPlaying),
                   icon: BrandIcon(
                     p.value.isPlaying ? Icons.pause : Icons.play_arrow,
                     color: Colors.white,

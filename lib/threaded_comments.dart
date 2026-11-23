@@ -119,28 +119,16 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
         pendingParent = replyParent;
         pendingRestaurant = restaurant?.id;
         pendingId ??= collection.doc().id;
-        final ref = collection.doc(pendingId);
-        await db.runTransaction((transaction) async {
-          final existing = await transaction.get(ref);
-          if (existing.exists) {
-            final saved = existing.data()!;
-            if (saved['uid'] != uid ||
-                saved['text'] != text ||
-                saved['authorRestaurantId'] != restaurant?.id ||
-                saved['parentId'] != replyParent) {
-              throw StateError('Retry with a new comment.');
-            }
-            return;
-          }
-          transaction.set(ref, {
-            'uid': uid,
-            if (restaurant == null) 'name': s.handle,
-            if (restaurant != null) 'authorRestaurantId': restaurant.id,
+        await s.remotePosts!.media.socialRequest(
+          '/v1/posts/${widget.post.id}/comments/$pendingId',
+          {
             'text': text,
             'parentId': replyParent,
-            'createdAt': FieldValue.serverTimestamp(),
-          });
-        });
+            if (restaurant != null) 'authorRestaurantId': restaurant.id,
+          },
+          method: 'PUT',
+          expectedUid: uid,
+        );
       }
       if (!mounted) return;
       input.clear();
@@ -217,7 +205,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                     children: [
                       if (row['date'] is DateTime) RelativeTime(row['date']),
                       TextButton(
-                        onPressed: sending
+                        onPressed: sending || (!reply && row['parent'] != null)
                             ? null
                             : () {
                                 setState(() {
@@ -299,7 +287,17 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
   }
 
   Widget list(List<Map<String, dynamic>> rows) {
-    final roots = rows.where((r) => r['parent'] == null).toList();
+    final ids = {for (final row in rows) row['id']};
+    final roots = <Map<String, dynamic>>[];
+    final replies = <Object, List<Map<String, dynamic>>>{};
+    for (final row in rows) {
+      final parentId = row['parent'];
+      if (parentId != null && ids.contains(parentId)) {
+        replies.putIfAbsent(parentId, () => []).add(row);
+      } else {
+        roots.add(row);
+      }
+    }
     return ListView.builder(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -307,9 +305,8 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
       itemBuilder: (_, i) => Column(
         children: [
           tile(roots[i], false),
-          ...rows
-              .where((r) => r['parent'] == roots[i]['id'])
-              .map((r) => tile(r, true)),
+          for (final reply in replies[roots[i]['id']] ?? const [])
+            tile(reply, true),
         ],
       ),
     );
@@ -508,67 +505,108 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
   }
 }
 
-/// One small live query per visible post; aggregation keeps the total accurate
-/// without downloading the whole thread into the feed.
+/// Count comes from the scoped engagement entry. Only posts with comments
+/// open the single-document live preview query.
 class CommentPreview extends StatefulWidget {
-  const CommentPreview(this.post, {super.key, required this.onOpen});
+  const CommentPreview(
+    this.post, {
+    super.key,
+    required this.count,
+    required this.onOpen,
+  });
   final FoodPost post;
+  final int? count;
   final VoidCallback onOpen;
   @override
   State<CommentPreview> createState() => _CommentPreviewState();
 }
 
 class _CommentPreviewState extends State<CommentPreview> {
-  Stream<QuerySnapshot<Map<String, dynamic>>>? stream;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _stream;
+  FirebaseFirestore? _db;
+  String? _postId, _uid;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final db = SocialScope.of(context).remotePosts?.db;
-    if (db != null) {
-      stream ??= db
-          .collection('posts')
-          .doc(widget.post.id)
-          .collection('comments')
-          .orderBy('createdAt', descending: true)
-          .limit(1)
-          .snapshots();
-    }
+    _connect();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: stream,
-        builder: (context, snapshot) {
-          final rows = snapshot.data?.docs;
-          final latest = rows?.isNotEmpty == true ? rows!.first.data() : null;
-          return InkWell(
-            onTap: widget.onOpen,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (latest != null)
-                    Text(
-                      '${latest['name']}: ${latest['text']}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  Text(
-                    latest != null
-                        ? AppLocalizations.of(context).viewComments
-                        : AppLocalizations.of(context).conversation,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
+  void didUpdateWidget(covariant CommentPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _connect();
+  }
+
+  void _connect() {
+    final store = SocialScope.of(context);
+    final db = store.remotePosts?.db;
+    final uid = store.profileUserId;
+    final postId = widget.post.id;
+    if (db == null || uid == null || (widget.count ?? 0) == 0) {
+      _stream = null;
+      return;
+    }
+    if (_stream != null && _db == db && _uid == uid && _postId == postId) {
+      return;
+    }
+    _db = db;
+    _uid = uid;
+    _postId = postId;
+    _stream = db
+        .collection('posts')
+        .doc(postId)
+        .collection('comments')
+        .orderBy('createdAt', descending: true)
+        .limit(1)
+        .snapshots();
+  }
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    key: ValueKey((_uid, _postId)),
+    stream: _stream,
+    builder: (context, snapshot) {
+      final l = AppLocalizations.of(context);
+      final count = widget.count;
+      final rows = snapshot.data?.docs;
+      final latest = _stream != null && rows?.isNotEmpty == true
+          ? rows!.first.data()
+          : null;
+      return InkWell(
+        onTap: widget.onOpen,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (latest != null)
+                SocialActor(
+                  uid: latest['uid'] as String? ?? '',
+                  name: latest['name'] as String? ?? l.profileUnavailable,
+                  restaurantId: latest['authorRestaurantId'] as String?,
+                  builder: (_, actor) => Text(
+                    '${actor.name}: ${latest['text']}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13),
                   ),
-                ],
+                ),
+              Text(
+                count != null && count > 0
+                    ? '${l.viewComments} · ${MaterialLocalizations.of(context).formatDecimal(count)}'
+                    : l.conversation,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
-            ),
-          );
-        },
+            ],
+          ),
+        ),
       );
+    },
+  );
 }

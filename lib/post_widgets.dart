@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import 'post_management.dart';
 import 'relative_time.dart';
 import 'threaded_comments.dart';
+import 'post_engagement.dart';
 import 'social_models.dart';
 import 'social_actor.dart';
 import 'social_store.dart';
@@ -21,17 +22,95 @@ import 'widgets.dart';
 import 'discovery.dart';
 import 'media_carousel.dart';
 
-void openPost(BuildContext context, FoodPost post, {int initialMedia = 0}) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(AppLocalizations.of(context).ui32)),
-          body: SingleChildScrollView(
-            child: PostCard(post, detail: true, initialMedia: initialMedia),
-          ),
-        ),
+void openPost(
+  BuildContext context,
+  FoodPost post, {
+  int initialMedia = 0,
+  ValueChanged<FoodPost?>? onUpdated,
+  ValueChanged<bool>? onSavedChanged,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => _PostDetail(
+      post: post,
+      initialMedia: initialMedia,
+      onUpdated: onUpdated,
+      onSavedChanged: onSavedChanged,
+    ),
+  ),
+);
+
+class _PostDetail extends StatefulWidget {
+  const _PostDetail({
+    required this.post,
+    required this.initialMedia,
+    this.onUpdated,
+    this.onSavedChanged,
+  });
+  final FoodPost post;
+  final int initialMedia;
+  final ValueChanged<FoodPost?>? onUpdated;
+  final ValueChanged<bool>? onSavedChanged;
+
+  @override
+  State<_PostDetail> createState() => _PostDetailState();
+}
+
+class _PostDetailState extends State<_PostDetail> {
+  Stream<FoodPost?>? _updates;
+  String? _uid;
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    final store = SocialScope.of(context);
+    _uid = store.profileUserId;
+    _updates = widget.post.demo
+        ? null
+        : store.remotePosts?.watchPost(widget.post.id).map((post) {
+            if (mounted &&
+                SocialScope.read(context).profileUserId == _uid &&
+                (post == null || post.revision > widget.post.revision)) {
+              widget.onUpdated?.call(post);
+            }
+            return post;
+          });
+    _initialized = true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final changedAccount = _uid != SocialScope.of(context).profileUserId;
+    Widget card(FoodPost post) => SingleChildScrollView(
+      child: PostCard(
+        post,
+        detail: true,
+        initialMedia: widget.initialMedia,
+        onSavedChanged: widget.onSavedChanged,
       ),
     );
+    return Scaffold(
+      appBar: AppBar(title: Text(l.ui32)),
+      body: changedAccount
+          ? Center(child: Text(l.feedPostUnavailable))
+          : _updates == null
+          ? card(widget.post)
+          : StreamBuilder<FoodPost?>(
+              stream: _updates,
+              builder: (context, snapshot) {
+                if (snapshot.hasError ||
+                    (snapshot.connectionState == ConnectionState.active &&
+                        snapshot.data == null)) {
+                  return Center(child: Text(l.feedPostUnavailable));
+                }
+                return card(snapshot.data ?? widget.post);
+              },
+            ),
+    );
+  }
+}
 
 class PostCard extends StatefulWidget {
   const PostCard(
@@ -39,11 +118,14 @@ class PostCard extends StatefulWidget {
     super.key,
     this.detail = false,
     this.initialMedia = 0,
+    this.engagementActive = true,
+    this.onSavedChanged,
   });
 
   final int initialMedia;
   final FoodPost post;
-  final bool detail;
+  final bool detail, engagementActive;
+  final ValueChanged<bool>? onSavedChanged;
 
   @override
   State<PostCard> createState() => _PostCardState();
@@ -51,9 +133,87 @@ class PostCard extends StatefulWidget {
 
 class _PostCardState extends State<PostCard> {
   bool heart = false;
+  PostEngagementController? _engagementController;
+  PostEngagementEntry? _engagement;
+
+  void _syncEngagement() {
+    final store = SocialScope.of(context);
+    final controller = widget.post.demo ? null : store.postEngagement;
+    final uid = store.profileUserId;
+    final active =
+        widget.engagementActive && TickerMode.valuesOf(context).enabled;
+    final current = _engagement;
+    if (active &&
+        controller != null &&
+        identical(controller, _engagementController) &&
+        current?.uid == uid &&
+        current?.postId == widget.post.id) {
+      return;
+    }
+    if (current != null) _engagementController?.release(current);
+    _engagementController = controller;
+    _engagement = controller != null && uid != null && active
+        ? controller.acquire(widget.post.id, uid)
+        : null;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncEngagement();
+  }
+
+  @override
+  void didUpdateWidget(covariant PostCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.post.id != widget.post.id ||
+        oldWidget.engagementActive != widget.engagementActive) {
+      _syncEngagement();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_engagement case final entry?) _engagementController?.release(entry);
+    super.dispose();
+  }
+
+  bool _local(SocialStore store) =>
+      widget.post.demo || store.remotePosts == null;
 
   void like(SocialStore store) {
-    store.toggle(store.liked, widget.post.id);
+    if (_local(store)) {
+      store.toggle(store.liked, widget.post.id);
+    } else {
+      _engagement?.toggleLike();
+    }
+  }
+
+  Future<void> _toggleSave(SocialStore store) async {
+    if (_local(store)) {
+      store.toggle(store.savedPosts, widget.post.id);
+      widget.onSavedChanged?.call(store.savedPosts.contains(widget.post.id));
+      return;
+    }
+    final entry = _engagement;
+    await entry?.toggleSave();
+    if (!mounted ||
+        entry == null ||
+        !identical(_engagement, entry) ||
+        entry.value.pendingSave) {
+      return;
+    }
+    if (entry.value.saved case final saved?) widget.onSavedChanged?.call(saved);
+  }
+
+  Widget _engagementBuilder(Widget Function(PostEngagementState?) builder) {
+    final entry = _engagement;
+    return entry == null
+        ? builder(null)
+        : ListenableBuilder(
+            listenable: entry,
+            builder: (context, _) => builder(entry.value),
+          );
   }
 
   @override
@@ -158,7 +318,10 @@ class _PostCardState extends State<PostCard> {
 
         GestureDetector(
           onDoubleTap: () {
-            if (!s.liked.contains(p.id)) like(s);
+            final liked = _local(s)
+                ? s.liked.contains(p.id)
+                : _engagement?.value.liked;
+            if (liked == false) like(s);
             setState(() => heart = true);
             Future.delayed(const Duration(milliseconds: 650), () {
               if (mounted) setState(() => heart = false);
@@ -219,100 +382,113 @@ class _PostCardState extends State<PostCard> {
         ),
 
         // Action buttons - Save moved to the far right
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 0, 6, 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                PostActionButton(
-                  tooltip: s.liked.contains(p.id)
-                      ? AppLocalizations.of(context).unlikePost
-                      : AppLocalizations.of(context).likePost,
-                  onPressed: () => like(s),
-                  icon: AnimatedScale(
-                    scale: s.liked.contains(p.id) ? 1.12 : 1,
-                    duration: const Duration(milliseconds: 180),
-                    child: BrandIcon(
-                      s.liked.contains(p.id)
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                      color: s.liked.contains(p.id)
-                          ? Theme.of(context).colorScheme.tertiary
-                          : Theme.of(context).colorScheme.primary,
+        _engagementBuilder((state) {
+          final liked = _local(s) ? s.liked.contains(p.id) : state?.liked;
+          final saved = _local(s) ? s.savedPosts.contains(p.id) : state?.saved;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 0),
+            child: SizedBox(
+              width: double.infinity,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  PostActionButton(
+                    tooltip: liked == true
+                        ? AppLocalizations.of(context).unlikePost
+                        : AppLocalizations.of(context).likePost,
+                    onPressed: liked == null ? null : () => like(s),
+                    icon: AnimatedScale(
+                      scale: liked == true ? 1.12 : 1,
+                      duration: const Duration(milliseconds: 180),
+                      child: BrandIcon(
+                        liked == true ? Icons.favorite : Icons.favorite_border,
+                        color: liked == true
+                            ? Theme.of(context).colorScheme.tertiary
+                            : Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
-                ),
 
-                PostActionButton(
-                  tooltip: AppLocalizations.of(context).ui18,
-                  onPressed: () => showComments(context, p),
-                  icon: const BrandIcon(Icons.chat_bubble_outline, size: 23),
-                ),
-
-                PostActionButton(
-                  tooltip: AppLocalizations.of(context).sharePost,
-                  onPressed: () async {
-                    try {
-                      final box = context.findRenderObject() as RenderBox?;
-
-                      await SharePlus.instance.share(
-                        ShareParams(
-                          text:
-                              '${p.caption}\n${place?.name ?? p.location}\nDiscovered on Dishcrave',
-                          sharePositionOrigin: box == null
-                              ? null
-                              : box.localToGlobal(Offset.zero) & box.size,
-                        ),
-                      );
-                    } catch (_) {
-                      if (context.mounted) {
-                        notice(
-                          context,
-                          AppLocalizations.of(context).completion38,
-                        );
-                      }
-                    }
-                  },
-                  icon: const BrandIcon(Icons.share_outlined, size: 23),
-                ),
-
-                const Spacer(),
-                // SAVE BUTTON - FAR RIGHT
-                PostActionButton(
-                  tooltip: s.savedPosts.contains(p.id)
-                      ? AppLocalizations.of(context).unsavePost
-                      : AppLocalizations.of(context).savePost,
-                  onPressed: () => s.toggle(s.savedPosts, p.id),
-                  icon: BrandIcon(
-                    s.savedPosts.contains(p.id)
-                        ? Icons.bookmark
-                        : Icons.bookmark_border,
-                    color: Theme.of(context).colorScheme.primary,
+                  PostActionButton(
+                    tooltip: AppLocalizations.of(context).ui18,
+                    onPressed: () => showComments(context, p),
+                    icon: const BrandIcon(Icons.chat_bubble_outline, size: 23),
                   ),
-                ),
-              ],
+
+                  PostActionButton(
+                    tooltip: AppLocalizations.of(context).sharePost,
+                    onPressed: () async {
+                      try {
+                        final box = context.findRenderObject() as RenderBox?;
+
+                        await SharePlus.instance.share(
+                          ShareParams(
+                            text:
+                                '${p.caption}\n${place?.name ?? p.location}\nDiscovered on Dishcrave',
+                            sharePositionOrigin: box == null
+                                ? null
+                                : box.localToGlobal(Offset.zero) & box.size,
+                          ),
+                        );
+                      } catch (_) {
+                        if (context.mounted) {
+                          notice(
+                            context,
+                            AppLocalizations.of(context).completion38,
+                          );
+                        }
+                      }
+                    },
+                    icon: const BrandIcon(Icons.share_outlined, size: 23),
+                  ),
+
+                  const Spacer(),
+                  // SAVE BUTTON - FAR RIGHT
+                  PostActionButton(
+                    tooltip: saved == true
+                        ? AppLocalizations.of(context).unsavePost
+                        : AppLocalizations.of(context).savePost,
+                    onPressed: saved == null ? null : () => _toggleSave(s),
+                    icon: BrandIcon(
+                      saved == true ? Icons.bookmark : Icons.bookmark_border,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        }),
 
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                AppLocalizations.of(context).likesCount(
-                  s.remotePosts != null
-                      ? (s.onlineLikeCounts[p.id] ?? 0)
-                      : p.likes + (s.liked.contains(p.id) ? 1 : 0),
-                ),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              _engagementBuilder((state) {
+                final likes = _local(s)
+                    ? p.likes + (s.liked.contains(p.id) ? 1 : 0)
+                    : state?.likes;
+                return Row(
+                  children: [
+                    if (likes == null)
+                      const SizedBox(height: 16)
+                    else
+                      Text(
+                        AppLocalizations.of(context).likesCount(likes),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    if (state?.failed == true)
+                      TextButton(
+                        onPressed: _engagement?.retry,
+                        child: Text(AppLocalizations.of(context).retry),
+                      ),
+                  ],
+                );
+              }),
               const SizedBox(height: 6),
               Text(
                 p.caption,
@@ -379,7 +555,13 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ),
               if (!p.demo && s.remotePosts != null)
-                CommentPreview(p, onOpen: () => showComments(context, p))
+                _engagementBuilder(
+                  (state) => CommentPreview(
+                    p,
+                    count: state?.comments,
+                    onOpen: () => showComments(context, p),
+                  ),
+                )
               else
                 TextButton(
                   style: TextButton.styleFrom(
@@ -429,8 +611,15 @@ class CommentsSheet extends ThreadedComments {
 }
 
 class PhotoGrid extends StatelessWidget {
-  const PhotoGrid(this.posts, {super.key});
+  const PhotoGrid(
+    this.posts, {
+    super.key,
+    this.onPostChanged,
+    this.onSavedChanged,
+  });
   final List<FoodPost> posts;
+  final void Function(String, FoodPost?)? onPostChanged;
+  final void Function(String, bool)? onSavedChanged;
   @override
   Widget build(BuildContext context) {
     final direction = Directionality.of(context);
@@ -457,7 +646,12 @@ class PhotoGrid extends StatelessWidget {
           final post = posts[i];
           return InkWell(
             key: ValueKey('grid-${post.id}'),
-            onTap: () => openPost(context, post),
+            onTap: () => openPost(
+              context,
+              post,
+              onUpdated: (updated) => onPostChanged?.call(post.id, updated),
+              onSavedChanged: (saved) => onSavedChanged?.call(post.id, saved),
+            ),
             borderRadius: BorderRadius.circular(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -469,11 +663,12 @@ class PhotoGrid extends StatelessWidget {
                       fit: StackFit.expand,
                       children: [
                         if (!post.video)
-                          FoodImage(post.media)
+                          FoodImage(post.media, decodeSize: 480)
                         else if (post.media.startsWith('local-media:'))
                           RemoteMediaImage(
                             post.media.substring(12),
                             thumbnail: true,
+                            decodeWidth: 480,
                           )
                         else
                           ColoredBox(

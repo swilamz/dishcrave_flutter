@@ -2657,4 +2657,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ownerPublicContactInvalid =>
       'Enter a valid contact detail or leave this field blank.';
+
+  @override
+  String get feedOffline => 'You’re offline. Connect to load the latest posts.';
+
+  @override
+  String get feedRefreshFailed => 'Couldn’t refresh the feed. Try again.';
+
+  @override
+  String get feedNewPosts => 'Show new posts';
+
+  @override
+  String get feedLoadFailed => 'Couldn’t load the feed. Try again.';
+
+  @override
+  String get feedMoreFailed => 'Couldn’t load more posts.';
+
+  @override
+  String get feedEmpty => 'No posts yet';
+
+  @override
+  String get feedEmptyDetail => 'New stories will appear here.';
+
+  @override
+  String get feedPostUnavailable => 'This post is no longer available.';
 }

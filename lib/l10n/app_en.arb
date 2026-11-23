@@ -980,5 +980,13 @@
   "bizPendingDescription": "Your application is under review.",
   "ownerPublicEmail": "Public business email",
   "ownerPublicPhone": "Public business phone",
-  "ownerPublicContactInvalid": "Enter a valid contact detail or leave this field blank."
+  "ownerPublicContactInvalid": "Enter a valid contact detail or leave this field blank.",
+  "feedOffline": "You’re offline. Connect to load the latest posts.",
+  "feedRefreshFailed": "Couldn’t refresh the feed. Try again.",
+  "feedNewPosts": "Show new posts",
+  "feedLoadFailed": "Couldn’t load the feed. Try again.",
+  "feedMoreFailed": "Couldn’t load more posts.",
+  "feedEmpty": "No posts yet",
+  "feedEmptyDetail": "New stories will appear here.",
+  "feedPostUnavailable": "This post is no longer available."
 }

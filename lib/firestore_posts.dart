@@ -1,7 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'feed_timeline.dart';
 import 'local_media_client.dart';
 import 'social_models.dart';
+
+typedef PostGridPage = ({
+  List<FoodPost> posts,
+  FeedCursor? first,
+  FeedCursor? last,
+  bool hasMore,
+});
 
 class FirestorePosts {
   FirestorePosts({FirebaseFirestore? firestore, LocalMediaClient? media})
@@ -33,21 +41,114 @@ class FirestorePosts {
         )
         .toList(),
   );
-  Stream<List<FoodPost>> watch() => db
+  FeedSource get homeFeed =>
+      _FirestoreFeedSource(db.collection('posts'), decode);
+
+  List<FeedSource> followingSources(
+    Set<String> users,
+    Set<String> restaurants,
+  ) {
+    final sources = <FeedSource>[];
+    for (final entry in {
+      'authorUid': users,
+      'authorRestaurantId': restaurants,
+      'businessRestaurantId': restaurants,
+    }.entries) {
+      final ids = entry.value.toList()..sort();
+      for (var start = 0; start < ids.length; start += 30) {
+        final query = db
+            .collection('posts')
+            .where(entry.key, whereIn: ids.skip(start).take(30).toList());
+        sources.add(_FirestoreFeedSource(query, decode));
+      }
+    }
+    return sources;
+  }
+
+  Stream<FoodPost?> watchPost(String id) => db
       .collection('posts')
-      .orderBy('createdAt', descending: true)
-      .limit(50)
-      .snapshots()
-      .map(
-        (snapshot) =>
-            snapshot.docs.map((doc) => decode(doc.id, doc.data())).toList(),
-      );
-  Future<void> refresh() async {
-    await db
+      .doc(id)
+      .snapshots(includeMetadataChanges: true)
+      .where((snapshot) => !snapshot.metadata.isFromCache)
+      .map((snapshot) => snapshot.exists ? decode(id, snapshot.data()!) : null);
+
+  Future<FoodPost?> loadPost(String id) async {
+    final document = await db
         .collection('posts')
+        .doc(id)
+        .get()
+        .timeout(const Duration(seconds: 15));
+    return document.exists ? decode(id, document.data()!) : null;
+  }
+
+  Future<int> personalPostCount(String uid) async {
+    final authored = db.collection('posts').where('authorUid', isEqualTo: uid);
+    final totals = await Future.wait([
+      authored.count().get(),
+      authored.where('authorRestaurantId', isGreaterThan: '').count().get(),
+    ]).timeout(const Duration(seconds: 15));
+    final all = totals.first.count, branded = totals.last.count;
+    if (all == null || branded == null) {
+      throw StateError('Post count is unavailable');
+    }
+    return all >= branded ? all - branded : 0;
+  }
+
+  Future<PostGridPage> profilePage(
+    String uid, {
+    required bool saved,
+    FeedCursor? boundary,
+    FeedDirection direction = FeedDirection.older,
+  }) async {
+    const size = 24;
+    final bookmarks = db.collection('users').doc(uid).collection('savedPosts');
+    final collection = saved
+        ? bookmarks
+        : db.collection('posts').where('authorUid', isEqualTo: uid);
+    var ordered = collection
         .orderBy('createdAt', descending: true)
-        .limit(50)
-        .get(const GetOptions(source: Source.server));
+        .orderBy(FieldPath.documentId, descending: true);
+    final older = direction == FeedDirection.older;
+    if (boundary != null) {
+      ordered = older
+          ? ordered.startAfter(_cursorValues(boundary))
+          : ordered.endBefore(_cursorValues(boundary));
+    }
+    final result =
+        await (older ? ordered.limit(size + 1) : ordered.limitToLast(size + 1))
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 15));
+    final rows = older
+        ? result.docs.take(size).toList()
+        : result.docs.skip(result.docs.length > size ? 1 : 0).toList();
+    final posts = <FoodPost>[];
+    if (saved && rows.isNotEmpty) {
+      // Read only post documents on this private bookmark page.
+      final linked = await db
+          .collection('posts')
+          .where(
+            FieldPath.documentId,
+            whereIn: rows.map((doc) => doc.id).toList(),
+          )
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 15));
+      final byId = {for (final doc in linked.docs) doc.id: doc.data()};
+      for (final save in rows) {
+        if (byId[save.id] case final data?) posts.add(decode(save.id, data));
+      }
+    } else if (!saved) {
+      for (final row in rows) {
+        if (row.data()['authorRestaurantId'] == null) {
+          posts.add(decode(row.id, row.data()));
+        }
+      }
+    }
+    return (
+      posts: posts,
+      first: rows.isEmpty ? null : _documentCursor(rows.first),
+      last: rows.isEmpty ? null : _documentCursor(rows.last),
+      hasMore: result.docs.length > size,
+    );
   }
 
   Future<void> publish(FoodPost post, void Function(double) progress) async {
@@ -86,61 +187,60 @@ class FirestorePosts {
     _uploads.remove('$uid/${post.id}');
   }
 
-  Stream<List<Map<String, dynamic>>> interactions() => db
-      .collection('postInteractions')
-      .orderBy('createdAt', descending: true)
-      .limit(500)
-      .snapshots()
-      .map((s) => s.docs.map((d) => d.data()).toList());
-  Stream<Set<String>> saves(String uid) => db
-      .collection('users')
-      .doc(uid)
-      .collection('savedPosts')
-      .snapshots()
-      .map((s) => s.docs.map((d) => d.id).toSet());
-  Future<void> like(String postId, bool selected) async {
-    final uid = media.userId;
-    if (uid == null) throw const MediaFailure('Please sign in.');
-    final ref = db.collection('postInteractions').doc('${uid}_${postId}_like');
-    if (selected) {
-      await ref.set({
-        'uid': uid,
-        'postId': postId,
-        'kind': 'like',
-        'text': '',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    } else {
-      await ref.delete();
-    }
-  }
-
-  Future<void> save(String postId, bool selected) async {
-    final uid = media.userId;
-    if (uid == null) throw const MediaFailure('Please sign in.');
-    final ref = db
-        .collection('users')
-        .doc(uid)
-        .collection('savedPosts')
-        .doc(postId);
-    if (selected) {
-      await ref.set({'createdAt': FieldValue.serverTimestamp()});
-    } else {
-      await ref.delete();
-    }
-  }
-
-  Future<void> comment(String postId, String text) async {
-    final uid = media.userId;
-    if (uid == null) throw const MediaFailure('Please sign in.');
-    await db.collection('postInteractions').add({
-      'uid': uid,
-      'postId': postId,
-      'kind': 'comment',
-      'text': text.trim(),
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-  }
-
   void clear() => _uploads.clear();
+}
+
+List<Object> _cursorValues(FeedCursor cursor) => [
+  Timestamp(cursor.seconds, cursor.nanoseconds),
+  cursor.id,
+];
+
+FeedCursor _documentCursor(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+  final timestamp = doc.get('createdAt') as Timestamp;
+  return FeedCursor(timestamp.seconds, timestamp.nanoseconds, doc.id);
+}
+
+class _FirestoreFeedSource implements FeedSource {
+  _FirestoreFeedSource(Query<Map<String, dynamic>> query, this.decode)
+    : _ordered = query
+          .orderBy('createdAt', descending: true)
+          .orderBy(FieldPath.documentId, descending: true);
+
+  final Query<Map<String, dynamic>> _ordered;
+  final FoodPost Function(String, Map<String, dynamic>) decode;
+
+  @override
+  Future<List<FeedEntry>> fetch(
+    FeedDirection direction,
+    FeedCursor? boundary,
+    int limit, {
+    bool cached = false,
+  }) async {
+    final older = direction == FeedDirection.older;
+    final scoped = boundary == null
+        ? _ordered
+        : older
+        ? _ordered.startAfter(_cursorValues(boundary))
+        : _ordered.endBefore(_cursorValues(boundary));
+    final page = older ? scoped.limit(limit) : scoped.limitToLast(limit);
+    final snapshot = await page
+        .get(GetOptions(source: cached ? Source.cache : Source.server))
+        .timeout(const Duration(seconds: 15));
+    return (older ? snapshot.docs : snapshot.docs.reversed).map((doc) {
+      return (cursor: _documentCursor(doc), post: decode(doc.id, doc.data()));
+    }).toList();
+  }
+
+  @override
+  Stream<bool> watchNewer(FeedCursor? head) {
+    final query = head == null
+        ? _ordered
+        : _ordered.endBefore(_cursorValues(head));
+    return query
+        .limit(1)
+        .snapshots(includeMetadataChanges: true)
+        .where((snapshot) => !snapshot.metadata.isFromCache)
+        .map((snapshot) => snapshot.docs.isNotEmpty)
+        .distinct();
+  }
 }

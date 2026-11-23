@@ -34,7 +34,11 @@ class RemoteMediaImage extends StatefulWidget {
 class _RemoteMediaImageState extends State<RemoteMediaImage>
     with WidgetsBindingObserver {
   late Future<Uint8List> request;
+  MediaImageRequest? _download;
+  int? _requestSession;
+  int _generation = 0;
   bool failed = false;
+  LocalMediaClient get _client => widget.client ?? LocalMediaClient.shared;
   @override
   void initState() {
     super.initState();
@@ -42,27 +46,48 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
     reload();
   }
 
-  void reload() {
+  void reload({bool bypassCache = false}) {
+    final generation = ++_generation;
+    _download?.cancel();
+    _download = null;
     failed = false;
-    request = (widget.client ?? LocalMediaClient.shared)
-        .image(widget.id, thumbnail: widget.thumbnail)
-        .catchError((Object error, StackTrace stack) {
-          failed = true;
-          Error.throwWithStackTrace(error, stack);
-        });
+    if (bypassCache) _client.evictImage(widget.id, thumbnail: widget.thumbnail);
+    Future<Uint8List> load() async {
+      try {
+        final download = _client.requestImage(
+          widget.id,
+          thumbnail: widget.thumbnail,
+        );
+        _requestSession = _client.mediaSessionVersion;
+        _download = download;
+        return await download.bytes;
+      } catch (_) {
+        if (generation == _generation) failed = true;
+        rethrow;
+      }
+    }
+
+    request = load();
   }
+
+  void retry() => setState(() => reload(bypassCache: true));
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // A successful image stays cached. Failed avatars/thumbnails recover after
     // the user reconnects Tailscale in another app and returns to Dishcrave.
     if (state == AppLifecycleState.resumed && failed && mounted) {
-      setState(reload);
+      retry();
     }
   }
 
   @override
+  void didHaveMemoryPressure() => _client.clearCache();
+
+  @override
   void dispose() {
+    _generation++;
+    _download?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -72,61 +97,39 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id ||
         oldWidget.thumbnail != widget.thumbnail ||
-        oldWidget.client != widget.client) {
+        oldWidget.client != widget.client ||
+        _requestSession != _client.mediaSessionVersion) {
       reload();
     }
   }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
+    key: ObjectKey(request),
     future: request,
     builder: (context, state) {
-      if (state.hasData) {
-        return Image.memory(
-          state.data!,
+      if (state.hasData && _requestSession == _client.mediaSessionVersion) {
+        final decodeSize = widget.decodeWidth;
+        final source = MemoryImage(state.data!);
+        return Image(
+          image: decodeSize == null
+              ? source
+              : ResizeImage(
+                  source,
+                  width: decodeSize,
+                  height: decodeSize,
+                  policy: ResizeImagePolicy.fit,
+                ),
           fit: widget.fit,
-          cacheWidth: widget.decodeWidth,
           width: double.infinity,
           height: double.infinity,
-          gaplessPlayback: true,
-          errorBuilder: widget.errorBuilder == null
-              ? null
-              : (_, error, stack) =>
-                    widget.errorBuilder!(() => setState(reload)),
+          errorBuilder: (_, _, _) {
+            failed = true;
+            return _unavailable();
+          },
         );
       }
-      if (state.hasError) {
-        if (widget.errorBuilder != null) {
-          return widget.errorBuilder!(() => setState(reload));
-        }
-        if (widget.fallback != null) return widget.fallback!;
-        return ColoredBox(
-          color: Theme.of(context).colorScheme.onPrimary,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  BrandIcon(
-                    Icons.wifi_off,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    AppLocalizations.of(context).ui43,
-                    textAlign: TextAlign.center,
-                  ),
-                  TextButton(
-                    onPressed: () => setState(reload),
-                    child: Text(AppLocalizations.of(context).retry),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      }
+      if (state.hasError) return _unavailable();
       return ColoredBox(
         color: Theme.of(context).colorScheme.surface,
         child: Center(
@@ -139,4 +142,35 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
       );
     },
   );
+
+  Widget _unavailable() {
+    if (widget.errorBuilder != null) return widget.errorBuilder!(retry);
+    if (widget.fallback != null) return widget.fallback!;
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.onPrimary,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BrandIcon(
+                Icons.wifi_off,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                AppLocalizations.of(context).ui43,
+                textAlign: TextAlign.center,
+              ),
+              TextButton(
+                onPressed: retry,
+                child: Text(AppLocalizations.of(context).retry),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

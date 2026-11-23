@@ -15,6 +15,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'permissions_intro.dart';
 import 'profile_setup.dart';
+import 'profile_post_grid.dart';
 import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
@@ -104,6 +105,19 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   String section = 'Posts';
+  final _postGrid = GlobalKey<ProfilePostGridState>();
+  String? _countUid;
+  Future<int>? _postCount;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = SocialScope.of(context);
+    final uid = store.isBusinessContext ? null : store.profileUserId;
+    if (_countUid == uid) return;
+    _countUid = uid;
+    _postCount = uid == null ? null : store.remotePosts?.personalPostCount(uid);
+  }
+
   void connections(bool following) {
     final s = SocialScope.of(context);
     if (s.cloudSocial != null && s.profileUserId != null) {
@@ -391,7 +405,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
     return IosRefreshView(
-      onRefresh: s.refreshLocal,
+      onRefresh: () async {
+        if (s.remotePosts == null) {
+          await s.refreshLocal();
+        } else {
+          if (_countUid case final uid?) {
+            setState(() => _postCount = s.remotePosts?.personalPostCount(uid));
+          }
+          await _postGrid.currentState?.refresh();
+        }
+      },
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 12, 10),
@@ -447,7 +470,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         Expanded(
-                          child: stat('${s.ownPosts.length}', 'Posts', null),
+                          child: _postCount == null
+                              ? stat('${s.ownPosts.length}', 'Posts', null)
+                              : FutureBuilder<int>(
+                                  future: _postCount,
+                                  builder: (context, snapshot) => stat(
+                                    snapshot.data?.toString() ?? '—',
+                                    'Posts',
+                                    null,
+                                  ),
+                                ),
                         ),
                         Expanded(
                           child: stat(
@@ -580,15 +612,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         if (section == 'Posts')
-          s.ownPosts.isEmpty
-              ? EmptyState(
-                  AppLocalizations.of(context).ui100,
-                  AppLocalizations.of(context).ui82,
-                  icon: Icons.camera_alt_outlined,
-                )
-              : PhotoGrid(s.ownPosts),
+          if (s.remotePosts case final repository? when s.profileUserId != null)
+            ProfilePostGrid(
+              key: _postGrid,
+              repository: repository,
+              uid: s.profileUserId!,
+              onPostDeleted: () {
+                if (_countUid case final uid?) {
+                  setState(
+                    () => _postCount = repository.personalPostCount(uid),
+                  );
+                }
+              },
+            )
+          else if (s.ownPosts.isEmpty)
+            EmptyState(
+              AppLocalizations.of(context).ui100,
+              AppLocalizations.of(context).ui82,
+              icon: Icons.camera_alt_outlined,
+            )
+          else
+            PhotoGrid(s.ownPosts),
         if (section == 'Saved')
-          PhotoGrid(s.posts.where((p) => s.savedPosts.contains(p.id)).toList()),
+          if (s.remotePosts case final repository? when s.profileUserId != null)
+            ProfilePostGrid(
+              key: _postGrid,
+              repository: repository,
+              uid: s.profileUserId!,
+              saved: true,
+            )
+          else
+            PhotoGrid(
+              s.posts.where((p) => s.savedPosts.contains(p.id)).toList(),
+            ),
         if (section == 'Places' && s.cloudSocial != null)
           const SavedBusinessPlaces(),
       ],

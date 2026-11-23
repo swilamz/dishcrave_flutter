@@ -173,6 +173,16 @@ export function createMediaApp({ config, storage, services, processor = processM
   app.post('/v1/business/restaurants/:id/metrics', route(async(req,res)=>{
     await services.social.metric(req.user.uid,req.params.id,req.body.kind);res.json({saved:true});
   }));
+  app.put('/v1/posts/:id/like',route(async(req,res)=>{
+    res.json(await services.engagement.like(req.user.uid,req.params.id,req.body));
+  }));
+  app.put('/v1/posts/:id/comments/:commentId',route(async(req,res)=>{
+    res.json(await services.engagement.comment(req.user.uid,req.params.id,req.params.commentId,req.body));
+  }));
+  app.delete('/v1/posts/:id/comments/:commentId',route(async(req,res)=>{
+    await services.engagement.deleteComment(req.user.uid,req.params.id,req.params.commentId);
+    res.sendStatus(204);
+  }));
   app.post('/v1/posts/:postId/publish', route(async (req, res) => {
     await withPost(req.user.uid, req.params.postId, async () => {
       const parsed = publishSchema.safeParse(req.body);

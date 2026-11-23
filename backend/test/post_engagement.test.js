@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { DatabaseSync } from 'node:sqlite';
+import test, { before, after } from 'node:test';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { createMediaApp } from '../src/media/app.js';
+import { firestoreServices } from '../src/media/firebase.js';
+import { postEngagementServices } from '../src/media/post_engagement.js';
+
+let app, db, engagement;
+before(() => {
+  assert.ok(process.env.FIRESTORE_EMULATOR_HOST,'The engagement tests require the Firestore emulator.');
+  app=initializeApp({projectId:'demo-dishcrave-engagement'},'post-engagement-tests');
+  db=getFirestore(app);
+  engagement=postEngagementServices(db);
+});
+after(async () => {
+  await db?.terminate();
+  if(app)await deleteApp(app);
+});
+
+const post=id=>db.doc(`posts/${id}`);
+const summary=id=>post(id).collection('engagement').doc('summary');
+const edge=(uid,id)=>db.doc(`postInteractions/${uid}_${id}_like`);
+const saved=(uid,id)=>db.doc(`users/${uid}/savedPosts/${id}`);
+const likeDoc=(uid,postId)=>({uid,postId,kind:'like',text:'',createdAt:new Date(2020,1,1)});
+
+test('older posts initialize exact counts after 500 unrelated interactions and remain idempotent',async()=>{
+  const id='historical-post';
+  await post(id).set({authorUid:'author'});
+  await edge('viewer',id).set(likeDoc('viewer',id));
+  await edge('friend',id).set(likeDoc('friend',id));
+  await post(id).collection('comments').doc('legacy-copy').set({uid:'friend',text:'From the old history',parentId:null});
+  await db.doc('postInteractions/legacy-copy').set({uid:'friend',kind:'comment',postId:id});
+  for(let start=0;start<510;start+=100){
+    const batch=db.batch();
+    for(let n=start;n<Math.min(start+100,510);n++){
+      const uid=`unrelated-${n}`;
+      batch.set(edge(uid,'different-post'),{...likeDoc(uid,'different-post'),createdAt:new Date(2026,10,1)});
+    }
+    await batch.commit();
+  }
+
+  // Even a no-op on a legacy post returns real counts, and never silently
+  // overwrites that post's old summary.
+  assert.deepEqual(await engagement.like('viewer',id,{selected:true}),{likes:2,comments:1,revision:0,selected:true});
+  assert.equal((await summary(id).get()).exists,false);
+  assert.deepEqual(await engagement.like('viewer',id,{selected:false}),{likes:1,comments:1,revision:1,selected:false});
+  assert.deepEqual(await engagement.like('viewer',id,{selected:false}),{likes:1,comments:1,revision:1,selected:false});
+  assert.deepEqual(await engagement.like('viewer',id,{selected:true}),{likes:2,comments:1,revision:2,selected:true});
+  assert.equal((await edge('friend',id).get()).exists,true);
+  assert.equal((await saved('viewer',id).get()).exists,false);
+});
+
+test('simultaneous first mutations on legacy posts share one consistent summary',async()=>{
+  const id='concurrent-post';
+  await post(id).set({authorUid:'author'});
+  await edge('historical-user',id).set(likeDoc('historical-user',id));
+  await post(id).collection('comments').doc('root').set({uid:'author',text:'First comment',parentId:null});
+  await Promise.all([
+    engagement.like('other',id,{selected:true}),
+    engagement.comment('writer',id,'reply',{text:'Reply',parentId:'root'}),
+  ]);
+  assert.deepEqual((await summary(id).get()).data(),{likes:2,comments:2,revision:2});
+  await Promise.all([
+    engagement.like('other',id,{selected:false}),
+    engagement.comment('writer',id,'reply',{text:'Reply',parentId:'root'}),
+  ]);
+  assert.deepEqual((await summary(id).get()).data(),{likes:1,comments:2,revision:3});
+  await assert.rejects(engagement.comment('writer',id,'deep',{text:'Nested',parentId:'reply'}),{status:400});
+  await assert.rejects(engagement.deleteComment('other',id,'reply'),{status:403});
+  await engagement.deleteComment('writer',id,'reply');
+  await engagement.deleteComment('writer',id,'reply');
+  assert.deepEqual((await summary(id).get()).data(),{likes:1,comments:1,revision:4});
+});
+
+test('account principal owns reaction; business context requires verified membership for authorship',async()=>{
+  const id='business-post';
+  await post(id).set({authorUid:'account',authorRestaurantId:'cafe'});
+  await db.doc('users/account').set({accountKind:'business',displayName:'Private'},
+    {merge:true});
+  const restaurant=db.doc('restaurants/cafe');
+  await restaurant.set({verificationStatus:'pending',managerUids:['account']});
+  await assert.rejects(engagement.comment('account',id,'c1',{text:'Pending',authorRestaurantId:'cafe'}),{status:403});
+  await restaurant.update({verificationStatus:'approved'});
+  await assert.rejects(engagement.comment('other',id,'c1',{text:'Forged',authorRestaurantId:'cafe'}),{status:403});
+  await engagement.comment('account',id,'c1',{text:'From our team',authorRestaurantId:'cafe'});
+  const author=(await post(id).collection('comments').doc('c1').get()).data();
+  assert.equal(author.uid,'account');
+  assert.equal(author.authorRestaurantId,'cafe');
+  assert.equal(author.name,undefined);
+  await engagement.like('account',id,{selected:true});
+  assert.equal((await edge('account',id).get()).exists,true);
+  assert.equal((await edge('cafe',id).get()).exists,false);
+  await restaurant.update({managerUids:['successor']});
+  await assert.rejects(engagement.deleteComment('account',id,'c1'),{status:403});
+  await engagement.deleteComment('successor',id,'c1');
+  assert.deepEqual((await summary(id).get()).data(),{likes:1,comments:0,revision:3});
+});
+
+test('trusted post publisher creates and recursive cleanup removes engagement summary',async()=>{
+  const services=firestoreServices(db,{});
+  const id='creatable-post';
+  await services.publish(id,{authorUid:'writer',publishKey:'stable',caption:'News',category:'Cafe',media:[]});
+  assert.deepEqual((await summary(id).get()).data(),{likes:0,comments:0,revision:0});
+  await services.engagement.like('reader',id,{selected:true});
+  await services.deletePost(id,'writer');
+  assert.equal((await summary(id).get()).exists,false);
+  assert.equal((await edge('reader',id).get()).exists,false);
+  await assert.rejects(services.engagement.like('reader',id,{selected:true}),{status:404});
+});
+
+test('like and comment endpoints require verified bearer and ignore no spoofed author field',async t=>{
+  const id='api-test-post';
+  await post(id).set({authorUid:'poster'});
+  const storage={db:new DatabaseSync(':memory:')};
+  const services={verify:async token=>token==='token'?{uid:'signed-account'}:null, engagement};
+  const server=createMediaApp({config:{},storage,services}).listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(async()=>{
+    await new Promise(resolve=>server.close(resolve));
+    storage.db.close();
+  });
+  const url=`http://127.0.0.1:${server.address().port}/v1/posts/${id}`;
+  const request=(path,payload,token)=>fetch(url+path,{
+    method:'PUT',
+    headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},
+    body:JSON.stringify(payload),
+  });
+  assert.equal((await request('/like',{selected:true})).status,401);
+  assert.equal((await request('/like',{selected:true,uid:'someone'},'token')).status,400);
+  const response=await request('/like',{selected:true},'token');
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{likes:1,comments:0,revision:1,selected:true});
+  assert.equal((await edge('signed-account',id).get()).exists,true);
+  assert.equal((await request('/comments/c1',{text:'No spoof',uid:'someone'},'token')).status,400);
+  assert.equal((await request('/comments/c1',{text:'Safe'},'token')).status,200);
+  assert.equal((await post(id).collection('comments').doc('c1').get()).data().uid,'signed-account');
+});

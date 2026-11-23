@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 
@@ -7,6 +8,89 @@ import 'package:http/testing.dart';
 import 'package:dishcrave_flutter/local_media_client.dart';
 
 void main() {
+  test('duplicate image consumers share one cancellable request', () async {
+    final httpClient = _HeldImageClient();
+    final client = LocalMediaClient(
+      baseUrl: 'https://media.example.test',
+      userId: () => 'alice',
+      token: () async => 'token',
+      client: httpClient,
+    );
+    final first = client.requestImage('photo');
+    final second = client.requestImage('photo');
+    final wire = await httpClient.started.future;
+    expect(httpClient.calls, 1);
+    first.cancel();
+    var aborted = false;
+    unawaited(wire.abortTrigger!.then((_) => aborted = true));
+    await Future<void>.delayed(Duration.zero);
+    expect(aborted, isFalse);
+    final result = expectLater(second.bytes, throwsA(isA<MediaFailure>()));
+    second.cancel();
+    await result;
+    await Future<void>.delayed(Duration.zero);
+    expect(aborted, isTrue);
+  });
+
+  test(
+    'an earlier session cannot refill the image cache after sign out',
+    () async {
+      final old = Completer<http.Response>();
+      final started = Completer<void>();
+      var requests = 0;
+      final client = LocalMediaClient(
+        baseUrl: 'https://media.example.test',
+        userId: () => 'alice',
+        token: () async => 'token',
+        // MockClient deliberately ignores abort so a late network completion
+        // exercises the client-side session guard.
+        client: MockClient((_) async {
+          if (++requests == 1) {
+            started.complete();
+            return old.future;
+          }
+          return http.Response.bytes([2], 200);
+        }),
+      );
+      final previous = expectLater(
+        client.image('photo'),
+        throwsA(isA<MediaFailure>()),
+      );
+      await started.future;
+      client.clearSession();
+      expect(await client.image('photo'), [2]);
+      old.complete(http.Response.bytes([1], 200));
+      await previous;
+      expect(await client.image('photo'), [2]);
+      expect(requests, 2);
+    },
+  );
+
+  test(
+    'image cache keeps recently used entries within its entry budget',
+    () async {
+      var requests = 0;
+      final client = LocalMediaClient(
+        baseUrl: 'https://media.example.test',
+        userId: () => 'alice',
+        token: () async => 'token',
+        client: MockClient((_) async {
+          requests++;
+          return http.Response.bytes([1], 200);
+        }),
+      );
+      for (int index = 0; index < 128; index++) {
+        await client.image('photo-$index');
+      }
+      await client.image('photo-0');
+      await client.image('photo-128');
+      await client.image('photo-0');
+      expect(requests, 129);
+      await client.image('photo-1');
+      expect(requests, 130);
+    },
+  );
+
   test('HTTPS team base URL resolves stable media IDs with bearer headers, never tokens in URLs', () async {
     final requests = <http.Request>[];
     final client = LocalMediaClient(
@@ -245,4 +329,18 @@ void main() {
       );
     },
   );
+}
+
+class _HeldImageClient extends http.BaseClient {
+  final started = Completer<http.AbortableRequest>();
+  int calls = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    calls++;
+    final cancellable = request as http.AbortableRequest;
+    started.complete(cancellable);
+    await cancellable.abortTrigger;
+    throw http.RequestAbortedException(request.url);
+  }
 }
