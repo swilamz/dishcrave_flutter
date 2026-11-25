@@ -6,6 +6,7 @@ import 'restaurant_profile_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'brand_icons.dart';
+import 'blocking_ui.dart';
 import 'l10n/app_localizations.dart';
 import 'interface_labels.dart';
 import 'app_preferences.dart';
@@ -22,6 +23,8 @@ import 'widgets.dart';
 import 'post_widgets.dart';
 import 'composer.dart';
 import 'ios_refresh.dart';
+import 'moderation_console.dart';
+import 'account_closure.dart';
 
 Future<void> openCreator(BuildContext context, Creator creator) =>
     Navigator.push<void>(
@@ -849,30 +852,72 @@ class DishcraveSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final business = SocialScope.of(context).isBusinessContext;
+    final store = SocialScope.of(context);
+    final business = store.isBusinessContext;
+    final closure = AccountClosureAccess.maybeOf(context);
+    final l = AppLocalizations.of(context);
+    final uid = store.profileUserId;
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context).settings)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           FutureBuilder<IdTokenResult>(
-            future: SocialScope.of(context).cloudSocial == null
+            future: store.cloudSocial == null
                 ? null
                 : FirebaseAuth.instance.currentUser?.getIdTokenResult(true),
-            builder: (context, snapshot) =>
-                snapshot.data?.claims?['admin'] == true
-                ? ListTile(
-                    leading: const BrandIcon(Icons.verified_user_outlined),
-                    title: Text(AppLocalizations.of(context).bizAdmin),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const BusinessAdminScreen(),
+            builder: (context, snapshot) {
+              final claims = snapshot.data?.claims;
+              final l = AppLocalizations.of(context);
+              final remote = store.remotePosts;
+              final uid = store.profileUserId;
+              return Column(
+                children: [
+                  if (claims?['admin'] == true)
+                    ListTile(
+                      leading: const BrandIcon(Icons.verified_user_outlined),
+                      title: Text(l.bizAdmin),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const BusinessAdminScreen(),
+                        ),
                       ),
                     ),
-                  )
-                : const SizedBox.shrink(),
+                  if (remote != null &&
+                      uid != null &&
+                      snapshot.data?.token != null &&
+                      (claims?['moderator'] == true ||
+                          claims?['admin'] == true))
+                    ListTile(
+                      leading: const BrandIcon(Icons.flag_outlined),
+                      title: Text(l.modQueue),
+                      onTap: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ModerationConsole(
+                            media: remote.media,
+                            viewerUid: uid,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
+          if (store.profileUserId case final uid?
+              when store.cloudSocial != null)
+            ListTile(
+              leading: const BrandIcon(Icons.block_outlined),
+              title: Text(AppLocalizations.of(context).safetyBlockedAccounts),
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BlockedAccountsScreen(viewerUid: uid),
+                ),
+              ),
+            ),
           if (!business)
             ListTile(
               leading: const BrandIcon(Icons.person_outline),
@@ -1001,6 +1046,18 @@ class DishcraveSettings extends StatelessWidget {
             subtitle: Text(AppLocalizations.of(context).privacyInfo),
             isThreeLine: true,
           ),
+          if (closure != null && uid != null && !store.previewSession) ...[
+            const SizedBox(height: 8),
+            const Divider(),
+            ListTile(
+              leading: Icon(
+                Icons.delete_outline,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              title: Text(l.closureDeleteAccount),
+              onTap: () => closure.open(context, uid),
+            ),
+          ],
         ],
       ),
     );

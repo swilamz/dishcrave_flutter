@@ -64,7 +64,12 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
     Query<Map<String, dynamic>> restaurants = FirebaseFirestore.instance
         .collection('restaurants');
     if (widget.claimableOnly) {
-      restaurants = restaurants.where('listingKind', isEqualTo: 'unclaimed');
+      restaurants = restaurants.where(
+        Filter.or(
+          Filter('listingKind', isEqualTo: 'unclaimed'),
+          Filter('managementReviewRequired', isEqualTo: true),
+        ),
+      );
     }
     source = (widget.claimableOnly ? restaurants : restaurants.orderBy('name'))
         .limit(limit)

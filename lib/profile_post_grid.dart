@@ -5,6 +5,7 @@ import 'firestore_posts.dart';
 import 'l10n/app_localizations.dart';
 import 'post_widgets.dart';
 import 'social_models.dart';
+import 'social_store.dart';
 import 'widgets.dart';
 
 /// Open an author's posts or an account's bookmarks independently of Home.
@@ -106,11 +107,15 @@ class ProfilePostGridState extends State<ProfilePostGrid> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final page = _page;
+    final store = SocialScope.maybeOf(context);
+    final visiblePosts = page?.posts
+        .where((post) => store?.showsPost(post) ?? true)
+        .toList();
     return Column(
       children: [
-        if (page != null && page.posts.isNotEmpty)
+        if (visiblePosts != null && visiblePosts.isNotEmpty)
           PhotoGrid(
-            page.posts,
+            visiblePosts,
             onPostChanged: (id, post) {
               _postChanged(id, post);
               if (post == null) widget.onPostDeleted?.call();

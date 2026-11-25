@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 
 import 'social_models.dart';
 import 'local_media_client.dart';
+import 'safety_report.dart';
+import 'social_store.dart';
 import 'widgets.dart';
 import 'media_carousel.dart';
 
@@ -64,6 +66,8 @@ class _OwnerPostOptionsState extends State<OwnerPostOptions> {
   }
 
   Future<void> options() async {
+    final store = SocialScope.maybeOf(context);
+    final uid = store?.profileUserId, media = store?.remotePosts?.media;
     final action = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -89,6 +93,12 @@ class _OwnerPostOptionsState extends State<OwnerPostOptions> {
               ),
               onTap: () => Navigator.pop(c, 'delete'),
             ),
+            if (uid != null && media != null && !widget.post.demo)
+              ListTile(
+                leading: const BrandIcon(Icons.flag_outlined),
+                title: Text(AppLocalizations.of(context).safetyReport),
+                onTap: () => Navigator.pop(c, 'report'),
+              ),
             ListTile(
               title: Text(AppLocalizations.of(context).cancel),
               onTap: () => Navigator.pop(c),
@@ -98,6 +108,15 @@ class _OwnerPostOptionsState extends State<OwnerPostOptions> {
       ),
     );
     if (!mounted) return;
+    if (action == 'report' && uid != null && media != null) {
+      await showContentReport(
+        context,
+        ReportTarget.post(widget.post.id),
+        media,
+        uid,
+      );
+      return;
+    }
     if (action == 'edit') {
       await Navigator.push(
         context,

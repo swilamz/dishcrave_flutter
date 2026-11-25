@@ -1,3 +1,4 @@
+import 'account_closure_device.dart';
 import 'restaurant_picker.dart';
 import 'menu_item_detail.dart';
 import 'restaurant_profile_repository.dart';
@@ -85,8 +86,9 @@ class _CreateScreenState extends State<CreateScreen>
   }
 
   Future<void> restoreDraft(String? owner) async {
-    if (owner == null) return;
+    if (owner == null || closingAccountsOnDevice.contains(owner)) return;
     final prefs = await SharedPreferences.getInstance();
+    if (closingAccountsOnDevice.contains(owner)) return;
     final raw = prefs.getString('mediaDraft.$owner');
     if (!mounted || owner != draftOwner || raw == null) return;
     try {
@@ -132,7 +134,7 @@ class _CreateScreenState extends State<CreateScreen>
     if (restoringDraft) return;
     draftTimer?.cancel();
     final owner = draftOwner;
-    if (owner == null) return;
+    if (owner == null || closingAccountsOnDevice.contains(owner)) return;
     final snapshot = jsonEncode({
       'id': draftPostId,
       'caption': caption.text,
@@ -146,6 +148,7 @@ class _CreateScreenState extends State<CreateScreen>
     });
     Future<void> write() async {
       final prefs = await SharedPreferences.getInstance();
+      if (closingAccountsOnDevice.contains(owner)) return;
       await prefs.setString('mediaDraft.$owner', snapshot);
     }
 

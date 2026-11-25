@@ -65,6 +65,18 @@ void main() {
     expect(restored.businessMenuItemId, 'flat-white');
     expect(restored.businessRestaurantId, post.businessRestaurantId);
   });
+  test('post tags use the restaurant name without the directory branch', () {
+    final branch = RestaurantProfileData('alex-pizza-minouche-san-stefano', {
+      'name': 'Pizza Minouche · San Stefano',
+      'branch': 'San Stefano Grand Plaza',
+    });
+    final independent = RestaurantProfileData('cafe', {
+      'name': 'Coffee · Kitchen',
+    });
+    expect(branch.postTagName, 'Pizza Minouche');
+    expect(branch.name, 'Pizza Minouche · San Stefano');
+    expect(independent.postTagName, independent.name);
+  });
   for (final locale in ['en', 'ar']) {
     for (final brightness in Brightness.values) {
       for (final width in [320.0, 430.0]) {

@@ -22,7 +22,7 @@ class FirestorePosts {
     id: id,
     revision: (j['revision'] as num?)?.toInt() ?? 0,
     createdAt: (j['createdAt'] as Timestamp?)?.toDate(),
-    author: j['authorUid'],
+    author: j['authorUid'] as String? ?? '',
     authorName: j['authorName'] ?? '',
     authorHandle: j['authorHandle'] ?? '',
     caption: j['caption'],

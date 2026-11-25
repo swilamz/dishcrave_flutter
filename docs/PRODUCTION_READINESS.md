@@ -31,6 +31,10 @@ Cloud Functions handle verification operations and outbox delivery. The
 legacy PostgreSQL service is separate from the active Flutter media and social
 path.
 
+The subsequent local trust and safety implementation supersedes the reporting,
+blocking and account-privacy gaps in this baseline. Its verification results
+and activation gates are in [Dishcrave trust, safety and account privacy](TRUST_AND_SAFETY.md).
+
 ## Implemented phase — Verified media recovery
 
 `backend/scripts/media-backup.mjs` creates and checks cold backups.
@@ -93,8 +97,9 @@ npm --prefix backend run media:backup -- verify "$media_backup_root" &&
 
 The restored copy uses the existing `MEDIA_STORAGE_ROOT` setting. Rehearse
 against test identities and a separate Firestore dataset first. The current
-server startup pins `FIREBASE_PROJECT_ID` to the production project, so a fully
-isolated deployed rehearsal requires an explicit staging configuration change.
+server accepts a separate project when `FIREBASE_PROJECT_ID` and
+`FIREBASE_STAGING_PROJECT_ID` match explicitly. Local service audits can use
+loopback Auth and Firestore emulators together with a `demo-dishcrave` project.
 The automated restore drill connects the existing HTTP service to test
 identity and post stores. After opening a restored copy, the server updates
 its SQLite index and recovers interrupted rows. Verify the immutable backup
@@ -105,9 +110,8 @@ their own recovery policies and exercises.
 
 1. Set up separate staging and production identities, databases, private
    object storage and least-privilege service accounts after infrastructure
-   authorization. Remove the production-only startup assumption through
-   explicit environment selection and enforce a project match with app
-   configuration at startup.
+   authorization. Match the approved staging service project with the app's
+   Firebase configuration before testing.
 2. Use Cloud Run for authenticated metadata and authorization endpoints,
    Cloud Storage for durable original and processed objects, and Firestore
    transactions for media metadata and lifecycle state. Avoid moving the

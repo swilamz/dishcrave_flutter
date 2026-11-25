@@ -4,13 +4,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'account_closure_service.dart';
 import 'auth.dart';
 
-class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({
-    FirebaseAuth? auth,
-    this._googleCredential,
-  }) : _auth = auth ?? FirebaseAuth.instance;
+class FirebaseAuthRepository
+    implements AuthRepository, AccountClosureAuthentication {
+  FirebaseAuthRepository({FirebaseAuth? auth, this._googleCredential})
+    : _auth = auth ?? FirebaseAuth.instance;
   final Future<OAuthCredential> Function()? _googleCredential;
   static Future<void>? _googleInitialization;
   static Future<OAuthCredential> _nativeGoogleCredential() async {
@@ -257,6 +257,166 @@ class FirebaseAuthRepository implements AuthRepository {
       provider: 'phone',
       fresh: result.additionalUserInfo?.isNewUser ?? true,
     );
+  }
+
+  User _closureUser(String uid) {
+    final user = _auth.currentUser;
+    if (user == null || user.uid != uid) {
+      throw StateError('Account changed before verification.');
+    }
+    return user;
+  }
+
+  @override
+  String? get authenticatedClosureUid => _auth.currentUser?.uid;
+
+  @override
+  Set<ClosureSignInMethod> closureSignInMethods(String uid) => {
+    for (final provider in _closureUser(uid).providerData)
+      ?switch (provider.providerId) {
+        'apple.com' => ClosureSignInMethod.apple,
+        'google.com' => ClosureSignInMethod.google,
+        'password' => ClosureSignInMethod.password,
+        'phone' => ClosureSignInMethod.phone,
+        _ => null,
+      },
+  };
+
+  @override
+  Future<void> reauthenticateForClosure(
+    String uid,
+    ClosureSignInMethod method, {
+    String? password,
+    String? phoneChallenge,
+    String? smsCode,
+  }) async {
+    final user = _closureUser(uid);
+    if (!closureSignInMethods(uid).contains(method)) {
+      throw StateError('This method is not connected to the current account.');
+    }
+    try {
+      Future<UserCredential> provider(AuthProvider value) => kIsWeb
+          ? user.reauthenticateWithPopup(value)
+          : user.reauthenticateWithProvider(value);
+      final nativeGoogle =
+          !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.iOS ||
+              defaultTargetPlatform == TargetPlatform.android);
+      final result = switch (method) {
+        ClosureSignInMethod.apple => await provider(AppleAuthProvider()),
+        ClosureSignInMethod.google
+            when nativeGoogle || _googleCredential != null =>
+          await user.reauthenticateWithCredential(
+            await (_googleCredential ?? _nativeGoogleCredential)(),
+          ),
+        ClosureSignInMethod.google => await provider(GoogleAuthProvider()),
+        ClosureSignInMethod.password => await user.reauthenticateWithCredential(
+          EmailAuthProvider.credential(email: user.email!, password: password!),
+        ),
+        ClosureSignInMethod.phone => await user.reauthenticateWithCredential(
+          PhoneAuthProvider.credential(
+            verificationId: phoneChallenge!,
+            smsCode: smsCode!,
+          ),
+        ),
+      };
+      _closureUser(uid);
+      if (result.user?.uid != uid) throw StateError('Account did not match.');
+      if (method == ClosureSignInMethod.apple) {
+        final code = result.additionalUserInfo?.authorizationCode;
+        final credential = result.credential;
+        final accessToken = credential is OAuthCredential
+            ? credential.accessToken
+            : null;
+        if (code != null &&
+            !kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.iOS ||
+                defaultTargetPlatform == TargetPlatform.macOS)) {
+          await _auth.revokeTokenWithAuthorizationCode(code);
+        } else if (accessToken != null) {
+          await _auth.revokeAccessToken(accessToken);
+        } else {
+          throw StateError('Apple did not return credentials for revocation.');
+        }
+        _closureUser(uid);
+      }
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled ||
+          error.code == GoogleSignInExceptionCode.interrupted) {
+        throw const AuthCanceled();
+      }
+      rethrow;
+    } on FirebaseAuthException catch (error) {
+      if (const {
+            'canceled',
+            'web-context-canceled',
+            'popup-closed-by-user',
+            'cancelled-popup-request',
+          }.contains(error.code) ||
+          (error.code == 'unknown' &&
+              (error.message ?? '').toLowerCase().contains('cancel'))) {
+        throw const AuthCanceled();
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<String?> sendClosurePhoneCode(String uid) async {
+    final number = _closureUser(uid).phoneNumber;
+    if (number == null ||
+        !closureSignInMethods(uid).contains(ClosureSignInMethod.phone)) {
+      throw StateError('No phone is connected to the current account.');
+    }
+    final challenge = Completer<String?>();
+    var active = true, handlingAutomatic = false;
+    void finish(String? result) {
+      if (active && !challenge.isCompleted) challenge.complete(result);
+    }
+
+    void fail(Object error, [StackTrace? stack]) {
+      if (active && !challenge.isCompleted) {
+        challenge.completeError(error, stack);
+      }
+    }
+
+    try {
+      unawaited(
+        _auth
+            .verifyPhoneNumber(
+              phoneNumber: number,
+              timeout: const Duration(seconds: 60),
+              verificationCompleted: (credential) async {
+                if (!active || challenge.isCompleted || handlingAutomatic) {
+                  return;
+                }
+                handlingAutomatic = true;
+                try {
+                  final result = await _closureUser(uid)
+                      .reauthenticateWithCredential(credential);
+                  _closureUser(uid);
+                  if (result.user?.uid != uid) {
+                    throw StateError('Account did not match.');
+                  }
+                  finish(null);
+                } catch (error, stack) {
+                  fail(error, stack);
+                }
+              },
+              verificationFailed: fail,
+              codeSent: (id, _) {
+                if (!handlingAutomatic) finish(id);
+              },
+              codeAutoRetrievalTimeout: (id) {
+                if (!handlingAutomatic) finish(id);
+              },
+            )
+            .catchError(fail),
+      );
+      return await challenge.future.timeout(const Duration(seconds: 70));
+    } finally {
+      active = false;
+    }
   }
 
   @override

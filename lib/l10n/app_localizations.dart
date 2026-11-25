@@ -5005,6 +5005,690 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This post is no longer available.'**
   String get feedPostUnavailable;
+
+  /// No description provided for @safetyMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get safetyMoreActions;
+
+  /// No description provided for @safetyReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get safetyReport;
+
+  /// No description provided for @safetyReportPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Report post'**
+  String get safetyReportPost;
+
+  /// No description provided for @safetyReportComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Report comment'**
+  String get safetyReportComment;
+
+  /// No description provided for @safetyReportProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Report profile'**
+  String get safetyReportProfile;
+
+  /// No description provided for @safetyReportRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'Report restaurant'**
+  String get safetyReportRestaurant;
+
+  /// No description provided for @safetyReportReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Report review'**
+  String get safetyReportReview;
+
+  /// No description provided for @safetyReportPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a reason for your report. Dishcrave keeps your identity private from the person or business you report.'**
+  String get safetyReportPrivacy;
+
+  /// No description provided for @safetyReportExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else? (optional)'**
+  String get safetyReportExplanation;
+
+  /// No description provided for @safetySendReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get safetySendReport;
+
+  /// No description provided for @safetyReportSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending report…'**
+  String get safetyReportSending;
+
+  /// No description provided for @safetyReportReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Report received for review.'**
+  String get safetyReportReceived;
+
+  /// No description provided for @safetyReportFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t send your report. Check your connection and try again.'**
+  String get safetyReportFailure;
+
+  /// No description provided for @safetyReportLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve reached the daily report limit. Try again later.'**
+  String get safetyReportLimit;
+
+  /// No description provided for @safetyReportThrottled.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait a moment before sending another report.'**
+  String get safetyReportThrottled;
+
+  /// No description provided for @safetyReportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This content is no longer available to report.'**
+  String get safetyReportUnavailable;
+
+  /// No description provided for @safetyReasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam or misleading content'**
+  String get safetyReasonSpam;
+
+  /// No description provided for @safetyReasonHarassment.
+  ///
+  /// In en, this message translates to:
+  /// **'Harassment or bullying'**
+  String get safetyReasonHarassment;
+
+  /// No description provided for @safetyReasonHate.
+  ///
+  /// In en, this message translates to:
+  /// **'Hate or abuse'**
+  String get safetyReasonHate;
+
+  /// No description provided for @safetyReasonSexual.
+  ///
+  /// In en, this message translates to:
+  /// **'Sexual or inappropriate content'**
+  String get safetyReasonSexual;
+
+  /// No description provided for @safetyReasonViolence.
+  ///
+  /// In en, this message translates to:
+  /// **'Violence or threats'**
+  String get safetyReasonViolence;
+
+  /// No description provided for @safetyReasonImpersonation.
+  ///
+  /// In en, this message translates to:
+  /// **'Impersonation'**
+  String get safetyReasonImpersonation;
+
+  /// No description provided for @safetyReasonBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Misleading business information'**
+  String get safetyReasonBusiness;
+
+  /// No description provided for @safetyReasonReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Fake or fraudulent review'**
+  String get safetyReasonReview;
+
+  /// No description provided for @safetyReasonPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy violation'**
+  String get safetyReasonPrivacy;
+
+  /// No description provided for @safetyReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get safetyReasonOther;
+
+  /// No description provided for @safetyBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block account'**
+  String get safetyBlock;
+
+  /// No description provided for @safetyUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get safetyUnblock;
+
+  /// No description provided for @safetyBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Account blocked.'**
+  String get safetyBlocked;
+
+  /// No description provided for @safetyUnblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Account unblocked.'**
+  String get safetyUnblocked;
+
+  /// No description provided for @safetyBlockedAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked accounts'**
+  String get safetyBlockedAccounts;
+
+  /// No description provided for @safetyBlockedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven’t blocked any accounts.'**
+  String get safetyBlockedEmpty;
+
+  /// No description provided for @safetyBlockedProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'You blocked this account.'**
+  String get safetyBlockedProfile;
+
+  /// No description provided for @safetyUnavailableAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is unavailable.'**
+  String get safetyUnavailableAccount;
+
+  /// No description provided for @safetyBlockPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal follows between you will be removed and new direct interactions will be blocked. Their personal posts and comments will be hidden in your app. Public community content and restaurant profiles stay accessible.'**
+  String get safetyBlockPolicy;
+
+  /// No description provided for @safetyUnblockPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Their personal content can appear again. You can follow each other again if you choose.'**
+  String get safetyUnblockPolicy;
+
+  /// No description provided for @safetySavingBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get safetySavingBlock;
+
+  /// No description provided for @safetyBlockLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your blocked list is full. Unblock an account to add another.'**
+  String get safetyBlockLimit;
+
+  /// No description provided for @safetyBlockAccountChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signed-in account changed. Reopen this screen to continue.'**
+  String get safetyBlockAccountChanged;
+
+  /// No description provided for @safetyBlockFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update the block. Check your connection and try again.'**
+  String get safetyBlockFailure;
+
+  /// No description provided for @safetyBlockLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load blocked accounts.'**
+  String get safetyBlockLoadFailed;
+
+  /// No description provided for @safetyBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String safetyBlockTitle(String name);
+
+  /// No description provided for @safetyUnblockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {name}?'**
+  String safetyUnblockTitle(String name);
+
+  /// No description provided for @modQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderation queue'**
+  String get modQueue;
+
+  /// No description provided for @modFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter cases'**
+  String get modFilters;
+
+  /// No description provided for @modCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Report details'**
+  String get modCase;
+
+  /// No description provided for @modPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get modPost;
+
+  /// No description provided for @modComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get modComment;
+
+  /// No description provided for @modRestaurantReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant review'**
+  String get modRestaurantReview;
+
+  /// No description provided for @modItemReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu item review'**
+  String get modItemReview;
+
+  /// No description provided for @modPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending review'**
+  String get modPending;
+
+  /// No description provided for @modDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismissed'**
+  String get modDismissed;
+
+  /// No description provided for @modResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get modResolved;
+
+  /// No description provided for @modDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss report'**
+  String get modDismiss;
+
+  /// No description provided for @modResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve report'**
+  String get modResolve;
+
+  /// No description provided for @modHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide content'**
+  String get modHide;
+
+  /// No description provided for @modRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore content'**
+  String get modRestore;
+
+  /// No description provided for @modAccessRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderator access is required.'**
+  String get modAccessRequired;
+
+  /// No description provided for @modCaseChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This case changed. Review the latest details before deciding.'**
+  String get modCaseChanged;
+
+  /// No description provided for @modRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load or save this moderation request.'**
+  String get modRequestFailed;
+
+  /// No description provided for @modEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports match these filters.'**
+  String get modEmpty;
+
+  /// No description provided for @modAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get modAll;
+
+  /// No description provided for @modStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get modStatus;
+
+  /// No description provided for @modContentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Content type'**
+  String get modContentType;
+
+  /// No description provided for @modReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get modReason;
+
+  /// No description provided for @modDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range (UTC)'**
+  String get modDates;
+
+  /// No description provided for @modApplyFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply filters'**
+  String get modApplyFilters;
+
+  /// No description provided for @modReporterExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporter\'s explanation'**
+  String get modReporterExplanation;
+
+  /// No description provided for @modOriginalEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence at submission'**
+  String get modOriginalEvidence;
+
+  /// No description provided for @modCurrentEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Current published content'**
+  String get modCurrentEvidence;
+
+  /// No description provided for @modOpenPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Open published post'**
+  String get modOpenPost;
+
+  /// No description provided for @modHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision history'**
+  String get modHistory;
+
+  /// No description provided for @modNoDecisions.
+  ///
+  /// In en, this message translates to:
+  /// **'No decisions yet.'**
+  String get modNoDecisions;
+
+  /// No description provided for @modEvidenceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This media preview is unavailable.'**
+  String get modEvidenceUnavailable;
+
+  /// No description provided for @modDecisionReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for this decision'**
+  String get modDecisionReason;
+
+  /// No description provided for @modConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm decision'**
+  String get modConfirm;
+
+  /// No description provided for @modPublishedContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Published content'**
+  String get modPublishedContent;
+
+  /// No description provided for @modHiddenContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden for moderation'**
+  String get modHiddenContent;
+
+  /// No description provided for @modUnavailableContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Published content is unavailable'**
+  String get modUnavailableContent;
+
+  /// No description provided for @closureDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get closureDeleteAccount;
+
+  /// No description provided for @closureImpactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What account deletion means'**
+  String get closureImpactTitle;
+
+  /// No description provided for @closurePersonalImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal account, profile, posts, comments, reviews, and saved activity will be removed. When Dishcrave receives your request, you’ll be signed out and cleanup will continue in the background.'**
+  String get closurePersonalImpact;
+
+  /// No description provided for @closureRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishcrave may keep limited records for safety, disputes, and legal obligations. Backup copies can remain until their retention period ends.'**
+  String get closureRetention;
+
+  /// No description provided for @closureBusinessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your restaurants'**
+  String get closureBusinessTitle;
+
+  /// No description provided for @closureBusinessImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Your management access will end. Restaurant listings and legitimate restaurant content can remain. If you are the last manager, Dishcrave will review management access separately.'**
+  String get closureBusinessImpact;
+
+  /// No description provided for @closureNeedsManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Management access will need review.'**
+  String get closureNeedsManager;
+
+  /// No description provided for @closureKeepsManagers.
+  ///
+  /// In en, this message translates to:
+  /// **'Other managers can keep their access.'**
+  String get closureKeepsManagers;
+
+  /// No description provided for @closureContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to account deletion'**
+  String get closureContinue;
+
+  /// No description provided for @closureConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete your account?'**
+  String get closureConfirmTitle;
+
+  /// No description provided for @closureConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This request starts permanent deletion of your personal account and content. You can use the receipt on this device to follow the request after signing out.'**
+  String get closureConfirmBody;
+
+  /// No description provided for @closureDeleteMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get closureDeleteMine;
+
+  /// No description provided for @closureChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking account deletion'**
+  String get closureChecking;
+
+  /// No description provided for @closureUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The account deletion service is temporarily unavailable. Please try again.'**
+  String get closureUnavailable;
+
+  /// No description provided for @closureOtherReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'A request already exists for this account. Check its status on the device used to submit it.'**
+  String get closureOtherReceipt;
+
+  /// No description provided for @closureSubmitError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t confirm your request. You can try again with the same receipt.'**
+  String get closureSubmitError;
+
+  /// No description provided for @closureVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your identity'**
+  String get closureVerifyTitle;
+
+  /// No description provided for @closureVerifyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For your security, confirm the sign-in method connected to this account.'**
+  String get closureVerifyBody;
+
+  /// No description provided for @closureVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get closureVerify;
+
+  /// No description provided for @closureVerifyError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t verify this account. Check your sign-in details and try again.'**
+  String get closureVerifyError;
+
+  /// No description provided for @closureVerifyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t find a supported sign-in method for this account.'**
+  String get closureVerifyUnavailable;
+
+  /// No description provided for @closureUsePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify by text message'**
+  String get closureUsePhone;
+
+  /// No description provided for @closureSmsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get closureSmsCode;
+
+  /// No description provided for @closureResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get closureResend;
+
+  /// No description provided for @closureStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deletion status'**
+  String get closureStatusTitle;
+
+  /// No description provided for @closureReceiptInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the receipt saved on this device to check your request. You can return here from the sign-in screen.'**
+  String get closureReceiptInfo;
+
+  /// No description provided for @closureReceiptMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No active request was found for this receipt. It may have been saved before submission or expired.'**
+  String get closureReceiptMissing;
+
+  /// No description provided for @closureStatusError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t check your request. Please check your connection and try again.'**
+  String get closureStatusError;
+
+  /// No description provided for @closureRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Your deletion request was received. Cleanup is queued.'**
+  String get closureRequested;
+
+  /// No description provided for @closureProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account deletion is in progress.'**
+  String get closureProcessing;
+
+  /// No description provided for @closureRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup paused after a temporary issue. Dishcrave will retry it.'**
+  String get closureRetrying;
+
+  /// No description provided for @closureCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishcrave has completed your account deletion request.'**
+  String get closureCompleted;
+
+  /// No description provided for @closureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account deletion has an issue that needs review. You can check this receipt again for an update.'**
+  String get closureFailed;
+
+  /// No description provided for @closureCheckStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Check status'**
+  String get closureCheckStatus;
+
+  /// No description provided for @closureAllReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'All receipts'**
+  String get closureAllReceipts;
 }
 
 class _AppLocalizationsDelegate

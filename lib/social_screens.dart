@@ -557,7 +557,8 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
         timeline.loadingInitial ||
         timeline.refreshing ||
         timeline.loadingOlder ||
-        timeline.loadingNewer) {
+        timeline.loadingNewer ||
+        timeline.allLoadedPostsHidden) {
       return;
     }
     final position = viewport.scroll.position;
@@ -693,6 +694,13 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
     final timeline = _timeline;
     final viewport = _viewport;
     final posts = timeline?.posts ?? _localPosts(_store!);
+    final hiddenPageAction = timeline == null || !timeline.hasHiddenPosts
+        ? null
+        : timeline.hasOlder
+        ? timeline.loadOlder
+        : timeline.hasNewer
+        ? timeline.loadNewer
+        : null;
     viewport.present(posts);
     final networkWarning =
         timeline?.offline == true || timeline?.refreshError != null;
@@ -812,8 +820,14 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
                           : Icons.dynamic_feed_outlined,
                     ),
                     TextButton(
-                      onPressed: widget.onExplore,
-                      child: Text(l.ui25),
+                      onPressed:
+                          timeline?.loadingOlder == true ||
+                              timeline?.loadingNewer == true
+                          ? null
+                          : hiddenPageAction ?? widget.onExplore,
+                      child: Text(
+                        hiddenPageAction == null ? l.ui25 : l.bizLoadMore,
+                      ),
                     ),
                   ],
                 ),
@@ -1414,6 +1428,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
     final list = s.activity
+        .where(s.showsNotification)
         .where((a) => filter == 'All' || a['type'] == filter.toLowerCase())
         .toList();
     return IosRefreshView(
@@ -1616,7 +1631,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
             ),
           ),
         ),
-        if (s.cloudSocial != null && list.length >= s.notificationLimit)
+        if (s.cloudSocial != null && s.activity.length >= s.notificationLimit)
           TextButton(
             onPressed: s.moreNotifications,
             child: Text(AppLocalizations.of(context).bizLoadMore),

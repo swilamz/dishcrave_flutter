@@ -1,10 +1,13 @@
 import 'brand_icons.dart';
+import 'blocking_ui.dart';
+import 'cloud_social.dart';
 import 'l10n/app_localizations.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'social_actor.dart';
+import 'safety_report.dart';
 import 'widgets.dart';
 import 'relative_time.dart';
 import 'social_models.dart';
@@ -20,6 +23,7 @@ class ThreadedComments extends StatefulWidget {
 class _ThreadedCommentsState extends State<ThreadedComments> {
   final input = TextEditingController(), focus = FocusNode();
   String? parent, replyingTo, error, pendingId;
+  String? replyToId, replyingUid, pendingReplyToId;
   bool sending = false;
   String? pendingText, pendingParent, pendingRestaurant;
   final likeStreams = <String, Stream<QuerySnapshot<Map<String, dynamic>>>>{};
@@ -44,6 +48,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final store = SocialScope.of(context);
+    if (store.isBlocked(replyingUid)) clearReply();
     final remote = store.remotePosts;
     if (remote == null && !widget.post.demo && !localLoaded) {
       localLoaded = true;
@@ -78,8 +83,12 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
     super.dispose();
   }
 
+  void clearReply() {
+    parent = replyingTo = replyToId = replyingUid = pendingId = null;
+  }
+
   Future<void> send() async {
-    final text = input.text.trim(), replyParent = parent;
+    final text = input.text.trim(), replyParent = parent, recipient = replyToId;
     if (text.isEmpty || sending) return;
     final s = SocialScope.of(context);
     setState(() {
@@ -112,11 +121,13 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
             .collection('comments');
         if (pendingText != text ||
             pendingParent != replyParent ||
+            pendingReplyToId != recipient ||
             pendingRestaurant != restaurant?.id) {
           pendingId = null;
         }
         pendingText = text;
         pendingParent = replyParent;
+        pendingReplyToId = recipient;
         pendingRestaurant = restaurant?.id;
         pendingId ??= collection.doc().id;
         await s.remotePosts!.media.socialRequest(
@@ -124,6 +135,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
           {
             'text': text,
             'parentId': replyParent,
+            'replyToId': ?recipient,
             if (restaurant != null) 'authorRestaurantId': restaurant.id,
           },
           method: 'PUT',
@@ -132,11 +144,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
       }
       if (!mounted) return;
       input.clear();
-      setState(() {
-        parent = null;
-        replyingTo = null;
-        pendingId = null;
-      });
+      setState(clearReply);
       focus.requestFocus();
     } catch (_) {
       if (mounted) {
@@ -211,12 +219,37 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                                 setState(() {
                                   parent = reply ? row['parent'] : id;
                                   replyingTo = actor.name;
+                                  replyingUid = actor.isBusiness
+                                      ? null
+                                      : actor.uid;
+                                  replyToId = reply ? id : null;
                                   pendingId = null;
                                 });
                                 focus.requestFocus();
                               },
                         child: Text(AppLocalizations.of(context).reply),
                       ),
+                      if ((s.remotePosts, uid)
+                          case (final remote?, final viewer?) when !local)
+                        SafetyReportMenu(
+                          target: ReportTarget.comment(id, widget.post.id),
+                          media: remote.media,
+                          viewerUid: viewer,
+                          onBlock:
+                              actor.isBusiness ||
+                                  actor.uid.isEmpty ||
+                                  actor.uid == viewer
+                              ? null
+                              : () => showBlockConfirmation(
+                                  context,
+                                  BlockedAccount(
+                                    actor.uid,
+                                    name: actor.name,
+                                    handle: actor.handle,
+                                  ),
+                                  viewerUid: viewer,
+                                ),
+                        ),
                     ],
                   ),
                 ],
@@ -315,6 +348,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final store = SocialScope.of(context);
     return Padding(
       padding: EdgeInsets.only(bottom: keyboard),
       child: SafeArea(
@@ -368,18 +402,28 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                               child: CircularProgressIndicator(),
                             );
                           }
-                          final rows = snapshot.data!.docs.map((d) {
-                            final j = d.data();
-                            return <String, dynamic>{
-                              'id': d.id,
-                              'uid': j['uid'],
-                              'name': j['name'],
-                              'authorRestaurantId': j['authorRestaurantId'],
-                              'text': j['text'],
-                              'parent': j['parentId'],
-                              'date': (j['createdAt'] as Timestamp?)?.toDate(),
-                            };
-                          }).toList();
+                          final rows = snapshot.data!.docs
+                              .where((doc) {
+                                final data = doc.data();
+                                return store.showsActor(
+                                  data['uid'] as String?,
+                                  data['authorRestaurantId'] as String?,
+                                );
+                              })
+                              .map((d) {
+                                final j = d.data();
+                                return <String, dynamic>{
+                                  'id': d.id,
+                                  'uid': j['uid'],
+                                  'name': j['name'],
+                                  'authorRestaurantId': j['authorRestaurantId'],
+                                  'text': j['text'],
+                                  'parent': j['parentId'],
+                                  'date': (j['createdAt'] as Timestamp?)
+                                      ?.toDate(),
+                                };
+                              })
+                              .toList();
                           return rows.isEmpty
                               ? EmptyState(
                                   AppLocalizations.of(context)
@@ -414,13 +458,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                     ),
                     IconButton(
                       tooltip: AppLocalizations.of(context).ui10,
-                      onPressed: sending
-                          ? null
-                          : () => setState(() {
-                              parent = null;
-                              replyingTo = null;
-                              pendingId = null;
-                            }),
+                      onPressed: sending ? null : () => setState(clearReply),
                       icon: const BrandIcon(Icons.close, size: 18),
                     ),
                   ],
@@ -570,10 +608,19 @@ class _CommentPreviewState extends State<CommentPreview> {
     stream: _stream,
     builder: (context, snapshot) {
       final l = AppLocalizations.of(context);
+      final store = SocialScope.of(context);
       final count = widget.count;
       final rows = snapshot.data?.docs;
-      final latest = _stream != null && rows?.isNotEmpty == true
+      final candidate = _stream != null && rows?.isNotEmpty == true
           ? rows!.first.data()
+          : null;
+      final latest =
+          candidate != null &&
+              store.showsActor(
+                candidate['uid'] as String?,
+                candidate['authorRestaurantId'] as String?,
+              )
+          ? candidate
           : null;
       return InkWell(
         onTap: widget.onOpen,

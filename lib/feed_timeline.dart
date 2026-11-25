@@ -156,6 +156,7 @@ class FeedTimeline extends ChangeNotifier {
   List<FeedSource> _sources = const [];
   List<FeedEntry> _rows = const [];
   List<FoodPost> _posts = const [];
+  Set<String> _blockedAuthors = const {};
   final _headSubscriptions = <StreamSubscription<bool>>[];
   final _visibleSubscriptions = <String, StreamSubscription<FoodPost?>>{};
   final _newerSources = <FeedSource>{};
@@ -167,6 +168,15 @@ class FeedTimeline extends ChangeNotifier {
   var _disposed = false;
   var _headHint = false;
   List<FoodPost> get posts => _posts;
+  bool get hasHiddenPosts => _rows.length != _posts.length;
+  bool get allLoadedPostsHidden => _posts.isEmpty && hasHiddenPosts;
+
+  void setBlockedAuthors(Set<String> authors) {
+    if (setEquals(_blockedAuthors, authors)) return;
+    _blockedAuthors = Set.unmodifiable(authors);
+    _replace(_rows);
+    _notify();
+  }
 
   /// Only the uninterrupted window starting at the newest loaded post can
   /// seed another chronological preview without leaving a gap.
@@ -470,7 +480,15 @@ class FeedTimeline extends ChangeNotifier {
 
   void _replace(List<FeedEntry> rows) {
     _rows = rows;
-    _posts = List.unmodifiable(rows.map((r) => r.post));
+    _posts = List.unmodifiable(
+      rows
+          .map((r) => r.post)
+          .where(
+            (post) =>
+                (post.authorRestaurantId?.isNotEmpty ?? false) ||
+                !_blockedAuthors.contains(post.author),
+          ),
+    );
   }
 
   bool _current(int generation) => !_disposed && generation == _generation;
@@ -506,6 +524,7 @@ class FeedTimeline extends ChangeNotifier {
   void clear() {
     _invalidate();
     _sources = const [];
+    _blockedAuthors = const {};
     _replace(const []);
     _initialized = false;
     loadingInitial = true;

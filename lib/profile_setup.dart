@@ -1,3 +1,4 @@
+import 'account_closure.dart';
 import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
 import 'option_labels.dart';
@@ -358,6 +359,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
     if (!ready) return const Scaffold(body: SizedBox.expand());
     final store = SocialScope.of(context);
     final welcome = stepId == 'welcome';
+    final closure = AccountClosureAccess.maybeOf(context);
+    final uid = store.profileUserId;
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: SafeArea(
@@ -420,7 +423,14 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.manual,
                     padding: const EdgeInsets.fromLTRB(26, 8, 26, 16),
-                    children: [_page()],
+                    children: [
+                      _page(),
+                      if (step == 0 && closure != null && uid != null && !store.previewSession)
+                        TextButton(
+                          onPressed: busy ? null : () => closure.open(context, uid),
+                          child: Text(AppLocalizations.of(context).closureDeleteAccount),
+                        ),
+                    ],
                   ),
                 ),
                 if (stepId != 'permissions')

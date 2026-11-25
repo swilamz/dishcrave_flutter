@@ -2681,4 +2681,379 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedPostUnavailable => 'This post is no longer available.';
+
+  @override
+  String get safetyMoreActions => 'More actions';
+
+  @override
+  String get safetyReport => 'Report';
+
+  @override
+  String get safetyReportPost => 'Report post';
+
+  @override
+  String get safetyReportComment => 'Report comment';
+
+  @override
+  String get safetyReportProfile => 'Report profile';
+
+  @override
+  String get safetyReportRestaurant => 'Report restaurant';
+
+  @override
+  String get safetyReportReview => 'Report review';
+
+  @override
+  String get safetyReportPrivacy =>
+      'Choose a reason for your report. Dishcrave keeps your identity private from the person or business you report.';
+
+  @override
+  String get safetyReportExplanation => 'Anything else? (optional)';
+
+  @override
+  String get safetySendReport => 'Send report';
+
+  @override
+  String get safetyReportSending => 'Sending report…';
+
+  @override
+  String get safetyReportReceived => 'Report received for review.';
+
+  @override
+  String get safetyReportFailure =>
+      'Couldn’t send your report. Check your connection and try again.';
+
+  @override
+  String get safetyReportLimit =>
+      'You’ve reached the daily report limit. Try again later.';
+
+  @override
+  String get safetyReportThrottled =>
+      'Wait a moment before sending another report.';
+
+  @override
+  String get safetyReportUnavailable =>
+      'This content is no longer available to report.';
+
+  @override
+  String get safetyReasonSpam => 'Spam or misleading content';
+
+  @override
+  String get safetyReasonHarassment => 'Harassment or bullying';
+
+  @override
+  String get safetyReasonHate => 'Hate or abuse';
+
+  @override
+  String get safetyReasonSexual => 'Sexual or inappropriate content';
+
+  @override
+  String get safetyReasonViolence => 'Violence or threats';
+
+  @override
+  String get safetyReasonImpersonation => 'Impersonation';
+
+  @override
+  String get safetyReasonBusiness => 'Misleading business information';
+
+  @override
+  String get safetyReasonReview => 'Fake or fraudulent review';
+
+  @override
+  String get safetyReasonPrivacy => 'Privacy violation';
+
+  @override
+  String get safetyReasonOther => 'Other';
+
+  @override
+  String get safetyBlock => 'Block account';
+
+  @override
+  String get safetyUnblock => 'Unblock';
+
+  @override
+  String get safetyBlocked => 'Account blocked.';
+
+  @override
+  String get safetyUnblocked => 'Account unblocked.';
+
+  @override
+  String get safetyBlockedAccounts => 'Blocked accounts';
+
+  @override
+  String get safetyBlockedEmpty => 'You haven’t blocked any accounts.';
+
+  @override
+  String get safetyBlockedProfile => 'You blocked this account.';
+
+  @override
+  String get safetyUnavailableAccount => 'This account is unavailable.';
+
+  @override
+  String get safetyBlockPolicy =>
+      'Personal follows between you will be removed and new direct interactions will be blocked. Their personal posts and comments will be hidden in your app. Public community content and restaurant profiles stay accessible.';
+
+  @override
+  String get safetyUnblockPolicy =>
+      'Their personal content can appear again. You can follow each other again if you choose.';
+
+  @override
+  String get safetySavingBlock => 'Saving…';
+
+  @override
+  String get safetyBlockLimit =>
+      'Your blocked list is full. Unblock an account to add another.';
+
+  @override
+  String get safetyBlockAccountChanged =>
+      'Your signed-in account changed. Reopen this screen to continue.';
+
+  @override
+  String get safetyBlockFailure =>
+      'Couldn’t update the block. Check your connection and try again.';
+
+  @override
+  String get safetyBlockLoadFailed => 'Couldn’t load blocked accounts.';
+
+  @override
+  String safetyBlockTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String safetyUnblockTitle(String name) {
+    return 'Unblock $name?';
+  }
+
+  @override
+  String get modQueue => 'Moderation queue';
+
+  @override
+  String get modFilters => 'Filter cases';
+
+  @override
+  String get modCase => 'Report details';
+
+  @override
+  String get modPost => 'Post';
+
+  @override
+  String get modComment => 'Comment';
+
+  @override
+  String get modRestaurantReview => 'Restaurant review';
+
+  @override
+  String get modItemReview => 'Menu item review';
+
+  @override
+  String get modPending => 'Pending review';
+
+  @override
+  String get modDismissed => 'Dismissed';
+
+  @override
+  String get modResolved => 'Resolved';
+
+  @override
+  String get modDismiss => 'Dismiss report';
+
+  @override
+  String get modResolve => 'Resolve report';
+
+  @override
+  String get modHide => 'Hide content';
+
+  @override
+  String get modRestore => 'Restore content';
+
+  @override
+  String get modAccessRequired => 'Moderator access is required.';
+
+  @override
+  String get modCaseChanged =>
+      'This case changed. Review the latest details before deciding.';
+
+  @override
+  String get modRequestFailed =>
+      'Couldn’t load or save this moderation request.';
+
+  @override
+  String get modEmpty => 'No reports match these filters.';
+
+  @override
+  String get modAll => 'All';
+
+  @override
+  String get modStatus => 'Status';
+
+  @override
+  String get modContentType => 'Content type';
+
+  @override
+  String get modReason => 'Reason';
+
+  @override
+  String get modDates => 'Date range (UTC)';
+
+  @override
+  String get modApplyFilters => 'Apply filters';
+
+  @override
+  String get modReporterExplanation => 'Reporter\'s explanation';
+
+  @override
+  String get modOriginalEvidence => 'Evidence at submission';
+
+  @override
+  String get modCurrentEvidence => 'Current published content';
+
+  @override
+  String get modOpenPost => 'Open published post';
+
+  @override
+  String get modHistory => 'Decision history';
+
+  @override
+  String get modNoDecisions => 'No decisions yet.';
+
+  @override
+  String get modEvidenceUnavailable => 'This media preview is unavailable.';
+
+  @override
+  String get modDecisionReason => 'Reason for this decision';
+
+  @override
+  String get modConfirm => 'Confirm decision';
+
+  @override
+  String get modPublishedContent => 'Published content';
+
+  @override
+  String get modHiddenContent => 'Hidden for moderation';
+
+  @override
+  String get modUnavailableContent => 'Published content is unavailable';
+
+  @override
+  String get closureDeleteAccount => 'Delete account';
+
+  @override
+  String get closureImpactTitle => 'What account deletion means';
+
+  @override
+  String get closurePersonalImpact =>
+      'Your personal account, profile, posts, comments, reviews, and saved activity will be removed. When Dishcrave receives your request, you’ll be signed out and cleanup will continue in the background.';
+
+  @override
+  String get closureRetention =>
+      'Dishcrave may keep limited records for safety, disputes, and legal obligations. Backup copies can remain until their retention period ends.';
+
+  @override
+  String get closureBusinessTitle => 'Your restaurants';
+
+  @override
+  String get closureBusinessImpact =>
+      'Your management access will end. Restaurant listings and legitimate restaurant content can remain. If you are the last manager, Dishcrave will review management access separately.';
+
+  @override
+  String get closureNeedsManager => 'Management access will need review.';
+
+  @override
+  String get closureKeepsManagers => 'Other managers can keep their access.';
+
+  @override
+  String get closureContinue => 'Continue to account deletion';
+
+  @override
+  String get closureConfirmTitle => 'Permanently delete your account?';
+
+  @override
+  String get closureConfirmBody =>
+      'This request starts permanent deletion of your personal account and content. You can use the receipt on this device to follow the request after signing out.';
+
+  @override
+  String get closureDeleteMine => 'Delete my account';
+
+  @override
+  String get closureChecking => 'Checking account deletion';
+
+  @override
+  String get closureUnavailable =>
+      'The account deletion service is temporarily unavailable. Please try again.';
+
+  @override
+  String get closureOtherReceipt =>
+      'A request already exists for this account. Check its status on the device used to submit it.';
+
+  @override
+  String get closureSubmitError =>
+      'We couldn’t confirm your request. You can try again with the same receipt.';
+
+  @override
+  String get closureVerifyTitle => 'Verify your identity';
+
+  @override
+  String get closureVerifyBody =>
+      'For your security, confirm the sign-in method connected to this account.';
+
+  @override
+  String get closureVerify => 'Verify';
+
+  @override
+  String get closureVerifyError =>
+      'We couldn’t verify this account. Check your sign-in details and try again.';
+
+  @override
+  String get closureVerifyUnavailable =>
+      'We couldn’t find a supported sign-in method for this account.';
+
+  @override
+  String get closureUsePhone => 'Verify by text message';
+
+  @override
+  String get closureSmsCode => 'Verification code';
+
+  @override
+  String get closureResend => 'Send a new code';
+
+  @override
+  String get closureStatusTitle => 'Account deletion status';
+
+  @override
+  String get closureReceiptInfo =>
+      'Use the receipt saved on this device to check your request. You can return here from the sign-in screen.';
+
+  @override
+  String get closureReceiptMissing =>
+      'No active request was found for this receipt. It may have been saved before submission or expired.';
+
+  @override
+  String get closureStatusError =>
+      'We couldn’t check your request. Please check your connection and try again.';
+
+  @override
+  String get closureRequested =>
+      'Your deletion request was received. Cleanup is queued.';
+
+  @override
+  String get closureProcessing => 'Your account deletion is in progress.';
+
+  @override
+  String get closureRetrying =>
+      'Cleanup paused after a temporary issue. Dishcrave will retry it.';
+
+  @override
+  String get closureCompleted =>
+      'Dishcrave has completed your account deletion request.';
+
+  @override
+  String get closureFailed =>
+      'Your account deletion has an issue that needs review. You can check this receipt again for an update.';
+
+  @override
+  String get closureCheckStatus => 'Check status';
+
+  @override
+  String get closureAllReceipts => 'All receipts';
 }

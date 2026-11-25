@@ -114,6 +114,57 @@ class SocialStore extends ChangeNotifier {
       ? null
       : CloudSocial(remotePosts!.db, remotePosts!.media);
   final _socialSubscriptions = <StreamSubscription>[];
+  Map<String, BlockedAccount> _blocks = const {};
+  List<BlockedAccount> get blockedAccounts => List.unmodifiable(_blocks.values);
+  bool blockListReady = false;
+  Object? blockListError;
+  bool isBlocked(String? uid) => _blocks.containsKey(uid);
+  bool showsActor(String? uid, String? restaurantId) =>
+      (restaurantId?.isNotEmpty ?? false) || !isBlocked(uid);
+  bool showsPost(FoodPost post) =>
+      showsActor(post.author, post.authorRestaurantId);
+  bool showsNotification(Map<String, dynamic> row) =>
+      !isBlocked(row['actorUid'] as String?);
+
+  void _applyBlocks(Map<String, BlockedAccount> accounts) {
+    _blocks = Map.unmodifiable(accounts);
+    final ids = accounts.keys.toSet();
+    homeTimeline?.setBlockedAuthors(ids);
+    followingTimeline?.setBlockedAuthors(ids);
+    final previous = following.length;
+    following.removeAll(ids);
+    if (following.length != previous) _configureFollowing();
+    notifyListeners();
+  }
+
+  Future<void> setBlock({
+    required String viewerUid,
+    required BlockedAccount target,
+    required bool blocked,
+  }) async {
+    final api = cloudSocial, session = _profileSession;
+    if (api == null || viewerUid != profileUserId) {
+      throw const MediaFailure(
+        'Account changed.',
+        code: 'block_account_changed',
+      );
+    }
+    await api.setBlock(viewerUid, target.id, blocked);
+    if (viewerUid != profileUserId || session != _profileSession) {
+      throw const MediaFailure(
+        'Account changed.',
+        code: 'block_account_changed',
+      );
+    }
+    final next = Map.of(_blocks);
+    if (blocked) {
+      next.putIfAbsent(target.id, () => target);
+    } else {
+      next.remove(target.id);
+    }
+    _applyBlocks(next);
+  }
+
   late final FeedTimeline? homeTimeline = _timeline('home');
   late final FeedTimeline? followingTimeline = _timeline('following');
   FeedTimeline? _timeline(String name) {
@@ -222,12 +273,31 @@ class SocialStore extends ChangeNotifier {
     }
 
     _socialSubscriptions.add(
+      api
+          .blockedAccounts(uid)
+          .listen(
+            (update) {
+              if (!current() || (update.cached && blockListReady)) return;
+              blockListError = null;
+              blockListReady = !update.cached || update.accounts.isNotEmpty;
+              _applyBlocks({
+                for (final account in update.accounts) account.id: account,
+              });
+            },
+            onError: (Object failure) {
+              if (!current()) return;
+              blockListError = failure;
+              notifyListeners();
+            },
+          ),
+    );
+    _socialSubscriptions.add(
       api.following(uid).listen(
         (update) {
           if (!current() || update.cached) return;
           following
             ..clear()
-            ..addAll(update.ids);
+            ..addAll(update.ids.where((id) => !isBlocked(id)));
           _followingUsersLoaded = true;
           _configureFollowing();
           notifyListeners();
@@ -319,7 +389,9 @@ class SocialStore extends ChangeNotifier {
         actorRestaurantId: activeBusiness?.id,
       );
     } catch (_) {
-      if (profileUserId == uid && generation == _profileSession) {
+      if (profileUserId == uid &&
+          generation == _profileSession &&
+          (restaurant || !isBlocked(id))) {
         previous ? set.add(id) : set.remove(id);
         _configureFollowing();
         error = 'Could not update following. Please retry.';
@@ -363,7 +435,7 @@ class SocialStore extends ChangeNotifier {
       : {
           for (final post in [..._community, ..._discovery!]) post.id: post,
           for (final post in _community) post.id: post,
-        }.values.take(50).toList();
+        }.values.where(showsPost).take(50).toList();
 
   void connectDiscovery() {
     _discoveryRequested = true;
@@ -482,7 +554,7 @@ class SocialStore extends ChangeNotifier {
   final activity = <Map<String, dynamic>>[];
   Future<void> _pending = Future.value();
   List<FoodPost> get posts => remotePosts != null
-      ? [..._community]
+      ? _community.where(showsPost).toList()
       : [...ownPosts, if (demoContent) ...seedPosts];
   int feedEdition = 0;
   List<FoodPost> get recommended {
@@ -537,6 +609,9 @@ class SocialStore extends ChangeNotifier {
     _followingUsersLoaded = _followingRestaurantsLoaded = false;
     _followingRequested = false;
     _followingDeadline?.cancel();
+    _blocks = const {};
+    blockListReady = false;
+    blockListError = null;
     homeTimeline?.removeListener(_updateHomePreview);
     homeTimeline?.clear();
     followingTimeline?.clear();
@@ -780,7 +855,8 @@ class SocialStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool canFollow(String id) => id != profileUserId && id != 'me';
+  bool canFollow(String id) =>
+      id != profileUserId && id != 'me' && !isBlocked(id);
   void toggle(Set<String> set, String id) {
     if (identical(set, following) && !canFollow(id)) {
       following.remove(id);

@@ -19,11 +19,12 @@ export async function openStorage(config) {
   await handle.writeFile(String(process.pid)); await handle.close();
   for (const dir of ['posts', 'temporary', 'logs']) await mkdir(path.join(config.root, dir), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(path.join(config.root, 'index.sqlite'));
-  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
+  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA secure_delete=ON;
     CREATE TABLE IF NOT EXISTS media (
       id TEXT PRIMARY KEY, uid TEXT NOT NULL, post TEXT NOT NULL, slot INTEGER NOT NULL,
       state TEXT NOT NULL, type TEXT, mime TEXT, digest TEXT, bytes INTEGER,
-      created INTEGER NOT NULL, UNIQUE(uid,post,slot));`);
+      created INTEGER NOT NULL, UNIQUE(uid,post,slot));
+    CREATE INDEX IF NOT EXISTS media_uid_id ON media(uid,id);`);
   const get = id => db.prepare('SELECT * FROM media WHERE id=?').get(id);
   const forPost = (uid, post) => db.prepare('SELECT * FROM media WHERE uid=? AND post=? ORDER BY slot').all(uid, post);
   const file = (id, thumb = false) => {
@@ -35,8 +36,12 @@ export async function openStorage(config) {
     return target;
   };
   async function remove(row) {
-    await rm(file(row.id), { force: true });
-    await rm(file(row.id, true), { force: true });
+    const current = get(row.id);
+    for (const thumb of [false, true]) {
+      for (const target of mediaFilePaths(row.id, thumb, current)) {
+        await rm(path.join(config.root, target), { force: true });
+      }
+    }
     db.prepare('DELETE FROM media WHERE id=?').run(row.id);
   }
   async function stats() {

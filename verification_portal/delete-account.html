@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Delete your Dishcrave account</title>
+  <link rel="stylesheet" href="portal.css">
+  <link rel="stylesheet" href="delete-account.css">
+  <script defer src="https://www.gstatic.com/firebasejs/12.5.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/12.5.0/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/12.5.0/firebase-functions-compat.js"></script>
+  <script defer src="delete-account.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="assets/dishcrave-logo.png" alt="Dishcrave" width="190">
+    <select id="language" aria-label="Language">
+      <option value="en">English</option>
+      <option value="ar">العربية</option>
+    </select>
+  </header>
+  <h1 data-copy="title">Delete your account</h1>
+  <p data-copy="intro">Sign in to request permanent account deletion.</p>
+  <p data-copy="retention">Your personal profile and content are removed. Verified restaurant listings and legitimate restaurant content can remain. Dishcrave retains limited records for security, moderation, and recovery.</p>
+  <p id="feedback" role="status" aria-live="polite"></p>
+  <section id="signin" hidden aria-labelledby="signin-title">
+    <h2 id="signin-title" data-copy="signIn">Sign in</h2>
+    <form id="email-form">
+      <label for="email" data-copy="email">Email</label>
+      <input id="email" type="email" autocomplete="username" dir="ltr" required>
+      <label for="password" data-copy="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit" data-copy="signIn">Sign in</button>
+    </form>
+    <button id="google" class="secondary" data-copy="google">Continue with Google</button>
+    <details>
+      <summary data-copy="phoneSignIn">Sign in with a phone number</summary>
+      <form id="phone-form">
+        <label for="phone" data-copy="phone">Phone number with country code</label>
+        <input id="phone" type="tel" autocomplete="tel" dir="ltr" required>
+        <div id="recaptcha"></div>
+        <button type="submit" data-copy="sendCode">Send code</button>
+      </form>
+      <form id="code-form" hidden>
+        <label for="code" data-copy="code">Verification code</label>
+        <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" dir="ltr" required>
+        <button type="submit" data-copy="verifyCode">Verify code</button>
+      </form>
+    </details>
+    <p class="muted" data-copy="apple">If your account uses Sign in with Apple, open Dishcrave and go to Profile settings → Delete account.</p>
+  </section>
+  <section id="confirmation" hidden aria-labelledby="confirmation-title">
+    <h2 id="confirmation-title" data-copy="confirmTitle">Confirm account deletion</h2>
+    <div id="business" hidden>
+      <p data-copy="business">Your restaurant management access ends when this account closes.</p>
+      <ul id="restaurants"></ul>
+    </div>
+    <form id="delete-form">
+      <label class="closure-checkbox">
+        <input id="confirm" type="checkbox" required>
+        <span data-copy="consent">I understand that closing this account is permanent.</span>
+      </label>
+      <button class="destructive" type="submit" data-copy="request">Request deletion</button>
+    </form>
+  </section>
+  <button id="signout" class="secondary" hidden data-copy="signOut">Sign out</button>
+  <section id="receipts" hidden aria-labelledby="receipts-title">
+    <h2 id="receipts-title" data-copy="saved">Deletion status</h2>
+    <p data-copy="savedDetails">Receipts are saved in this browser. You can check the status after signing out.</p>
+    <ul id="receipt-list"></ul>
+    <p id="receipt-feedback" role="status" aria-live="polite"></p>
+  </section>
+</main>
+</body>
+</html>

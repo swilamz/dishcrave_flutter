@@ -110,22 +110,38 @@ class LocalMediaClient {
     Map<String, dynamic> body, {
     String method = 'POST',
     String? expectedUid,
+    bool refreshToken = false,
     Duration timeout = const Duration(seconds: 30),
   }) async {
     final owner = expectedUid ?? userId;
     _checkUser(owner);
-    final request = http.Request(method, uri(path));
-    final authHeaders = await headers();
+    final request = http.Request(method, uri(path))..followRedirects = false;
+    final authHeaders = await headers(refresh: refreshToken);
     _checkUser(owner);
-    request.headers.addAll({
-      ...authHeaders,
-      'Content-Type': 'application/json',
-    });
-    request.body = jsonEncode(body);
+    request.headers.addAll(authHeaders);
+    if (method != 'GET' && method != 'HEAD') {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
     final response = await http.Response.fromStream(
       await _client.send(request).timeout(timeout),
     ).timeout(timeout);
     _checkUser(owner);
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> accountClosureStatus(String receipt) async {
+    final request = http.Request(
+      'POST',
+      uri('/v1/safety/account-closure/status'),
+    )
+      ..followRedirects = false
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'receipt': receipt});
+    const timeout = Duration(seconds: 15);
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(timeout),
+    ).timeout(timeout);
     return _decode(response);
   }
 
@@ -360,6 +376,23 @@ class LocalMediaClient {
     }
   }
 
+  MediaImageRequest moderationThumbnail(
+    String caseId,
+    String mediaId,
+    String viewer,
+  ) {
+    final download = _ImageDownload();
+    download.bytes = _loadImage(
+      mediaId,
+      viewer,
+      download,
+      thumbnail: true,
+      path:
+          '/v1/safety/moderation/cases/${Uri.encodeComponent(caseId)}/thumbnails/${Uri.encodeComponent(mediaId)}',
+    );
+    return (bytes: download.bytes, cancel: download.cancel);
+  }
+
   MediaImageRequest requestImage(String id, {bool thumbnail = false}) {
     final owner = _observeAccount();
     if (owner == null) {
@@ -453,10 +486,11 @@ class LocalMediaClient {
     String owner,
     _ImageDownload download, {
     required bool thumbnail,
+    String? path,
   }) async {
     const timeout = Duration(seconds: 25);
     try {
-      final url = uri('/v1/media/$id${thumbnail ? '/thumbnail' : ''}');
+      final url = uri(path ?? '/v1/media/$id${thumbnail ? '/thumbnail' : ''}');
       Future<http.StreamedResponse> read(bool refresh) async {
         final auth = await headers(refresh: refresh);
         _checkUser(owner);

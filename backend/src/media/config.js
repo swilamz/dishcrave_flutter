@@ -11,6 +11,10 @@ export function config(env = process.env) {
   return {
     root, host: env.HOST || '0.0.0.0', port: number('PORT', 8080, 65535),
     trustLoopbackProxy: env.MEDIA_TRUST_LOOPBACK_PROXY === 'true',
+    accountClosureEnabled: env.ACCOUNT_CLOSURE_ENABLED === 'true',
+    accountClosureAcceptRequests: env.ACCOUNT_CLOSURE_ACCEPT_REQUESTS !== 'false',
+    moderationEvidenceRetentionDays: env.MODERATION_EVIDENCE_RETENTION_DAYS === undefined
+      ? null : number('MODERATION_EVIDENCE_RETENTION_DAYS', null, 3650),
     imageBytes: number('MAX_IMAGE_MB', 15, 30) * 1024 ** 2,
     videoBytes: number('MAX_VIDEO_MB', 100, 250) * 1024 ** 2,
     attachments: number('MAX_ATTACHMENTS_PER_POST', 6, 6),

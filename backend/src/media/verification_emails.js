@@ -1,6 +1,7 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {FieldValue, Timestamp} from 'firebase-admin/firestore';
 import {emailTypes, secureUrl, verificationTemplate} from './verification_templates.js';
+import { closureJob, isAccountClosing } from './account_closure.js';
 
 const stamp = () => FieldValue.serverTimestamp();
 const ts = n => Timestamp.fromMillis(n);
@@ -55,13 +56,15 @@ export async function migrateVerificationEmails(db, resolveUser=null, env=proces
       if (!legacy || legacy.type || legacy.status !== 'queued') return;
       const application = await tx.get(db.doc(`businessApplications/${legacy.applicationId}`));
       const a = application.data();
+      if (a?.ownerUid && await isAccountClosing(db, a.ownerUid, tx)) return;
       if (!a || a.status !== 'pending' || (legacy.revision && legacy.revision !== a.revision)) {
         tx.update(candidate.ref,{status:'superseded',migratedAt:stamp(),migrationReason:'application_already_decided_or_revised',...(a?{snapshot:emailSnapshot(a)}:{})});return;
       }
       const eventId = eventIdFor(application.id,a.revision,'pending');
       const refs = emailTypes.pending.map(type=>db.doc(`businessEmailOutbox/${jobIdFor(eventId,type)}`));
       const existing = await Promise.all(refs.map(ref=>tx.get(ref)));
-      const recipients=[...new Set([a.ownerUid,...admins])];
+      const adminStates = admins.length ? await tx.getAll(...admins.map(uid => closureJob(db, uid))) : [];
+      const recipients=[...new Set([a.ownerUid,...admins.filter((_, i) => !adminStates[i].exists)])];
       const notices=await Promise.all(recipients.map(uid=>tx.get(db.doc(`users/${uid}/notifications/verification_${eventId}`))));
       emailTypes.pending.forEach((type,index)=>{
         if (existing[index].exists) return;
@@ -94,6 +97,7 @@ async function ownedUpdate(db, ref, lease, changes) {
 
 export async function resolveEmailRecipient(db, job, env, resolveUser) {
   if (!resolveUser) return {blocked:'identity_service_unavailable'};
+  if (await isAccountClosing(db, job.ownerUid)) return {blocked:'account_closing'};
   if (job.type.endsWith('admin_pending')) {
     // Routing address is explicitly configured by the operator; it confers NO
     // review permission. At least one actual claim-authorized admin must exist.
@@ -150,7 +154,7 @@ export async function deliverBusinessEmails(db, env=process.env, request=fetch, 
       // Keep lease while saving the exact request, BEFORE making the network call.
       const pinned=await db.runTransaction(async tx=>{
         const current=(await tx.get(candidate.ref)).data();
-        if(current.leaseId!==lease)return false;
+        if(current?.leaseId!==lease || await isAccountClosing(db, job.ownerUid, tx))return false;
         tx.update(candidate.ref,{payload,recipient:recipient.email,locale:recipient.locale,attempts,
           firstAttemptAt:job.firstAttemptAt || ts(now),lastAttemptAt:ts(now),lastErrorCategory:FieldValue.delete()});return true;
       });
@@ -211,12 +215,17 @@ export async function reconcileEmailDelivery(db, env=process.env, request=fetch,
 }
 
 export async function resumeOwnerEmails(db, uid, resolveUser) {
+  if (await isAccountClosing(db, uid)) return {ready:false};
   const user=await resolveUser(uid);
   if(!user || user.disabled || !user.emailVerified || !user.email) return {ready:false};
   const jobs=await db.collection('businessEmailOutbox').where('ownerUid','==',uid).where('status','==','blocked').limit(30).get();
   for(const job of jobs.docs){
     if(job.data().type.endsWith('admin_pending'))continue;
-    await job.ref.update({status:'queued',nextAttemptAt:ts(0),lastErrorCategory:FieldValue.delete()});
+    await db.runTransaction(async tx => {
+      const current = await tx.get(job.ref);
+      if (current.get('status') !== 'blocked' || await isAccountClosing(db, uid, tx)) return;
+      tx.update(job.ref,{status:'queued',nextAttemptAt:ts(0),lastErrorCategory:FieldValue.delete()});
+    });
   }
   return {ready:true};
 }

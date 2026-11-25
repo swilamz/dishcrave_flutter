@@ -26,6 +26,13 @@ final _managed = RestaurantProfileData('managed', {
   'ownerUid': 'owner',
   'managerUids': ['owner'],
 });
+final _recovery = RestaurantProfileData('management-review', {
+  'name': 'Recovery Café',
+  'listingKind': 'managed',
+  'verificationStatus': 'approved',
+  'managementReviewRequired': true,
+  'managerUids': <String>[],
+});
 
 Widget _app(Widget child, {String language = 'en'}) => MaterialApp(
   locale: Locale(language),
@@ -87,21 +94,44 @@ void main() {
     }
   });
 
-  testWidgets('claim picker excludes managed restaurants', (tester) async {
-    await tester.pumpWidget(
-      _app(
-        Scaffold(
-          body: RestaurantPicker(
-            source: Stream.value([_available, _managed]),
-            claimableOnly: true,
+  testWidgets(
+    'claim picker includes verified listings awaiting management review',
+    (tester) async {
+      final activeWithMarker = RestaurantProfileData('active-with-marker', {
+        ..._managed.values,
+        'name': 'Active owner',
+        'managementReviewRequired': true,
+      });
+      final suspended = RestaurantProfileData('suspended', {
+        ..._recovery.values,
+        'name': 'Suspended listing',
+        'suspended': true,
+      });
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: RestaurantPicker(
+              source: Stream.value([
+                _available,
+                _managed,
+                _recovery,
+                activeWithMarker,
+                suspended,
+              ]),
+              claimableOnly: true,
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text(_name), findsOneWidget);
-    expect(find.text(_managed.name), findsNothing);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_name), findsOneWidget);
+      expect(find.text(_recovery.name), findsOneWidget);
+      expect(find.byIcon(Icons.verified), findsOneWidget);
+      expect(find.text(_managed.name), findsNothing);
+      expect(find.text(activeWithMarker.name), findsNothing);
+      expect(find.text(suspended.name), findsNothing);
+    },
+  );
 
   testWidgets('illustrative cover shows only the photo and keeps its credit', (
     tester,

@@ -2681,4 +2681,376 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get feedPostUnavailable => 'هذا المنشور لم يعد متاحًا.';
+
+  @override
+  String get safetyMoreActions => 'مزيد من الخيارات';
+
+  @override
+  String get safetyReport => 'إبلاغ';
+
+  @override
+  String get safetyReportPost => 'الإبلاغ عن المنشور';
+
+  @override
+  String get safetyReportComment => 'الإبلاغ عن التعليق';
+
+  @override
+  String get safetyReportProfile => 'الإبلاغ عن الملف الشخصي';
+
+  @override
+  String get safetyReportRestaurant => 'الإبلاغ عن المطعم';
+
+  @override
+  String get safetyReportReview => 'الإبلاغ عن التقييم';
+
+  @override
+  String get safetyReportPrivacy =>
+      'اختر سبب الإبلاغ. يحافظ Dishcrave على سرية هويتك أمام الشخص أو النشاط التجاري الذي تُبلّغ عنه.';
+
+  @override
+  String get safetyReportExplanation => 'هل هناك تفاصيل أخرى؟ (اختياري)';
+
+  @override
+  String get safetySendReport => 'إرسال البلاغ';
+
+  @override
+  String get safetyReportSending => 'جارٍ إرسال البلاغ…';
+
+  @override
+  String get safetyReportReceived => 'استلمنا البلاغ للمراجعة.';
+
+  @override
+  String get safetyReportFailure =>
+      'تعذّر إرسال البلاغ. تحقّق من اتصالك وحاول مجددًا.';
+
+  @override
+  String get safetyReportLimit =>
+      'بلغت الحد اليومي للإبلاغ. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get safetyReportThrottled => 'انتظر قليلًا قبل إرسال بلاغ آخر.';
+
+  @override
+  String get safetyReportUnavailable => 'لم يعد هذا المحتوى متاحًا للإبلاغ.';
+
+  @override
+  String get safetyReasonSpam => 'محتوى مزعج أو مضلّل';
+
+  @override
+  String get safetyReasonHarassment => 'مضايقة أو تنمّر';
+
+  @override
+  String get safetyReasonHate => 'كراهية أو إساءة';
+
+  @override
+  String get safetyReasonSexual => 'محتوى جنسي أو غير لائق';
+
+  @override
+  String get safetyReasonViolence => 'عنف أو تهديد';
+
+  @override
+  String get safetyReasonImpersonation => 'انتحال الهوية';
+
+  @override
+  String get safetyReasonBusiness => 'معلومات تجارية مضلّلة';
+
+  @override
+  String get safetyReasonReview => 'تقييم مزيف أو احتيالي';
+
+  @override
+  String get safetyReasonPrivacy => 'انتهاك الخصوصية';
+
+  @override
+  String get safetyReasonOther => 'سبب آخر';
+
+  @override
+  String get safetyBlock => 'حظر الحساب';
+
+  @override
+  String get safetyUnblock => 'إلغاء الحظر';
+
+  @override
+  String get safetyBlocked => 'تم حظر الحساب.';
+
+  @override
+  String get safetyUnblocked => 'تم إلغاء حظر الحساب.';
+
+  @override
+  String get safetyBlockedAccounts => 'الحسابات المحظورة';
+
+  @override
+  String get safetyBlockedEmpty => 'لم تحظر أي حساب بعد.';
+
+  @override
+  String get safetyBlockedProfile => 'لقد حظرت هذا الحساب.';
+
+  @override
+  String get safetyUnavailableAccount => 'هذا الحساب غير متاح.';
+
+  @override
+  String get safetyBlockPolicy =>
+      'ستُزال المتابعات الشخصية بينكما وستُمنع التفاعلات المباشرة الجديدة. ستُخفى منشورات هذا الحساب وتعليقاته الشخصية في تطبيقك. سيظل بإمكانك تصفّح محتوى المجتمع العام وملفات المطاعم.';
+
+  @override
+  String get safetyUnblockPolicy =>
+      'قد يظهر محتواهم الشخصي مجددًا. يمكنكما متابعة بعضكما من جديد إذا رغبتما.';
+
+  @override
+  String get safetySavingBlock => 'جارٍ الحفظ…';
+
+  @override
+  String get safetyBlockLimit =>
+      'قائمة الحظر ممتلئة. ألغِ حظر أحد الحسابات لإضافة حساب آخر.';
+
+  @override
+  String get safetyBlockAccountChanged =>
+      'تغيّر الحساب الذي سجلت الدخول به. افتح هذه الشاشة مرة أخرى للمتابعة.';
+
+  @override
+  String get safetyBlockFailure =>
+      'تعذّر تحديث الحظر. تحقّق من اتصالك وحاول مجددًا.';
+
+  @override
+  String get safetyBlockLoadFailed => 'تعذّر تحميل الحسابات المحظورة.';
+
+  @override
+  String safetyBlockTitle(String name) {
+    return 'هل تريد حظر $name؟';
+  }
+
+  @override
+  String safetyUnblockTitle(String name) {
+    return 'هل تريد إلغاء حظر $name؟';
+  }
+
+  @override
+  String get modQueue => 'قائمة مراجعة البلاغات';
+
+  @override
+  String get modFilters => 'تصفية البلاغات';
+
+  @override
+  String get modCase => 'تفاصيل البلاغ';
+
+  @override
+  String get modPost => 'منشور';
+
+  @override
+  String get modComment => 'تعليق';
+
+  @override
+  String get modRestaurantReview => 'تقييم مطعم';
+
+  @override
+  String get modItemReview => 'تقييم صنف من القائمة';
+
+  @override
+  String get modPending => 'بانتظار المراجعة';
+
+  @override
+  String get modDismissed => 'مرفوض';
+
+  @override
+  String get modResolved => 'مغلق';
+
+  @override
+  String get modDismiss => 'رفض البلاغ';
+
+  @override
+  String get modResolve => 'إغلاق البلاغ';
+
+  @override
+  String get modHide => 'إخفاء المحتوى';
+
+  @override
+  String get modRestore => 'إعادة إظهار المحتوى';
+
+  @override
+  String get modAccessRequired => 'يلزم الحصول على صلاحية الإشراف.';
+
+  @override
+  String get modCaseChanged =>
+      'تغيّر هذا البلاغ. راجع أحدث التفاصيل قبل اتخاذ القرار.';
+
+  @override
+  String get modRequestFailed => 'تعذّر تحميل طلب المراجعة أو حفظه.';
+
+  @override
+  String get modEmpty => 'لا توجد بلاغات مطابقة لهذه التصفية.';
+
+  @override
+  String get modAll => 'الكل';
+
+  @override
+  String get modStatus => 'الحالة';
+
+  @override
+  String get modContentType => 'نوع المحتوى';
+
+  @override
+  String get modReason => 'السبب';
+
+  @override
+  String get modDates => 'نطاق التاريخ (بالتوقيت العالمي)';
+
+  @override
+  String get modApplyFilters => 'تطبيق التصفية';
+
+  @override
+  String get modReporterExplanation => 'توضيح مقدّم البلاغ';
+
+  @override
+  String get modOriginalEvidence => 'الأدلة وقت تقديم البلاغ';
+
+  @override
+  String get modCurrentEvidence => 'المحتوى المنشور حاليًا';
+
+  @override
+  String get modOpenPost => 'فتح المنشور المتاح';
+
+  @override
+  String get modHistory => 'سجل القرارات';
+
+  @override
+  String get modNoDecisions => 'لم تُتخذ قرارات بعد.';
+
+  @override
+  String get modEvidenceUnavailable => 'معاينة الوسائط هذه غير متاحة.';
+
+  @override
+  String get modDecisionReason => 'سبب هذا القرار';
+
+  @override
+  String get modConfirm => 'تأكيد القرار';
+
+  @override
+  String get modPublishedContent => 'المحتوى منشور';
+
+  @override
+  String get modHiddenContent => 'المحتوى مخفي للمراجعة';
+
+  @override
+  String get modUnavailableContent => 'المحتوى المنشور غير متاح';
+
+  @override
+  String get closureDeleteAccount => 'حذف الحساب';
+
+  @override
+  String get closureImpactTitle => 'ماذا يعني حذف الحساب؟';
+
+  @override
+  String get closurePersonalImpact =>
+      'سيُحذف حسابك الشخصي وملفك ومنشوراتك وتعليقاتك وتقييماتك ونشاطك المحفوظ. بعد استلام طلبك، ستُسجّل خروجك وتستمر عملية الحذف في الخلفية.';
+
+  @override
+  String get closureRetention =>
+      'قد تحتفظ Dishcrave بسجلات محدودة لأغراض السلامة والنزاعات والالتزامات القانونية. وقد تبقى النسخ الاحتياطية حتى تنتهي مدة الاحتفاظ بها.';
+
+  @override
+  String get closureBusinessTitle => 'مطاعمك';
+
+  @override
+  String get closureBusinessImpact =>
+      'ستنتهي صلاحية إدارتك. يمكن أن تبقى صفحات المطاعم ومحتواها المعتمد. إذا كنت المدير الأخير، فستراجع Dishcrave صلاحيات الإدارة بشكل منفصل.';
+
+  @override
+  String get closureNeedsManager => 'تحتاج صلاحيات الإدارة إلى مراجعة.';
+
+  @override
+  String get closureKeepsManagers =>
+      'يمكن للمديرين الآخرين الاحتفاظ بصلاحياتهم.';
+
+  @override
+  String get closureContinue => 'المتابعة إلى حذف الحساب';
+
+  @override
+  String get closureConfirmTitle => 'هل تريد حذف حسابك نهائيًا؟';
+
+  @override
+  String get closureConfirmBody =>
+      'يبدأ هذا الطلب حذف حسابك الشخصي ومحتواك نهائيًا. يمكنك متابعة الطلب بعد تسجيل الخروج باستخدام الإيصال المحفوظ على هذا الجهاز.';
+
+  @override
+  String get closureDeleteMine => 'احذف حسابي';
+
+  @override
+  String get closureChecking => 'جارٍ التحقق من طلب حذف الحساب';
+
+  @override
+  String get closureUnavailable =>
+      'خدمة حذف الحساب غير متاحة مؤقتًا. يُرجى المحاولة مجددًا.';
+
+  @override
+  String get closureOtherReceipt =>
+      'يوجد طلب لهذا الحساب بالفعل. تحقّق من حالته على الجهاز الذي أرسلت الطلب منه.';
+
+  @override
+  String get closureSubmitError =>
+      'تعذّر تأكيد طلبك. يمكنك المحاولة مجددًا باستخدام الإيصال نفسه.';
+
+  @override
+  String get closureVerifyTitle => 'التحقق من هويتك';
+
+  @override
+  String get closureVerifyBody =>
+      'لحماية حسابك، أكّد طريقة تسجيل الدخول المرتبطة به.';
+
+  @override
+  String get closureVerify => 'تحقّق';
+
+  @override
+  String get closureVerifyError =>
+      'تعذّر التحقق من هذا الحساب. راجع بيانات تسجيل الدخول وحاول مجددًا.';
+
+  @override
+  String get closureVerifyUnavailable =>
+      'تعذّر العثور على طريقة تسجيل دخول مدعومة لهذا الحساب.';
+
+  @override
+  String get closureUsePhone => 'التحقق برسالة نصية';
+
+  @override
+  String get closureSmsCode => 'رمز التحقق';
+
+  @override
+  String get closureResend => 'إرسال رمز جديد';
+
+  @override
+  String get closureStatusTitle => 'حالة حذف الحساب';
+
+  @override
+  String get closureReceiptInfo =>
+      'تحقّق من طلبك باستخدام الإيصال المحفوظ على هذا الجهاز. يمكنك الرجوع إلى هنا من شاشة تسجيل الدخول.';
+
+  @override
+  String get closureReceiptMissing =>
+      'لم يُعثر على طلب نشط لهذا الإيصال. قد يكون حُفظ قبل إرسال الطلب أو انتهت صلاحيته.';
+
+  @override
+  String get closureStatusError =>
+      'تعذّر التحقق من طلبك. تأكّد من الاتصال وحاول مجددًا.';
+
+  @override
+  String get closureRequested =>
+      'تم استلام طلب حذف حسابك. ستبدأ المعالجة قريبًا.';
+
+  @override
+  String get closureProcessing => 'جارٍ حذف حسابك.';
+
+  @override
+  String get closureRetrying =>
+      'توقفت المعالجة بسبب مشكلة مؤقتة. ستعيد Dishcrave المحاولة.';
+
+  @override
+  String get closureCompleted => 'أكملت Dishcrave طلب حذف حسابك.';
+
+  @override
+  String get closureFailed =>
+      'توجد مشكلة في طلب حذف حسابك وتتطلب المراجعة. يمكنك التحقق مجددًا من حالة هذا الإيصال.';
+
+  @override
+  String get closureCheckStatus => 'التحقق من الحالة';
+
+  @override
+  String get closureAllReceipts => 'كل الإيصالات';
 }

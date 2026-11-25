@@ -6,9 +6,11 @@ import {getFirestore} from 'firebase-admin/firestore';
 import {onDocumentCreated} from 'firebase-functions/v2/firestore';
 import {onSchedule} from 'firebase-functions/v2/scheduler';
 import {onCall,HttpsError} from 'firebase-functions/v2/https';
-import {defineSecret,defineString} from 'firebase-functions/params';
+import {defineBoolean,defineSecret,defineString} from 'firebase-functions/params';
 import {socialServices} from './media/social.js';
 import {deliverBusinessEmails,reconcileEmailDelivery,resumeOwnerEmails} from './media/verification_emails.js';
+import {accountClosureService} from './media/account_closure.js';
+import {MediaError} from './media/config.js';
 
 const app=initializeApp();
 const db=getFirestore(app);
@@ -51,3 +53,82 @@ export const resolveVerificationEmail=onCall({region:'europe-west1',maxInstances
   const user=await actor(request);
   return resumeOwnerEmails(db,user.uid,resolve);
 });
+
+// Enable admissions only after the separate worker and its media store have
+// been verified. Status remains callable when admissions are switched off.
+const webClosureEnabled = defineBoolean('ACCOUNT_CLOSURE_WEB_ACCEPT_REQUESTS', {default: false});
+const webClosureAuth = getAuth(app);
+const webClosure = accountClosureService(db, webClosureAuth);
+const hostingProject = app.options.projectId || process.env.GCLOUD_PROJECT || 'dishcrave-app';
+const webClosureOptions = {
+  region: 'europe-west1',
+  cors: [`https://${hostingProject}.web.app`, `https://${hostingProject}.firebaseapp.com`],
+  maxInstances: 2,
+  concurrency: 8,
+  timeoutSeconds: 20,
+};
+
+function closureEndpoint(operate, limit) {
+  let resetAt = 0;
+  const callers = new Map();
+  return onCall(webClosureOptions, async request => {
+    try {
+      const now = Date.now();
+      if (now >= resetAt) {
+        callers.clear();
+        resetAt = now + 60_000;
+      }
+      const caller = request.auth?.uid ?? request.rawRequest.ip ?? 'unidentified';
+      const attempts = callers.get(caller) ?? 0;
+      if (attempts >= limit || (attempts === 0 && callers.size >= 5000)) {
+        throw new HttpsError('resource-exhausted', 'Try again in a moment.');
+      }
+      callers.set(caller, attempts + 1);
+      return await operate(request);
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      const codes = {
+        400: 'invalid-argument',
+        401: 'unauthenticated',
+        403: 'permission-denied',
+        404: 'not-found',
+        409: 'failed-precondition',
+        503: 'unavailable',
+      };
+      if (error instanceof MediaError && codes[error.status]) {
+        throw new HttpsError(codes[error.status], error.message,
+          error.errorCode ? { reason: error.errorCode } : undefined);
+      }
+      throw new HttpsError('unavailable','Account deletion is temporarily unavailable.');
+    }
+  });
+}
+
+async function eligibleWebClosureActor(request) {
+  if (!webClosureEnabled.value()) {
+    throw new HttpsError('unavailable','Web account deletion is temporarily unavailable.', {reason: 'closure_disabled'});
+  }
+  const principal = await actor(request);
+  const account = await resolve(principal.uid);
+  if (!account || account.disabled) throw new HttpsError('unauthenticated','Sign in again.');
+  // Check every linked provider, regardless of the provider used for this
+  // token. Web requests cannot bypass native Sign in with Apple revocation.
+  if (account.providerData.some(provider => provider.providerId === 'apple.com')) {
+    throw new HttpsError('failed-precondition','Continue with account deletion in the Dishcrave app.',
+      {reason: 'closure_apple_in_app'});
+  }
+  return principal;
+}
+
+export const previewAccountClosure = closureEndpoint(async request => {
+  if (request.data == null || typeof request.data !== 'object' ||
+      Array.isArray(request.data) || Object.keys(request.data).length !== 0) {
+    throw new HttpsError('invalid-argument','Check the account deletion request.');
+  }
+  return webClosure.preview(await eligibleWebClosureActor(request));
+}, 12);
+
+export const requestAccountClosure = closureEndpoint(async request =>
+  webClosure.request(await eligibleWebClosureActor(request), request.data), 8);
+
+export const accountClosureReceiptStatus = closureEndpoint(request => webClosure.status(request.data), 24);

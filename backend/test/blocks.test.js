@@ -1,0 +1,220 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test, { after, before, beforeEach } from 'node:test';
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { deleteApp, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore';
+import { blockService, followNotificationId, maximumBlocks } from '../src/media/blocks.js';
+import { firestoreServices } from '../src/media/firebase.js';
+
+const projectId = 'demo-dishcrave-blocks';
+let env, admin, db, services;
+const record = (path) => db.doc(path);
+const get = async (path, field) => (await record(path).get()).get(field);
+const block = (owner = 'alice', target = 'bob', blocked = true) =>
+  services.blocks.set(owner, target, { blocked });
+const notice = (owner, actor) => `users/${owner}/notifications/${followNotificationId('user', owner, actor)}`;
+const badge = uid => `users/${uid}/socialCounters/notifications`;
+const deniedInteraction = { status: 403, errorCode: 'personal_interaction_unavailable' };
+
+before(async () => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? '', /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/);
+  env = await initializeTestEnvironment({
+    projectId,
+    firestore: { rules: await readFile(new URL('../../firestore.rules', import.meta.url), 'utf8') },
+  });
+  admin = initializeApp({ projectId }, projectId);
+  db = getFirestore(admin);
+  services = firestoreServices(db, { getUser: async uid => ({ uid, disabled: false }) });
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  const batch = db.batch();
+  for (const uid of ['alice', 'bob', 'carol']) {
+    batch.set(record(`users/${uid}`), { displayName: uid, accountKind: 'reviewer', email: 'private@example.test' });
+    batch.set(record(`publicProfiles/${uid}`), { avatarId: `avatar-${uid}` });
+  }
+  batch.set(record('users/brand-only'), { accountKind: 'business' });
+  batch.set(record('restaurants/cafe'), {
+    name: 'Café', ownerUid: 'alice', managerUids: ['alice', 'carol'], verificationStatus: 'approved',
+  });
+  batch.set(record('restaurants/bobs-cafe'), {
+    name: 'Bob’s Café', ownerUid: 'bob', managerUids: ['bob'], verificationStatus: 'approved',
+  });
+  const createdAt = new Date('2026-02-01T12:00:00Z');
+  batch.set(record('posts/alice-post'), { authorUid: 'alice', createdAt });
+  batch.set(record('posts/bobs-story'), { authorUid: 'bob', createdAt });
+  batch.set(record('posts/cafe-post'), { authorUid: 'alice', authorRestaurantId: 'cafe', createdAt });
+  batch.set(record('posts/cafe-post/comments/personal-comment'), { uid: 'alice', text: 'Hello' });
+  batch.set(record('posts/cafe-post/comments/brand-comment'), { uid: 'alice', authorRestaurantId: 'cafe' });
+  batch.set(record('posts/cafe-post/comments/old-reply'), { uid: 'alice', parentId: 'brand-comment' });
+  batch.set(record('posts/alice-post/comments/carol-comment'), { uid: 'carol' });
+  await batch.commit();
+});
+
+after(async () => {
+  await env?.cleanup();
+  if (admin) await deleteApp(admin);
+});
+
+test('blocking reconciles two directions, counters and unread follows while preserving restaurant relationships', async () => {
+  const { social } = services;
+  await social.follow('alice', 'user', 'bob', true);
+  await social.follow('bob', 'user', 'alice', true, 'bobs-cafe');
+  await social.follow('alice', 'restaurant', 'bobs-cafe', true);
+  await social.follow('bob', 'restaurant', 'cafe', true);
+  assert.deepEqual(await block(), { blocked: true });
+  assert.deepEqual(await block(), { blocked: true });
+  const edge = await record('users/alice/blockedUsers/bob').get();
+  assert.deepEqual(Object.keys(edge.data()).sort(), ['createdAt', 'handle', 'name']);
+  assert.ok(edge.get('createdAt').toMillis() > 0);
+  for (const [owner, target] of [['alice', 'bob'], ['bob', 'alice']]) {
+    assert.equal((await record(`users/${owner}/following/${target}`).get()).exists, false);
+    assert.equal((await record(`users/${owner}/followers/${target}`).get()).exists, false);
+    assert.equal((await record(notice(owner, target)).get()).exists, false);
+    assert.equal(await get(`publicProfiles/${owner}`, 'followingCount'), 0);
+    assert.equal(await get(`publicProfiles/${owner}`, 'followerCount'), 0);
+    assert.equal(await get(badge(owner), 'unread'), 1);
+  }
+  assert.equal(await get('restaurants/cafe', 'followerCount'), 1);
+  assert.deepEqual(await get('restaurants/cafe', 'managerUids'), ['alice', 'carol']);
+  assert.equal(await get('users/alice/safetyState/blocks', 'count'), 1);
+  await assert.rejects(social.follow('bob', 'user', 'alice', true, 'bobs-cafe'), deniedInteraction);
+  await block('bob', 'alice');
+  await block('alice', 'bob', false);
+  await assert.rejects(social.follow('alice', 'user', 'bob', true), deniedInteraction);
+  await block('bob', 'alice', false);
+  await block('bob', 'alice', false);
+  assert.equal(await get('users/bob/safetyState/blocks', 'count'), 0);
+  assert.equal((await record('users/alice/following/bob').get()).exists, false);
+  await social.follow('alice', 'user', 'bob', true);
+  assert.equal((await record('users/alice/following/bob').get()).exists, true);
+});
+
+test('a concurrent follow cannot survive the block; another manager retains independent permissions', async () => {
+  const [blocked, following] = await Promise.allSettled([
+    block(),
+    services.social.follow('bob', 'user', 'alice', true, 'bobs-cafe'),
+  ]);
+  assert.equal(blocked.status, 'fulfilled');
+  if (following.status === 'rejected') assert.equal(following.reason.status, 403);
+  assert.equal((await record('users/bob/following/alice').get()).exists, false);
+  assert.equal((await record('users/alice/followers/bob').get()).exists, false);
+  assert.equal((await record(notice('alice', 'bob')).get()).exists, false);
+  await services.social.follow('carol', 'user', 'bob', true, 'cafe');
+  assert.equal(await get('users/carol/following/bob', 'actorRestaurantId'), 'cafe');
+});
+
+test('post likes and comments use personal target identity, including replies and branded actors', async () => {
+  const { engagement } = services;
+  await engagement.like('bob', 'alice-post', { selected: true });
+  await block();
+  await assert.rejects(engagement.like('bob', 'alice-post', { selected: true }), deniedInteraction);
+  await assert.rejects(engagement.like('alice', 'bobs-story', { selected: true }), deniedInteraction);
+  assert.equal((await engagement.like('bob', 'alice-post', { selected: false })).selected, false);
+  await assert.rejects(engagement.comment('bob', 'alice-post', 'new-comment', {
+    text: 'Hello', authorRestaurantId: 'bobs-cafe',
+  }), deniedInteraction);
+  await assert.rejects(engagement.comment('bob', 'cafe-post', 'new-reply', {
+    text: 'Hello', parentId: 'personal-comment', authorRestaurantId: 'bobs-cafe',
+  }), deniedInteraction);
+  await assert.rejects(engagement.comment('bob', 'cafe-post', 'nested-reply', {
+    text: 'Hello Alice', parentId: 'brand-comment', replyToId: 'old-reply', authorRestaurantId: 'bobs-cafe',
+  }), deniedInteraction);
+  await engagement.comment('bob', 'cafe-post', 'brand-reply', {
+    text: 'Hello café', parentId: 'brand-comment', authorRestaurantId: 'bobs-cafe',
+  });
+  await engagement.like('bob', 'cafe-post', { selected: true });
+  assert.equal(await get('posts/cafe-post/comments/brand-reply', 'authorRestaurantId'), 'bobs-cafe');
+  await assert.rejects(services.publicProfile('alice', 'bob'), { status: 404 });
+  await assert.rejects(services.publicProfile('bob', 'alice'), { status: 404 });
+  assert.equal(await services.getPublicAvatar('alice', 'bob'), null);
+  assert.equal((await services.publicProfile('alice', 'carol')).uid, 'alice');
+});
+
+test('public restaurant follows, reviews and mentions fan out only to unblocked private recipients', async () => {
+  await block();
+  await services.social.follow('bob', 'restaurant', 'cafe', true);
+  await services.social.review('bob', 'cafe', { rating: 5, text: 'Good coffee' });
+  await services.publish('new-mention', {
+    authorUid: 'bob', authorRestaurantId: 'bobs-cafe', publishKey: 'publish', caption: 'A visit',
+    category: 'Cafe', businessRestaurantId: 'cafe', media: [],
+  });
+  const items = async uid => (await db.collection(`users/${uid}/notifications`).get()).docs.map(item => item.get('type')).sort();
+  assert.deepEqual(await items('alice'), []);
+  assert.deepEqual(await items('carol'), ['followers', 'mentions', 'reviews']);
+  assert.equal(await get(badge('carol'), 'unread'), 3);
+  assert.equal(await get('restaurants/cafe/reviews/bob', 'rating'), 5);
+  assert.equal(await get('posts/new-mention', 'businessRestaurantId'), 'cafe');
+});
+
+test('historical notices reconcile in retryable bounded pages and skip unrelated or unblocked accounts', async () => {
+  const seed = db.batch();
+  for (let n = 0; n < 56; n++) {
+    seed.set(record(`users/alice/notifications/history-${n}`), { actorUid: 'bob', read: false });
+  }
+  seed.set(record('users/alice/notifications/other-account'), { actorUid: 'carol', read: false });
+  seed.set(record('users/bob/notifications/reverse-notice'), { actorUid: 'alice', read: false });
+  seed.set(record(badge('alice')), { unread: 57 });
+  seed.set(record(badge('bob')), { unread: 1 });
+  await seed.commit();
+  await block();
+  await blockService(db).reconcileNotifications();
+  assert.equal(await get(badge('alice'), 'unread'), 7);
+  assert.equal(await get(badge('bob'), 'unread'), 0);
+  assert.equal((await db.collection('blockNotificationCleanup').get()).size, 1);
+  await blockService(db).reconcileNotifications();
+  await blockService(db).reconcileNotifications();
+  assert.equal(await get(badge('alice'), 'unread'), 1);
+  assert.equal(await get('users/alice/notifications/other-account', 'read'), false);
+  assert.equal((await db.collection('blockNotificationCleanup').get()).size, 0);
+
+  await block('alice', 'bob', false);
+  await block();
+  await block('alice', 'bob', false);
+  await record('users/alice/notifications/new-after-unblock').set({ actorUid: 'bob', read: false });
+  await blockService(db).reconcileNotifications();
+  assert.equal(await get('users/alice/notifications/new-after-unblock', 'read'), false);
+});
+
+test('account boundaries, input validation and the list limit are server enforced', async () => {
+  await assert.rejects(block('alice', 'alice'), { status: 400 });
+  await assert.rejects(block('alice', 'brand-only'), { status: 404 });
+  await assert.rejects(block('alice', 'missing'), { status: 404 });
+  await assert.rejects(block('alice', '../bob'), { status: 400 });
+  await assert.rejects(services.blocks.set('alice', 'bob', { blocked: true, uid: 'carol' }), { status: 400 });
+  await record('users/alice/safetyState/blocks').set({ count: maximumBlocks - 1 });
+  await block();
+  await assert.rejects(block('alice', 'carol'), { status: 409, errorCode: 'block_limit' });
+  await block('alice', 'bob', false);
+  await block('alice', 'carol');
+  assert.equal(await get('users/alice/safetyState/blocks', 'count'), maximumBlocks);
+});
+
+test('rules deny forged blocks and direct likes but preserve the community query contract', async () => {
+  const client = uid => env.authenticatedContext(uid).firestore();
+  const alice = client('alice'), bob = client('bob'), carol = client('carol');
+  const like = (db, postId, commentId, uid) => doc(db, `posts/${postId}/comments/${commentId}/likes/${uid}`);
+  await assertSucceeds(setDoc(like(bob, 'cafe-post', 'personal-comment', 'bob'), { createdAt: serverTimestamp() }));
+  await block();
+  await assertSucceeds(getDocs(collection(alice, 'users/alice/blockedUsers')));
+  await assertFails(getDocs(collection(bob, 'users/alice/blockedUsers')));
+  await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'users/alice/blockedUsers')));
+  await assertFails(setDoc(doc(alice, 'users/alice/blockedUsers/carol'), { createdAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(alice, 'users/alice/blockedUsers/bob')));
+  await assertFails(getDoc(doc(bob, 'publicProfiles/alice')));
+  await assertFails(getDoc(doc(alice, 'publicProfiles/bob')));
+  await assertFails(getDocs(collection(bob, 'users/alice/followers')));
+  await assertSucceeds(getDocs(collection(alice, 'users/alice/followers')));
+  await assertSucceeds(getDoc(doc(carol, 'publicProfiles/alice')));
+  await assertFails(setDoc(like(bob, 'cafe-post', 'personal-comment', 'bob'), { createdAt: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(like(bob, 'cafe-post', 'personal-comment', 'bob')));
+  await assertFails(setDoc(like(bob, 'alice-post', 'carol-comment', 'bob'), { createdAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(like(bob, 'cafe-post', 'brand-comment', 'bob'), { createdAt: serverTimestamp() }));
+  await assertFails(setDoc(like(alice, 'cafe-post', 'brand-comment', 'bob'), { createdAt: serverTimestamp() }));
+  assert.equal((await assertSucceeds(getDocs(query(collection(bob, 'posts'), orderBy('createdAt', 'desc'), limit(12))))).size, 3);
+  await assertSucceeds(getDocs(collection(bob, 'posts/cafe-post/comments')));
+  await assertSucceeds(getDoc(doc(bob, 'restaurants/cafe')));
+});

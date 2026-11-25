@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { MediaError } from './config.js';
 import { isDiscoverableRestaurant, optionalBusinessActor, resolveBusinessActor } from './business_identity.js';
+import { assertContentWritable } from './moderation_state.js';
 
 const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 export const itemReviewSchema = z.object({
@@ -13,6 +14,21 @@ export const itemReviewSchema = z.object({
   authorRestaurantId: optionalBusinessActor,
 }).strict();
 export const itemReviewId = (itemId, uid) => createHash('sha256').update(`${itemId}:${uid}`).digest('hex');
+
+export function updateItemRating(tx, restaurant, stats, itemId, previous, next) {
+  const delta = Number(next != null) - Number(previous != null);
+  const score = (next ?? 0) - (previous ?? 0);
+  const count = Math.max(0, (stats.get('count') || 0) + delta);
+  const sum = Math.max(0, (stats.get('sum') || 0) + score);
+  tx.set(stats.ref, { itemId, count, sum, average: count ? sum / count : null,
+    updatedAt: FieldValue.serverTimestamp() });
+  const itemReviewCount = Math.max(0, (restaurant.get('itemReviewCount') || 0) + delta);
+  const itemRatingSum = Math.max(0, (restaurant.get('itemRatingSum') || 0) + score);
+  tx.update(restaurant.ref, {
+    itemReviewCount, itemRatingSum,
+    itemRatingAverage: itemReviewCount ? itemRatingSum / itemReviewCount : null,
+  });
+}
 
 /** One authoritative review per Firebase UID and menu item. Counters and the
  * review are committed together; retries cannot increment a second time. */
@@ -30,6 +46,7 @@ export function itemReviewService(db) {
         tx.get(root), tx.get(ref), tx.get(stats), tx.get(db.doc(`users/${uid}`)),
       ]);
       if (!isDiscoverableRestaurant(restaurant.data()) || !profile.exists) throw new MediaError(404, 'Restaurant or account unavailable.');
+      await assertContentWritable(db, tx, ref);
       if ((restaurant.data().managerUids || []).includes(uid) || restaurant.data().ownerUid === uid) {
         throw new MediaError(403, 'You cannot review your own restaurant.');
       }
@@ -52,12 +69,7 @@ export function itemReviewService(db) {
       if (!remove && old?.updatedAt && Date.now() - old.updatedAt.toMillis() < 5000) {
         throw new MediaError(429, 'Wait a moment before updating your review again.');
       }
-      const count = Math.max(0, (aggregate.data()?.count || 0) + (remove ? -1 : old ? 0 : 1));
-      const sum = Math.max(0, (aggregate.data()?.sum || 0) - (old?.rating || 0) + (remove ? 0 : data.rating));
-      tx.set(stats, {itemId, count, sum, average:count ? sum / count : null, updatedAt:FieldValue.serverTimestamp()});
-      const restaurantCount=Math.max(0,(restaurant.data().itemReviewCount||0)+(remove?-1:old?0:1));
-      const restaurantSum=Math.max(0,(restaurant.data().itemRatingSum||0)-(old?.rating||0)+(remove?0:data.rating));
-      tx.update(root,{itemReviewCount:restaurantCount,itemRatingSum:restaurantSum,itemRatingAverage:restaurantCount?restaurantSum/restaurantCount:null});
+      updateItemRating(tx, restaurant, aggregate, itemId, old?.rating, remove ? null : data.rating);
       if (remove) { tx.delete(ref); return {deleted:true}; }
       const revision = (old?.revision || 0) + 1;
       tx.set(ref, {uid, restaurantId:rid, itemId, rating:data.rating, text:data.text,

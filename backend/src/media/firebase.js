@@ -7,11 +7,38 @@ import { itemReviewService } from './item_reviews.js';
 import { socialServices } from './social.js';
 import { assertEditable } from './post_permissions.js';
 import { initialEngagement, postEngagementServices } from './post_engagement.js';
+import { moderationReportService } from './moderation_reports.js';
+import { moderationCases } from './moderation_cases.js';
+import { assertContentWritable } from './moderation_state.js';
+import { accountClosureService, isAccountClosing } from './account_closure.js';
+import { blockService, eligibleNotificationRecipients, hasPersonalBlock } from './blocks.js';
 import { canManageRestaurant, isDiscoverableRestaurant, managedRestaurantIds, resolveBusinessActor } from './business_identity.js';
 
-export async function firebaseServices(env = process.env) {
+export function mediaFirebaseTarget(env) {
   const projectId = env.FIREBASE_PROJECT_ID || 'dishcrave-app';
-  if (projectId !== 'dishcrave-app') throw new Error('Expected Firebase project dishcrave-app');
+  const authHost = env.FIREBASE_AUTH_EMULATOR_HOST;
+  const firestoreHost = env.FIRESTORE_EMULATOR_HOST;
+  if (authHost || firestoreHost) {
+    const loopback = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
+    if (!/^demo-dishcrave(?:-[a-z0-9]+)*$/.test(projectId) ||
+        !loopback.test(authHost ?? '') || !loopback.test(firestoreHost ?? '')) {
+      throw new Error('Firebase emulators require a local demo-dishcrave project and both loopback hosts');
+    }
+    return { projectId, emulated: true };
+  }
+  if (projectId !== 'dishcrave-app' && (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId) ||
+      projectId.startsWith('demo-') || projectId !== env.FIREBASE_STAGING_PROJECT_ID)) {
+    throw new Error('Set an explicit FIREBASE_STAGING_PROJECT_ID for a non-production Firebase project');
+  }
+  return { projectId, emulated: false };
+}
+
+export async function firebaseServices(env = process.env) {
+  const { projectId, emulated } = mediaFirebaseTarget(env);
+  if (emulated) {
+    const app = initializeApp({ projectId }, 'local-media');
+    return firestoreServices(getFirestore(app), getAuth(app));
+  }
   const credential = env.FIREBASE_SERVICE_ACCOUNT_PATH
     ? cert(JSON.parse(await readFile(env.FIREBASE_SERVICE_ACCOUNT_PATH, 'utf8')))
     : applicationDefault();
@@ -36,8 +63,13 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
   }
   return {
     resolveUser,
+    accountClosureWorkerContext: { db: firestore, auth },
     itemReview: itemReviewService(firestore),
     engagement: postEngagementServices(firestore),
+    moderationReports: moderationReportService(firestore, { resolveUser }),
+    moderationCases: moderationCases(firestore),
+    blocks: blockService(firestore),
+    accountClosure: accountClosureService(firestore, auth),
     social: socialServices(firestore,async uid=>{const u=await resolveUser(uid);return !!u&&!u.disabled;},{resolveUser,adminUids}),
     async setAvatar(uid, mediaId) {
       await firestore.runTransaction(async tx=>{
@@ -49,18 +81,24 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
       });
     },
     getAvatar,
-    async getPublicAvatar(uid) {
+    async getPublicAvatar(uid, viewerUid) {
       const account = await users.doc(uid).get();
-      return account.data()?.accountKind==='business' ? null : getAvatar(uid);
+      if (account.data()?.accountKind==='business' || await isAccountClosing(firestore, uid) ||
+          (viewerUid && await hasPersonalBlock(firestore, firestore, viewerUid, uid))) return null;
+      return getAvatar(uid);
     },
     async verify(token) {
       try { return await auth.verifyIdToken(token, true); }
       catch { throw new MediaError(401, 'Sign in again to continue.'); }
     },
     async getPost(id) { const doc = await firestore.collection('posts').doc(id).get(); return doc.exists ? doc.data() : null; },
+    async assertPostWritable(id) {
+      await assertContentWritable(firestore, firestore, firestore.collection('posts').doc(id));
+    },
     async publish(id, data) {
       const ref = firestore.collection('posts').doc(id);
       return firestore.runTransaction(async tx => {
+        await assertContentWritable(firestore, tx, ref);
         const existing = await tx.get(ref);
         if (existing.exists) {
           if (existing.data().authorUid !== data.authorUid || existing.data().publishKey !== data.publishKey) throw new MediaError(409, 'This post ID has already been published.');
@@ -80,12 +118,13 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
         const identity=authorRestaurantId
           ? {authorRestaurantId}
           : {authorName:String(p?.displayName || 'Food lover').slice(0,120),authorHandle:String(p?.handle || '').slice(0,64)};
+        const listing = restaurant?.data();
+        const managers = await eligibleNotificationRecipients(firestore, tx, data.authorUid,
+          (listing?.managerUids || []).filter(manager => canManageRestaurant(listing, manager)));
         const post = {...content,...identity,revision:0,createdAt:FieldValue.serverTimestamp()};
         tx.create(ref, post);
         tx.create(ref.collection('engagement').doc('summary'),initialEngagement);
-        for(const manager of restaurant?.data()?.managerUids||[]){
-          if(manager===data.authorUid)continue;
-          if(!canManageRestaurant(restaurant.data(),manager))continue;
+        for(const manager of managers){
           tx.set(firestore.doc(`users/${manager}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
           tx.create(firestore.doc(`users/${manager}/notifications/mention_${id}`),{
             type:'mentions',actorUid:data.authorUid,
@@ -96,16 +135,19 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
         return post;
       });
     },
-    async publicProfile(uid) {
+    async publicProfile(uid, viewerUid) {
       if (typeof uid !== 'string' || !uid || uid.length>128 || uid.includes('/')) throw new MediaError(404,'This profile is not available.');
       const account=await resolveUser(uid);
-      if(!account||account.disabled)throw new MediaError(404,'This account is no longer available.');
+      if(!account||account.disabled||await isAccountClosing(firestore,uid))throw new MediaError(404,'This account is no longer available.');
       const p=(await users.doc(uid).get()).data();
       if(!p) throw new MediaError(404,'This profile is not available.');
       if(p.accountKind==='business'){
         const ids=await managedRestaurantIds(firestore,uid);
         if(ids.length!==1)throw new MediaError(404,'This profile is not available.');
         return {restaurantId:ids[0]};
+      }
+      if (viewerUid && await hasPersonalBlock(firestore, firestore, viewerUid, uid)) {
+        throw new MediaError(404, 'This profile is not available.');
       }
       return {uid,name:p.displayName||'Food lover',handle:p.handle||'',bio:p.draft?.bio||''};
     },
@@ -124,6 +166,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
     async deletePost(id, uid) {
       const ref = firestore.collection('posts').doc(id);
       const deleted=await firestore.runTransaction(async tx => {
+        await assertContentWritable(firestore, tx, ref);
         const post=(await tx.get(ref)).data();
         if(!post)return null;
         if(post.authorRestaurantId) {

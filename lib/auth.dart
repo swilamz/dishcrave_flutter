@@ -81,6 +81,7 @@ class AuthScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.onAuthenticated,
+    this.closureStatus,
   }) : _draft = null,
        _initialMode = 'welcome';
   const AuthScreen._page({
@@ -88,11 +89,12 @@ class AuthScreen extends StatefulWidget {
     required this.onAuthenticated,
     required this._draft,
     required this._initialMode,
-  });
+  }) : closureStatus = null;
   final _AuthDraft? _draft;
   final String _initialMode;
   final AuthRepository repository;
   final FutureOr<void> Function(AuthSession session) onAuthenticated;
+  final Widget? closureStatus;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -450,6 +452,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     label: Text(AppLocalizations.of(context).ui20),
                     onPressed: busy ? null : () => openAuth('phone'),
                   ),
+                  ?widget.closureStatus,
 
                   // ── Phone ────────────────────────────────────────
                 ] else if (mode == 'phone') ...[

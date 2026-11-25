@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'account_closure.dart';
+import 'account_closure_device.dart';
+import 'account_closure_service.dart';
 import 'auth.dart';
 import 'entry.dart';
 import 'firebase_auth_repository.dart';
@@ -13,6 +18,7 @@ import 'social_screens.dart';
 import 'firestore_posts.dart';
 import 'app_preferences.dart';
 import 'l10n/app_localizations.dart';
+import 'local_media_client.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +47,9 @@ class DishcraveApp extends StatefulWidget {
 class _DishcraveAppState extends State<DishcraveApp> {
   late final store = widget.store ?? SocialStore(directory: widget.directory);
   late final auth = widget.auth ?? UnconfiguredAuthRepository();
+  final closureService = AccountClosureService(LocalMediaClient.shared);
   bool splash = true, authLoaded = false;
+  bool hasClosureReceipts = false;
   AuthSession? session;
   String? authError;
   int shellTab = 0;
@@ -62,6 +70,9 @@ class _DishcraveAppState extends State<DishcraveApp> {
   Future<void> restore() async {
     try {
       if (!store.loaded) await store.load();
+      if (auth case final AccountClosureAuthentication authentication) {
+        await restoreClosure(authentication);
+      }
       session = await auth.restore();
       if (session != null) {
         await AppPreferences.instance.syncEmailLocale();
@@ -78,6 +89,103 @@ class _DishcraveAppState extends State<DishcraveApp> {
     if (mounted) setState(() => authLoaded = true);
   }
 
+  Future<void> restoreClosure(
+    AccountClosureAuthentication authentication,
+  ) async {
+    try {
+      final receipts = await closureService.receipts();
+      hasClosureReceipts = receipts.isNotEmpty;
+      final uid = authentication.authenticatedClosureUid;
+      for (final receipt in receipts) {
+        // A submitted receipt is verified by the server before clearing a
+        // signed-in identity. A locally saved attempt can still be unsubmitted.
+        final owner = receipt.pendingUid;
+        if (owner == null) continue;
+        if (owner == uid) {
+          if (await closureService.status(receipt) != null) {
+            await finishAccountClosure(owner, receipt);
+          }
+        } else {
+          unawaited(retryLocalClosure(authentication, owner, receipt));
+        }
+      }
+    } catch (_) {
+      // A saved receipt can be checked again once connectivity returns.
+    }
+  }
+
+  Future<void> retryLocalClosure(
+    AccountClosureAuthentication authentication,
+    String uid,
+    ClosureReceipt receipt,
+  ) async {
+    try {
+      if (await closureService.status(receipt) == null ||
+          authentication.authenticatedClosureUid == uid) {
+        return;
+      }
+      final staleLocalProfile =
+          authentication.authenticatedClosureUid == null &&
+          store.profileUserId == uid;
+      await clearClosureDrafts(
+        uid,
+        avatarPath: staleLocalProfile ? store.avatar : null,
+      );
+      if (staleLocalProfile &&
+          authentication.authenticatedClosureUid == null &&
+          store.profileUserId == uid) {
+        await store.signOut();
+      }
+      await closureService.clearReceiptOwner(receipt);
+    } catch (_) {
+      // Retry on a subsequent launch while the receipt is still associated.
+    }
+  }
+
+  Future<bool> finishAccountClosure(String uid, ClosureReceipt receipt) async {
+    final authentication = switch (auth) {
+      final AccountClosureAuthentication repository => repository,
+      _ => null,
+    };
+    if (authentication == null ||
+        authentication.authenticatedClosureUid != uid) {
+      return false;
+    }
+    hasClosureReceipts = true;
+    closingAccountsOnDevice.add(uid);
+    var draftsCleared = false, signedOut = false;
+    final avatarPath = store.profileUserId == uid ? store.avatar : null;
+    try {
+      await auth.signOut();
+      signedOut = true;
+    } catch (_) {
+      // Disable the local session even if the native sign-out has to retry.
+    }
+    try {
+      await clearClosureDrafts(uid, avatarPath: avatarPath);
+      draftsCleared = true;
+    } catch (_) {
+      // Keep the local receipt linked until a subsequent cleanup can retry.
+    }
+    if (authentication.authenticatedClosureUid case final current?
+        when current != uid) {
+      return false;
+    }
+    session = null;
+    shellTab = 0;
+    authError = null;
+    await store.signOut();
+    if (mounted) setState(() {});
+    if (draftsCleared && signedOut) {
+      try {
+        await closureService.clearReceiptOwner(receipt);
+      } catch (_) {
+        // The already-saved receipt remains available on this device.
+      }
+    }
+    return true;
+  }
+
   @override
   void dispose() {
     if (widget.store == null) store.dispose();
@@ -85,9 +193,8 @@ class _DishcraveAppState extends State<DishcraveApp> {
   }
 
   @override
-  Widget build(BuildContext context) => SocialScope(
-    store: store,
-    child: ListenableBuilder(
+  Widget build(BuildContext context) {
+    final app = ListenableBuilder(
       listenable: AppPreferences.instance,
       builder: (context, _) => MaterialApp(
         title: 'Dishcrave',
@@ -129,7 +236,9 @@ class _DishcraveAppState extends State<DishcraveApp> {
                 );
               }
               if (store.replayIntro ||
-                  (!store.onboardingDone && !store.profileComplete)) {
+                  (!store.onboardingDone &&
+                      !store.profileComplete &&
+                      !hasClosureReceipts)) {
                 return const OnboardingScreen();
               }
               if (session != null) {
@@ -171,6 +280,9 @@ class _DishcraveAppState extends State<DishcraveApp> {
                       child: AuthScreen(
                         key: const ValueKey('auth'),
                         repository: auth,
+                        closureStatus: hasClosureReceipts
+                            ? ClosureStatusLink(service: closureService)
+                            : null,
                         onAuthenticated: (value) async {
                           authError = null;
                           session = value;
@@ -202,6 +314,19 @@ class _DishcraveAppState extends State<DishcraveApp> {
           },
         ),
       ),
-    ),
-  );
+    );
+    return SocialScope(
+      store: store,
+      child: switch (auth) {
+        final AccountClosureAuthentication authentication =>
+          AccountClosureAccess(
+            service: closureService,
+            authentication: authentication,
+            onAccepted: finishAccountClosure,
+            child: app,
+          ),
+        _ => app,
+      },
+    );
+  }
 }

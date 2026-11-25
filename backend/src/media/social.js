@@ -4,6 +4,9 @@ import { z } from 'zod';
 import { MediaError } from './config.js';
 import { queueVerificationEmails } from './verification_emails.js';
 import { menuItemSchema } from './menu_schema.js';
+import { assertPersonalInteraction, eligibleNotificationRecipients, followNotificationId } from './blocks.js';
+import { assertContentWritable } from './moderation_state.js';
+import { assertAccountActive, closureJob } from './account_closure.js';
 import {
   canManageRestaurant,
   isAvailableRestaurant,
@@ -33,9 +36,20 @@ const claimSchema = z.object({
   applicant:text(120).min(2),
   evidence:text(2000).min(20),
 }).strict();
-const isUnclaimed = r => isAvailableRestaurant(r) && r.listingKind==='unclaimed' &&
-  r.verificationStatus==='unclaimed' && r.ownerUid==null &&
-  Array.isArray(r.managerUids) && r.managerUids.length===0;
+const hasNoManagement = r => r.ownerUid == null && Array.isArray(r.managerUids) && r.managerUids.length === 0;
+const isUnclaimed = r => isAvailableRestaurant(r) && r.listingKind === 'unclaimed' &&
+  r.verificationStatus === 'unclaimed' && hasNoManagement(r);
+
+const managementReviewRef = (db, restaurantId) => db.doc(`restaurantManagementReviews/${restaurantId}`);
+
+async function managementRecoveryId(db, tx, restaurant) {
+  const data = restaurant.data();
+  if (!isApprovedRestaurant(data) || data.managementReviewRequired !== true || !hasNoManagement(data)) return null;
+  const review = await tx.get(managementReviewRef(db, restaurant.id));
+  const state = review.get('accountClosure');
+  if (review.get('restaurantId') !== restaurant.id || state?.status !== 'pending' || state.reason !== 'last_manager_closed') return null;
+  return typeof state.reviewId === 'string' && state.reviewId.length > 0 ? state.reviewId : null;
+}
 export function socialServices(db, accountExists = null, options = {}) {
   const resolveUser = options.resolveUser;
   const administratorUids = async () => {
@@ -56,6 +70,11 @@ export function socialServices(db, accountExists = null, options = {}) {
       tx.set(doc(`users/${recipientUid}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
     }
   }
+  async function activeAdmins(transaction, admins) {
+    if (!admins.length) return [];
+    const states = await transaction.getAll(...admins.map(uid => closureJob(db, uid)));
+    return admins.filter((_, index) => !states[index].exists);
+  }
   return {
     db,
     async follow(uid, type, target, selected, requestedActor) {
@@ -72,17 +91,19 @@ export function socialServices(db, accountExists = null, options = {}) {
         if (!actor.exists || (selected && !recipient.exists) ||
             (type==='restaurant' && selected && !isDiscoverableRestaurant(recipient.data()))) fail(404,'This account or restaurant is unavailable.');
         const recipientData=recipient.data() || {};
-        const managers = type === 'user'
-          ? [target]
-          : (isApprovedRestaurant(recipientData) ? recipientData.managerUids || [] : []);
         if (selected && type==='restaurant' && (recipientData.managerUids || []).includes(uid)) fail(403,'You cannot follow your own restaurant.');
         if (selected && type==='user' && recipientData.accountKind==='business') fail(409,'Follow this account through its restaurant profile.');
+        if (selected && type==='user') await assertPersonalInteraction(db, tx, uid, target);
         if (relation.exists === selected) return {following:selected};
         const profile = actor.data();
         const actorRestaurantId = selected
           ? await resolveBusinessActor(db,tx,uid,profile,requestedId)
           : null;
-        const eventId = createHash('sha256').update(`${type}:${target}:${uid}`).digest('hex');
+        const managers = !selected ? [] : type === 'user' ? [target] :
+          isApprovedRestaurant(recipientData) ? await eligibleNotificationRecipients(
+            db, tx, uid, recipientData.managerUids || [],
+          ) : [];
+        const eventId = followNotificationId(type, target, uid);
         const notices = selected
           ? await Promise.all(managers.map(manager => tx.get(doc(`users/${manager}/notifications/${eventId}`))))
           : [];
@@ -151,8 +172,9 @@ export function socialServices(db, accountExists = null, options = {}) {
         const status = submit?'pending':'draft';
         const revision = (old.data()?.revision || 0)+1;
         const application={...data,ownerUid:uid,status,revision,submissionHash,submittedAt:submit?FieldValue.serverTimestamp():null,updatedAt:FieldValue.serverTimestamp()};
+        const recipients = await activeAdmins(tx, admins);
         tx.set(ref,application);
-        if(submit)notifySubmission(tx,application,uid,admins);
+        if(submit)notifySubmission(tx,application,uid,recipients);
         return {id:uid,status};
       });
     },
@@ -166,25 +188,35 @@ export function socialServices(db, accountExists = null, options = {}) {
           tx.get(doc(`users/${uid}`)),tx.get(ref),
           tx.get(doc(`restaurants/${restaurantId}`)),tx.get(doc(`restaurants/${uid}`)),
         ]);
+        await assertAccountActive(db, uid, tx);
         if(user.data()?.accountKind!=='business') fail(403,'A business account is required.');
+        const r = target.data();
+        const recoveryId = await managementRecoveryId(db, tx, target);
+        if (!recoveryId && !isUnclaimed(r)) fail(409,'This restaurant is no longer available to claim.');
         if(old.data()?.status==='pending'){
-          if(old.data().claimRestaurantId===restaurantId && old.data().submissionHash===submissionHash){
+          const sameListing = old.get('claimRestaurantId') === restaurantId;
+          const previousReview = old.get('managementReviewId') ?? null;
+          if (sameListing && old.get('submissionHash') === submissionHash && previousReview === recoveryId) {
             return {id:uid,status:'pending'};
           }
-          fail(409,'Your application has already been submitted.');
+          // A new vacancy cannot be decided with an older pending request. A
+          // claimant can submit fresh evidence for the new review generation.
+          if (!sameListing || !recoveryId || previousReview === recoveryId) {
+            fail(409,'Your application has already been submitted.');
+          }
         }
         if(old.data()?.status==='approved' || own.exists) fail(409,'Your account already has a business listing.');
         if((await managedRestaurantIds(db,uid,tx)).length)fail(409,'Your account already manages an approved restaurant.');
-        const r=target.data();
-        if(!isUnclaimed(r)) fail(409,'This restaurant is no longer available to claim.');
         const application={
           ownerUid:uid,claimRestaurantId:restaurantId,name:r.name,
           category:r.category||'',address:r.address||'',location:r.location||'',
           applicant,evidence,status:'pending',revision:(old.data()?.revision||0)+1,
+          ...(recoveryId ? { managementReviewId: recoveryId } : {}),
           submissionHash,submittedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp(),
         };
+        const recipients = await activeAdmins(tx, admins);
         tx.set(ref,application);
-        notifySubmission(tx,application,restaurantId,admins);
+        notifySubmission(tx,application,restaurantId,recipients);
         return {id:uid,status:'pending'};
       });
     },
@@ -197,6 +229,8 @@ export function socialServices(db, accountExists = null, options = {}) {
       await db.runTransaction(async tx=>{
         const current=await tx.get(ref), a=current.data();
         if(a?.status!=='pending') fail(409,'This application is not pending review.');
+        await assertAccountActive(db, admin.uid, tx);
+        await assertAccountActive(db, a.ownerUid, tx);
         if(a.ownerUid===admin.uid)fail(403,'An independent administrator must review your business.');
         if(details.expectedRevision && details.expectedRevision!==a.revision)fail(409,'This application changed. Review the latest submission.');
         const restaurantId=a.claimRestaurantId||applicationId;
@@ -206,7 +240,13 @@ export function socialServices(db, accountExists = null, options = {}) {
         const existing=await tx.get(restaurant);
         if(status==='approved'){
           const owner=await tx.get(doc(`users/${a.ownerUid}`));
-          if(a.claimRestaurantId && !isUnclaimed(existing.data())) fail(409,'This restaurant is no longer available to claim.');
+          if (a.claimRestaurantId) {
+            const recoveryId = await managementRecoveryId(db, tx, existing);
+            const eligible = a.managementReviewId
+              ? a.managementReviewId === recoveryId
+              : isUnclaimed(existing.data());
+            if (!eligible) fail(409,'This restaurant is no longer available to claim.');
+          }
           if(!a.claimRestaurantId && existing.exists &&
             (existing.data().ownerUid!==a.ownerUid || isApprovedRestaurant(existing.data()))) fail(409,'This restaurant application no longer matches the listing.');
           if(owner.data()?.accountKind!=='business') fail(409,'The applicant no longer has a business account.');
@@ -230,7 +270,14 @@ export function socialServices(db, accountExists = null, options = {}) {
           tx.update(restaurant,{
             listingKind:'managed',verificationStatus:status,ownerUid:a.ownerUid,
             managerUids:[a.ownerUid],updatedAt:FieldValue.serverTimestamp(),
+            ...(a.managementReviewId ? { managementReviewRequired: FieldValue.delete() } : {}),
           });
+          if (a.managementReviewId) {
+            tx.update(managementReviewRef(db, restaurantId), {
+              'accountClosure.status': 'resolved',
+              'accountClosure.resolvedAt': FieldValue.serverTimestamp(),
+            });
+          }
         }
         tx.create(ref.collection('decisions').doc(eventId),decision);
         // Private notes are never on owner-readable documents or email snapshots.
@@ -310,11 +357,14 @@ export function socialServices(db, accountExists = null, options = {}) {
         const review=doc(`restaurants/${rid}/reviews/${uid}`);
         const [r,user,previous]=await Promise.all([tx.get(doc(`restaurants/${rid}`)),tx.get(doc(`users/${uid}`)),tx.get(review)]);
         if(!isDiscoverableRestaurant(r.data())||!user.exists)fail(404,'Restaurant unavailable.');
+        await assertContentWritable(db, tx, review);
         if((r.data().managerUids||[]).includes(uid)||r.data().ownerUid===uid)fail(403,'You cannot review your own restaurant.');
         const formerActor=previous.data()?.authorRestaurantId;
         if (formerActor && data.authorRestaurantId!=null && formerActor!==data.authorRestaurantId) fail(409,'The review author cannot change.');
         const authorRestaurantId=await resolveBusinessActor(db,tx,uid,user.data(),formerActor??data.authorRestaurantId);
-        const managers=isApprovedRestaurant(r.data()) ? r.data().managerUids || [] : [];
+        const managers=isApprovedRestaurant(r.data()) ? await eligibleNotificationRecipients(
+          db, tx, uid, r.data().managerUids || [],
+        ) : [];
         const notices=await Promise.all(managers.map(manager=>tx.get(doc(`users/${manager}/notifications/review_${rid}_${uid}`))));
         tx.set(review,{
           rating:data.rating,text:data.text,uid,

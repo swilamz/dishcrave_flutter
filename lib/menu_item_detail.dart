@@ -14,6 +14,7 @@ import 'social_store.dart';
 import 'relative_time.dart';
 import 'restaurant_picker.dart';
 import 'restaurant_profile_repository.dart';
+import 'safety_report.dart';
 import 'widgets.dart';
 
 class MenuItemDetail extends StatefulWidget {
@@ -176,7 +177,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                 icon: const Icon(Icons.rate_review_outlined),
                 label: Text(l.itemWriteReview),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: reviews,
                 builder: (context, s) {
@@ -184,7 +185,13 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                   if (!s.hasData) return const LinearProgressIndicator();
                   return Column(
                     children: [
-                      for (final d in s.data!.docs) _review(d.data()),
+                      for (final d in s.data!.docs)
+                        if (SocialScope.maybeOf(context)?.showsActor(
+                              d.data()['uid'] as String?,
+                              d.data()['authorRestaurantId'] as String?,
+                            ) ??
+                            true)
+                          _review(d.id, d.data()),
                       if (s.data!.docs.length >= limit && limit < 100)
                         TextButton(
                           onPressed: () => setState(() {
@@ -204,47 +211,100 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
     );
   }
 
-  Widget _review(Map<String, dynamic> d) {
-    final name = d['name'] as String? ?? '',
-        uid = d['uid'] as String? ?? '',
-        scheme = Theme.of(context).colorScheme;
+  Widget _review(String id, Map<String, dynamic> d) {
+    final name = d['name'] as String? ?? '';
+    final uid = d['uid'] as String? ?? '';
+    final rating = (d['rating'] as num?)?.toInt() ?? 0;
+    final comment = d['text'] as String? ?? '';
+    final timestamp = d['createdAt'];
+    final theme = Theme.of(context);
+    final store = SocialScope.maybeOf(context);
+    final numberFormat = NumberFormat.decimalPattern(
+      AppLocalizations.of(context).localeName,
+    );
     return SocialActor(
       uid: uid,
       name: name,
       restaurantId: d['authorRestaurantId'] as String?,
       builder: (context, actor) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            actor.avatar(context),
-            const SizedBox(width: 12),
+            actor.avatar(context, size: 40),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   TextButton(
                     onPressed: () => actor.open(context),
-                    child: Text(actor.name),
-                  ),
-                  Row(
-                    children: List.generate(
-                      5,
-                      (i) => Icon(
-                        i < (d['rating'] as num)
-                            ? Icons.star
-                            : Icons.star_border,
-                        size: 17,
-                        color: scheme.tertiary,
-                      ),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(44, 44),
+                      alignment: AlignmentDirectional.centerStart,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          actor.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Semantics(
+                              label:
+                                  '${numberFormat.format(rating)}/${numberFormat.format(5)}',
+                              excludeSemantics: true,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (var i = 0; i < 5; i++)
+                                    Icon(
+                                      i < rating
+                                          ? Icons.star
+                                          : Icons.star_border,
+                                      size: 15,
+                                      color: theme.colorScheme.tertiary,
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (timestamp is Timestamp)
+                              RelativeTime(timestamp.toDate()),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  if ((d['text'] as String? ?? '').isNotEmpty) Text(d['text']),
-                  if (d['createdAt'] is Timestamp)
-                    RelativeTime((d['createdAt'] as Timestamp).toDate()),
+                  if (comment.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(comment, style: theme.textTheme.bodyMedium),
+                    ),
                 ],
               ),
             ),
+            if ((store?.remotePosts, store?.profileUserId) case (
+              final remote?,
+              final viewer?,
+            ))
+              SafetyReportMenu(
+                target: ReportTarget.itemReview(
+                  id,
+                  widget.restaurantId,
+                  widget.itemId,
+                ),
+                media: remote.media,
+                viewerUid: viewer,
+              ),
           ],
         ),
       ),

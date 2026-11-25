@@ -12,6 +12,12 @@ class RestaurantProfileData {
   String text(String key) =>
       values[key] is String ? (values[key] as String).trim() : '';
   String get name => text('name');
+  String get postTagName {
+    if (text('branch').isEmpty) return name;
+    final branchSeparator = name.lastIndexOf(' · ');
+    return branchSeparator > 0 ? name.substring(0, branchSeparator) : name;
+  }
+
   String get description => text('description');
   String get category => text('category');
   String get address => text('address');
@@ -23,11 +29,13 @@ class RestaurantProfileData {
   String get cover => text('coverId');
   bool get verified => text('verificationStatus') == 'approved';
   bool get claimable =>
-      text('listingKind') == 'unclaimed' &&
-      text('verificationStatus') == 'unclaimed' &&
+      active &&
       values['ownerUid'] == null &&
       values['managerUids'] is List &&
-      (values['managerUids'] as List).isEmpty;
+      (values['managerUids'] as List).isEmpty &&
+      ((text('listingKind') == 'unclaimed' &&
+              text('verificationStatus') == 'unclaimed') ||
+          (verified && values['managementReviewRequired'] == true));
   int get followers =>
       (values['followerCount'] as num?)?.toInt().clamp(0, 1 << 53) ?? 0;
   List<String> media(String key) =>

@@ -12,6 +12,7 @@ import { resumeOwnerEmails } from './verification_emails.js';
 import { businessSchema, businessDraftSchema } from './social.js';
 import { processMedia } from './processing.js';
 import { createMenuScanner } from './menu_scanner.js';
+import { isRetainedBusinessMedia, postReferencesMedia } from './account_closure_media.js';
 import {
   canManageRestaurant,
   isDiscoverableRestaurant,
@@ -19,7 +20,15 @@ import {
   restaurantMediaIds,
   restaurantMediaSchema,
 } from './business_identity.js';
-const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+const route = (fn, { allowClosing = false } = {}) => (req, res, next) => {
+  const accounts = req.app.locals.accountClosure;
+  const uid = allowClosing ? null : req.user?.uid;
+  const finish = uid && accounts ? accounts.begin(uid) : null;
+  return Promise.resolve().then(async () => {
+    if (finish) await accounts.assertActive(uid);
+    await fn(req, res);
+  }).catch(next).finally(() => finish?.());
+};
 const publishSchema = z.object({
   caption: z.string().trim().min(1).max(2201), category: z.string().min(1).max(50),
   location: z.string().max(100).default(''), restaurantId: z.number().int().min(0).max(1000000).nullable().default(null),
@@ -32,6 +41,21 @@ export function createMediaApp({ config, storage, services, processor = processM
   const app = express();
   const menuScanner=createMenuScanner({storage,services,provider:menuProvider});
   app.locals.menuScanner=menuScanner;
+  if (services.accountClosure) {
+    const pending = new Map();
+    app.locals.accountClosure = {
+      assertActive: services.accountClosure.assertActive,
+      inFlight: uid => pending.has(uid),
+      begin(uid) {
+        pending.set(uid, (pending.get(uid) ?? 0) + 1);
+        return () => {
+          const remaining = pending.get(uid) - 1;
+          if (remaining) pending.set(uid, remaining);
+          else pending.delete(uid);
+        };
+      },
+    };
+  }
   app.disable('x-powered-by');
   // Only the on-Mac Serve proxy may supply forwarded client IPs. Direct LAN
   // requests cannot spoof them; Firebase UID verification remains mandatory.
@@ -41,6 +65,12 @@ export function createMediaApp({ config, storage, services, processor = processM
   });
   app.get('/health', (_req, res) => res.json({ ok: true, service: 'dishcrave-local-media' }));
   app.use('/v1', rateLimit({ windowMs: 60000, limit: 240, standardHeaders: 'draft-8', legacyHeaders: false }));
+  app.post('/v1/safety/account-closure/status', rateLimit({
+    windowMs: 60000, limit: 24, standardHeaders: 'draft-8', legacyHeaders: false,
+  }), express.json({ limit: '1kb' }), route(async (req, res) => {
+    if (!services.accountClosure) throw new MediaError(503, 'Account closure is unavailable.', 'closure_disabled');
+    res.json(await services.accountClosure.status(req.body));
+  }));
   app.use('/v1', (req, res, next) => {
     const header = req.get('authorization') || '';
     if (!header.startsWith('Bearer ') || header.length > 8192) return next(new MediaError(401, 'Sign in to access media.'));
@@ -64,6 +94,7 @@ export function createMediaApp({ config, storage, services, processor = processM
     let reply, status = 201;
     try { await withPost(req.user.uid, req.query.postId, async () => {
       const post = req.query.postId, slot = Number(req.query.slot);
+      await services.assertPostWritable?.(post);
       if (!Number.isInteger(slot) || slot < 0 || slot >= config.attachments) throw new MediaError(400, 'A post supports up to six attachments.');
       if (req.get('content-type') !== 'application/octet-stream') throw new MediaError(415, 'Send the file as application/octet-stream.');
       const size = Number(req.get('content-length'));
@@ -105,6 +136,52 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.use('/v1/business/restaurants/:id/menu',express.json({limit:'768kb'}));
   app.use(express.json({ limit: '32kb' }));
+  app.get('/v1/safety/account-closure', route(async (req, res) => {
+    if (!config.accountClosureEnabled || config.accountClosureAcceptRequests === false || !services.accountClosure) {
+      throw new MediaError(503, 'Account closure is unavailable.', 'closure_disabled');
+    }
+    res.json(await services.accountClosure.preview(req.user));
+  }, { allowClosing: true }));
+  app.post('/v1/safety/account-closure', rateLimit({
+    windowMs: 60000, limit: 8, keyGenerator: req => req.user.uid,
+    standardHeaders: 'draft-8', legacyHeaders: false,
+  }), route(async (req, res) => {
+    if (!config.accountClosureEnabled || config.accountClosureAcceptRequests === false || !services.accountClosure) {
+      throw new MediaError(503, 'Account closure is unavailable.', 'closure_disabled');
+    }
+    res.status(202).json(await services.accountClosure.request(req.user, req.body));
+    app.locals.wakeAccountClosure?.();
+  }, { allowClosing: true }));
+  app.post('/v1/safety/reports', rateLimit({
+    windowMs: 60000, limit: 20, keyGenerator: req => req.user.uid,
+    standardHeaders: 'draft-8', legacyHeaders: false,
+    message: { error: 'Try again in a moment.', errorCode: 'report_throttled' },
+  }), route(async (req, res) => {
+    res.json(await services.moderationReports.submit(req.user.uid, req.body));
+  }));
+  app.put('/v1/safety/blocks/:target', route(async (req, res) => {
+    res.json(await services.blocks.set(req.user.uid, req.params.target, req.body));
+  }));
+  app.post('/v1/safety/moderation/query', route(async (req, res) => {
+    res.json(await services.moderationCases.search(req.user, req.body));
+  }));
+  app.get('/v1/safety/moderation/cases/:id', route(async (req, res) => {
+    res.json(await services.moderationCases.detail(req.user, req.params.id));
+  }));
+  app.post('/v1/safety/moderation/cases/:id/decision', route(async (req, res) => {
+    res.json(await services.moderationCases.decide(req.user, req.params.id, req.body));
+  }));
+  app.get('/v1/safety/moderation/cases/:id/thumbnails/:mediaId', route(async (req, res) => {
+    const postId = await services.moderationCases.evidencePost(req.user, req.params.id, req.params.mediaId);
+    const media = storage.get(req.params.mediaId);
+    if (!media || media.post !== postId || !['publishing', 'published'].includes(media.state)) {
+      throw new MediaError(404, 'This evidence is unavailable.');
+    }
+    res.type('image/jpeg');
+    res.sendFile(storage.file(media.id, true), { cacheControl: false }, error => {
+      if (error && !res.headersSent) res.status(error.statusCode || 404).json({ error: 'This evidence is unavailable.' });
+    });
+  }));
   app.post('/v1/social/notifications/read',route(async(req,res)=>{
     if(req.body.all===true)return res.json(await services.social.readAllNotifications(req.user.uid));
     await services.social.readNotifications(req.user.uid,req.body.ids);res.json({saved:true});
@@ -209,7 +286,7 @@ export function createMediaApp({ config, storage, services, processor = processM
       res.json({ postId: req.params.postId, published: true });
     });
   }));
-  app.get('/v1/profiles/:uid', route(async(req,res)=>res.json(await services.publicProfile(req.params.uid))));
+  app.get('/v1/profiles/:uid', route(async(req,res)=>res.json(await services.publicProfile(req.params.uid, req.user.uid))));
   app.patch('/v1/posts/:postId', route(async (req,res) => {
     const schema = publishSchema.omit({mediaIds:true,authorRestaurantId:true}).extend({expectedRevision:z.number().int().min(0)});
     const parsed = schema.safeParse(req.body);
@@ -268,12 +345,13 @@ export function createMediaApp({ config, storage, services, processor = processM
       throw new MediaError(404,'Media is not available.');
     }
     if(['business','avatar'].includes(m.state) && m.uid===req.user.uid)return m;
-    if (m.state === 'avatar' && await (services.getPublicAvatar ?? services.getAvatar)(m.uid) === m.id) return m;
+    if (m.state === 'avatar' && await (services.getPublicAvatar ?? services.getAvatar)(m.uid, req.user.uid) === m.id) return m;
     if(['business','avatar'].includes(m.state) && await businessMediaInUse(m.uid,m.id))return m;
     if (m.state === 'ready' && m.uid === req.user.uid) return m;
     if (['published','publishing'].includes(m.state)) {
       const post = await services.getPost(m.post);
-      if (post?.authorUid === m.uid && post.media?.some(item => item.mediaId === m.id)) return m;
+      if (postReferencesMedia(post, m.id) && (post.authorUid === m.uid ||
+          (post.authorRestaurantId && (isRetainedBusinessMedia(m) || !post.authorUid)))) return m;
     }
     throw new MediaError(404, 'Media is not available.');
   }
@@ -303,7 +381,12 @@ export function createMediaApp({ config, storage, services, processor = processM
       const uploader=post?.authorUid??req.user.uid;
       if (storage.forPost(uploader, req.params.postId).some(m => ['avatar','menu-source','business'].includes(m.state))) throw new MediaError(409, 'Profile photos and menu sources are not posts.');
       const deleted=await services.deletePost(req.params.postId, req.user.uid);
-      for (const m of storage.forPost(deleted?.authorUid??uploader, req.params.postId)) await storage.remove(m);
+      const media = new Map(storage.forPost(deleted?.authorUid ?? uploader, req.params.postId).map(row => [row.id, row]));
+      for (const { mediaId } of deleted?.media ?? []) {
+        const row = storage.get(mediaId);
+        if (row?.post === req.params.postId && ['published','publishing'].includes(row.state)) media.set(row.id, row);
+      }
+      for (const row of media.values()) await storage.remove(row);
     }); res.sendStatus(204);
   }));
   app.use((err, _req, res, _next) => {

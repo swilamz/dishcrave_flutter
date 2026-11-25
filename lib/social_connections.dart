@@ -27,8 +27,9 @@ class _ConnectionsState extends State<ConnectionsScreen> {
   bool restaurants = false;
   @override
   Widget build(BuildContext context) {
+    final store = SocialScope.of(context);
     final l = AppLocalizations.of(context),
-        own = widget.uid == SocialScope.of(context).profileUserId;
+        own = widget.uid == store.profileUserId;
     final query = FirebaseFirestore.instance
         .collection(widget.restaurant ? 'restaurants' : 'users')
         .doc(widget.uid)
@@ -77,8 +78,20 @@ class _ConnectionsState extends State<ConnectionsScreen> {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final rows = snapshot.data!.docs;
-                if (rows.isEmpty) {
+                final all = snapshot.data!.docs;
+                final rows = all
+                    .where(
+                      (row) =>
+                          restaurants ||
+                          store.showsActor(
+                            row.id,
+                            widget.following
+                                ? null
+                                : row.data()['actorRestaurantId'] as String?,
+                          ),
+                    )
+                    .toList();
+                if (rows.isEmpty && all.length < limit) {
                   return Center(child: Text(l.bizEmptyFollowing));
                 }
                 return ListView(
@@ -97,7 +110,7 @@ class _ConnectionsState extends State<ConnectionsScreen> {
                         )
                       else
                         ConnectionRow(key: ValueKey(row.id), uid: row.id),
-                    if (rows.length == limit)
+                    if (all.length == limit)
                       TextButton(
                         onPressed: () => setState(() => limit += 30),
                         child: Text(l.bizLoadMore),

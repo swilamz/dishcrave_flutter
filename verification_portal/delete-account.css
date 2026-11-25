@@ -1,0 +1,12 @@
+details, #receipts {
+  border-top: 1px solid var(--line);
+  margin-block: 1.5rem;
+  padding-block-start: 1rem;
+}
+summary { cursor: pointer; color: var(--teal); }
+#recaptcha:not(:empty) { margin-top: .75rem; }
+.closure-checkbox { display: flex; align-items: flex-start; gap: .65rem; }
+.closure-checkbox input { width: 1.1rem; height: 1.1rem; flex: none; }
+button.destructive { background: #9b3629; border-color: #9b3629; }
+#receipt-list { padding-inline-start: 1.5rem; }
+#receipt-list li { margin-block: .6rem; }

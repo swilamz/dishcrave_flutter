@@ -19,6 +19,7 @@ import 'restaurant_media_viewer.dart';
 import 'restaurant_listing_photo.dart';
 import 'restaurant_logo.dart';
 import 'restaurant_profile_repository.dart';
+import 'safety_report.dart';
 import 'social_models.dart';
 import 'social_actor.dart';
 import 'social_store.dart';
@@ -369,6 +370,15 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                     ],
                                   ),
                                 ),
+                                if ((repo, uid) case (
+                                  FirestoreRestaurantProfileRepository source,
+                                  final viewer?,
+                                ))
+                                  SafetyReportMenu(
+                                    target: ReportTarget.restaurant(r.id),
+                                    media: source.media,
+                                    viewerUid: viewer,
+                                  ),
                               ],
                             ),
                             if (r.text('listingKind') == 'unclaimed')
@@ -619,7 +629,10 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                   }
                   return Column(
                     children: [
-                      for (final review in snapshot.data!) _feedback(review),
+                      for (final review in snapshot.data!)
+                        if (SocialScope.of(context)
+                            .showsActor(review.uid, review.authorRestaurantId))
+                          _feedback(review),
                       if (snapshot.data!.length >= reviewLimit &&
                           reviewLimit < 100)
                         TextButton(
@@ -670,7 +683,9 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
               ),
             );
           }
-          final posts = snapshot.data!;
+          final posts = snapshot.data!
+              .where(SocialScope.of(context).showsPost)
+              .toList();
           return SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverList.builder(
@@ -760,6 +775,15 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 ],
               ),
             ),
+            if ((repo, uid) case (
+              FirestoreRestaurantProfileRepository source,
+              final viewer?,
+            ))
+              SafetyReportMenu(
+                target: ReportTarget.restaurantReview(review.id, widget.id),
+                media: source.media,
+                viewerUid: viewer,
+              ),
           ],
         ),
       ),

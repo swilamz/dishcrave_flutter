@@ -4,13 +4,21 @@ import 'package:dishcrave_flutter/feed_timeline.dart';
 import 'package:dishcrave_flutter/social_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-FeedEntry _entry(int number, {int? seconds, int nanos = 0, int revision = 0}) {
+FeedEntry _entry(
+  int number, {
+  int? seconds,
+  int nanos = 0,
+  int revision = 0,
+  String author = 'critic',
+  String? restaurant,
+}) {
   final id = number.toString().padLeft(5, '0');
   return (
     cursor: FeedCursor(seconds ?? number, nanos, id),
     post: FoodPost(
       id: id,
-      author: 'critic',
+      author: author,
+      authorRestaurantId: restaurant,
       caption: 'Post $number',
       category: 'Coffee',
       media: 'assets/food/coffee.jpg',
@@ -84,6 +92,37 @@ void main() {
     addTearDown(s.events.close);
     return s;
   }
+
+  test(
+    'personal blocks leave page cursors, brand posts and account reset intact',
+    () async {
+      final t = timeline(pageSize: 2);
+      final s = source([
+        _entry(6, author: 'blocked'),
+        _entry(5, author: 'blocked'),
+        _entry(4, author: 'blocked', restaurant: 'cafe'),
+        _entry(3, author: 'other'),
+        _entry(2, author: 'blocked'),
+      ]);
+      t.setBlockedAuthors({'blocked'});
+      await t.setSources([s]);
+      expect(t.posts, isEmpty);
+      expect(t.hasHiddenPosts, isTrue);
+      expect(t.hasOlder, isTrue);
+      expect(t.leadingEntries(2).map((e) => e.post.id), ['00006', '00005']);
+      await t.loadOlder();
+      // The pager refills after its buffered lookahead, even when the visible
+      // page has no cards.
+      expect(s.boundaries[1], (FeedDirection.older, '00004'));
+      expect(_ids(t), ['00004', '00003']);
+      t.setBlockedAuthors({});
+      expect(_ids(t), ['00006', '00005', '00004', '00003']);
+      t.setBlockedAuthors({'blocked'});
+      t.clear();
+      await t.setSources([s]);
+      expect(_ids(t), ['00006', '00005']);
+    },
+  );
 
   test(
     'empty, short, and exactly one-page feeds end from the first query',

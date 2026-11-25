@@ -5,6 +5,9 @@ import { openStorage } from './storage.js';
 import { firebaseServices } from './firebase.js';
 import { createMediaApp } from './app.js';
 import { videoAvailable } from './processing.js';
+import { accountClosureWorker } from './account_closure.js';
+import { accountClosureSteps } from './account_closure_steps.js';
+import { pruneModerationEvidence } from './moderation_retention.js';
 process.umask(0o077);
 let storage;
 try {
@@ -38,11 +41,52 @@ try {
   };
   const emailWorker=setInterval(emailTick,60000).unref();
   void emailTick();
+  let processingBlocks = false;
+  const blockTick = async () => {
+    if (processingBlocks) return;
+    processingBlocks = true;
+    try {
+      await services.blocks.reconcileNotifications();
+    } catch {
+      console.error('Blocked notification cleanup deferred.');
+    } finally {
+      processingBlocks = false;
+    }
+  };
+  const blockWorker = setInterval(blockTick, 60000).unref();
+  void blockTick();
   let closing = false;
+  let evidenceTimer;
+  if (config.moderationEvidenceRetentionDays != null) {
+    const tickEvidence = () => pruneModerationEvidence(services.social.db, config.moderationEvidenceRetentionDays)
+      .catch(() => console.error('Moderation evidence cleanup deferred.'));
+    evidenceTimer = setInterval(tickEvidence, 60000).unref();
+    void tickEvidence();
+  }
+  let closureTimer, closureWork;
+  if (config.accountClosureEnabled) {
+    const { db, auth } = services.accountClosureWorkerContext;
+    const worker = accountClosureWorker(db, auth, accountClosureSteps(db, storage, config.root), {
+      inFlight: app.locals.accountClosure.inFlight,
+      onFailure: step => console.error('Account closure step deferred.', { step }),
+    });
+    function wakeClosure() {
+      if (closing || closureWork) return;
+      closureWork = (async () => {
+        const until = Date.now() + 15000;
+        while (!closing && Date.now() < until && await worker.tick()) { /* drain bounded pages */ }
+      })().catch(() => console.error('Account closure worker deferred.')).finally(() => { closureWork = null; });
+    }
+    app.locals.wakeAccountClosure = wakeClosure;
+    closureTimer = setInterval(wakeClosure, 15000).unref();
+    wakeClosure();
+  }
   const stop = () => {
-    if (closing) return; closing = true; clearInterval(cleanup); clearInterval(emailWorker);
+    if (closing) return; closing = true; clearInterval(cleanup); clearInterval(emailWorker); clearInterval(blockWorker);
+    clearInterval(closureTimer);
+    clearInterval(evidenceTimer);
     console.log('Finishing active requests before shutdown…');
-    server.close(async () => { await storage.close(); process.exit(0); });
+    server.close(async () => { await closureWork; await storage.close(); process.exit(0); });
     server.closeIdleConnections();
   };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);

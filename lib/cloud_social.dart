@@ -2,10 +2,50 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'local_media_client.dart';
 
+class BlockedAccount {
+  const BlockedAccount(this.id, {this.name = '', this.handle = ''});
+
+  final String id, name, handle;
+}
+
 class CloudSocial {
+  static const blockLimit = 500;
   CloudSocial(this.db, this.media);
   final FirebaseFirestore db;
   final LocalMediaClient media;
+  Stream<({List<BlockedAccount> accounts, bool cached})> blockedAccounts(
+    String uid,
+  ) => db
+      .collection('users/$uid/blockedUsers')
+      .orderBy('createdAt', descending: true)
+      .limit(blockLimit)
+      .snapshots(includeMetadataChanges: true)
+      .map(
+        (snapshot) => (
+          accounts: [
+            for (final doc in snapshot.docs)
+              BlockedAccount(
+                doc.id,
+                name: doc.data()['name'] as String? ?? '',
+                handle: doc.data()['handle'] as String? ?? '',
+              ),
+          ],
+          cached: snapshot.metadata.isFromCache,
+        ),
+      );
+
+  Future<void> setBlock(String uid, String target, bool blocked) async {
+    final response = await media.socialRequest(
+      '/v1/safety/blocks/${Uri.encodeComponent(target)}',
+      {'blocked': blocked},
+      method: 'PUT',
+      expectedUid: uid,
+    );
+    if (response['blocked'] != blocked) {
+      throw const MediaFailure('Invalid block acknowledgement.');
+    }
+  }
+
   Stream<({Set<String> ids, bool cached})> following(
     String uid, {
     bool restaurants = false,

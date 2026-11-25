@@ -1,9 +1,10 @@
 import 'business.dart';
 import 'menu_item_detail.dart';
-import 'restaurant_picker.dart';
 import 'restaurant_profile_repository.dart';
 
 import 'brand_icons.dart';
+import 'blocking_ui.dart';
+import 'cloud_social.dart';
 import 'remote_media_image.dart';
 import 'interface_labels.dart';
 import 'l10n/app_localizations.dart';
@@ -12,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'post_management.dart';
+import 'safety_report.dart';
 import 'relative_time.dart';
 import 'threaded_comments.dart';
 import 'post_engagement.dart';
@@ -82,15 +84,18 @@ class _PostDetailState extends State<_PostDetail> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final changedAccount = _uid != SocialScope.of(context).profileUserId;
-    Widget card(FoodPost post) => SingleChildScrollView(
-      child: PostCard(
-        post,
-        detail: true,
-        initialMedia: widget.initialMedia,
-        onSavedChanged: widget.onSavedChanged,
-      ),
-    );
+    final store = SocialScope.of(context);
+    final changedAccount = _uid != store.profileUserId;
+    Widget card(FoodPost post) => !store.showsPost(post)
+        ? Center(child: Text(l.feedPostUnavailable))
+        : SingleChildScrollView(
+            child: PostCard(
+              post,
+              detail: true,
+              initialMedia: widget.initialMedia,
+              onSavedChanged: widget.onSavedChanged,
+            ),
+          );
     return Scaffold(
       appBar: AppBar(title: Text(l.ui32)),
       body: changedAccount
@@ -311,6 +316,27 @@ class _PostCardState extends State<PostCard> {
                     ),
                   ),
                 if (own && s.remotePosts != null) OwnerPostOptions(p),
+                if ((s.remotePosts, s.profileUserId)
+                    case (final remote?, final uid?) when !own && !p.demo)
+                  SafetyReportMenu(
+                    target: ReportTarget.post(p.id),
+                    media: remote.media,
+                    viewerUid: uid,
+                    onBlock:
+                        actor.isBusiness ||
+                            actor.uid.isEmpty ||
+                            actor.uid == uid
+                        ? null
+                        : () => showBlockConfirmation(
+                            context,
+                            BlockedAccount(
+                              actor.uid,
+                              name: actor.name,
+                              handle: actor.handle,
+                            ),
+                            viewerUid: uid,
+                          ),
+                  ),
               ],
             ),
           ),
@@ -777,10 +803,13 @@ class _RestaurantTagState extends State<_RestaurantTag> {
     builder: (context, snapshot) {
       final data = snapshot.data;
       if (data == null || !data.discoverable) return const SizedBox.shrink();
-      final item = restaurantItems(data)
-          .where((i) => i.id == widget.itemId)
-          .firstOrNull;
       return TextButton.icon(
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(44, 44),
+          alignment: AlignmentDirectional.centerStart,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(
@@ -794,7 +823,7 @@ class _RestaurantTagState extends State<_RestaurantTag> {
         ),
         icon: const BrandIcon(Icons.storefront_outlined, size: 16),
         label: Text(
-          item == null ? data.name : '${data.name} · ${item.name}',
+          data.postTagName,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
