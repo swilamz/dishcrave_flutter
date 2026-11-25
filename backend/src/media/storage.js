@@ -27,14 +27,12 @@ export async function openStorage(config) {
   const get = id => db.prepare('SELECT * FROM media WHERE id=?').get(id);
   const forPost = (uid, post) => db.prepare('SELECT * FROM media WHERE uid=? AND post=? ORDER BY slot').all(uid, post);
   const file = (id, thumb = false) => {
-    const filename = `${id}${thumb ? '.thumb.jpg' : '.media'}`;
-    const legacy = path.join(config.root, 'posts', filename);
-    const row = get(id);
-    // Hash the verified UID: no client-controlled path segments. Retain legacy paths.
-    if (!row?.post.startsWith('avatar-') || existsSync(legacy)) return legacy;
-    const folder = path.join(config.root, 'avatars', createHash('sha256').update(row.uid).digest('hex'));
-    mkdirSync(folder, {recursive:true,mode:0o700});
-    return path.join(folder,filename);
+    const [first, second] = mediaFilePaths(id, thumb, get(id));
+    const legacy = path.join(config.root, first);
+    if (!second || existsSync(legacy)) return legacy;
+    const target = path.join(config.root, second);
+    mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+    return target;
   };
   async function remove(row) {
     await rm(file(row.id), { force: true });
@@ -64,4 +62,13 @@ export async function openStorage(config) {
   for (const row of db.prepare("SELECT * FROM media WHERE state='uploading'").all()) await remove(row);
   return { db, get, forPost, file, remove, stats, capacity, cleanup,
     async close() { db.close(); await rm(lock, { force: true }); } };
+}
+
+export function mediaFilePaths(id, thumb, row) {
+  const filename = `${id}${thumb ? '.thumb.jpg' : '.media'}`;
+  const legacy = path.join('posts', filename);
+  if (!row?.post.startsWith('avatar-')) return [legacy];
+  // Match the server's legacy-first lookup without creating directories.
+  const owner = createHash('sha256').update(row.uid).digest('hex');
+  return [legacy, path.join('avatars', owner, filename)];
 }

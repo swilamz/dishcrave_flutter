@@ -101,7 +101,9 @@ Prototype Security Rules keep profiles/saves owner-only, require sign-in for com
 
 ## Backup and restore
 
-Stop the server first, then copy the **whole root**, including index and media. Keep the backup on an external disk (replace the example volume name with a mounted destination):
+Use the [verified media backup and restore workflow](PRODUCTION_READINESS.md#implemented-phase--verified-media-recovery) for indexed attachments, thumbnails, and the SQLite index. It checks every selected file and stages a standalone index.
+
+For a separate full local archive, stop the server first, then copy the **whole root**, including index and media. Keep the backup on an encrypted external disk (replace the example volume name with a mounted destination):
 
 ```sh
 # After Ctrl-C in server terminal:

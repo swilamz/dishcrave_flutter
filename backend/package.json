@@ -9,6 +9,8 @@
     "test": "node --test test/api.test.js",
     "media:start": "node src/media/server.js",
     "media:test": "node --test test/media.test.js",
+    "media:backup": "node scripts/media-backup.mjs",
+    "media:backup:test": "node --test test/storage_backup.test.js",
     "menu:test": "node --test test/menu_scanner.test.js",
     "social:test": "node --test test/social.test.js",
     "email:test": "node --test test/verification_emails.test.js",
