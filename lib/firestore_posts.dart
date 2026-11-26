@@ -151,9 +151,15 @@ class FirestorePosts {
     );
   }
 
-  Future<void> publish(FoodPost post, void Function(double) progress) async {
-    final uid = media.userId;
-    if (uid == null) throw const MediaFailure('Sign in before publishing.');
+  Future<void> publish(
+    FoodPost post,
+    void Function(double) progress, {
+    required String? expectedUid,
+  }) async {
+    final uid = expectedUid;
+    if (uid == null || uid != media.userId) {
+      throw const MediaFailure('Sign in again before publishing.');
+    }
     await media.health();
     final uploaded = _uploads.putIfAbsent('$uid/${post.id}', () => {});
     final ids = <String>[];
@@ -165,6 +171,7 @@ class FirestorePosts {
           item.path,
           post.id,
           i,
+          expectedUid: uid,
           onProgress: (value) =>
               progress((i + value) / (post.attachments.length + 1)),
         );
@@ -177,12 +184,11 @@ class FirestorePosts {
       'category': post.category,
       'location': post.location,
       'restaurantId': post.restaurantId,
-      if (post.authorRestaurantId != null)
-        'authorRestaurantId': post.authorRestaurantId,
+      'authorRestaurantId': post.authorRestaurantId,
       'businessRestaurantId': post.businessRestaurantId,
       'businessMenuItemId': post.businessMenuItemId,
       'mediaIds': ids,
-    });
+    }, expectedUid: uid);
     progress(1);
     _uploads.remove('$uid/${post.id}');
   }

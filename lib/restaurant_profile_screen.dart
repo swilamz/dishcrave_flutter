@@ -1,6 +1,7 @@
 import 'menu_item_detail.dart';
 import 'business_menu.dart';
 import 'business_menu_widgets.dart';
+import 'composer.dart' show openBusinessStory;
 
 import 'dart:async';
 
@@ -438,6 +439,13 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                   runSpacing: 8,
                                   children: [
                                     _Action(
+                                      label: l.addStory,
+                                      icon: Icons.add_photo_alternate_outlined,
+                                      primary: true,
+                                      onPressed: () =>
+                                          openBusinessStory(context, r.id),
+                                    ),
+                                    _Action(
                                       label: l.editProfile,
                                       icon: Icons.edit_outlined,
                                       onPressed: () => widget.onEdit(r),
@@ -445,7 +453,6 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                     _Action(
                                       label: l.bizDashboard,
                                       icon: Icons.storefront_outlined,
-                                      primary: true,
                                       onPressed: () => widget.onDashboard(r),
                                     ),
                                   ],
@@ -603,7 +610,13 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 ),
               _Heading(
                 l.bizFeedback,
-                action: !owner && uid != null ? l.rpWriteReview : null,
+                action:
+                    uid != null &&
+                        !r.managedBy(uid) &&
+                        r.values['ownerUid'] != uid &&
+                        !SocialScope.of(context).isBusinessContext
+                    ? l.rpWriteReview
+                    : null,
                 onAction: () => widget.onReview(r),
               ),
               StreamBuilder<List<RestaurantFeedback>>(

@@ -1,4 +1,7 @@
+import 'package:dishcrave_flutter/app_preferences.dart';
+import 'package:dishcrave_flutter/brand_icons.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
+import 'package:dishcrave_flutter/media_carousel.dart';
 import 'package:dishcrave_flutter/post_widgets.dart';
 import 'package:dishcrave_flutter/relative_time.dart';
 import 'package:dishcrave_flutter/social_models.dart';
@@ -34,6 +37,54 @@ void main() {
     expect(post.attachments.length, 3);
     expect(post.demo, true);
   });
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'double-tapping post media shows the brand teal heart in $brightness',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final store = SocialStore();
+        addTearDown(store.dispose);
+        tester.view.physicalSize = const Size(393, 852);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          SocialScope(
+            store: store,
+            child: MaterialApp(
+              theme: dishcraveTheme(brightness),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: SingleChildScrollView(child: PostCard(criticDemo)),
+              ),
+            ),
+          ),
+        );
+        final media = find.byType(MediaCarousel);
+        await tester.tap(media);
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.tap(media);
+        await tester.pump();
+        final heart = find.byWidgetPredicate(
+          (widget) =>
+              widget is Icon &&
+              widget.icon == Icons.favorite &&
+              widget.size == 90,
+        );
+        final animation = find.ancestor(
+          of: heart,
+          matching: find.byType(AnimatedOpacity),
+        );
+        expect(tester.widget<Icon>(heart).color, brandTeal);
+        expect(tester.widget<AnimatedOpacity>(animation).opacity, 1);
+        await tester.pump(const Duration(milliseconds: 650));
+        expect(tester.widget<AnimatedOpacity>(animation).opacity, 0);
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
   testWidgets('all four post actions have equal centers and 48-point targets', (
     tester,
   ) async {

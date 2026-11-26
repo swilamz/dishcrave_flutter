@@ -131,13 +131,11 @@ class LocalMediaClient {
   }
 
   Future<Map<String, dynamic>> accountClosureStatus(String receipt) async {
-    final request = http.Request(
-      'POST',
-      uri('/v1/safety/account-closure/status'),
-    )
-      ..followRedirects = false
-      ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({'receipt': receipt});
+    final request =
+        http.Request('POST', uri('/v1/safety/account-closure/status'))
+          ..followRedirects = false
+          ..headers['Content-Type'] = 'application/json'
+          ..body = jsonEncode({'receipt': receipt});
     const timeout = Duration(seconds: 15);
     final response = await http.Response.fromStream(
       await _client.send(request).timeout(timeout),
@@ -185,8 +183,10 @@ class LocalMediaClient {
     String postId,
     int slot, {
     required void Function(double) onProgress,
+    String? expectedUid,
   }) async {
-    final owner = userId;
+    final owner = expectedUid ?? userId;
+    _checkUser(owner);
     final file = File(path), length = await File(path).length();
     if (length > 100 * 1024 * 1024) {
       throw const MediaFailure('Each video must be 100 MB or smaller.');
@@ -199,6 +199,7 @@ class LocalMediaClient {
             .replace(queryParameters: {'postId': postId, 'slot': '$slot'}),
       );
       request.headers.addAll(await headers());
+      _checkUser(owner);
       request.headers['Content-Type'] = 'application/octet-stream';
       request.contentLength = length;
       final connection = _uploadClient();
@@ -301,13 +302,20 @@ class LocalMediaClient {
     return 'local-media:${item['mediaId']}';
   }
 
-  Future<void> publish(String postId, Map<String, dynamic> data) async {
-    final owner = userId;
+  Future<void> publish(
+    String postId,
+    Map<String, dynamic> data, {
+    String? expectedUid,
+  }) async {
+    final owner = expectedUid ?? userId;
+    _checkUser(owner);
     try {
+      final auth = await headers();
+      _checkUser(owner);
       final response = await _client
           .post(
             uri('/v1/posts/$postId/publish'),
-            headers: {...await headers(), 'Content-Type': 'application/json'},
+            headers: {...auth, 'Content-Type': 'application/json'},
             body: jsonEncode(data),
           )
           .timeout(const Duration(seconds: 35));

@@ -102,6 +102,10 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
         const existing = await tx.get(ref);
         if (existing.exists) {
           if (existing.data().authorUid !== data.authorUid || existing.data().publishKey !== data.publishKey) throw new MediaError(409, 'This post ID has already been published.');
+          if (data.authorRestaurantId !== undefined &&
+              (existing.data().authorRestaurantId ?? null) !== data.authorRestaurantId) {
+            throw new MediaError(409, 'This post was published under a different identity.');
+          }
           if (existing.data().authorRestaurantId) {
             const business = await readBusinessAccess(tx, existing.data());
             if (!canManageRestaurant(business, data.authorUid)) throw new MediaError(403,'Approved restaurant manager access required.');
@@ -114,6 +118,9 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
         if(data.businessMenuItemId && !(restaurant?.data()?.menuItems||[]).some(item=>item.id===data.businessMenuItemId))throw new MediaError(400,'Choose an item from this restaurant menu.');
         const p = profile.data();
         const {authorRestaurantId:requestedId, ...content}=data;
+        if (requestedId === null && p?.accountKind === 'business') {
+          throw new MediaError(403, 'Select an approved restaurant to continue.');
+        }
         const authorRestaurantId=await resolveBusinessActor(firestore,tx,data.authorUid,p,requestedId);
         const identity=authorRestaurantId
           ? {authorRestaurantId}

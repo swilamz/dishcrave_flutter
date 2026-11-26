@@ -667,6 +667,48 @@ class AppLocalizationsAr extends AppLocalizations {
   String get storyBody => 'أول لقمة. أجمل ضوء. رؤيتك الخاصة.';
 
   @override
+  String get addStory => 'أضف قصة';
+
+  @override
+  String storyPostingAs(String restaurant) {
+    return 'النشر باسم $restaurant';
+  }
+
+  @override
+  String get storyBusinessLoading =>
+      'جارٍ التحقق من صلاحية إدارة المطعم. جرّب زر الإنشاء بعد لحظات.';
+
+  @override
+  String get storyBusinessUnavailable =>
+      'اختر مطعمًا موثّقًا تديره لتنشر قصة باسم المطعم.';
+
+  @override
+  String get storyReviewPersonalOnly => 'انتقل إلى ملفك الشخصي لكتابة تقييم.';
+
+  @override
+  String get storyRecoverOlderDraft => 'استرجاع مسودة سابقة';
+
+  @override
+  String get storyRecoverOlderDraftBody =>
+      'حُفظت هذه المسودة من دون تحديد هوية النشر. هل تود استرجاعها في شاشة الإنشاء الحالية؟';
+
+  @override
+  String get storyRecoverDraft => 'استرجاع المسودة';
+
+  @override
+  String get storyDraftSaveError =>
+      'تعذّر حفظ المسودة على هذا الجهاز. حاول مرة أخرى.';
+
+  @override
+  String get storyPublishError => 'تعذّر نشر القصة. لا تزال مسودتك محفوظة هنا.';
+
+  @override
+  String get storyPublished => 'تم نشر قصتك.';
+
+  @override
+  String get storySavedLocally => 'تم حفظ قصتك على هذا الجهاز.';
+
+  @override
   String get sixMedia => 'حتى ٦ صور وفيديوهات بأي ترتيب';
 
   @override

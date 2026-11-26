@@ -643,6 +643,50 @@ class AppLocalizationsEn extends AppLocalizations {
       'The first bite. The perfect light. Your point of view.';
 
   @override
+  String get addStory => 'Add Story';
+
+  @override
+  String storyPostingAs(String restaurant) {
+    return 'Posting as $restaurant';
+  }
+
+  @override
+  String get storyBusinessLoading =>
+      'Checking restaurant access. Try Create again in a moment.';
+
+  @override
+  String get storyBusinessUnavailable =>
+      'Select a verified restaurant you manage to publish a business story.';
+
+  @override
+  String get storyReviewPersonalOnly =>
+      'Switch to your personal profile to write a review.';
+
+  @override
+  String get storyRecoverOlderDraft => 'Recover an older draft';
+
+  @override
+  String get storyRecoverOlderDraftBody =>
+      'This draft was saved without a publishing identity. Recover it into the composer you have open now?';
+
+  @override
+  String get storyRecoverDraft => 'Recover draft';
+
+  @override
+  String get storyDraftSaveError =>
+      'Your draft could not be saved on this device. Try again.';
+
+  @override
+  String get storyPublishError =>
+      'Could not publish this story. Your draft is still here.';
+
+  @override
+  String get storyPublished => 'Your story is published.';
+
+  @override
+  String get storySavedLocally => 'Your story is saved on this device.';
+
+  @override
   String get sixMedia => 'Up to 6 photos and videos, in any mix';
 
   @override

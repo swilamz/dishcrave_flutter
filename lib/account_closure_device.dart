@@ -9,14 +9,22 @@ import 'menu_scan_draft.dart';
 /// Stops detached composer callbacks from rewriting a draft after sign-out.
 final closingAccountsOnDevice = <String>{};
 
+String storyDraftPrefix(String uid) =>
+    'storyDraft.v2.${base64Url.encode(utf8.encode(uid))}.';
+
 Future<void> clearClosureDrafts(String uid, {String? avatarPath}) async {
   closingAccountsOnDevice.add(uid);
   final preferences = await SharedPreferences.getInstance();
-  final draftKey = 'mediaDraft.$uid';
+  final base = 'mediaDraft.$uid';
+  final prefix = storyDraftPrefix(uid);
+  final drafts = preferences
+      .getKeys()
+      .where((key) => key == base || key.startsWith(prefix))
+      .toList();
   final files = <String>{?avatarPath};
-  if (preferences.getString(draftKey) case final saved?) {
+  for (final draftKey in drafts) {
     try {
-      final data = jsonDecode(saved);
+      final data = jsonDecode(preferences.getString(draftKey) ?? 'null');
       if (data is Map && data['media'] is List) {
         for (final item in data['media'] as List) {
           if (item case {'path': final String path}) files.add(path);
@@ -37,8 +45,14 @@ Future<void> clearClosureDrafts(String uid, {String? avatarPath}) async {
       }
     }
   }
-  if (!await preferences.remove(draftKey)) {
-    throw StateError('Could not remove the deleted account’s local draft.');
+  for (final key in drafts) {
+    if (!await preferences.remove(key)) {
+      throw StateError('Could not remove the deleted account’s local draft.');
+    }
+  }
+  if (preferences.getString('mediaDraftPicker') case final picker?
+      when picker.startsWith(prefix)) {
+    await preferences.remove('mediaDraftPicker');
   }
 
   final scans = MenuScanDraftStore();

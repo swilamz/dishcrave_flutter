@@ -413,9 +413,18 @@ void main() {
     'cleanup removes only the requesting account’s local draft records',
     () async {
       final scans = MenuScanDraftStore();
+      final ownPersonal = '${storyDraftPrefix(_owner)}personal';
+      final ownBusiness =
+          '${storyDraftPrefix(_owner)}business.shared-restaurant';
+      final otherBusiness =
+          '${storyDraftPrefix('other')}business.shared-restaurant';
       SharedPreferences.setMockInitialValues({
         'mediaDraft.$_owner': '{"media":[]}',
+        ownPersonal: '{"media":[]}',
+        ownBusiness: '{"media":[]}',
         'mediaDraft.other': '{"media":[]}',
+        otherBusiness: '{"media":[]}',
+        'mediaDraftPicker': ownBusiness,
         scans.key(_owner, 'shared-restaurant'): '{"pages":[]}',
         scans.key('other', 'shared-restaurant'): '{"pages":[]}',
       });
@@ -423,7 +432,11 @@ void main() {
       addTearDown(() => closingAccountsOnDevice.remove(_owner));
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey('mediaDraft.$_owner'), false);
+      expect(prefs.containsKey(ownPersonal), false);
+      expect(prefs.containsKey(ownBusiness), false);
       expect(prefs.containsKey('mediaDraft.other'), true);
+      expect(prefs.containsKey(otherBusiness), true);
+      expect(prefs.containsKey('mediaDraftPicker'), false);
       expect(prefs.containsKey(scans.key(_owner, 'shared-restaurant')), false);
       expect(prefs.containsKey(scans.key('other', 'shared-restaurant')), true);
     },

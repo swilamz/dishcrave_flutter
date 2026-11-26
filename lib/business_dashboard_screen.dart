@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 
 import 'business_dashboard_repository.dart';
 import 'business_metric_trend.dart';
+import 'composer.dart' show openBusinessStory;
 import 'l10n/app_localizations.dart';
 import 'post_engagement.dart';
 import 'post_widgets.dart';
@@ -437,6 +438,12 @@ class _OwnerContentState extends State<_OwnerContent> {
                       ),
                       child: Column(
                         children: [
+                          _ManageRow(
+                            icon: Icons.add_photo_alternate_outlined,
+                            title: l.addStory,
+                            onTap: () => openBusinessStory(context, r.id),
+                          ),
+                          const Divider(height: 1, indent: 16, endIndent: 16),
                           _ManageRow(
                             icon: Icons.storefront_outlined,
                             title: l.bizProfile,

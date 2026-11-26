@@ -269,7 +269,12 @@ export function createMediaApp({ config, storage, services, processor = processM
       const rows = mediaIds.map(id => storage.get(id));
       if (rows.some(m => !m || m.uid !== req.user.uid || m.post !== req.params.postId || !['ready','publishing','published'].includes(m.state))) throw new MediaError(403, 'All attachments must be completed uploads owned by this author.');
       const media = rows.map((m, i) => ({ mediaId: m.id, mediaType: m.type, storageProvider: 'local', mediaKey: m.id, displayOrder: i }));
-      const publishKey = createHash('sha256').update(JSON.stringify({ ...metadata, mediaIds })).digest('hex');
+      // Null explicitly pins personal authorship, but older clients omitted it
+      // for the same personal post. Keep their existing retry key compatible.
+      const { authorRestaurantId, ...personalMetadata } = metadata;
+      const publishKey = createHash('sha256').update(JSON.stringify({
+        ...(authorRestaurantId == null ? personalMetadata : metadata), mediaIds,
+      })).digest('hex');
       // Pin before the remote write. Never clean these on an uncertain response.
       storage.db.exec('BEGIN IMMEDIATE');
       try { for (const m of rows) storage.db.prepare("UPDATE media SET state='publishing' WHERE id=?").run(m.id); storage.db.exec('COMMIT'); }

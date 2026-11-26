@@ -29,9 +29,11 @@ class MenuItemDetail extends StatefulWidget {
 }
 
 class _MenuItemDetailState extends State<MenuItemDetail> {
-  late final root = FirebaseFirestore.instance
-      .collection('restaurants')
-      .doc(widget.restaurantId);
+  late final root =
+      (SocialScope.maybeOf(context)?.remotePosts?.db ??
+              FirebaseFirestore.instance)
+          .collection('restaurants')
+          .doc(widget.restaurantId);
   late final restaurant = root.snapshots();
   late final stats = root
       .collection('menuItemStats')
@@ -46,18 +48,23 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
       .limit(limit)
       .snapshots();
   bool opening = false;
+
+  String? reviewer(RestaurantProfileData restaurant) {
+    final store = SocialScope.maybeOf(context);
+    final uid = store == null
+        ? LocalMediaClient.shared.userId
+        : store.profileUserId;
+    return uid != null &&
+            store?.isBusinessContext != true &&
+            !restaurant.managedBy(uid) &&
+            restaurant.values['ownerUid'] != uid
+        ? uid
+        : null;
+  }
+
   Future<void> write(RestaurantProfileData r) async {
-    final uid = LocalMediaClient.shared.userId,
-        l = AppLocalizations.of(context);
-    if (uid == null) {
-      notice(context, l.completion49);
-      return;
-    }
-    if (r.managedBy(uid)) {
-      notice(context, l.itemRateOwn);
-      return;
-    }
-    if (opening) return;
+    final uid = reviewer(r), l = AppLocalizations.of(context);
+    if (uid == null || opening) return;
     setState(() => opening = true);
     try {
       final mine = await root
@@ -66,7 +73,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
           .where('uid', isEqualTo: uid)
           .limit(1)
           .get();
-      if (!mounted || uid != LocalMediaClient.shared.userId) return;
+      if (!mounted || uid != reviewer(r)) return;
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -171,12 +178,17 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                   );
                 },
               ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: opening ? null : () => write(r),
-                icon: const Icon(Icons.rate_review_outlined),
-                label: Text(l.itemWriteReview),
-              ),
+              if (reviewer(r) != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: FilledButton.icon(
+                    onPressed: opening ? null : () => write(r),
+                    icon: const Icon(Icons.rate_review_outlined),
+                    label: Text(l.itemWriteReview),
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
               const SizedBox(height: 12),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: reviews,
@@ -371,19 +383,17 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
     }
     final identity = principal;
     if (SocialScope.maybeOf(context)?.authorContext != identity ||
-        (identity?.business == true && identity?.restaurantId == null)) {
-      setState(() => error = l.bdRestricted);
+        identity?.business == true) {
+      setState(() => error = l.storyReviewPersonalOnly);
       return;
     }
     setState(() => busy = true);
     requestId ??=
         'review-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
-    final restaurantId = identity?.restaurantId;
     final body = <String, dynamic>{
       'expectedRevision': widget.initial?['revision'] ?? 0,
       if (!remove) ...{
         'rating': rating,
-        'authorRestaurantId': ?restaurantId,
         'text': text.text.trim(),
         'requestId': requestId,
       },
@@ -419,6 +429,12 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
         scheme = Theme.of(context).colorScheme;
     final principalChanged =
         SocialScope.maybeOf(context)?.authorContext != principal;
+    if (principalChanged || principal?.business == true) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text(l.storyReviewPersonalOnly),
+      );
+    }
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,

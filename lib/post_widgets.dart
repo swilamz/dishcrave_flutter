@@ -393,12 +393,8 @@ class _PostCardState extends State<PostCard> {
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 150),
                     opacity: heart ? 1 : 0,
-                    child: Center(
-                      child: BrandIcon(
-                        Icons.favorite,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                        size: 90,
-                      ),
+                    child: const Center(
+                      child: BrandIcon(Icons.favorite, size: 90),
                     ),
                   ),
                 ),

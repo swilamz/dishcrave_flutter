@@ -303,6 +303,44 @@ void main() {
       throwsA(isA<MediaFailure>()),
     );
   });
+
+  test(
+    'a story upload or publish cannot switch to another Firebase account',
+    () async {
+      var uid = 'alice', sends = 0;
+      final token = Completer<String?>();
+      final client = LocalMediaClient(
+        baseUrl: 'https://media.example.test',
+        userId: () => uid,
+        token: () => token.future,
+        client: MockClient((_) async {
+          sends++;
+          return http.Response('{}', 200);
+        }),
+      );
+      final publish = client.publish('post-testing', {
+        'authorRestaurantId': 'cafe',
+      }, expectedUid: 'alice');
+      uid = 'bob';
+      token.complete('test-token');
+      await expectLater(publish, throwsA(isA<MediaFailure>()));
+      await expectLater(
+        client.upload(
+          'never-read.jpg',
+          'post-testing',
+          0,
+          expectedUid: 'alice',
+          onProgress: (_) {},
+        ),
+        throwsA(isA<MediaFailure>()),
+      );
+      await expectLater(
+        client.publish('post-testing', {}, expectedUid: 'alice'),
+        throwsA(isA<MediaFailure>()),
+      );
+      expect(sends, isZero);
+    },
+  );
   test(
     'unavailable server gives an actionable error and never reports success',
     () async {

@@ -33,8 +33,8 @@ test('upload, authorization, idempotency, publication, range, restart and cleanu
  assert.equal((await req(`/v1/media/${item.mediaId}`,{},'bob')).status,404);
  assert.equal((await req(`/v1/media/${item.mediaId}`,{method:'DELETE'},'bob')).status,403);
  const body={caption:'Fresh pasta',category:'Pasta',mediaIds:[item.mediaId]};
- const publish=()=>req('/v1/posts/post-testing/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- assert.equal((await publish()).status,200);assert.equal((await publish()).status,200);assert.equal(posts.size,1);
+ const publish=(data=body)=>req('/v1/posts/post-testing/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ assert.equal((await publish()).status,200);assert.equal((await publish({...body,authorRestaurantId:null})).status,200);assert.equal(posts.size,1);
  const read=await req(`/v1/media/${item.mediaId}`,{},'bob');assert.equal(read.status,200);assert.equal(read.headers.get('content-type'),'image/jpeg');
  assert.equal((await req(`/v1/media/${item.mediaId}`,{headers:{Range:'bytes=0-9'}})).status,206);
  assert.equal((await req(`/v1/media/${item.mediaId}/thumbnail`)).status,200);

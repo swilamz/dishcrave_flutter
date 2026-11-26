@@ -84,6 +84,35 @@ class _SocialShellState extends State<SocialShell> {
 
   Future<void> createMenu() async {
     FocusManager.instance.primaryFocus?.unfocus();
+    final store = SocialScope.read(context);
+    final principal = store.authorContext;
+    if (principal.business) {
+      final id = principal.restaurantId;
+      if (id == null) {
+        final l = AppLocalizations.of(context);
+        notice(
+          context,
+          store.businessContextLoading
+              ? l.storyBusinessLoading
+              : l.storyBusinessUnavailable,
+        );
+        return;
+      }
+      if (!await openBusinessStory(context, id) ||
+          !mounted ||
+          store.profileUserId != principal.uid) {
+        return;
+      }
+      if (store.activeBusiness?.id == id) {
+        selectTab(4);
+      } else {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => RestaurantBusinessProfile(id: id)),
+        );
+      }
+      return;
+    }
     final action = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -130,13 +159,13 @@ class _SocialShellState extends State<SocialShell> {
         ),
       ),
     );
-    if (!mounted || action == null) return;
+    if (!mounted || action == null || store.authorContext != principal) return;
     if (action == 'post') {
       selectTab(2);
       return;
     }
     final place = await pickRestaurant(context);
-    if (!mounted || place == null) return;
+    if (!mounted || place == null || store.authorContext != principal) return;
     await Navigator.push(
       context,
       MaterialPageRoute(

@@ -2,6 +2,7 @@ import 'account_closure_device.dart';
 import 'restaurant_picker.dart';
 import 'menu_item_detail.dart';
 import 'restaurant_profile_repository.dart';
+import 'restaurant_logo.dart';
 
 import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
@@ -36,16 +37,46 @@ Future<String> keepMedia(XFile file) async {
   return target;
 }
 
+Future<bool> openBusinessStory(
+  BuildContext context,
+  String restaurantId,
+) async {
+  if (ModalRoute.of(context)?.isCurrent == false) return false;
+  final store = SocialScope.read(context);
+  final uid = store.profileUserId;
+  final l = AppLocalizations.of(context);
+  if (uid == null || !store.canPublishStory(uid, restaurantId)) {
+    notice(context, l.storyBusinessUnavailable);
+    return false;
+  }
+  return await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (context) => Scaffold(
+            appBar: AppBar(title: Text(AppLocalizations.of(context).addStory)),
+            body: SafeArea(
+              child: CreateScreen(
+                businessAuthor: (uid: uid, restaurantId: restaurantId),
+                onPublished: () => Navigator.of(context).pop(true),
+              ),
+            ),
+          ),
+        ),
+      ) ??
+      false;
+}
+
 class CreateScreen extends StatefulWidget {
   const CreateScreen({
     super.key,
     required this.onPublished,
     this.active = true,
     this.mediaPicker,
+    this.businessAuthor,
   });
   final bool active;
   final Future<List<PostMedia>> Function(int remaining)? mediaPicker;
   final VoidCallback onPublished;
+  final ({String uid, String restaurantId})? businessAuthor;
   @override
   State<CreateScreen> createState() => _CreateScreenState();
 }
@@ -57,100 +88,191 @@ class _CreateScreenState extends State<CreateScreen>
       tags = TextEditingController();
   final media = <PostMedia>[];
   bool busy = false, previewing = false;
+  String? publishError;
   String? draftPostId;
   Timer? draftTimer;
   String? draftOwner;
-  bool draftLoaded = false, restoringDraft = false;
+  int draftEpoch = 0;
+  bool draftLoaded = false,
+      restoringDraft = false,
+      legacyDraftAvailable = false;
+  late final businessAuthor = widget.businessAuthor;
+  String? get authorId => businessAuthor?.restaurantId;
+  String? get draftKey => switch (draftOwner) {
+    final uid? =>
+      '${storyDraftPrefix(uid)}${authorId == null ? 'personal' : 'business.$authorId'}',
+    null => null,
+  };
+  bool get hasDraft =>
+      draftPostId != null ||
+      caption.text.isNotEmpty ||
+      tags.text.isNotEmpty ||
+      location.text.isNotEmpty ||
+      media.isNotEmpty ||
+      businessRestaurantId != null ||
+      category != 'Pasta';
+
+  bool sameDraft(int epoch) => mounted && draftEpoch == epoch;
+  bool mayEdit(int epoch) =>
+      sameDraft(epoch) &&
+      SocialScope.read(context).canPublishStory(draftOwner, authorId);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final owner = SocialScope.of(context).profileUserId;
+    final store = SocialScope.of(context);
+    final owner = businessAuthor?.uid ?? store.profileUserId;
     if (!draftLoaded || draftOwner != owner) {
+      saveDraft(immediately: true);
       restoringDraft = true;
       draftTimer?.cancel();
+      draftEpoch++;
       caption.clear();
       tags.clear();
       location.clear();
       media.clear();
       draftPostId = null;
       category = 'Pasta';
-      restaurantId = null;
       businessRestaurantId = null;
       businessMenuItemId = null;
       selectedRestaurant = null;
-      restoringDraft = false;
+      busy = previewing = legacyDraftAvailable = false;
+      publishError = null;
       draftOwner = owner;
       draftLoaded = true;
-      restoreDraft(owner);
+      unawaited(restoreDraft(owner, draftEpoch));
     }
   }
 
-  Future<void> restoreDraft(String? owner) async {
-    if (owner == null || closingAccountsOnDevice.contains(owner)) return;
+  Future<void> restoreDraft(String? owner, int epoch) async {
+    final key = draftKey;
+    try {
+      if (key == null || closingAccountsOnDevice.contains(owner)) return;
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(key);
+      if (!sameDraft(epoch) || closingAccountsOnDevice.contains(owner)) return;
+      legacyDraftAvailable = prefs.containsKey('mediaDraft.$owner');
+      if (raw != null) {
+        final draft = jsonDecode(raw) as Map<String, dynamic>;
+        if (draft['authorRestaurantId'] == authorId) applyDraft(draft);
+      }
+    } catch (_) {
+      /* An unreadable draft must not block creating a new one. */
+    } finally {
+      if (sameDraft(epoch)) {
+        setState(() => restoringDraft = false);
+        unawaited(loadDraftTag(epoch));
+        unawaited(recover(epoch));
+      }
+    }
+  }
+
+  void applyDraft(Map<String, dynamic> value, {bool legacy = false}) {
+    final attachments = (value['media'] as List)
+        .map((m) => PostMedia.fromJson(Map<String, dynamic>.from(m)))
+        .toList();
+    draftPostId = legacy ? null : value['id'];
+    caption.text = value['caption'] ?? '';
+    tags.text = value['tags'] ?? '';
+    location.text = value['location'] ?? '';
+    category = value['category'] ?? 'Pasta';
+    businessRestaurantId = value['businessRestaurantId'];
+    businessMenuItemId = value['businessMenuItemId'];
+    media
+      ..clear()
+      ..addAll(attachments);
+  }
+
+  Future<void> loadDraftTag(int epoch) async {
+    final id = businessRestaurantId;
+    if (id == null || !sameDraft(epoch)) return;
+    try {
+      final row = await FirestoreRestaurantProfileRepository(
+        db: SocialScope.read(context).remotePosts?.db,
+      ).restaurant(id).first;
+      if (sameDraft(epoch) && businessRestaurantId == id) {
+        setState(() => selectedRestaurant = row);
+      }
+    } catch (_) {
+      // Keep the saved tag ID for offline retries.
+    }
+  }
+
+  Future<void> recoverLegacyDraft() async {
+    final epoch = draftEpoch;
+    final l = AppLocalizations.of(context);
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.storyRecoverOlderDraft),
+        content: Text(l.storyRecoverOlderDraftBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.storyRecoverDraft),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mayEdit(epoch) || hasDraft) return;
+    final key = draftKey;
+    final oldKey = 'mediaDraft.$draftOwner';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(oldKey);
+      if (key == null || raw == null || !mayEdit(epoch) || hasDraft) return;
+      restoringDraft = true;
+      applyDraft(jsonDecode(raw) as Map<String, dynamic>, legacy: true);
+      await writeDraft(key, draftOwner!, draftSnapshot());
+      await prefs.remove(oldKey);
+      if (sameDraft(epoch)) {
+        legacyDraftAvailable = false;
+        unawaited(loadDraftTag(epoch));
+      }
+    } catch (_) {
+      if (mounted && sameDraft(epoch)) notice(context, l.storyDraftSaveError);
+    } finally {
+      if (sameDraft(epoch)) setState(() => restoringDraft = false);
+    }
+  }
+
+  String draftSnapshot() => jsonEncode({
+    'id': draftPostId,
+    'authorRestaurantId': authorId,
+    'caption': caption.text,
+    'tags': tags.text,
+    'location': location.text,
+    'category': category,
+    'businessRestaurantId': businessRestaurantId,
+    'businessMenuItemId': businessMenuItemId,
+    'media': media.map((m) => m.toJson()).toList(),
+  });
+
+  Future<void> writeDraft(String key, String owner, String? snapshot) async {
     final prefs = await SharedPreferences.getInstance();
     if (closingAccountsOnDevice.contains(owner)) return;
-    final raw = prefs.getString('mediaDraft.$owner');
-    if (!mounted || owner != draftOwner || raw == null) return;
-    try {
-      final value = jsonDecode(raw) as Map<String, dynamic>;
-      restoringDraft = true;
-      setState(() {
-        draftPostId = value['id'];
-        caption.text = value['caption'] ?? '';
-        tags.text = value['tags'] ?? '';
-        location.text = value['location'] ?? '';
-        category = value['category'] ?? 'Pasta';
-        restaurantId = null; // Legacy fictional tags are never reassigned to real businesses.
-        businessRestaurantId = value['businessRestaurantId'];
-        businessMenuItemId = value['businessMenuItemId'];
-        media
-          ..clear()
-          ..addAll(
-            (value['media'] as List).map(
-              (m) => PostMedia.fromJson(Map<String, dynamic>.from(m)),
-            ),
-          );
-      });
-      if (businessRestaurantId != null) {
-        final restoredId = businessRestaurantId!;
-        final row = await FirestoreRestaurantProfileRepository()
-            .restaurant(restoredId)
-            .first;
-        if (mounted &&
-            owner == draftOwner &&
-            businessRestaurantId == restoredId) {
-          setState(() => selectedRestaurant = row);
-        }
-      }
-      restoringDraft = false;
-      saveDraft();
-    } catch (_) {
-      restoringDraft = false;
-      /* An unreadable draft must not block creating a new one. */
-    }
+    final saved = snapshot == null
+        ? await prefs.remove(key)
+        : await prefs.setString(key, snapshot);
+    if (!saved) throw StateError('Could not save the draft.');
   }
 
   void saveDraft({bool immediately = false}) {
     if (restoringDraft) return;
     draftTimer?.cancel();
     final owner = draftOwner;
-    if (owner == null || closingAccountsOnDevice.contains(owner)) return;
-    final snapshot = jsonEncode({
-      'id': draftPostId,
-      'caption': caption.text,
-      'tags': tags.text,
-      'location': location.text,
-      'category': category,
-      'restaurantId': restaurantId,
-      'businessRestaurantId': businessRestaurantId,
-      'businessMenuItemId': businessMenuItemId,
-      'media': media.map((m) => m.toJson()).toList(),
-    });
-    Future<void> write() async {
-      final prefs = await SharedPreferences.getInstance();
-      if (closingAccountsOnDevice.contains(owner)) return;
-      await prefs.setString('mediaDraft.$owner', snapshot);
+    final key = draftKey;
+    if (key == null ||
+        owner == null ||
+        closingAccountsOnDevice.contains(owner)) {
+      return;
     }
+    final snapshot = hasDraft ? draftSnapshot() : null;
+    Future<void> write() => writeDraft(key, owner, snapshot).catchError((_) {});
 
     if (immediately) {
       unawaited(write());
@@ -160,7 +282,6 @@ class _CreateScreenState extends State<CreateScreen>
   }
 
   String category = 'Pasta';
-  int? restaurantId;
   String? businessRestaurantId, businessMenuItemId;
   RestaurantProfileData? selectedRestaurant;
   @override
@@ -170,24 +291,33 @@ class _CreateScreenState extends State<CreateScreen>
     caption.addListener(saveDraft);
     tags.addListener(saveDraft);
     location.addListener(saveDraft);
-    recover();
   }
 
-  Future<void> recover() async {
-    if (!Platform.isAndroid) return;
+  static const pickerDraftKey = 'mediaDraftPicker';
+
+  Future<void> recover(int epoch) async {
+    final key = draftKey;
+    if (!Platform.isAndroid || key == null || !mayEdit(epoch)) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!mayEdit(epoch) || busy || prefs.getString(pickerDraftKey) != key) {
+      return;
+    }
     setState(() => busy = true);
     try {
       final lost = await ImagePicker().retrieveLostData();
       if (lost.exception != null) throw lost.exception!;
       if (lost.files?.isNotEmpty ?? false) {
-        await importFiles(lost.files!);
+        await importFiles(lost.files!, epoch);
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && sameDraft(epoch)) {
         notice(context, AppLocalizations.of(context).completion18);
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (prefs.getString(pickerDraftKey) == key) {
+        await prefs.remove(pickerDraftKey);
+      }
+      if (sameDraft(epoch)) setState(() => busy = false);
     }
   }
 
@@ -219,7 +349,8 @@ class _CreateScreenState extends State<CreateScreen>
         caseSensitive: false,
       ).hasMatch(file.path);
 
-  Future<void> importFiles(List<XFile> files) async {
+  Future<void> importFiles(List<XFile> files, int epoch) async {
+    if (!mayEdit(epoch)) return;
     final remaining = maxPostMedia - media.length;
     final picked = files.take(remaining).toList();
     // Validate the entire batch before adding any of it to the draft.
@@ -246,75 +377,88 @@ class _CreateScreenState extends State<CreateScreen>
       for (final file in picked) {
         additions.add(PostMedia(await keepMedia(file), video: isVideo(file)));
       }
-    } catch (_) {
+      if (mounted && mayEdit(epoch)) {
+        setState(() {
+          draftPostId = null;
+          media.addAll(additions);
+        });
+        additions.clear();
+        saveDraft(immediately: true);
+        if (files.length > remaining) {
+          notice(context, AppLocalizations.of(context).completion2);
+        }
+      }
+    } finally {
       for (final item in additions) {
         try {
           await File(item.path).delete();
         } catch (_) {}
       }
-      rethrow;
-    }
-    if (!mounted) return;
-    setState(() {
-      draftPostId = null;
-      media.addAll(additions);
-    });
-    saveDraft();
-    if (files.length > remaining) {
-      notice(
-        context,
-        'A post can have up to 6 photos and videos. Only the first $remaining were added.',
-      );
     }
   }
 
   Future<void> pick() async {
     final remaining = maxPostMedia - media.length;
-    if (busy || remaining == 0) return;
+    final epoch = draftEpoch;
+    if (busy || remaining == 0 || !mayEdit(epoch)) return;
+    final key = draftKey;
+    final l = AppLocalizations.of(context);
+    SharedPreferences? prefs;
     FocusScope.of(context).unfocus();
     setState(() => busy = true);
     try {
       if (widget.mediaPicker != null) {
         final selected = await widget.mediaPicker!(remaining);
-        if (mounted) {
+        if (mayEdit(epoch) && selected.isNotEmpty) {
           setState(() {
             draftPostId = null;
             media.addAll(selected.take(remaining));
           });
           saveDraft();
-          if (selected.length > remaining) {
-            notice(context, AppLocalizations.of(context).completion2);
+          if (mounted && selected.length > remaining) {
+            notice(context, l.completion2);
           }
         }
       } else {
+        if (Platform.isAndroid && key != null) {
+          prefs = await SharedPreferences.getInstance();
+          if (!mayEdit(epoch)) return;
+          if (!await prefs.setString(pickerDraftKey, key)) {
+            throw StateError(l.storyDraftSaveError);
+          }
+        }
+        if (!mayEdit(epoch)) return;
         final files = await ImagePicker().pickMultipleMedia(
           limit: remaining,
           maxWidth: 2000,
           imageQuality: 88,
           requestFullMetadata: false,
         );
-        await importFiles(files);
+        await importFiles(files, epoch);
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && sameDraft(epoch)) {
         notice(
           context,
           e is StateError ? e.message : 'Could not add your media. Check photo access in Settings and try again.',
         );
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (prefs != null && prefs.getString(pickerDraftKey) == key) {
+        await prefs.remove(pickerDraftKey);
+      }
+      if (sameDraft(epoch)) setState(() => busy = false);
     }
   }
 
   Future<void> preview() async {
-    final store = SocialScope.of(context);
-    final author = store.activeBusiness;
-    final principal = store.authorContext;
-    if (principal.business && author == null) {
-      notice(context, AppLocalizations.of(context).bdRestricted);
-      return;
-    }
+    final epoch = draftEpoch;
+    if (busy || previewing || !mayEdit(epoch)) return;
+    final store = SocialScope.read(context);
+    final author = store.managedBusiness(authorId);
+    final l = AppLocalizations.of(context);
+    final owner = draftOwner;
+    final key = draftKey;
     if (media.isEmpty) {
       notice(context, AppLocalizations.of(context).completion11);
       return;
@@ -325,6 +469,10 @@ class _CreateScreenState extends State<CreateScreen>
     }
     FocusScope.of(context).unfocus();
     setState(() => previewing = true);
+    final previewMedia = List<PostMedia>.of(media);
+    final previewCaption = caption.text;
+    final previewCategory = category;
+    final previewTag = selectedRestaurant?.name;
     final accepted = await showModalBottomSheet<bool>(
       context: context,
       useSafeArea: true,
@@ -351,24 +499,21 @@ class _CreateScreenState extends State<CreateScreen>
                 ),
                 const SizedBox(height: 16),
                 if (author != null) ...[
-                  Text(
-                    author.name,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
+                  _PostingRestaurant(author),
                   const SizedBox(height: 8),
                 ],
                 ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: SizedBox(
                     height: 260,
-                    child: MediaCarousel(items: List.of(media)),
+                    child: MediaCarousel(items: previewMedia),
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(caption.text, style: const TextStyle(height: 1.5)),
+                Text(previewCaption, style: const TextStyle(height: 1.5)),
                 const SizedBox(height: 10),
                 Text(
-                  '$category${selectedRestaurant == null ? '' : ' · ${selectedRestaurant!.name}'}',
+                  '${categoryLabel(context, previewCategory)}${previewTag == null ? '' : ' · $previewTag'}',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
                   ),
@@ -395,27 +540,47 @@ class _CreateScreenState extends State<CreateScreen>
         ),
       ),
     );
-    if (!mounted) return;
+    if (!mounted || !sameDraft(epoch)) return;
     setState(() => previewing = false);
     if (accepted != true) return;
-    if (store.authorContext != principal) {
-      notice(context, AppLocalizations.of(context).bdRestricted);
+    if (!mayEdit(epoch)) {
+      notice(context, l.storyBusinessUnavailable);
       return;
     }
-    setState(() => busy = true);
+    setState(() {
+      busy = true;
+      publishError = null;
+    });
     final hashtags = tags.text
         .split(RegExp(r'[\s,]+'))
         .where((t) => t.isNotEmpty)
         .map((t) => t.startsWith('#') ? t : '#$t')
         .join(' ');
-    final s = SocialScope.of(context);
-    draftPostId ??= 'post-${DateTime.now().microsecondsSinceEpoch}';
-    saveDraft();
-    final saved = await s.publish(
+    final postId = draftPostId ??=
+        'post-${DateTime.now().microsecondsSinceEpoch}';
+    draftTimer?.cancel();
+    try {
+      if (key != null && owner != null) {
+        await writeDraft(key, owner, draftSnapshot());
+      }
+    } catch (_) {
+      if (sameDraft(epoch)) {
+        setState(() {
+          busy = false;
+          publishError = l.storyDraftSaveError;
+        });
+      }
+      return;
+    }
+    if (!mayEdit(epoch)) {
+      if (sameDraft(epoch)) setState(() => busy = false);
+      return;
+    }
+    final saved = await store.publish(
       FoodPost(
-        id: draftPostId ??= 'post-${DateTime.now().microsecondsSinceEpoch}',
+        id: postId,
         author: 'me',
-        authorRestaurantId: author?.id,
+        authorRestaurantId: authorId,
         attachments: List.of(media),
         caption:
             '${caption.text.trim()}${hashtags.isEmpty ? '' : '\n$hashtags'}',
@@ -427,40 +592,68 @@ class _CreateScreenState extends State<CreateScreen>
         local: true,
         createdAt: DateTime.now(),
       ),
+      expectedUid: owner,
     );
-    if (!mounted) return;
+    if (!mounted || !sameDraft(epoch) || store.profileUserId != owner) return;
     if (saved) {
-      confirmedPublications[draftPostId!] = DateTime.now();
+      confirmedPublications[postId] = DateTime.now();
       publicationSignals.value++;
     }
     if (!saved) {
-      setState(() => busy = false);
-      notice(context, s.error ?? 'Could not save your post. Please try again.');
+      setState(() {
+        busy = false;
+        publishError = store.error ?? l.storyPublishError;
+      });
       return;
     }
+    restoringDraft = true;
     setState(() {
-      busy = false;
       draftPostId = null;
       media.clear();
       caption.clear();
       tags.clear();
       location.clear();
-      restaurantId = null;
+      category = 'Pasta';
       businessRestaurantId = null;
       businessMenuItemId = null;
       selectedRestaurant = null;
     });
-    notice(context, s.error ?? 'Your story is published.');
-    draftTimer?.cancel();
-    if (draftOwner != null) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('mediaDraft.$draftOwner');
+    notice(
+      context,
+      store.remotePosts == null ? l.storySavedLocally : l.storyPublished,
+    );
+    try {
+      if (key != null && owner != null) await writeDraft(key, owner, null);
+    } catch (_) {
+      // The confirmed post keeps its original retry ID if storage is unavailable.
     }
+    if (!sameDraft(epoch) || store.profileUserId != owner) return;
+    setState(() => restoringDraft = busy = false);
     widget.onPublished();
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) {
+    final store = SocialScope.of(context);
+    final l = AppLocalizations.of(context);
+    final author = store.managedBusiness(authorId);
+    if (!store.canPublishStory(draftOwner, authorId)) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(l.storyBusinessUnavailable, textAlign: TextAlign.center),
+        ),
+      );
+    }
+    if (restoringDraft) return const Center(child: CircularProgressIndicator());
+    return _form(context, store, author);
+  }
+
+  Widget _form(
+    BuildContext context,
+    SocialStore store,
+    RestaurantProfileData? author,
+  ) => ListView(
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
     children: [
@@ -477,6 +670,18 @@ class _CreateScreenState extends State<CreateScreen>
           height: 1.5,
         ),
       ),
+      if (author != null) ...[
+        const SizedBox(height: 16),
+        _PostingRestaurant(author),
+      ],
+      if (legacyDraftAvailable && !hasDraft)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: recoverLegacyDraft,
+            child: Text(AppLocalizations.of(context).storyRecoverOlderDraft),
+          ),
+        ),
       const SizedBox(height: 24),
       ClipRRect(
         borderRadius: BorderRadius.circular(24),
@@ -721,11 +926,12 @@ class _CreateScreenState extends State<CreateScreen>
         onTap: busy
             ? null
             : () async {
+                final epoch = draftEpoch;
                 final row = await pickRestaurant(
                   context,
                   selectedId: businessRestaurantId,
                 );
-                if (row == null || !mounted) return;
+                if (row == null || !mayEdit(epoch)) return;
                 setState(() {
                   selectedRestaurant = row;
                   businessRestaurantId = row.id;
@@ -772,18 +978,24 @@ class _CreateScreenState extends State<CreateScreen>
           onTap: busy
               ? null
               : () async {
+                  final epoch = draftEpoch;
+                  final restaurant = selectedRestaurant!;
                   final item = await pickMenuItem(
                     context,
-                    selectedRestaurant!,
+                    restaurant,
                     selectedId: businessMenuItemId,
                   );
-                  if (item != null && mounted) {
+                  if (item != null &&
+                      mayEdit(epoch) &&
+                      selectedRestaurant?.id == restaurant.id) {
                     setState(() => businessMenuItemId = item.id);
                     saveDraft();
                   }
                 },
         ),
-        if (businessMenuItemId != null)
+        if (authorId == null &&
+            !store.isBusinessContext &&
+            businessMenuItemId != null)
           TextButton.icon(
             onPressed: busy
                 ? null
@@ -831,12 +1043,42 @@ class _CreateScreenState extends State<CreateScreen>
       const SizedBox(height: 12),
       if (busy)
         LinearProgressIndicator(value: SocialScope.of(context).uploadProgress),
+      if (publishError case final error?) ...[
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
       FilledButton(
         onPressed: busy ? null : preview,
         child: Text(
           busy
               ? AppLocalizations.of(context).preparing
               : AppLocalizations.of(context).previewPost,
+        ),
+      ),
+    ],
+  );
+}
+
+class _PostingRestaurant extends StatelessWidget {
+  const _PostingRestaurant(this.restaurant);
+
+  final RestaurantProfileData restaurant;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      RestaurantLogo(restaurant, size: 38, radius: 10, decodeWidth: 114),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(
+          AppLocalizations.of(context).storyPostingAs(restaurant.name),
+          style: Theme.of(context).textTheme.titleSmall,
         ),
       ),
     ],

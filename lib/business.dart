@@ -17,6 +17,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import 'package:image_picker/image_picker.dart';
 
 import 'brand_icons.dart';
@@ -973,6 +974,13 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final identity = principal;
+    if (identity.business ||
+        SocialScope.of(context).authorContext != identity) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.bizFeedback)),
+        body: Center(child: Text(l.storyReviewPersonalOnly)),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l.bizFeedback)),
       body: ListView(
@@ -999,19 +1007,15 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
                 : () async {
                     if (text.text.trim().isEmpty) return;
                     if (SocialScope.of(context).authorContext != identity ||
-                        (identity.business && identity.restaurantId == null)) {
-                      notice(context, l.bdRestricted);
+                        identity.business) {
+                      notice(context, l.storyReviewPersonalOnly);
                       return;
                     }
                     setState(() => busy = true);
                     try {
                       await LocalMediaClient.shared.socialRequest(
                         '/v1/business/restaurants/${widget.id}/reviews',
-                        {
-                          'rating': rating,
-                          'text': text.text.trim(),
-                          'authorRestaurantId': ?identity.restaurantId,
-                        },
+                        {'rating': rating, 'text': text.text.trim()},
                         expectedUid: identity.uid,
                       );
                       if (context.mounted) Navigator.pop(context);

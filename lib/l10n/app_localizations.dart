@@ -1334,6 +1334,78 @@ abstract class AppLocalizations {
   /// **'The first bite. The perfect light. Your point of view.'**
   String get storyBody;
 
+  /// No description provided for @addStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Story'**
+  String get addStory;
+
+  /// No description provided for @storyPostingAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting as {restaurant}'**
+  String storyPostingAs(String restaurant);
+
+  /// No description provided for @storyBusinessLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking restaurant access. Try Create again in a moment.'**
+  String get storyBusinessLoading;
+
+  /// No description provided for @storyBusinessUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a verified restaurant you manage to publish a business story.'**
+  String get storyBusinessUnavailable;
+
+  /// No description provided for @storyReviewPersonalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to your personal profile to write a review.'**
+  String get storyReviewPersonalOnly;
+
+  /// No description provided for @storyRecoverOlderDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover an older draft'**
+  String get storyRecoverOlderDraft;
+
+  /// No description provided for @storyRecoverOlderDraftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This draft was saved without a publishing identity. Recover it into the composer you have open now?'**
+  String get storyRecoverOlderDraftBody;
+
+  /// No description provided for @storyRecoverDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover draft'**
+  String get storyRecoverDraft;
+
+  /// No description provided for @storyDraftSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your draft could not be saved on this device. Try again.'**
+  String get storyDraftSaveError;
+
+  /// No description provided for @storyPublishError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not publish this story. Your draft is still here.'**
+  String get storyPublishError;
+
+  /// No description provided for @storyPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Your story is published.'**
+  String get storyPublished;
+
+  /// No description provided for @storySavedLocally.
+  ///
+  /// In en, this message translates to:
+  /// **'Your story is saved on this device.'**
+  String get storySavedLocally;
+
   /// No description provided for @sixMedia.
   ///
   /// In en, this message translates to:

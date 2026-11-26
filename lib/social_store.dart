@@ -31,9 +31,11 @@ class SocialStore extends ChangeNotifier {
   int _profileSession = 0;
   Object? businessContextError;
 
-  RestaurantProfileData? get activeBusiness => _managedBusinesses
-      .where((r) => r.id == _selectedBusinessId && r.canManage(profileUserId))
+  RestaurantProfileData? managedBusiness(String? id) => managedBusinesses
+      .where((r) => r.id == id && r.canManage(profileUserId))
       .firstOrNull;
+  RestaurantProfileData? get activeBusiness =>
+      managedBusiness(_selectedBusinessId);
   bool get isBusinessContext =>
       accountKind == 'business' || activeBusiness != null;
   ({String? uid, String? restaurantId, bool business}) get authorContext => (
@@ -890,22 +892,28 @@ class SocialStore extends ChangeNotifier {
     persist();
   }
 
-  Future<bool> publish(FoodPost post) async {
+  bool canPublishStory(String? uid, String? restaurantId) =>
+      uid == profileUserId &&
+      (uid != null || remotePosts == null) &&
+      (restaurantId == null
+          ? !isBusinessContext
+          : managedBusiness(restaurantId) != null);
+
+  Future<bool> publish(FoodPost post, {String? expectedUid}) async {
+    final uid = expectedUid ?? profileUserId;
+    if (!canPublishStory(uid, post.authorRestaurantId)) return false;
     if (remotePosts != null) {
-      if (post.authorRestaurantId != activeBusiness?.id ||
-          (isBusinessContext && activeBusiness == null)) {
-        error = 'Select an approved business before publishing.';
-        notifyListeners();
-        return false;
-      }
       try {
         await remotePosts!.publish(post, (value) {
+          if (profileUserId != uid) return;
           uploadProgress = value;
           notifyListeners();
-        });
+        }, expectedUid: uid);
+        if (profileUserId != uid) return false;
         error = null;
         return true;
       } catch (failure) {
+        if (profileUserId != uid) return false;
         error = failure is MediaFailure
             ? failure.message
             : "Could not publish. Your draft is preserved; please retry.";
