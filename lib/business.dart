@@ -1,3 +1,4 @@
+import 'business_profile_switcher.dart';
 import 'restaurant_picker.dart';
 import 'restaurant_profile_repository.dart';
 import 'restaurant_logo.dart';
@@ -84,6 +85,15 @@ class _DashboardState extends State<BusinessDashboard> {
     }
     if (store.activeBusiness case final restaurant?) {
       return _dashboard(uid, restaurant.id);
+    }
+    if (store.managedBusinesses.length > 1) {
+      return Center(
+        child: FilledButton.icon(
+          onPressed: () => showProfileSwitcher(context, businessOnly: true),
+          icon: const BrandIcon(Icons.storefront_outlined),
+          label: Text(l.storyChooseBusiness),
+        ),
+      );
     }
     if (_applicationUid != uid) _watchApplication(uid);
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(

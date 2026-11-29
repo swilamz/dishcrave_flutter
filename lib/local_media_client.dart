@@ -112,6 +112,7 @@ class LocalMediaClient {
     String? expectedUid,
     bool refreshToken = false,
     Duration timeout = const Duration(seconds: 30),
+    void Function()? checkSession,
   }) async {
     final owner = expectedUid ?? userId;
     _checkUser(owner);
@@ -123,6 +124,7 @@ class LocalMediaClient {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
     }
+    checkSession?.call();
     final response = await http.Response.fromStream(
       await _client.send(request).timeout(timeout),
     ).timeout(timeout);
@@ -250,19 +252,6 @@ class LocalMediaClient {
     return _decode(response);
   }
 
-  Future<void> editPost(String id, Map<String, dynamic> metadata) async {
-    final owner = userId;
-    final response = await _client
-        .patch(
-          uri('/v1/posts/$id'),
-          headers: {...await headers(), 'Content-Type': 'application/json'},
-          body: jsonEncode(metadata),
-        )
-        .timeout(const Duration(seconds: 30));
-    _checkUser(owner);
-    _decode(response);
-  }
-
   Future<void> deletePost(String id) async {
     final owner = userId;
     final response = await _client
@@ -306,12 +295,14 @@ class LocalMediaClient {
     String postId,
     Map<String, dynamic> data, {
     String? expectedUid,
+    void Function()? checkSession,
   }) async {
     final owner = expectedUid ?? userId;
     _checkUser(owner);
     try {
       final auth = await headers();
       _checkUser(owner);
+      checkSession?.call();
       final response = await _client
           .post(
             uri('/v1/posts/$postId/publish'),

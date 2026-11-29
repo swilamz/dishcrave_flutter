@@ -61,6 +61,32 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
     if (!post?.authorRestaurantId) return null;
     return (await transaction.get(firestore.doc(`restaurants/${post.authorRestaurantId}`))).data();
   }
+  function assertBusinessStoryRestaurant(metadata, authorId) {
+    const tag = metadata.businessRestaurantId ?? null;
+    if (authorId && ((tag !== null && tag !== authorId) || metadata.restaurantId != null)) {
+      throw new MediaError(400, 'Business stories can only promote their publishing restaurant.', 'business_story_restaurant_mismatch');
+    }
+  }
+  async function validateStoryAssociation(tx, metadata, authorId, business) {
+    const tag = metadata.businessRestaurantId ?? null;
+    const itemId = metadata.businessMenuItemId ?? null;
+    assertBusinessStoryRestaurant(metadata, authorId);
+    const tagged = !authorId && tag ? (await tx.get(firestore.doc(`restaurants/${tag}`))).data() : null;
+    if (!authorId && tag && !isDiscoverableRestaurant(tagged)) {
+      throw new MediaError(404, 'Restaurant unavailable.');
+    }
+    const menu = (authorId ? business : tagged)?.menuItems;
+    if (itemId !== null && !(Array.isArray(menu) && menu.some(item => item?.id === itemId && item.reviewStatus !== 'pending'))) {
+      throw new MediaError(400, 'Choose an item from this restaurant menu.', 'story_menu_item_unavailable');
+    }
+    if (!authorId) return { fields: { businessRestaurantId: tag, businessMenuItemId: itemId }, tagged };
+    const text = key => typeof business[key] === 'string' ? business[key].trim() : '';
+    const location = text('address') || text('location') || [text('branch'), text('city')].filter(Boolean).join(', ');
+    return {
+      fields: { businessRestaurantId: null, businessMenuItemId: itemId, restaurantId: null, location },
+      tagged: null,
+    };
+  }
   return {
     resolveUser,
     accountClosureWorkerContext: { db: firestore, auth },
@@ -109,26 +135,25 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
           if (existing.data().authorRestaurantId) {
             const business = await readBusinessAccess(tx, existing.data());
             if (!canManageRestaurant(business, data.authorUid)) throw new MediaError(403,'Approved restaurant manager access required.');
+            assertBusinessStoryRestaurant(data, existing.data().authorRestaurantId);
           }
           return existing.data();
         }
         const profile = await tx.get(users.doc(data.authorUid));
-        const restaurant=data.businessRestaurantId?await tx.get(firestore.doc(`restaurants/${data.businessRestaurantId}`)):null;
-        if(data.businessRestaurantId&&!isDiscoverableRestaurant(restaurant.data()))throw new MediaError(404,'Restaurant unavailable.');
-        if(data.businessMenuItemId && !(restaurant?.data()?.menuItems||[]).some(item=>item.id===data.businessMenuItemId))throw new MediaError(400,'Choose an item from this restaurant menu.');
         const p = profile.data();
         const {authorRestaurantId:requestedId, ...content}=data;
         if (requestedId === null && p?.accountKind === 'business') {
           throw new MediaError(403, 'Select an approved restaurant to continue.');
         }
         const authorRestaurantId=await resolveBusinessActor(firestore,tx,data.authorUid,p,requestedId);
+        const business = await readBusinessAccess(tx, { authorRestaurantId });
+        const { fields, tagged: listing } = await validateStoryAssociation(tx, content, authorRestaurantId, business);
         const identity=authorRestaurantId
           ? {authorRestaurantId}
           : {authorName:String(p?.displayName || 'Food lover').slice(0,120),authorHandle:String(p?.handle || '').slice(0,64)};
-        const listing = restaurant?.data();
         const managers = await eligibleNotificationRecipients(firestore, tx, data.authorUid,
           (listing?.managerUids || []).filter(manager => canManageRestaurant(listing, manager)));
-        const post = {...content,...identity,revision:0,createdAt:FieldValue.serverTimestamp()};
+        const post = {...content,...fields,...identity,revision:0,createdAt:FieldValue.serverTimestamp()};
         tx.create(ref, post);
         tx.create(ref.collection('engagement').doc('summary'),initialEngagement);
         for(const manager of managers){
@@ -136,7 +161,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
           tx.create(firestore.doc(`users/${manager}/notifications/mention_${id}`),{
             type:'mentions',actorUid:data.authorUid,
             ...(authorRestaurantId ? {actorRestaurantId:authorRestaurantId} : {actorName:p?.displayName||'Food lover',actorHandle:p?.handle||''}),
-            recipientUid:manager,targetType:'post',targetId:id,targetRestaurantId:data.businessRestaurantId,post:id,read:false,createdAt:FieldValue.serverTimestamp(),
+            recipientUid:manager,targetType:'post',targetId:id,targetRestaurantId:fields.businessRestaurantId,post:id,read:false,createdAt:FieldValue.serverTimestamp(),
           });
         }
         return post;
@@ -161,13 +186,30 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
     async editPost(id, uid, metadata) {
       const ref = firestore.collection('posts').doc(id);
       await firestore.runTransaction(async tx => {
+        await assertContentWritable(firestore, tx, ref);
         const snapshot = await tx.get(ref); const post = snapshot.data();
-        assertEditable(post,uid,Date.now(),await readBusinessAccess(tx,post));
+        const business = await readBusinessAccess(tx, post);
+        assertEditable(post,uid,Date.now(),business);
         const {expectedRevision,authorRestaurantId,...changes}=metadata;
         if(authorRestaurantId!==undefined)throw new MediaError(400,'The post author cannot change.');
-        if(changes.businessRestaurantId){const restaurant=await tx.get(firestore.doc(`restaurants/${changes.businessRestaurantId}`));if(!isDiscoverableRestaurant(restaurant.data()))throw new MediaError(404,'Restaurant unavailable.');if(changes.businessMenuItemId&&!(restaurant.data()?.menuItems||[]).some(i=>i.id===changes.businessMenuItemId))throw new MediaError(400,'Choose an item from this restaurant menu.');}else if(changes.businessMenuItemId)throw new MediaError(400,'Choose a restaurant for this menu item.');
         if(expectedRevision !== (post.revision || 0)) throw new MediaError(409,'This post changed on another device. Copy your changes, then reopen the latest version.');
-        tx.update(ref, {...changes, revision:(post.revision || 0)+1, editedAt:FieldValue.serverTimestamp()});
+        // An edit must explicitly clear a legacy cross-restaurant tag. Missing
+        // fields on older clients cannot implicitly approve or remove it.
+        const association = {
+          restaurantId: changes.restaurantId === undefined ? post.restaurantId : changes.restaurantId,
+          businessRestaurantId: changes.businessRestaurantId === undefined ? post.businessRestaurantId : changes.businessRestaurantId,
+          businessMenuItemId: changes.businessMenuItemId === undefined ? post.businessMenuItemId : changes.businessMenuItemId,
+        };
+        const { fields } = await validateStoryAssociation(tx, association, post.authorRestaurantId, business);
+        // A legacy product was selected in the context of the old restaurant.
+        // Clearing that tag must not reinterpret an identical item ID as a
+        // product from the author restaurant without an explicit selection.
+        if (post.authorRestaurantId && post.businessMenuItemId != null &&
+            (post.restaurantId != null || (post.businessRestaurantId != null && post.businessRestaurantId !== post.authorRestaurantId)) &&
+            changes.businessMenuItemId === undefined) {
+          throw new MediaError(400, 'Choose an item from this restaurant menu.', 'story_menu_item_unavailable');
+        }
+        tx.update(ref, {...changes,...fields, revision:(post.revision || 0)+1, editedAt:FieldValue.serverTimestamp()});
       });
     },
     async deletePost(id, uid) {

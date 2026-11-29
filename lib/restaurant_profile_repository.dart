@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'local_media_client.dart';
+import 'restaurant_coordinates.dart';
 import 'social_models.dart';
 
 /// Public restaurant metadata. Verification/membership remain server controlled.
@@ -22,6 +23,12 @@ class RestaurantProfileData {
   String get category => text('category');
   String get address => text('address');
   String get location => address.isNotEmpty ? address : text('location');
+  String get storyLocation => location.isNotEmpty
+      ? location
+      : [
+          text('branch'),
+          text('city'),
+        ].where((part) => part.isNotEmpty).join(', ');
   String get hours => text('hours');
   String get publicEmail => text('publicEmail');
   String get publicPhone => text('publicPhone');
@@ -64,15 +71,46 @@ class RestaurantProfileData {
         'changes_requested',
       ].contains(text('verificationStatus'));
 
-  /// Prefer an exact provider listing when one is available.
+  RestaurantCoordinates? get coordinates {
+    final evidence = values['locationEvidence'];
+    if (evidence != null &&
+        (evidence is! Map || evidence['precision'] != 'branch')) {
+      return null;
+    }
+    final region = '${text('city')} ${text('address')} ${text('location')}'
+        .toLowerCase();
+    return RestaurantCoordinates.parse(
+      values['latitude'],
+      values['longitude'],
+      inAlexandria: [
+        'alexandria',
+        'الإسكندرية',
+        'الاسكندرية',
+      ].any(region.contains),
+    );
+  }
+
+  /// Prefer a provider listing, then checked coordinates, then a full address.
   Uri? get directionsUri {
-    final destination = location;
-    if (destination.isEmpty) return null;
     final placeId = text('googlePlaceId');
+    final hasPlaceId = placeId.isNotEmpty && !RegExp(r'\s').hasMatch(placeId);
+    final position = coordinates;
+    final namedAddress = [name, location].where((v) => v.isNotEmpty).join(', ');
+    final coordinateText = position == null
+        ? ''
+        : '${position.latitude},${position.longitude}';
+    final destination = hasPlaceId && namedAddress.isNotEmpty
+        ? namedAddress
+        : coordinateText.isNotEmpty
+        ? coordinateText
+        : location.isNotEmpty
+        ? namedAddress
+        : '';
+    if (destination.isEmpty) return null;
     return Uri.https('www.google.com', '/maps/dir/', {
       'api': '1',
-      'destination': [name, destination].where((v) => v.isNotEmpty).join(', '),
-      if (placeId.isNotEmpty) 'destination_place_id': placeId,
+      'destination': destination,
+      if (hasPlaceId) 'destination_place_id': placeId,
     });
   }
 }
@@ -169,6 +207,7 @@ class FirestoreRestaurantProfileRepository
                     revision: (p['revision'] as num?)?.toInt() ?? 0,
                     caption: p['caption'] as String? ?? '',
                     category: p['category'] as String? ?? '',
+                    location: p['location'] as String? ?? '',
                     businessRestaurantId: p['businessRestaurantId'] as String?,
                     businessMenuItemId: p['businessMenuItemId'] as String?,
                     restaurantId: p['restaurantId'] as int?,

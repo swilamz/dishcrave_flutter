@@ -643,6 +643,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'The first bite. The perfect light. Your point of view.';
 
   @override
+  String get storyBusinessHeading => 'Create a restaurant story';
+
+  @override
+  String get storyBusinessCaption =>
+      'Showcase a dish, share an offer, or announce what’s new.';
+
+  @override
+  String get storyTagProduct => 'Tag a menu item (optional)';
+
+  @override
+  String get storyLocationMissing =>
+      'This restaurant hasn’t added a public location yet.';
+
+  @override
+  String get storyChooseBusiness => 'Choose a restaurant you manage';
+
+  @override
+  String get storyDraftIdentityMismatch =>
+      'This saved draft belongs to a different publishing identity and has been kept.';
+
+  @override
+  String get storyLegacyTagRemoval =>
+      'Saving this edit removes the previous restaurant tag from this story.';
+
+  @override
   String get addStory => 'Add Story';
 
   @override
@@ -2595,8 +2620,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemReviewCount => 'reviews';
 
   @override
-  String get dirMapHint =>
-      'Open a restaurant’s verified address in Maps. Exact pins are shown only when coordinates are verified.';
+  String get mapZoomIn => 'Zoom in';
+
+  @override
+  String get mapZoomOut => 'Zoom out';
+
+  @override
+  String get mapReset => 'Show restaurant results on the map';
+
+  @override
+  String get mapTilesUnavailable =>
+      'Map tiles are unavailable. You can still browse restaurants.';
+
+  @override
+  String get mapRestaurantsError => 'Could not load restaurants.';
+
+  @override
+  String get mapCachedRestaurants =>
+      'Showing saved map results. They may be out of date.';
+
+  @override
+  String get mapNoResults => 'No restaurants match these filters.';
+
+  @override
+  String get mapNoPins =>
+      'Restaurant pins will appear as locations are verified.';
+
+  @override
+  String get mapLoadingRestaurants => 'Loading restaurants';
+
+  @override
+  String get mapBrowseRestaurants => 'Browse restaurants';
+
+  @override
+  String get mapClosePreview => 'Close restaurant preview';
+
+  @override
+  String get mapViewRestaurant => 'View restaurant';
+
+  @override
+  String mapGroupedPins(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restaurants at this location',
+      one: '1 restaurant at this location',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get dirPlaces => 'Places worth knowing';
@@ -2778,6 +2849,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get safetyReportUnavailable =>
       'This content is no longer available to report.';
+
+  @override
+  String get safetyReportOwnContent =>
+      'You can\'t report your own account or content.';
+
+  @override
+  String get safetyReportIdentityUnavailable =>
+      'Couldn’t verify your restaurant permissions. Try again when you’re back online.';
 
   @override
   String get safetyReasonSpam => 'Spam or misleading content';

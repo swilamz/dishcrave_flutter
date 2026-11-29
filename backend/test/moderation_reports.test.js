@@ -6,7 +6,7 @@ import path from 'node:path';
 import test, { after, before, beforeEach } from 'node:test';
 import { assertFails, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { deleteApp, initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import { createMediaApp } from '../src/media/app.js';
 import { config } from '../src/media/config.js';
@@ -57,6 +57,10 @@ beforeEach(async () => {
   batch.set(db.doc('restaurants/restaurant-one'), {
     name: 'Public restaurant', verificationStatus: 'approved', description: 'Coffee and pastries',
     ownerUid: 'manager-one', managerUids: ['manager-one', 'manager-two'], evidence: 'exclude-me',
+  });
+  batch.set(db.doc('restaurants/publisher-restaurant'), {
+    name: 'Publisher restaurant', verificationStatus: 'approved',
+    ownerUid: 'manager-two', managerUids: ['manager-one', 'manager-two'],
   });
   batch.set(db.doc('restaurants/restaurant-one/reviews/personal-author'), {
     uid: profile.id, rating: 3, text: 'Public restaurant review',
@@ -129,6 +133,111 @@ test('invalid reasons, forged actors, mismatched parents, private accounts and r
   assert.equal((await db.doc('moderationReportLimits/reporter-one').get()).exists, false);
 });
 
+test('a user cannot report their own profile, post, comment, reply or reviews', async () => {
+  const ownPost = { type: 'post', id: 'personal-post' };
+  const ownReply = { type: 'comment', postId: post.id, id: 'personal-reply' };
+  const batch = db.batch();
+  batch.set(db.doc('posts/personal-post'), { authorUid: profile.id });
+  batch.set(db.doc(`posts/${post.id}/comments/${ownReply.id}`), {
+    uid: profile.id, parentId: comment.id, text: 'Reply',
+  });
+  await batch.commit();
+
+  for (const target of [profile, ownPost, comment, ownReply, restaurantReview, itemReview]) {
+    await assert.rejects(
+      reports.submit(profile.id, { target, reason: 'spam' }),
+      deniedWith(403, 'self_report_not_allowed'),
+    );
+  }
+  assert.deepEqual(await allReports(), []);
+  const quota = db.doc(`moderationReportLimits/${profile.id}`);
+  assert.equal((await quota.get()).exists, false);
+  await quota.set({ count: 10, expiresAt: Timestamp.fromMillis(Date.now() + 60_000) });
+  const before = (await quota.get()).data();
+  await assert.rejects(
+    reports.submit(profile.id, { target: ownPost, reason: 'spam' }),
+    deniedWith(403, 'self_report_not_allowed'),
+  );
+  await db.doc(`restaurants/${restaurant.id}/reviews/${profile.id}`).set({
+    rating: 3, text: 'Legacy review keyed by author UID',
+  });
+  await assert.rejects(
+    reports.submit(profile.id, { target: restaurantReview, reason: 'spam' }),
+    deniedWith(403, 'self_report_not_allowed'),
+  );
+  assert.deepEqual((await quota.get()).data(), before);
+});
+
+test('all authorized managers are denied reports on managed restaurant profiles and authored content', async () => {
+  const businessComment = { type: 'comment', postId: post.id, id: 'business-reply' };
+  const businessReview = { ...restaurantReview, id: 'business-review' };
+  const businessItemReview = { ...itemReview, id: 'business-item-review' };
+  const identity = { uid: 'publisher', authorRestaurantId: 'publisher-restaurant' };
+  const batch = db.batch();
+  batch.set(db.doc(`posts/${post.id}/comments/${businessComment.id}`), {
+    ...identity, parentId: comment.id, text: 'Restaurant reply',
+  });
+  batch.set(db.doc(`restaurants/${restaurant.id}/reviews/${businessReview.id}`), {
+    ...identity, rating: 4, text: 'Restaurant review',
+  });
+  batch.set(db.doc(`restaurants/${restaurant.id}/menuItemReviews/${businessItemReview.id}`), {
+    authorRestaurantId: identity.authorRestaurantId, itemId: itemReview.itemId,
+    rating: 4, text: 'Retained restaurant item review with uploader detached',
+  });
+  await batch.commit();
+
+  const targets = [restaurant, { ...restaurant, id: 'publisher-restaurant' }, post,
+    businessComment, businessReview, businessItemReview];
+  for (const manager of ['manager-one', 'manager-two']) {
+    for (const target of targets) {
+      await assert.rejects(
+        reports.submit(manager, { target, reason: 'spam' }),
+        deniedWith(403, 'self_report_not_allowed'),
+      );
+    }
+    assert.equal((await db.doc(`moderationReportLimits/${manager}`).get()).exists, false);
+  }
+  assert.deepEqual(await allReports(), []);
+
+  for (const target of targets) assert.deepEqual(await submit(target), { received: true });
+  assert.equal((await allReports()).length, targets.length);
+});
+
+test('restaurant mentions and parent ownership do not prevent reports on other people’s content', async () => {
+  const tagged = { type: 'post', id: 'customer-tagged-post' };
+  const personal = { type: 'post', id: 'other-manager-personal-post' };
+  const batch = db.batch();
+  batch.set(db.doc(`posts/${tagged.id}`), { authorUid: profile.id, businessRestaurantId: restaurant.id });
+  batch.set(db.doc(`posts/${personal.id}`), { authorUid: 'manager-two' });
+  await batch.commit();
+
+  for (const target of [tagged, personal, comment, restaurantReview, itemReview]) {
+    assert.deepEqual(await reports.submit('manager-one', { target, reason: 'spam' }), { received: true });
+  }
+  assert.equal((await allReports()).length, 5);
+});
+
+test('membership changes apply to new reports, while uploader ownership and historical acknowledgement persist', async () => {
+  const publisher = db.doc('restaurants/publisher-restaurant');
+  const newBusinessPost = { ...post, id: 'new-business-post' };
+  await db.doc(`posts/${newBusinessPost.id}`).set({
+    authorUid: 'manager-one', authorRestaurantId: publisher.id,
+  });
+  const send = (uid, target, reason = 'spam') => reports.submit(uid, { target, reason });
+  await assert.rejects(send('manager-two', post), deniedWith(403, 'self_report_not_allowed'));
+  await publisher.update({ managerUids: [] });
+  await assert.rejects(send('manager-one', post), deniedWith(403, 'self_report_not_allowed'));
+  assert.deepEqual(await send('manager-two', post), { received: true });
+  await publisher.update({ managerUids: ['manager-two'] });
+  await assert.rejects(send('manager-two', newBusinessPost), deniedWith(403, 'self_report_not_allowed'));
+  assert.deepEqual(await send('manager-two', post, 'other'), { received: true });
+  const [historical] = await allReports();
+  assert.equal(historical.target.id, post.id);
+  assert.equal(historical.reason, 'spam');
+  assert.equal((await db.doc('moderationReportLimits/manager-two').get()).get('count'), 1);
+  assert.equal((await db.doc('moderationReportLimits/manager-one').get()).exists, false);
+});
+
 test('concurrent duplicates keep the first record and retry after the target disappears', async () => {
   await Promise.all(Array.from({ length: 5 }, () => submit(post)));
   await db.doc('posts/post-example').delete();
@@ -195,7 +304,11 @@ test('HTTP report intake derives UID from verified authentication and keeps its 
     server = createMediaApp({
       config: settings, storage,
       services: {
-        verify: async token => token === 'test-token' ? { uid: 'verified-reporter' } : null,
+        verify: async token => ({
+          'test-token': { uid: 'verified-reporter' },
+          'publisher-token': { uid: 'manager-one' },
+          'manager-token': { uid: 'manager-two' },
+        })[token] ?? null,
         moderationReports: reports,
       },
     }).listen(0, '127.0.0.1');
@@ -210,6 +323,18 @@ test('HTTP report intake derives UID from verified authentication and keeps its 
     assert.equal((await send(null, request)).status, 401);
     assert.equal((await send('invalid', request)).status, 401);
     assert.equal((await send('test-token', { ...request, reporterUid: 'forged' })).status, 400);
+    assert.equal((await send('manager-token', { ...request, actorRestaurantId: restaurant.id })).status, 400);
+    for (const token of ['publisher-token', 'manager-token']) {
+      const denied = await send(token, request);
+      assert.equal(denied.status, 403);
+      assert.deepEqual(await denied.json(), {
+        error: "You can't report your own account or content.", errorCode: 'self_report_not_allowed',
+      });
+    }
+    assert.deepEqual(await allReports(), []);
+    for (const uid of ['manager-one', 'manager-two']) {
+      assert.equal((await db.doc(`moderationReportLimits/${uid}`).get()).exists, false);
+    }
     const response = await send('test-token', request);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { received: true });

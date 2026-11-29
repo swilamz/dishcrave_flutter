@@ -16,6 +16,7 @@ import 'profile_remote.dart';
 import 'social_models.dart';
 import 'data.dart';
 import 'restaurant_profile_repository.dart';
+import 'business_menu.dart';
 
 class SocialStore extends ChangeNotifier {
   SocialStore({this.directory, this.remotePosts, this.demoContent = false});
@@ -29,13 +30,23 @@ class SocialStore extends ChangeNotifier {
   bool businessContextLoading = false;
   bool profileResolving = false;
   int _profileSession = 0;
+  int get accountSessionVersion => _profileSession;
+  ({String uid, int session})? _confirmedBusinessMemberships;
   Object? businessContextError;
+
+  bool hasCurrentBusinessMemberships(String uid) =>
+      uid == profileUserId &&
+      !profileResolving &&
+      _confirmedBusinessMemberships == (uid: uid, session: _profileSession);
 
   RestaurantProfileData? managedBusiness(String? id) => managedBusinesses
       .where((r) => r.id == id && r.canManage(profileUserId))
       .firstOrNull;
   RestaurantProfileData? get activeBusiness =>
-      managedBusiness(_selectedBusinessId);
+      managedBusiness(_selectedBusinessId) ??
+      (accountKind == 'business' && managedBusinesses.length == 1
+          ? managedBusiness(managedBusinesses.single.id)
+          : null);
   bool get isBusinessContext =>
       accountKind == 'business' || activeBusiness != null;
   ({String? uid, String? restaurantId, bool business}) get authorContext => (
@@ -58,19 +69,13 @@ class SocialStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _selectDefaultBusiness() {
-    if (activeBusiness == null) {
-      _selectedBusinessId = accountKind == 'business'
-          ? _managedBusinesses.firstOrNull?.id
-          : null;
-    }
-  }
-
   void connectBusinessContext() {
     _businessSubscription?.cancel();
+    _confirmedBusinessMemberships = null;
     final uid = profileUserId;
     final remote = remotePosts;
     if (uid == null || remote == null || !_cloudId(uid)) return;
+    final session = _profileSession;
     businessContextLoading = true;
     businessContextError = null;
     notifyListeners();
@@ -80,8 +85,9 @@ class SocialStore extends ChangeNotifier {
         .snapshots(includeMetadataChanges: true)
         .listen(
           (snapshot) {
-            if (profileUserId != uid) return;
+            if (profileUserId != uid || _profileSession != session) return;
             if (snapshot.metadata.isFromCache) {
+              _confirmedBusinessMemberships = null;
               _managedBusinesses = const [];
               businessContextLoading = false;
               businessContextError = StateError(
@@ -97,13 +103,19 @@ class SocialStore extends ChangeNotifier {
                     .toList()
                   ..sort((a, b) => a.id.compareTo(b.id));
             _managedBusinesses = List.unmodifiable(rows);
-            _selectDefaultBusiness();
+            if (managedBusiness(_selectedBusinessId) == null) {
+              _selectedBusinessId = null;
+            }
             businessContextLoading = false;
             businessContextError = null;
+            _confirmedBusinessMemberships = snapshot.metadata.hasPendingWrites
+                ? null
+                : (uid: uid, session: session);
             notifyListeners();
           },
           onError: (Object error) {
-            if (profileUserId != uid) return;
+            if (profileUserId != uid || _profileSession != session) return;
+            _confirmedBusinessMemberships = null;
             _managedBusinesses = const [];
             businessContextLoading = false;
             businessContextError = error;
@@ -545,6 +557,7 @@ class SocialStore extends ChangeNotifier {
       bio = 'A little curiosity. A lot of good food.',
       avatar = '';
   String? error;
+  String? storyPublishErrorCode;
   final liked = <String>{},
       savedPosts = <String>{},
       following = <String>{},
@@ -597,6 +610,7 @@ class SocialStore extends ChangeNotifier {
     profileResolving = false;
     _businessSubscription?.cancel();
     _businessSubscription = null;
+    _confirmedBusinessMemberships = null;
     _managedBusinesses = const [];
     _selectedBusinessId = null;
     businessContextLoading = false;
@@ -894,26 +908,79 @@ class SocialStore extends ChangeNotifier {
 
   bool canPublishStory(String? uid, String? restaurantId) =>
       uid == profileUserId &&
+      !profileResolving &&
       (uid != null || remotePosts == null) &&
       (restaurantId == null
           ? !isBusinessContext
-          : managedBusiness(restaurantId) != null);
+          : !businessContextLoading &&
+                businessContextError == null &&
+                managedBusiness(restaurantId) != null);
+
+  bool _storyProductAvailable(RestaurantProfileData restaurant, String? id) {
+    if (id == null) return true;
+    final menu = restaurant.values['menuItems'];
+    return menu is List &&
+        menu.any((raw) {
+          final item = BusinessMenuItem.parse(raw);
+          return item?.id == id && item?.reviewStatus == 'approved';
+        });
+  }
 
   Future<bool> publish(FoodPost post, {String? expectedUid}) async {
     final uid = expectedUid ?? profileUserId;
+    storyPublishErrorCode = null;
     if (!canPublishStory(uid, post.authorRestaurantId)) return false;
+    final restaurant = managedBusiness(post.authorRestaurantId);
+    if (restaurant != null) {
+      if (post.businessRestaurantId != null || post.restaurantId != null) {
+        storyPublishErrorCode = 'business_story_restaurant_mismatch';
+        return false;
+      }
+      if (!_storyProductAvailable(restaurant, post.businessMenuItemId)) {
+        storyPublishErrorCode = 'story_menu_item_unavailable';
+        return false;
+      }
+    }
     if (remotePosts != null) {
+      final session = accountSessionVersion;
+      void checkSession() {
+        if (session != accountSessionVersion ||
+            !canPublishStory(uid, post.authorRestaurantId)) {
+          throw const MediaFailure('The story’s publishing identity changed.');
+        }
+        final current = managedBusiness(post.authorRestaurantId);
+        if (current != null &&
+            !_storyProductAvailable(current, post.businessMenuItemId)) {
+          throw const MediaFailure(
+            'Choose an item from this restaurant menu.',
+            code: 'story_menu_item_unavailable',
+          );
+        }
+      }
+
       try {
-        await remotePosts!.publish(post, (value) {
-          if (profileUserId != uid) return;
-          uploadProgress = value;
-          notifyListeners();
-        }, expectedUid: uid);
-        if (profileUserId != uid) return false;
+        await remotePosts!.publish(
+          post,
+          (value) {
+            if (profileUserId != uid || session != accountSessionVersion) {
+              return;
+            }
+            uploadProgress = value;
+            notifyListeners();
+          },
+          expectedUid: uid,
+          checkSession: checkSession,
+        );
+        if (profileUserId != uid || session != accountSessionVersion) {
+          return false;
+        }
         error = null;
         return true;
       } catch (failure) {
-        if (profileUserId != uid) return false;
+        if (profileUserId != uid || session != accountSessionVersion) {
+          return false;
+        }
+        storyPublishErrorCode = failure is MediaFailure ? failure.code : null;
         error = failure is MediaFailure
             ? failure.message
             : "Could not publish. Your draft is preserved; please retry.";
@@ -1038,7 +1105,6 @@ class SocialStore extends ChangeNotifier {
             profileComplete = remote.profileComplete;
             profilePending = !remote.profileComplete;
             accountKind = remote.accountKind;
-            _selectDefaultBusiness();
             if (remote.displayName.isNotEmpty) name = remote.displayName;
             if (remote.handle.isNotEmpty) handle = remote.handle;
             if (accountKind != 'business') {
@@ -1150,7 +1216,9 @@ class SocialStore extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    final kind = draft.kind == 'business' ? 'business' : 'reviewer';
+    final kind = accountKind == 'business' || draft.kind == 'business'
+        ? 'business'
+        : 'reviewer';
     final nextName = draft.displayName.trim().isEmpty
         ? name
         : draft.displayName.trim();
@@ -1176,7 +1244,6 @@ class SocialStore extends ChangeNotifier {
       return false;
     }
     accountKind = kind;
-    _selectDefaultBusiness();
     name = nextName;
     handle = nextHandle;
     bio = kind == 'business' ? '' : draft.bio.trim();
@@ -1193,7 +1260,6 @@ class SocialStore extends ChangeNotifier {
     if (!committed) {
       profileComplete = false;
       profilePending = true;
-      accountKind = '';
       notifyListeners();
       return false;
     }
@@ -1246,11 +1312,7 @@ class SocialStore extends ChangeNotifier {
     final id = profileUserId;
     final remote = directory;
     if (remote == null || id == null || !_cloudId(id)) return true;
-    final kind =
-        accountKind ??
-        (this.accountKind.isEmpty && draft.kind == 'business'
-            ? 'business'
-            : this.accountKind);
+    final kind = accountKind ?? this.accountKind;
     try {
       await remote.save(
         userId: id,

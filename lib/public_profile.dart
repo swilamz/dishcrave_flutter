@@ -182,7 +182,7 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
               Text('@${p['handle']}', textDirection: TextDirection.ltr),
               Text(p['bio']),
               StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance
+                stream: (store.remotePosts?.db ?? FirebaseFirestore.instance)
                     .collection('publicProfiles')
                     .doc(widget.uid)
                     .snapshots(),
@@ -242,22 +242,21 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
             ],
           ),
           action: switch ((store.remotePosts, store.profileUserId)) {
-            (final remote?, final uid?) => SafetyReportMenu(
-              target: ReportTarget.profile(widget.uid),
-              media: remote.media,
-              viewerUid: uid,
-              onBlock: uid == widget.uid
-                  ? null
-                  : () => showBlockConfirmation(
-                      context,
-                      BlockedAccount(
-                        widget.uid,
-                        name: p['name'] as String? ?? '',
-                        handle: p['handle'] as String? ?? '',
-                      ),
-                      viewerUid: uid,
-                    ),
-            ),
+            (final remote?, final uid?) when uid != widget.uid =>
+              SafetyReportMenu(
+                target: ReportTarget.profile(widget.uid),
+                media: remote.media,
+                viewerUid: uid,
+                onBlock: () => showBlockConfirmation(
+                  context,
+                  BlockedAccount(
+                    widget.uid,
+                    name: p['name'] as String? ?? '',
+                    handle: p['handle'] as String? ?? '',
+                  ),
+                  viewerUid: uid,
+                ),
+              ),
             _ => null,
           },
         );

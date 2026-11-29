@@ -98,6 +98,22 @@ void main() {
     expect(restored.businessRestaurantId, 'another-restaurant');
   });
 
+  test('a branded product roundtrips without a restaurant tag', () {
+    final original = FoodPost(
+      id: 'branded-product',
+      author: 'manager',
+      authorRestaurantId: 'cafe',
+      businessMenuItemId: 'flat-white',
+      caption: 'New menu',
+      category: 'Coffee',
+      media: 'local-media:picture',
+    );
+    final restored = FoodPost.fromJson(original.toJson());
+    expect(restored.authorRestaurantId, 'cafe');
+    expect(restored.businessRestaurantId, isNull);
+    expect(restored.businessMenuItemId, 'flat-white');
+  });
+
   testWidgets(
     'business actor exposes live name and logo and never a login fallback',
     (tester) async {

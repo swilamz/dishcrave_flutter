@@ -161,9 +161,20 @@ class SocialActorIdentity {
     if (id == null) {
       if (uid.isNotEmpty) await openUserProfile(context, uid);
     } else if (business != null) {
+      final remote = SocialScope.maybeOf(context)?.remotePosts;
       await Navigator.push<void>(
         context,
-        MaterialPageRoute(builder: (_) => RestaurantBusinessProfile(id: id)),
+        MaterialPageRoute(
+          builder: (_) => RestaurantBusinessProfile(
+            id: id,
+            repository: remote == null
+                ? null
+                : FirestoreRestaurantProfileRepository(
+                    db: remote.db,
+                    media: remote.media,
+                  ),
+          ),
+        ),
       );
     }
   }

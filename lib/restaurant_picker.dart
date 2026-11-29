@@ -7,17 +7,34 @@ import 'l10n/app_localizations.dart';
 import 'restaurant_profile_repository.dart';
 
 List<BusinessMenuItem> restaurantItems(RestaurantProfileData r) =>
-    (r.values['menuItems'] as List? ?? const [])
+    (r.values['menuItems'] is List ? r.values['menuItems'] as List : const [])
         .map(BusinessMenuItem.parse)
         .whereType<BusinessMenuItem>()
+        .where((item) => item.reviewStatus == 'approved')
         .toList();
 
 bool restaurantMatches(RestaurantProfileData r, String query) {
   if (!r.discoverable) return false;
   final q = query.trim().toLowerCase();
-  return '${r.name} ${r.text('nameAr')} ${r.category} ${r.location} ${restaurantItems(r).map((i) => i.name).join(' ')}'
-      .toLowerCase()
-      .contains(q);
+  if (q.isEmpty) return true;
+  final text = [
+    r.name,
+    r.text('nameAr'),
+    r.category,
+    r.text('cuisine'),
+    r.location,
+    for (final key in [
+      'addressAr',
+      'branch',
+      'neighborhood',
+      'neighbourhood',
+      'district',
+      'city',
+    ])
+      r.text(key),
+  ].join(' ').toLowerCase();
+  return text.contains(q) ||
+      restaurantItems(r).any((item) => item.name.toLowerCase().contains(q));
 }
 
 Future<RestaurantProfileData?> pickRestaurant(

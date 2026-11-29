@@ -1,6 +1,6 @@
+import 'business_profile_switcher.dart';
 import 'social_connections.dart';
 import 'business.dart';
-import 'restaurant_logo.dart';
 import 'restaurant_profile_repository.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -276,7 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           );
         }
       case 'switch':
-        await _openProfileSwitcher(context, s);
+        await showProfileSwitcher(context);
       case 'intro':
         await s.resetOnboarding();
       case 'signout':
@@ -308,54 +308,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
     }
   }
-
-  Future<void> _openProfileSwitcher(BuildContext context, SocialStore s) =>
-      showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (sheetContext) {
-          final store = SocialScope.of(sheetContext);
-          final l = AppLocalizations.of(sheetContext);
-          void choose(String? restaurantId) {
-            store.selectBusiness(restaurantId);
-            Navigator.pop(sheetContext);
-          }
-
-          return SafeArea(
-            top: false,
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              children: [
-                if (s.accountKind != 'business')
-                  ListTile(
-                    leading: const BrandIcon(Icons.person_outline),
-                    title: Text(l.ownerCustomerProfile),
-                    trailing: store.isBusinessContext
-                        ? null
-                        : const BrandIcon(Icons.check),
-                    onTap: () => choose(null),
-                  ),
-                for (final restaurant in store.managedBusinesses)
-                  ListTile(
-                    leading: RestaurantLogo(
-                      restaurant,
-                      size: 44,
-                      radius: 12,
-                      decodeWidth: 132,
-                    ),
-                    title: Text(restaurant.name),
-                    trailing: store.activeBusiness?.id == restaurant.id
-                        ? const BrandIcon(Icons.check)
-                        : null,
-                    onTap: () => choose(restaurant.id),
-                  ),
-              ],
-            ),
-          );
-        },
-      );
 
   Widget _menuRow(
     BuildContext sheetContext,

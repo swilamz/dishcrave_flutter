@@ -5,6 +5,7 @@ import 'package:dishcrave_flutter/app_preferences.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/local_media_client.dart';
 import 'package:dishcrave_flutter/safety_report.dart';
+import 'package:dishcrave_flutter/social_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -178,10 +179,50 @@ void main() {
     },
   );
 
-  testWidgets('attached report sheet cannot send from a replacement account', (
+  for (final (language, message) in [
+    ('en', "You can't report your own account or content."),
+    ('ar', 'لا يمكنك الإبلاغ عن حسابك أو المحتوى الخاص بك.'),
+  ]) {
+    testWidgets(
+      'a rejected self-report displays the localized error in $language',
+      (tester) async {
+        await tester.pumpWidget(
+          host(
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showSafetyReport(
+                  context,
+                  ReportType.post,
+                  (_, _) async => throw const MediaFailure(
+                    'This report is not allowed.',
+                    code: 'self_report_not_allowed',
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+            language: language,
+          ),
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        final strings = AppLocalizations.of(
+          tester.element(find.byType(RadioGroup<String>)),
+        );
+        await tapVisible(tester, find.text(strings.safetyReasonPrivacy));
+        await tapVisible(tester, find.text(strings.safetySendReport));
+        expect(find.text(message), findsOneWidget);
+        expect(find.text(strings.safetyReportReceived), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('account switch permanently invalidates an open report sheet', (
     tester,
   ) async {
     var uid = 'viewer';
+    final store = SocialStore()..profileUserId = uid;
+    addTearDown(store.dispose);
     final requests = <http.Request>[];
     final media = LocalMediaClient(
       baseUrl: 'https://media.example.test',
@@ -193,11 +234,17 @@ void main() {
       }),
     );
     await tester.pumpWidget(
-      host(
-        SafetyReportMenu(
-          target: const ReportTarget.comment('reply', 'post'),
-          media: media,
-          viewerUid: uid,
+      SocialScope(
+        store: store,
+        child: host(
+          Builder(
+            builder: (context) => SafetyReportMenu(
+              target: const ReportTarget.comment('reply', 'post'),
+              authorUid: 'comment-author',
+              media: media,
+              viewerUid: SocialScope.of(context).profileUserId!,
+            ),
+          ),
         ),
       ),
     );
@@ -207,15 +254,29 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('Privacy violation'));
     uid = 'second-viewer';
-    await tapVisible(tester, find.text('Send report'));
-    expect(requests, isEmpty);
-    expect(
-      find.text(
-        'Couldn’t send your report. Check your connection and try again.',
-      ),
-      findsOneWidget,
+    store
+      ..clearAccount()
+      ..profileUserId = uid
+      ..dismissError();
+    await tester.pumpAndSettle();
+    final strings = AppLocalizations.of(
+      tester.element(find.byType(RadioGroup<String>)),
     );
+    expect(requests, isEmpty);
+    expect(find.text(strings.safetyBlockAccountChanged), findsOneWidget);
+    final send = find.widgetWithText(FilledButton, strings.safetySendReport);
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
     uid = 'viewer';
+    store
+      ..clearAccount()
+      ..profileUserId = uid
+      ..dismissError();
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
+    await tapVisible(tester, find.byIcon(Icons.close));
+    await tapVisible(tester, find.byTooltip('More actions'));
+    await tapVisible(tester, find.text('Report'));
+    await tapVisible(tester, find.text('Privacy violation'));
     await tapVisible(tester, find.text('Send report'));
     expect(requests.single.url.path, '/v1/safety/reports');
     expect(jsonDecode(requests.single.body), {

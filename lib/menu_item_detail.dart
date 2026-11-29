@@ -226,6 +226,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
   Widget _review(String id, Map<String, dynamic> d) {
     final name = d['name'] as String? ?? '';
     final uid = d['uid'] as String? ?? '';
+    final authorRestaurantId = d['authorRestaurantId'] as String?;
     final rating = (d['rating'] as num?)?.toInt() ?? 0;
     final comment = d['text'] as String? ?? '';
     final timestamp = d['createdAt'];
@@ -237,7 +238,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
     return SocialActor(
       uid: uid,
       name: name,
-      restaurantId: d['authorRestaurantId'] as String?,
+      restaurantId: authorRestaurantId,
       builder: (context, actor) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
@@ -316,6 +317,8 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                 ),
                 media: remote.media,
                 viewerUid: viewer,
+                authorUid: uid,
+                authorRestaurantId: authorRestaurantId,
               ),
           ],
         ),

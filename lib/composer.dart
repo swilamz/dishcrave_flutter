@@ -2,7 +2,7 @@ import 'account_closure_device.dart';
 import 'restaurant_picker.dart';
 import 'menu_item_detail.dart';
 import 'restaurant_profile_repository.dart';
-import 'restaurant_logo.dart';
+import 'business_story_details.dart';
 
 import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
@@ -95,8 +95,10 @@ class _CreateScreenState extends State<CreateScreen>
   int draftEpoch = 0;
   bool draftLoaded = false,
       restoringDraft = false,
-      legacyDraftAvailable = false;
+      legacyDraftAvailable = false,
+      mismatchedDraft = false;
   late final businessAuthor = widget.businessAuthor;
+  int? businessSession;
   String? get authorId => businessAuthor?.restaurantId;
   String? get draftKey => switch (draftOwner) {
     final uid? =>
@@ -110,17 +112,23 @@ class _CreateScreenState extends State<CreateScreen>
       location.text.isNotEmpty ||
       media.isNotEmpty ||
       businessRestaurantId != null ||
+      businessMenuItemId != null ||
       category != 'Pasta';
 
   bool sameDraft(int epoch) => mounted && draftEpoch == epoch;
+  bool canUseDraft(SocialStore store) =>
+      !mismatchedDraft &&
+      (authorId == null || businessSession == store.accountSessionVersion) &&
+      store.canPublishStory(draftOwner, authorId);
+
   bool mayEdit(int epoch) =>
-      sameDraft(epoch) &&
-      SocialScope.read(context).canPublishStory(draftOwner, authorId);
+      sameDraft(epoch) && canUseDraft(SocialScope.read(context));
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final store = SocialScope.of(context);
+    if (businessAuthor != null) businessSession ??= store.accountSessionVersion;
     final owner = businessAuthor?.uid ?? store.profileUserId;
     if (!draftLoaded || draftOwner != owner) {
       saveDraft(immediately: true);
@@ -136,7 +144,7 @@ class _CreateScreenState extends State<CreateScreen>
       businessRestaurantId = null;
       businessMenuItemId = null;
       selectedRestaurant = null;
-      busy = previewing = legacyDraftAvailable = false;
+      busy = previewing = legacyDraftAvailable = mismatchedDraft = false;
       publishError = null;
       draftOwner = owner;
       draftLoaded = true;
@@ -154,7 +162,11 @@ class _CreateScreenState extends State<CreateScreen>
       legacyDraftAvailable = prefs.containsKey('mediaDraft.$owner');
       if (raw != null) {
         final draft = jsonDecode(raw) as Map<String, dynamic>;
-        if (draft['authorRestaurantId'] == authorId) applyDraft(draft);
+        if (draft['authorRestaurantId'] == authorId) {
+          applyDraft(draft);
+        } else {
+          mismatchedDraft = true;
+        }
       }
     } catch (_) {
       /* An unreadable draft must not block creating a new one. */
@@ -174,10 +186,16 @@ class _CreateScreenState extends State<CreateScreen>
     draftPostId = legacy ? null : value['id'];
     caption.text = value['caption'] ?? '';
     tags.text = value['tags'] ?? '';
-    location.text = value['location'] ?? '';
+    location.text = authorId == null ? value['location'] ?? '' : '';
     category = value['category'] ?? 'Pasta';
-    businessRestaurantId = value['businessRestaurantId'];
-    businessMenuItemId = value['businessMenuItemId'];
+    final tag = value['businessRestaurantId'];
+    final menuRestaurant = value['menuItemRestaurantId'] ?? tag;
+    businessRestaurantId = authorId == null ? tag : null;
+    businessMenuItemId =
+        authorId == null ||
+            (menuRestaurant == authorId && (tag == null || tag == authorId))
+        ? value['businessMenuItemId']
+        : null;
     media
       ..clear()
       ..addAll(attachments);
@@ -226,7 +244,12 @@ class _CreateScreenState extends State<CreateScreen>
       final raw = prefs.getString(oldKey);
       if (key == null || raw == null || !mayEdit(epoch) || hasDraft) return;
       restoringDraft = true;
-      applyDraft(jsonDecode(raw) as Map<String, dynamic>, legacy: true);
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final formerAuthor = decoded['authorRestaurantId'];
+      if (formerAuthor != null && formerAuthor != authorId) {
+        throw StateError('The saved draft belongs to another restaurant.');
+      }
+      applyDraft(decoded, legacy: true);
       await writeDraft(key, draftOwner!, draftSnapshot());
       await prefs.remove(oldKey);
       if (sameDraft(epoch)) {
@@ -249,6 +272,8 @@ class _CreateScreenState extends State<CreateScreen>
     'category': category,
     'businessRestaurantId': businessRestaurantId,
     'businessMenuItemId': businessMenuItemId,
+    if (authorId != null && businessMenuItemId != null)
+      'menuItemRestaurantId': authorId,
     'media': media.map((m) => m.toJson()).toList(),
   });
 
@@ -262,7 +287,7 @@ class _CreateScreenState extends State<CreateScreen>
   }
 
   void saveDraft({bool immediately = false}) {
-    if (restoringDraft) return;
+    if (restoringDraft || mismatchedDraft) return;
     draftTimer?.cancel();
     final owner = draftOwner;
     final key = draftKey;
@@ -467,12 +492,18 @@ class _CreateScreenState extends State<CreateScreen>
       notice(context, AppLocalizations.of(context).completion3);
       return;
     }
+    if (!checkBusinessProduct(author)) return;
     FocusScope.of(context).unfocus();
     setState(() => previewing = true);
     final previewMedia = List<PostMedia>.of(media);
     final previewCaption = caption.text;
     final previewCategory = category;
     final previewTag = selectedRestaurant?.name;
+    final previewProduct = author == null
+        ? null
+        : restaurantItems(author)
+              .where((item) => item.id == businessMenuItemId)
+              .firstOrNull;
     final accepted = await showModalBottomSheet<bool>(
       context: context,
       useSafeArea: true,
@@ -499,7 +530,7 @@ class _CreateScreenState extends State<CreateScreen>
                 ),
                 const SizedBox(height: 16),
                 if (author != null) ...[
-                  _PostingRestaurant(author),
+                  StoryRestaurantIdentity(author),
                   const SizedBox(height: 8),
                 ],
                 ClipRRect(
@@ -518,6 +549,10 @@ class _CreateScreenState extends State<CreateScreen>
                     color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
+                if (previewProduct != null) ...[
+                  const SizedBox(height: 8),
+                  Text(previewProduct.name),
+                ],
                 const SizedBox(height: 16),
                 Text(
                   AppLocalizations.of(context).completion49,
@@ -547,6 +582,7 @@ class _CreateScreenState extends State<CreateScreen>
       notice(context, l.storyBusinessUnavailable);
       return;
     }
+    if (!checkBusinessProduct(store.managedBusiness(authorId))) return;
     setState(() {
       busy = true;
       publishError = null;
@@ -576,6 +612,11 @@ class _CreateScreenState extends State<CreateScreen>
       if (sameDraft(epoch)) setState(() => busy = false);
       return;
     }
+    final currentBusiness = store.managedBusiness(authorId);
+    if (!checkBusinessProduct(currentBusiness)) {
+      setState(() => busy = false);
+      return;
+    }
     final saved = await store.publish(
       FoodPost(
         id: postId,
@@ -586,9 +627,11 @@ class _CreateScreenState extends State<CreateScreen>
             '${caption.text.trim()}${hashtags.isEmpty ? '' : '\n$hashtags'}',
         category: category,
         restaurantId: null,
-        businessRestaurantId: businessRestaurantId,
+        businessRestaurantId: currentBusiness == null
+            ? businessRestaurantId
+            : null,
         businessMenuItemId: businessMenuItemId,
-        location: location.text.trim(),
+        location: currentBusiness?.storyLocation ?? location.text.trim(),
         local: true,
         createdAt: DateTime.now(),
       ),
@@ -602,7 +645,11 @@ class _CreateScreenState extends State<CreateScreen>
     if (!saved) {
       setState(() {
         busy = false;
-        publishError = store.error ?? l.storyPublishError;
+        publishError = switch (store.storyPublishErrorCode) {
+          'story_menu_item_unavailable' => l.itemUnavailable,
+          'business_story_restaurant_mismatch' => l.storyBusinessUnavailable,
+          _ => store.error ?? l.storyPublishError,
+        };
       });
       return;
     }
@@ -632,16 +679,34 @@ class _CreateScreenState extends State<CreateScreen>
     widget.onPublished();
   }
 
+  bool checkBusinessProduct(RestaurantProfileData? restaurant) {
+    if (restaurant == null ||
+        businessMenuItemId == null ||
+        restaurantItems(restaurant)
+            .any((item) => item.id == businessMenuItemId)) {
+      return true;
+    }
+    setState(() => businessMenuItemId = null);
+    saveDraft();
+    notice(context, AppLocalizations.of(context).itemUnavailable);
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = SocialScope.of(context);
     final l = AppLocalizations.of(context);
     final author = store.managedBusiness(authorId);
-    if (!store.canPublishStory(draftOwner, authorId)) {
+    if (!canUseDraft(store)) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(l.storyBusinessUnavailable, textAlign: TextAlign.center),
+          child: Text(
+            mismatchedDraft
+                ? l.storyDraftIdentityMismatch
+                : l.storyBusinessUnavailable,
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }
@@ -658,21 +723,25 @@ class _CreateScreenState extends State<CreateScreen>
     padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
     children: [
       Text(
-        AppLocalizations.of(context).storyHeading,
+        author == null
+            ? AppLocalizations.of(context).storyHeading
+            : AppLocalizations.of(context).storyBusinessHeading,
         style: Theme.of(context).textTheme.headlineMedium!
             .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
       ),
-      const SizedBox(height: 8),
-      Text(
-        AppLocalizations.of(context).storyBody,
-        style: TextStyle(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          height: 1.5,
+      if (author == null) ...[
+        const SizedBox(height: 8),
+        Text(
+          AppLocalizations.of(context).storyBody,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            height: 1.5,
+          ),
         ),
-      ),
+      ],
       if (author != null) ...[
         const SizedBox(height: 16),
-        _PostingRestaurant(author),
+        StoryRestaurantIdentity(author),
       ],
       if (legacyDraftAvailable && !hasDraft)
         Align(
@@ -856,7 +925,9 @@ class _CreateScreenState extends State<CreateScreen>
         maxLength: 2000,
         decoration: InputDecoration(
           labelText: AppLocalizations.of(context).ui99,
-          hintText: AppLocalizations.of(context).ui84,
+          hintText: author == null
+              ? AppLocalizations.of(context).ui84
+              : AppLocalizations.of(context).storyBusinessCaption,
         ),
       ),
       const SizedBox(height: 12),
@@ -882,72 +953,37 @@ class _CreateScreenState extends State<CreateScreen>
               },
       ),
       const SizedBox(height: 16),
-      ListTile(
-        key: const ValueKey('composer-restaurant'),
-        tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-        ),
-        leading: Icon(
-          Icons.storefront_outlined,
-          color: Theme.of(context).colorScheme.tertiary,
-        ),
-        title: Text(
-          selectedRestaurant?.name ??
-              AppLocalizations.of(context).dirChooseRestaurant,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: selectedRestaurant == null
-            ? Text(AppLocalizations.of(context).dirGeneralPost)
-            : Text(
-                selectedRestaurant!.location,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-        trailing: businessRestaurantId == null
-            ? const Icon(Icons.search)
-            : IconButton(
-                tooltip: AppLocalizations.of(context).dirRemove,
-                onPressed: busy
-                    ? null
-                    : () {
-                        setState(() {
-                          businessRestaurantId = null;
-                          businessMenuItemId = null;
-                          selectedRestaurant = null;
-                        });
-                        saveDraft();
-                      },
-                icon: const Icon(Icons.close),
-              ),
-        onTap: busy
-            ? null
-            : () async {
-                final epoch = draftEpoch;
-                final row = await pickRestaurant(
-                  context,
-                  selectedId: businessRestaurantId,
-                );
-                if (row == null || !mayEdit(epoch)) return;
-                setState(() {
-                  selectedRestaurant = row;
-                  businessRestaurantId = row.id;
-                  businessMenuItemId = null;
-                });
-                saveDraft();
-              },
-      ),
-      if (selectedRestaurant != null) ...[
-        const SizedBox(height: 16),
-        ListTile(
+      if (author != null)
+        StoryProductField(
           key: const ValueKey('composer-item'),
+          restaurant: author,
+          selectedId: businessMenuItemId,
+          onChanged: busy
+              ? null
+              : (id) {
+                  if (!mayEdit(draftEpoch) || busy || previewing) return;
+                  final current = store.managedBusiness(authorId);
+                  if (id != null &&
+                      (current == null ||
+                          !restaurantItems(current)
+                              .any((item) => item.id == id))) {
+                    notice(
+                      context,
+                      AppLocalizations.of(context).itemUnavailable,
+                    );
+                    return;
+                  }
+                  setState(() => businessMenuItemId = id);
+                  saveDraft();
+                },
+        ),
+      if (author == null) ...[
+        ListTile(
+          key: const ValueKey('composer-restaurant'),
           tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
-            vertical: 4,
+            vertical: 8,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -955,22 +991,35 @@ class _CreateScreenState extends State<CreateScreen>
               color: Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
-          leading: const Icon(Icons.restaurant_outlined),
-          title: Text(
-            restaurantItems(selectedRestaurant!)
-                    .where((i) => i.id == businessMenuItemId)
-                    .firstOrNull
-                    ?.name ??
-                AppLocalizations.of(context).dirMenuItem,
+          leading: Icon(
+            Icons.storefront_outlined,
+            color: Theme.of(context).colorScheme.tertiary,
           ),
-          trailing: businessMenuItemId == null
+          title: Text(
+            selectedRestaurant?.name ??
+                AppLocalizations.of(context).dirChooseRestaurant,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: selectedRestaurant == null
+              ? Text(AppLocalizations.of(context).dirGeneralPost)
+              : Text(
+                  selectedRestaurant!.location,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+          trailing: businessRestaurantId == null
               ? const Icon(Icons.search)
               : IconButton(
-                  tooltip: AppLocalizations.of(context).cancel,
+                  tooltip: AppLocalizations.of(context).dirRemove,
                   onPressed: busy
                       ? null
                       : () {
-                          setState(() => businessMenuItemId = null);
+                          setState(() {
+                            businessRestaurantId = null;
+                            businessMenuItemId = null;
+                            selectedRestaurant = null;
+                          });
                           saveDraft();
                         },
                   icon: const Icon(Icons.close),
@@ -979,56 +1028,109 @@ class _CreateScreenState extends State<CreateScreen>
               ? null
               : () async {
                   final epoch = draftEpoch;
-                  final restaurant = selectedRestaurant!;
-                  final item = await pickMenuItem(
+                  final row = await pickRestaurant(
                     context,
-                    restaurant,
-                    selectedId: businessMenuItemId,
+                    selectedId: businessRestaurantId,
                   );
-                  if (item != null &&
-                      mayEdit(epoch) &&
-                      selectedRestaurant?.id == restaurant.id) {
-                    setState(() => businessMenuItemId = item.id);
-                    saveDraft();
-                  }
+                  if (row == null || !mayEdit(epoch)) return;
+                  setState(() {
+                    selectedRestaurant = row;
+                    businessRestaurantId = row.id;
+                    businessMenuItemId = null;
+                  });
+                  saveDraft();
                 },
         ),
-        if (authorId == null &&
-            !store.isBusinessContext &&
-            businessMenuItemId != null)
-          TextButton.icon(
-            onPressed: busy
-                ? null
-                : () {
-                    saveDraft(immediately: true);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => MenuItemDetail(
-                          restaurantId: businessRestaurantId!,
-                          itemId: businessMenuItemId!,
-                        ),
-                      ),
-                    );
-                  },
-            icon: Icon(
-              Icons.rate_review_outlined,
-              color: Theme.of(context).colorScheme.tertiary,
+        if (selectedRestaurant != null) ...[
+          const SizedBox(height: 16),
+          ListTile(
+            key: const ValueKey('composer-item'),
+            tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 4,
             ),
-            label: Text(AppLocalizations.of(context).itemWriteReview),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+            leading: const Icon(Icons.restaurant_outlined),
+            title: Text(
+              restaurantItems(selectedRestaurant!)
+                      .where((i) => i.id == businessMenuItemId)
+                      .firstOrNull
+                      ?.name ??
+                  AppLocalizations.of(context).dirMenuItem,
+            ),
+            trailing: businessMenuItemId == null
+                ? const Icon(Icons.search)
+                : IconButton(
+                    tooltip: AppLocalizations.of(context).cancel,
+                    onPressed: busy
+                        ? null
+                        : () {
+                            setState(() => businessMenuItemId = null);
+                            saveDraft();
+                          },
+                    icon: const Icon(Icons.close),
+                  ),
+            onTap: busy
+                ? null
+                : () async {
+                    final epoch = draftEpoch;
+                    final restaurant = selectedRestaurant!;
+                    final item = await pickMenuItem(
+                      context,
+                      restaurant,
+                      selectedId: businessMenuItemId,
+                    );
+                    if (item != null &&
+                        mayEdit(epoch) &&
+                        selectedRestaurant?.id == restaurant.id) {
+                      setState(() => businessMenuItemId = item.id);
+                      saveDraft();
+                    }
+                  },
           ),
-      ],
-      const SizedBox(height: 16),
-      TextField(
-        enabled: !busy,
-        controller: location,
-        textInputAction: TextInputAction.next,
-        maxLength: 100,
-        decoration: InputDecoration(
-          labelText: AppLocalizations.of(context).ui39,
-          hintText: AppLocalizations.of(context).ui45,
+          if (authorId == null &&
+              !store.isBusinessContext &&
+              businessMenuItemId != null)
+            TextButton.icon(
+              onPressed: busy
+                  ? null
+                  : () {
+                      saveDraft(immediately: true);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => MenuItemDetail(
+                            restaurantId: businessRestaurantId!,
+                            itemId: businessMenuItemId!,
+                          ),
+                        ),
+                      );
+                    },
+              icon: Icon(
+                Icons.rate_review_outlined,
+                color: Theme.of(context).colorScheme.tertiary,
+              ),
+              label: Text(AppLocalizations.of(context).itemWriteReview),
+            ),
+        ],
+        const SizedBox(height: 16),
+        TextField(
+          enabled: !busy,
+          controller: location,
+          textInputAction: TextInputAction.next,
+          maxLength: 100,
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).ui39,
+            hintText: AppLocalizations.of(context).ui45,
+          ),
         ),
-      ),
+      ],
       const SizedBox(height: 16),
       TextField(
         enabled: !busy,
@@ -1059,26 +1161,6 @@ class _CreateScreenState extends State<CreateScreen>
           busy
               ? AppLocalizations.of(context).preparing
               : AppLocalizations.of(context).previewPost,
-        ),
-      ),
-    ],
-  );
-}
-
-class _PostingRestaurant extends StatelessWidget {
-  const _PostingRestaurant(this.restaurant);
-
-  final RestaurantProfileData restaurant;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      RestaurantLogo(restaurant, size: 38, radius: 10, decodeWidth: 114),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Text(
-          AppLocalizations.of(context).storyPostingAs(restaurant.name),
-          style: Theme.of(context).textTheme.titleSmall,
         ),
       ),
     ],

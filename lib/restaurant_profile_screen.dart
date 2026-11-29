@@ -9,7 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart'
     show SliverGridLayout, SliverConstraints;
 import 'package:intl/intl.dart' show NumberFormat;
-import 'package:url_launcher/url_launcher.dart';
+
+import 'restaurant_directions.dart';
 
 import 'l10n/app_localizations.dart';
 import 'post_engagement.dart';
@@ -176,7 +177,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
     try {
       final opened =
           await (widget.openDirections?.call(uri) ??
-              launchUrl(uri, mode: LaunchMode.externalApplication));
+              launchRestaurantDirections(uri));
       if (!opened) throw StateError('Maps unavailable');
       // Analytics are best effort, never a precondition for opening Maps.
       if (originalUid != null) {
@@ -371,10 +372,13 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                     ],
                                   ),
                                 ),
-                                if ((repo, uid) case (
-                                  FirestoreRestaurantProfileRepository source,
-                                  final viewer?,
-                                ))
+                                if ((repo, uid)
+                                    case (
+                                      FirestoreRestaurantProfileRepository
+                                      source,
+                                      final viewer?,
+                                    )
+                                    when !owner)
                                   SafetyReportMenu(
                                     target: ReportTarget.restaurant(r.id),
                                     media: source.media,
@@ -796,6 +800,8 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 target: ReportTarget.restaurantReview(review.id, widget.id),
                 media: source.media,
                 viewerUid: viewer,
+                authorUid: review.uid,
+                authorRestaurantId: review.authorRestaurantId,
               ),
           ],
         ),

@@ -667,6 +667,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get storyBody => 'أول لقمة. أجمل ضوء. رؤيتك الخاصة.';
 
   @override
+  String get storyBusinessHeading => 'أنشئ قصة لمطعمك';
+
+  @override
+  String get storyBusinessCaption =>
+      'اعرض طبقًا، شارك عرضًا، أو أعلن عن جديد مطعمك.';
+
+  @override
+  String get storyTagProduct => 'أضف صنفًا من القائمة (اختياري)';
+
+  @override
+  String get storyLocationMissing => 'لم يضف هذا المطعم موقعًا عامًا بعد.';
+
+  @override
+  String get storyChooseBusiness => 'اختر مطعمًا تديره';
+
+  @override
+  String get storyDraftIdentityMismatch =>
+      'هذه المسودة مرتبطة بهوية نشر أخرى، وقد احتفظنا بها.';
+
+  @override
+  String get storyLegacyTagRemoval =>
+      'سيؤدي حفظ التعديل إلى إزالة إشارة المطعم السابقة من هذه القصة.';
+
+  @override
   String get addStory => 'أضف قصة';
 
   @override
@@ -2594,8 +2618,56 @@ class AppLocalizationsAr extends AppLocalizations {
   String get itemReviewCount => 'تقييمات';
 
   @override
-  String get dirMapHint =>
-      'افتح عنوان المطعم الموثق في الخرائط. نعرض نقاطًا دقيقة فقط عند التحقق من الإحداثيات.';
+  String get mapZoomIn => 'تكبير الخريطة';
+
+  @override
+  String get mapZoomOut => 'تصغير الخريطة';
+
+  @override
+  String get mapReset => 'عرض المطاعم على الخريطة';
+
+  @override
+  String get mapTilesUnavailable =>
+      'الخريطة غير متاحة مؤقتًا. يمكنك تصفح المطاعم.';
+
+  @override
+  String get mapRestaurantsError => 'تعذّر تحميل المطاعم.';
+
+  @override
+  String get mapCachedRestaurants =>
+      'تُعرض نتائج الخريطة المحفوظة، وقد تكون قديمة.';
+
+  @override
+  String get mapNoResults => 'لا توجد مطاعم تطابق خيارات البحث.';
+
+  @override
+  String get mapNoPins => 'ستظهر علامات المطاعم بعد التحقق من مواقعها.';
+
+  @override
+  String get mapLoadingRestaurants => 'جارٍ تحميل المطاعم';
+
+  @override
+  String get mapBrowseRestaurants => 'تصفح المطاعم';
+
+  @override
+  String get mapClosePreview => 'إغلاق معاينة المطعم';
+
+  @override
+  String get mapViewRestaurant => 'عرض المطعم';
+
+  @override
+  String mapGroupedPins(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مطعم في هذا الموقع',
+      many: '$count مطعمًا في هذا الموقع',
+      few: '$count مطاعم في هذا الموقع',
+      two: 'مطعمان في هذا الموقع',
+      one: 'مطعم واحد في هذا الموقع',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get dirPlaces => 'أماكن تستحق الزيارة';
@@ -2774,6 +2846,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get safetyReportUnavailable => 'لم يعد هذا المحتوى متاحًا للإبلاغ.';
+
+  @override
+  String get safetyReportOwnContent =>
+      'لا يمكنك الإبلاغ عن حسابك أو المحتوى الخاص بك.';
+
+  @override
+  String get safetyReportIdentityUnavailable =>
+      'تعذّر التحقق من صلاحياتك لإدارة المطعم. حاول مجددًا عند الاتصال بالإنترنت.';
 
   @override
   String get safetyReasonSpam => 'محتوى مزعج أو مضلّل';

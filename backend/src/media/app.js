@@ -293,7 +293,12 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.get('/v1/profiles/:uid', route(async(req,res)=>res.json(await services.publicProfile(req.params.uid, req.user.uid))));
   app.patch('/v1/posts/:postId', route(async (req,res) => {
-    const schema = publishSchema.omit({mediaIds:true,authorRestaurantId:true}).extend({expectedRevision:z.number().int().min(0)});
+    const schema = publishSchema.omit({mediaIds:true,authorRestaurantId:true}).extend({
+      expectedRevision:z.number().int().min(0),
+      restaurantId: publishSchema.shape.restaurantId.removeDefault().optional(),
+      businessRestaurantId: publishSchema.shape.businessRestaurantId.removeDefault().optional(),
+      businessMenuItemId: publishSchema.shape.businessMenuItemId.removeDefault().optional(),
+    });
     const parsed = schema.safeParse(req.body);
     if(!parsed.success) throw new MediaError(400,'Check the caption and category.');
     await withPost(req.user.uid,req.params.postId,()=>services.editPost(req.params.postId,req.user.uid,parsed.data));

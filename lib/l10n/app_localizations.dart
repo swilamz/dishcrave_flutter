@@ -1334,6 +1334,48 @@ abstract class AppLocalizations {
   /// **'The first bite. The perfect light. Your point of view.'**
   String get storyBody;
 
+  /// No description provided for @storyBusinessHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a restaurant story'**
+  String get storyBusinessHeading;
+
+  /// No description provided for @storyBusinessCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Showcase a dish, share an offer, or announce what’s new.'**
+  String get storyBusinessCaption;
+
+  /// No description provided for @storyTagProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag a menu item (optional)'**
+  String get storyTagProduct;
+
+  /// No description provided for @storyLocationMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant hasn’t added a public location yet.'**
+  String get storyLocationMissing;
+
+  /// No description provided for @storyChooseBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a restaurant you manage'**
+  String get storyChooseBusiness;
+
+  /// No description provided for @storyDraftIdentityMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'This saved draft belongs to a different publishing identity and has been kept.'**
+  String get storyDraftIdentityMismatch;
+
+  /// No description provided for @storyLegacyTagRemoval.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving this edit removes the previous restaurant tag from this story.'**
+  String get storyLegacyTagRemoval;
+
   /// No description provided for @addStory.
   ///
   /// In en, this message translates to:
@@ -4844,11 +4886,83 @@ abstract class AppLocalizations {
   /// **'reviews'**
   String get itemReviewCount;
 
-  /// No description provided for @dirMapHint.
+  /// No description provided for @mapZoomIn.
   ///
   /// In en, this message translates to:
-  /// **'Open a restaurant’s verified address in Maps. Exact pins are shown only when coordinates are verified.'**
-  String get dirMapHint;
+  /// **'Zoom in'**
+  String get mapZoomIn;
+
+  /// No description provided for @mapZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get mapZoomOut;
+
+  /// No description provided for @mapReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Show restaurant results on the map'**
+  String get mapReset;
+
+  /// No description provided for @mapTilesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Map tiles are unavailable. You can still browse restaurants.'**
+  String get mapTilesUnavailable;
+
+  /// No description provided for @mapRestaurantsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load restaurants.'**
+  String get mapRestaurantsError;
+
+  /// No description provided for @mapCachedRestaurants.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved map results. They may be out of date.'**
+  String get mapCachedRestaurants;
+
+  /// No description provided for @mapNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurants match these filters.'**
+  String get mapNoResults;
+
+  /// No description provided for @mapNoPins.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant pins will appear as locations are verified.'**
+  String get mapNoPins;
+
+  /// No description provided for @mapLoadingRestaurants.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading restaurants'**
+  String get mapLoadingRestaurants;
+
+  /// No description provided for @mapBrowseRestaurants.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse restaurants'**
+  String get mapBrowseRestaurants;
+
+  /// No description provided for @mapClosePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Close restaurant preview'**
+  String get mapClosePreview;
+
+  /// No description provided for @mapViewRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'View restaurant'**
+  String get mapViewRestaurant;
+
+  /// No description provided for @mapGroupedPins.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 restaurant at this location} other{{count} restaurants at this location}}'**
+  String mapGroupedPins(int count);
 
   /// No description provided for @dirPlaces.
   ///
@@ -5173,6 +5287,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This content is no longer available to report.'**
   String get safetyReportUnavailable;
+
+  /// No description provided for @safetyReportOwnContent.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t report your own account or content.'**
+  String get safetyReportOwnContent;
+
+  /// No description provided for @safetyReportIdentityUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t verify your restaurant permissions. Try again when you’re back online.'**
+  String get safetyReportIdentityUnavailable;
 
   /// No description provided for @safetyReasonSpam.
   ///

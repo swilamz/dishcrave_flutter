@@ -278,9 +278,11 @@ test('personal and explicit business roles can coexist without sharing presentat
   await assert.rejects(services.publish('brand-post',postInput('bob',null)),{status:409});
   await db.doc('restaurants/cafe-two').set({name:'Another Café',verificationStatus:'approved',managerUids:['bob']});
   await assert.rejects(services.publish('ambiguous-post',postInput('bob')),{status:403});
-  await services.publish('selected-post',{...postInput('bob','cafe-two'),businessRestaurantId:'cafe'});
+  await assert.rejects(services.publish('selected-post',{...postInput('bob','cafe-two'),businessRestaurantId:'cafe'}),{status:400,errorCode:'business_story_restaurant_mismatch'});
+  assert.equal((await db.doc('posts/selected-post').get()).exists,false);
+  await services.publish('selected-post',postInput('bob','cafe-two'));
   assert.equal((await db.doc('posts/selected-post').get()).data().authorRestaurantId,'cafe-two');
-  assert.equal((await db.doc('posts/selected-post').get()).data().businessRestaurantId,'cafe');
+  assert.equal((await db.doc('posts/selected-post').get()).data().businessRestaurantId,null);
   await db.doc('restaurants/cafe-two').update({managerUids:[]});
   await assert.rejects(services.publish('revoked-post',postInput('bob','cafe-two')),{status:403});
   assert.equal((await db.doc('posts/revoked-post').get()).exists,false);

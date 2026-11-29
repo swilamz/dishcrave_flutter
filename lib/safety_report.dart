@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import 'l10n/app_localizations.dart';
 import 'local_media_client.dart';
+import 'social_store.dart';
 import 'widgets.dart';
 
 enum ReportType {
@@ -54,75 +56,202 @@ class ReportTarget {
 
 enum _SafetyAction { report, block }
 
+const _selfReportNotAllowed = 'self_report_not_allowed';
+const _reportAccountChanged = 'report_account_changed';
+const _reportIdentityUnavailable = 'report_identity_unavailable';
+
 class SafetyReportMenu extends StatelessWidget {
   const SafetyReportMenu({
     super.key,
     required this.target,
     required this.media,
     required this.viewerUid,
+    this.authorUid,
+    this.authorRestaurantId,
     this.onBlock,
   });
 
   final ReportTarget target;
   final LocalMediaClient media;
   final String viewerUid;
+  final String? authorUid, authorRestaurantId;
   final Future<void> Function()? onBlock;
 
+  // Reviews and comments belong to their own authors. Neither a parent nor a
+  // restaurant tag establishes business authorship for a report target.
+  String? get _subjectUid =>
+      target.type == ReportType.profile ? target.id : authorUid;
+  String? get _businessId =>
+      target.type == ReportType.restaurant ? target.id : authorRestaurantId;
+
+  String? _restriction(SocialStore store) {
+    if (_subjectUid == viewerUid) return _selfReportNotAllowed;
+    final businessId = _businessId;
+    final businessAuthored = businessId?.isNotEmpty == true;
+    if (target.id.isEmpty ||
+        (!businessAuthored && _subjectUid?.isNotEmpty != true)) {
+      return 'report_target_unavailable';
+    }
+    if (businessAuthored) {
+      if (!store.hasCurrentBusinessMemberships(viewerUid)) {
+        return _reportIdentityUnavailable;
+      }
+      if (store.managedBusiness(businessId) != null) {
+        return _selfReportNotAllowed;
+      }
+    }
+    return null;
+  }
+
   @override
-  Widget build(BuildContext context) => PopupMenuButton<_SafetyAction>(
-    tooltip: AppLocalizations.of(context).safetyMoreActions,
-    icon: const Icon(Icons.more_horiz, size: 20),
-    itemBuilder: (context) => [
-      PopupMenuItem(
-        value: _SafetyAction.report,
-        child: Text(AppLocalizations.of(context).safetyReport),
-      ),
-      if (onBlock != null)
-        PopupMenuItem(
-          value: _SafetyAction.block,
-          child: Text(AppLocalizations.of(context).safetyBlock),
-        ),
-    ],
-    onSelected: (action) => switch (action) {
-      _SafetyAction.report => showContentReport(
-        context,
-        target,
-        media,
+  Widget build(BuildContext context) {
+    final store = SocialScope.maybeOf(context);
+    if (store == null ||
+        store.profileUserId != viewerUid ||
+        store.profileResolving) {
+      return const SizedBox.shrink();
+    }
+    final canReport = _restriction(store) == null;
+    final canBlock =
+        onBlock != null &&
+        _subjectUid?.isNotEmpty == true &&
+        _subjectUid != viewerUid &&
+        _businessId?.isNotEmpty != true;
+    if (!canReport && !canBlock) return const SizedBox.shrink();
+
+    final session = store.accountSessionVersion;
+    return PopupMenuButton<_SafetyAction>(
+      key: ValueKey((
         viewerUid,
-      ),
-      _SafetyAction.block => onBlock?.call(),
-    },
-  );
+        session,
+        target.type,
+        target.id,
+        target.postId,
+        target.restaurantId,
+        target.itemId,
+      )),
+      tooltip: AppLocalizations.of(context).safetyMoreActions,
+      icon: const Icon(Icons.more_horiz, size: 20),
+      itemBuilder: (context) => [
+        if (canReport)
+          PopupMenuItem(
+            value: _SafetyAction.report,
+            child: Text(AppLocalizations.of(context).safetyReport),
+          ),
+        if (canBlock)
+          PopupMenuItem(
+            value: _SafetyAction.block,
+            child: Text(AppLocalizations.of(context).safetyBlock),
+          ),
+      ],
+      onSelected: (action) => switch (action) {
+        _SafetyAction.report => _showContentReport(context, store, session),
+        _SafetyAction.block => onBlock?.call(),
+      },
+    );
+  }
+
+  Future<void> _showContentReport(
+    BuildContext context,
+    SocialStore store,
+    int session,
+  ) async {
+    String? restriction() {
+      if (store.accountSessionVersion != session ||
+          store.profileUserId != viewerUid ||
+          media.userId != viewerUid) {
+        return _reportAccountChanged;
+      }
+      return _restriction(store);
+    }
+
+    final initial = restriction();
+    if (initial != null) {
+      notice(context, _reportError(AppLocalizations.of(context), initial));
+      return;
+    }
+    final eligibility = ValueNotifier<String?>(null);
+    void refreshEligibility() {
+      if (eligibility.value != _reportAccountChanged) {
+        eligibility.value = restriction();
+      }
+    }
+
+    void checkEligibility() {
+      refreshEligibility();
+      if (eligibility.value case final code?) {
+        throw MediaFailure('Report is unavailable.', code: code);
+      }
+    }
+
+    store.addListener(refreshEligibility);
+    try {
+      await showSafetyReport(context, target.type, (reason, explanation) async {
+        checkEligibility();
+        final Map<String, dynamic> result;
+        try {
+          result = await media.socialRequest(
+            '/v1/safety/reports',
+            {
+              'target': target.toJson(),
+              'reason': reason,
+              if (explanation.isNotEmpty) 'explanation': explanation,
+            },
+            expectedUid: viewerUid,
+            checkSession: checkEligibility,
+          );
+        } finally {
+          refreshEligibility();
+        }
+        if (result['received'] != true) {
+          throw const MediaFailure('Invalid report acknowledgement.');
+        }
+        if (eligibility.value == _reportAccountChanged) {
+          throw const MediaFailure(
+            'Account changed.',
+            code: _reportAccountChanged,
+          );
+        }
+      }, eligibility: eligibility);
+    } finally {
+      store.removeListener(refreshEligibility);
+      eligibility.dispose();
+    }
+  }
 }
 
-Future<void> showContentReport(
-  BuildContext context,
-  ReportTarget target,
-  LocalMediaClient media,
-  String viewerUid,
-) => showSafetyReport(context, target.type, (reason, explanation) async {
-  final result = await media.socialRequest('/v1/safety/reports', {
-    'target': target.toJson(),
-    'reason': reason,
-    if (explanation.isNotEmpty) 'explanation': explanation,
-  }, expectedUid: viewerUid);
-  if (result['received'] != true) {
-    throw const MediaFailure('Invalid report acknowledgement.');
-  }
-});
+String _reportError(AppLocalizations l, String code) => switch (code) {
+  _selfReportNotAllowed => l.safetyReportOwnContent,
+  _reportAccountChanged => l.safetyBlockAccountChanged,
+  _reportIdentityUnavailable => l.safetyReportIdentityUnavailable,
+  'report_limit' => l.safetyReportLimit,
+  'report_throttled' => l.safetyReportThrottled,
+  'report_target_unavailable' => l.safetyReportUnavailable,
+  _ => l.safetyReportFailure,
+};
 
 Future<void> showSafetyReport(
   BuildContext context,
   ReportType type,
-  Future<void> Function(String reason, String explanation) submit,
-) async {
+  Future<void> Function(String reason, String explanation) submit, {
+  ValueListenable<String?>? eligibility,
+}) async {
   final received = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     isDismissible: false,
     enableDrag: false,
-    builder: (_) => _ReportSheet(type: type, submit: submit),
+    builder: (_) => eligibility == null
+        ? _ReportSheet(type: type, submit: submit)
+        : ValueListenableBuilder<String?>(
+            valueListenable: eligibility,
+            builder: (_, restriction, _) => _ReportSheet(
+              type: type,
+              submit: submit,
+              restriction: restriction,
+            ),
+          ),
   );
   if (context.mounted && received == true) {
     notice(context, AppLocalizations.of(context).safetyReportReceived);
@@ -130,9 +259,14 @@ Future<void> showSafetyReport(
 }
 
 class _ReportSheet extends StatefulWidget {
-  const _ReportSheet({required this.type, required this.submit});
+  const _ReportSheet({
+    required this.type,
+    required this.submit,
+    this.restriction,
+  });
   final ReportType type;
   final Future<void> Function(String, String) submit;
+  final String? restriction;
 
   @override
   State<_ReportSheet> createState() => _ReportSheetState();
@@ -142,6 +276,11 @@ class _ReportSheetState extends State<_ReportSheet> {
   final explanation = TextEditingController();
   String? reason, errorCode;
   bool busy = false;
+  bool get canSend =>
+      !busy &&
+      reason != null &&
+      widget.restriction == null &&
+      errorCode != _selfReportNotAllowed;
 
   @override
   void dispose() {
@@ -151,7 +290,7 @@ class _ReportSheetState extends State<_ReportSheet> {
 
   Future<void> send() async {
     final selected = reason;
-    if (busy || selected == null) return;
+    if (!canSend || selected == null) return;
     FocusScope.of(context).unfocus();
     setState(() {
       busy = true;
@@ -200,12 +339,9 @@ class _ReportSheetState extends State<_ReportSheet> {
       ReportType.restaurantReview ||
       ReportType.itemReview => l.safetyReportReview,
     };
-    final error = switch (errorCode) {
+    final error = switch (widget.restriction ?? errorCode) {
+      final code? => _reportError(l, code),
       null => null,
-      'report_limit' => l.safetyReportLimit,
-      'report_throttled' => l.safetyReportThrottled,
-      'report_target_unavailable' => l.safetyReportUnavailable,
-      _ => l.safetyReportFailure,
     };
     return PopScope(
       canPop: !busy,
@@ -277,7 +413,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                     ),
                   ),
                 FilledButton(
-                  onPressed: busy || reason == null ? null : send,
+                  onPressed: canSend ? send : null,
                   child: busy
                       ? Row(
                           mainAxisSize: MainAxisSize.min,

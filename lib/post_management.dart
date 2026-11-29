@@ -8,10 +8,11 @@ import 'package:flutter/material.dart';
 
 import 'social_models.dart';
 import 'local_media_client.dart';
-import 'safety_report.dart';
-import 'social_store.dart';
 import 'widgets.dart';
 import 'media_carousel.dart';
+import 'business_story_details.dart';
+import 'restaurant_picker.dart';
+import 'social_store.dart';
 
 final confirmedPublications = <String, DateTime>{};
 final publicationSignals = ValueNotifier<int>(0);
@@ -66,8 +67,6 @@ class _OwnerPostOptionsState extends State<OwnerPostOptions> {
   }
 
   Future<void> options() async {
-    final store = SocialScope.maybeOf(context);
-    final uid = store?.profileUserId, media = store?.remotePosts?.media;
     final action = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -93,12 +92,6 @@ class _OwnerPostOptionsState extends State<OwnerPostOptions> {
               ),
               onTap: () => Navigator.pop(c, 'delete'),
             ),
-            if (uid != null && media != null && !widget.post.demo)
-              ListTile(
-                leading: const BrandIcon(Icons.flag_outlined),
-                title: Text(AppLocalizations.of(context).safetyReport),
-                onTap: () => Navigator.pop(c, 'report'),
-              ),
             ListTile(
               title: Text(AppLocalizations.of(context).cancel),
               onTap: () => Navigator.pop(c),
@@ -108,15 +101,6 @@ class _OwnerPostOptionsState extends State<OwnerPostOptions> {
       ),
     );
     if (!mounted) return;
-    if (action == 'report' && uid != null && media != null) {
-      await showContentReport(
-        context,
-        ReportTarget.post(widget.post.id),
-        media,
-        uid,
-      );
-      return;
-    }
     if (action == 'edit') {
       await Navigator.push(
         context,
@@ -188,6 +172,15 @@ class _EditPostScreenState extends State<EditPostScreen> {
   late final caption = TextEditingController(text: widget.post.caption),
       location = TextEditingController(text: widget.post.location);
   late String category = widget.post.category;
+  String? get authorId => widget.post.authorRestaurantId;
+  bool get hasLegacyTag =>
+      authorId != null &&
+      (widget.post.restaurantId != null ||
+          (widget.post.businessRestaurantId != null &&
+              widget.post.businessRestaurantId != authorId));
+  late String? productId = hasLegacyTag ? null : widget.post.businessMenuItemId;
+  late final uid = SocialScope.read(context).profileUserId;
+  late final session = SocialScope.read(context).accountSessionVersion;
   bool busy = false;
   String? error;
   @override
@@ -198,97 +191,169 @@ class _EditPostScreenState extends State<EditPostScreen> {
   }
 
   Future<void> save() async {
-    if (caption.text.trim().isEmpty) return;
+    if (busy || caption.text.trim().isEmpty) return;
+    final store = SocialScope.read(context);
+    final l = AppLocalizations.of(context);
+    void checkSession() {
+      if (!canEdit(store)) throw MediaFailure(l.storyBusinessUnavailable);
+      final restaurant = store.managedBusiness(authorId);
+      if (restaurant != null &&
+          productId != null &&
+          !restaurantItems(restaurant).any((item) => item.id == productId)) {
+        throw MediaFailure(
+          l.itemUnavailable,
+          code: 'story_menu_item_unavailable',
+        );
+      }
+    }
+
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      await LocalMediaClient.shared.editPost(widget.post.id, {
-        'expectedRevision': widget.post.revision,
-        'caption': caption.text.trim(),
-        'category': category,
-        'location': location.text.trim(),
-        'restaurantId': widget.post.restaurantId,
-        'businessRestaurantId': widget.post.businessRestaurantId,
-        'businessMenuItemId': widget.post.businessMenuItemId,
-      });
-      if (mounted) Navigator.pop(context);
+      checkSession();
+      final media = store.remotePosts?.media ?? LocalMediaClient.shared;
+      await media.socialRequest(
+        '/v1/posts/${widget.post.id}',
+        {
+          'expectedRevision': widget.post.revision,
+          'caption': caption.text.trim(),
+          'category': category,
+          'location': authorId == null ? location.text.trim() : '',
+          'restaurantId': authorId == null ? widget.post.restaurantId : null,
+          'businessRestaurantId': authorId == null
+              ? widget.post.businessRestaurantId
+              : null,
+          'businessMenuItemId': productId,
+        },
+        method: 'PATCH',
+        expectedUid: uid,
+        checkSession: checkSession,
+      );
+      if (mounted &&
+          store.profileUserId == uid &&
+          store.accountSessionVersion == session) {
+        Navigator.pop(context);
+      }
     } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+      if (mounted) {
+        setState(
+          () => error =
+              e is MediaFailure && e.code == 'story_menu_item_unavailable'
+              ? l.itemUnavailable
+              : e.toString(),
+        );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
+  bool canEdit(SocialStore store) =>
+      uid != null &&
+      uid == store.profileUserId &&
+      !store.profileResolving &&
+      session == store.accountSessionVersion &&
+      (authorId == null || store.canPublishStory(uid, authorId));
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context).editPost)),
-    body: ListView(
-      padding: const EdgeInsets.all(24),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      children: [
-        SizedBox(
-          height: 260,
-          child: MediaCarousel(
-            items: widget.post.attachments,
-            playVideos: false,
+  Widget build(BuildContext context) {
+    final store = SocialScope.of(context);
+    final l = AppLocalizations.of(context);
+    final restaurant = store.managedBusiness(authorId);
+    return Scaffold(
+      appBar: AppBar(title: Text(AppLocalizations.of(context).editPost)),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        children: [
+          if (restaurant != null) ...[
+            StoryRestaurantIdentity(restaurant),
+            const SizedBox(height: 16),
+          ],
+          SizedBox(
+            height: 260,
+            child: MediaCarousel(
+              items: widget.post.attachments,
+              playVideos: false,
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
-        TextField(
-          controller: caption,
-          maxLength: 2201,
-          minLines: 3,
-          maxLines: 8,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).caption,
+          const SizedBox(height: 20),
+          TextField(
+            controller: caption,
+            maxLength: 2201,
+            minLines: 3,
+            maxLines: 8,
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).caption,
+            ),
           ),
-        ),
-        DropdownButtonFormField<String>(
-          initialValue: category,
-          items:
-              {
-                    category,
-                    'Pasta',
-                    'Pizza',
-                    'Burgers',
-                    'Sushi',
-                    'Dessert',
-                    'Coffee',
-                    'Other',
-                  }
-                  .map(
-                    (s) => DropdownMenuItem(
-                      value: s,
-                      child: Text(categoryLabel(context, s)),
-                    ),
-                  )
-                  .toList(),
-          onChanged: busy ? null : (v) => setState(() => category = v!),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: location,
-          maxLength: 100,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).location,
+          DropdownButtonFormField<String>(
+            initialValue: category,
+            items:
+                {
+                      category,
+                      'Pasta',
+                      'Pizza',
+                      'Burgers',
+                      'Sushi',
+                      'Dessert',
+                      'Coffee',
+                      'Other',
+                    }
+                    .map(
+                      (s) => DropdownMenuItem(
+                        value: s,
+                        child: Text(categoryLabel(context, s)),
+                      ),
+                    )
+                    .toList(),
+            onChanged: busy ? null : (v) => setState(() => category = v!),
           ),
-        ),
-        if (error != null)
-          Text(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
+          const SizedBox(height: 16),
+          if (authorId == null)
+            TextField(
+              controller: location,
+              maxLength: 100,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).location,
+              ),
+            ),
+          if (restaurant != null) ...[
+            StoryProductField(
+              restaurant: restaurant,
+              selectedId: productId,
+              onChanged: busy || !canEdit(store)
+                  ? null
+                  : (id) {
+                      if (canEdit(store) && !busy) {
+                        setState(() => productId = id);
+                      }
+                    },
+            ),
+            if (hasLegacyTag)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(l.storyLegacyTagRemoval),
+              ),
+          ],
+          if (!canEdit(store)) Text(l.storyBusinessUnavailable),
+          if (error != null)
+            Text(
+              error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
+            ),
+          FilledButton(
+            onPressed: busy || !canEdit(store) ? null : save,
+            child: Text(
+              busy
+                  ? AppLocalizations.of(context).saving
+                  : AppLocalizations.of(context).saveChanges,
+            ),
           ),
-        FilledButton(
-          onPressed: busy ? null : save,
-          child: Text(
-            busy
-                ? AppLocalizations.of(context).saving
-                : AppLocalizations.of(context).saveChanges,
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

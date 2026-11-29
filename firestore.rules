@@ -8,6 +8,8 @@
 // Posts: trusted media server writes verified media IDs, authorUid, public author
 // name/handle, caption, category, restaurantId, location, createdAt and publishKey.
 // Private user documents remain readable only by their owner.
+// users/{uid}.accountKind: users may choose the business role during onboarding.
+// Only a trusted server can change a persisted business role to a personal role.
 // users/{uid}/blockedUsers/{targetUid}: directed server-written block edge,
 // with a createdAt timestamp and optional display label. Only uid may read it.
 // accountClosureJobs/{uid}: server-only closure lock for the authenticated UID.
@@ -64,6 +66,9 @@ service cloud.firestore {
         && data.draft is map
         && data.draft.size() < 120
         && data.updatedAt is timestamp;
+    }
+    function canSaveProfile(userId, data) {
+      return signedIn() && request.auth.uid == userId && isValidProfile(data);
     }
     match /{document=**} {
       allow read, write: if false;
@@ -204,9 +209,10 @@ service cloud.firestore {
     }
     match /users/{userId} {
       allow get: if signedIn() && request.auth.uid == userId;
-      allow create, update: if signedIn()
-        && request.auth.uid == userId
-        && isValidProfile(request.resource.data);
+      allow create: if canSaveProfile(userId, request.resource.data);
+      allow update: if canSaveProfile(userId, request.resource.data)
+        && (resource.data.get('accountKind', '') != 'business'
+          || request.resource.data.accountKind == 'business');
       allow delete: if false;
     }
   }

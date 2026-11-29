@@ -10,7 +10,10 @@ import 'package:dishcrave_flutter/business_dashboard_screen.dart';
 import 'package:dishcrave_flutter/composer.dart';
 import 'package:dishcrave_flutter/firestore_posts.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
+import 'package:dishcrave_flutter/local_media_client.dart';
 import 'package:dishcrave_flutter/menu_item_detail.dart';
+import 'package:dishcrave_flutter/post_management.dart';
+import 'package:dishcrave_flutter/post_widgets.dart';
 import 'package:dishcrave_flutter/restaurant_logo.dart';
 import 'package:dishcrave_flutter/restaurant_profile_repository.dart';
 import 'package:dishcrave_flutter/social_models.dart';
@@ -18,21 +21,48 @@ import 'package:dishcrave_flutter/social_screens.dart';
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 RestaurantProfileData _place(
   String id,
   String name, {
   String owner = 'owner',
+  String? address,
+  String? productId,
+  String? productName,
 }) => RestaurantProfileData(id, {
   'name': name,
   'verificationStatus': 'approved',
   'ownerUid': owner,
   'managerUids': [owner],
+  'address': ?address,
+  if (productId != null)
+    'menuItems': [
+      {
+        'id': productId,
+        'name': productName,
+        'category': 'Coffee',
+        'priceCents': 3500,
+      },
+    ],
 });
 
-final first = _place('first-cafe', 'First Café');
-final second = _place('second-cafe', 'Second Café');
+final first = _place(
+  'first-cafe',
+  'First Café',
+  address: '1 First Street',
+  productId: 'first-coffee',
+  productName: 'First Cappuccino',
+);
+final second = _place(
+  'second-cafe',
+  'Second Café',
+  address: '2 Second Street',
+  productId: 'second-coffee',
+  productName: 'Second Flat White',
+);
 final visited = _place('visited-cafe', 'Visited Café', owner: 'other');
 const photo = PostMedia('assets/food/coffee.jpg');
 
@@ -53,6 +83,9 @@ class _Store extends SocialStore {
   List<RestaurantProfileData> get managedBusinesses => memberships;
   @override
   RestaurantProfileData? get activeBusiness => managedBusiness(selected);
+
+  @override
+  void selectBusiness(String? restaurantId) => change(restaurant: restaurantId);
 
   void change({String? uid, String? restaurant, bool? business}) {
     if (uid != null) profileUserId = uid;
@@ -278,6 +311,199 @@ Widget _composer({String? restaurantId, VoidCallback? onPublished}) => Scaffold(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+    'a business story’s product and author open their separate destinations',
+    (tester) async {
+      final media = LocalMediaClient(
+        baseUrl: 'https://media.example.test',
+        userId: () => 'owner',
+        token: () async => 'signed',
+        client: MockClient((_) async => http.Response('{"saved":true}', 200)),
+      );
+      final store = _Store(
+        remotePosts: FirestorePosts(firestore: _MenuFirestore(), media: media),
+      );
+      addTearDown(store.dispose);
+      final post = FoodPost(
+        id: 'branded-story',
+        author: 'other',
+        authorRestaurantId: visited.id,
+        businessMenuItemId: 'coffee',
+        caption: 'Our local espresso',
+        category: 'Coffee',
+        attachments: [photo],
+      );
+      await tester.pumpWidget(
+        _app(
+          store,
+          Scaffold(
+            body: ListView(children: [PostCard(post, engagementActive: false)]),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(visited.name));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<RestaurantBusinessProfile>(
+              find.byType(RestaurantBusinessProfile),
+            )
+            .id,
+        visited.id,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await _reach(tester, find.text('Espresso'));
+      await tester.tap(find.text('Espresso'));
+      await tester.pumpAndSettle();
+      final details = tester.widget<MenuItemDetail>(
+        find.byType(MenuItemDetail),
+      );
+      expect(details.restaurantId, visited.id);
+      expect(details.itemId, 'coffee');
+    },
+  );
+
+  testWidgets(
+    'central Create asks managers to choose from authorized businesses when none is selected',
+    (tester) async {
+      final store = _Store()..change();
+      addTearDown(store.dispose);
+      await tester.pumpWidget(_app(store, SocialShell(onSignOut: () async {})));
+      await tester.tap(find.byKey(const ValueKey('nav-Create')));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a restaurant you manage'), findsOneWidget);
+      expect(find.byType(CreateScreen), findsNothing);
+      expect(find.text(visited.name), findsNothing);
+      await tester.tap(find.text(second.name));
+      await tester.pumpAndSettle();
+      expect(find.text('Posting as Second Café'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'business composer offers only its own products and publishes a canonical location',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        _secondDraft: _draft(second.id, 'Try our flat white'),
+      });
+      final store = _Store();
+      addTearDown(store.dispose);
+      await tester.pumpWidget(_app(store, _composer(restaurantId: second.id)));
+      await tester.pumpAndSettle();
+      expect(find.text('2 Second Street'), findsOneWidget);
+      expect(
+        find
+            .byType(EditableText)
+            .hitTestable()
+            .evaluate()
+            .any(
+              (element) =>
+                  (element.widget as EditableText).controller.text ==
+                  '2 Second Street',
+            ),
+        isFalse,
+      );
+      final productField = find.byKey(const ValueKey('composer-item'));
+      await _reach(tester, productField);
+      expect(find.byKey(const ValueKey('composer-restaurant')), findsNothing);
+      await tester.tap(productField);
+      await tester.pumpAndSettle();
+      expect(find.text('Second Flat White'), findsOneWidget);
+      expect(find.text('First Cappuccino'), findsNothing);
+      expect(find.text(visited.name), findsNothing);
+      await tester.tap(find.text('Second Flat White'));
+      await tester.pumpAndSettle();
+      await _reach(tester, find.text('Preview post'));
+      await tester.tap(find.text('Preview post'));
+      await tester.pumpAndSettle();
+      await _reach(
+        tester,
+        find.text('Publish story'),
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Publish story'));
+      await tester.pumpAndSettle();
+      final post = store.attempted.single;
+      expect(post.authorRestaurantId, second.id);
+      expect(post.businessRestaurantId, isNull);
+      expect(post.businessMenuItemId, 'second-coffee');
+      expect(post.location, '2 Second Street');
+    },
+  );
+
+  testWidgets(
+    'editing a legacy business story replaces its other restaurant tag only when saved',
+    (tester) async {
+      final requests = <http.Request>[];
+      final media = LocalMediaClient(
+        baseUrl: 'https://media.example.test',
+        userId: () => 'owner',
+        token: () async => 'signed',
+        client: MockClient((request) async {
+          requests.add(request);
+          return http.Response('{"updated":true}', 200);
+        }),
+      );
+      final store = _Store(
+        remotePosts: FirestorePosts(firestore: _MenuFirestore(), media: media),
+      );
+      addTearDown(store.dispose);
+      final post = FoodPost(
+        id: 'legacy-post',
+        author: 'owner',
+        authorRestaurantId: second.id,
+        businessRestaurantId: visited.id,
+        businessMenuItemId: 'coffee',
+        location: 'Other location',
+        caption: 'Legacy business story',
+        category: 'Coffee',
+        attachments: [photo],
+      );
+      await tester.pumpWidget(
+        _app(
+          store,
+          Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => EditPostScreen(post)),
+                ),
+                child: const Text('Open edit'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open edit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Posting as Second Café'), findsOneWidget);
+      expect(find.text('2 Second Street'), findsOneWidget);
+      expect(find.text('Other location'), findsNothing);
+      await _reach(tester, find.text('Tag a menu item (optional)'));
+      await tester.tap(find.text('Tag a menu item (optional)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Espresso'), findsNothing);
+      await tester.tap(find.text('Second Flat White'));
+      await tester.pumpAndSettle();
+      await _reach(tester, find.text('Save changes'));
+      expect(
+        find.textContaining('removes the previous restaurant tag'),
+        findsOneWidget,
+      );
+      expect(requests, isEmpty);
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      final body = jsonDecode(requests.single.body) as Map<String, dynamic>;
+      expect(body.containsKey('authorRestaurantId'), isFalse);
+      expect(body['location'], '');
+      expect(body['businessRestaurantId'], isNull);
+      expect(body['businessMenuItemId'], 'second-coffee');
+      expect(find.text('Open edit'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'central Create opens the selected restaurant directly and preserves the personal menu',
@@ -663,7 +889,7 @@ void main() {
   );
 
   testWidgets(
-    'a tagged menu item keeps the review shortcut only in the personal composer',
+    'old business drafts discard competing tags while personal drafts retain their review shortcut',
     (tester) async {
       String tagged(String? author) => jsonEncode({
         ...jsonDecode(_draft(author, 'Espresso draft')) as Map<String, dynamic>,
@@ -682,7 +908,9 @@ void main() {
       await tester.pumpAndSettle();
       final l = AppLocalizations.of(tester.element(find.byType(CreateScreen)));
       await _reach(tester, find.byKey(const ValueKey('composer-item')));
-      expect(find.text('Espresso'), findsOneWidget);
+      expect(find.text('Espresso'), findsNothing);
+      expect(find.text(l.storyTagProduct), findsOneWidget);
+      expect(find.byKey(const ValueKey('composer-restaurant')), findsNothing);
       expect(find.text(l.itemWriteReview), findsNothing);
       await tester.pumpWidget(const SizedBox());
       store.change(business: false);
@@ -693,4 +921,129 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('a product removed during preview is cleared before submission', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      _secondDraft: jsonEncode({
+        ...jsonDecode(_draft(second.id, 'Keep the promotion'))
+            as Map<String, dynamic>,
+        'businessMenuItemId': 'second-coffee',
+        'menuItemRestaurantId': second.id,
+      }),
+    });
+    final store = _Store();
+    addTearDown(store.dispose);
+    await tester.pumpWidget(_app(store, _composer(restaurantId: second.id)));
+    await tester.pumpAndSettle();
+    await _reach(tester, find.text('Preview post'));
+    await tester.tap(find.text('Preview post'));
+    await tester.pumpAndSettle();
+    store.memberships = [
+      first,
+      RestaurantProfileData(second.id, {...second.values, 'menuItems': []}),
+    ];
+    store.change(restaurant: second.id);
+    await tester.pumpAndSettle();
+    await _reach(
+      tester,
+      find.text('Publish story'),
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Publish story'));
+    await tester.pumpAndSettle();
+    expect(store.attempted, isEmpty);
+    final saved = jsonDecode(
+      (await SharedPreferences.getInstance()).getString(_secondDraft)!,
+    ) as Map;
+    expect(saved['caption'], 'Keep the promotion');
+    expect(saved['authorRestaurantId'], second.id);
+    expect(saved['businessMenuItemId'], isNull);
+    await _reach(tester, find.text('Preview post'));
+    await tester.tap(find.text('Preview post'));
+    await tester.pumpAndSettle();
+    await _reach(
+      tester,
+      find.text('Publish story'),
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Publish story'));
+    await tester.pumpAndSettle();
+    expect(store.attempted.single.businessMenuItemId, isNull);
+    expect(store.attempted.single.authorRestaurantId, second.id);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'a mismatched scoped draft is preserved and cannot be published',
+    (tester) async {
+      final original = _draft(first.id, 'Wrong restaurant draft');
+      SharedPreferences.setMockInitialValues({_secondDraft: original});
+      final store = _Store();
+      addTearDown(store.dispose);
+      await tester.pumpWidget(_app(store, _composer(restaurantId: second.id)));
+      await tester.pumpAndSettle();
+      final l = AppLocalizations.of(tester.element(find.byType(CreateScreen)));
+      expect(find.text(l.storyDraftIdentityMismatch), findsOneWidget);
+      expect(find.text(l.previewPost), findsNothing);
+      expect(store.attempted, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      expect(
+        (await SharedPreferences.getInstance()).getString(_secondDraft),
+        original,
+      );
+    },
+  );
+
+  for (final language in ['en', 'ar']) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'empty business menu and official location fit $language $brightness',
+        (tester) async {
+          tester.view.physicalSize = const Size(320, 568);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final store = _Store();
+          addTearDown(store.dispose);
+          store.memberships = [first, _place(second.id, second.name)];
+          await tester.pumpWidget(
+            _app(
+              store,
+              _composer(restaurantId: second.id),
+              language: language,
+              brightness: brightness,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final composer = tester.element(find.byType(CreateScreen));
+          final l = AppLocalizations.of(composer);
+          expect(find.text(l.storyPostingAs(second.name)), findsOneWidget);
+          expect(find.text(l.storyLocationMissing), findsOneWidget);
+          final field = find.byKey(const ValueKey('composer-item'));
+          await _reach(tester, field);
+          expect(find.text(l.dirNoItems), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('composer-restaurant')),
+            findsNothing,
+          );
+          expect(
+            tester
+                .widget<ListTile>(
+                  find.descendant(of: field, matching: find.byType(ListTile)),
+                )
+                .onTap,
+            isNull,
+          );
+          expect(
+            Directionality.of(composer),
+            language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
+  }
 }

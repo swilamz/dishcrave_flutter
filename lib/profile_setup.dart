@@ -73,7 +73,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (ready) return;
-    draft = SocialScope.of(context).draft;
+    final store = SocialScope.of(context);
+    draft = store.draft;
+    if (store.accountKind == 'business') draft.kind = 'business';
     displayName = field(draft.displayName);
     handle = field(draft.handle);
     email = field(draft.email);
@@ -425,10 +427,17 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                     padding: const EdgeInsets.fromLTRB(26, 8, 26, 16),
                     children: [
                       _page(),
-                      if (step == 0 && closure != null && uid != null && !store.previewSession)
+                      if (step == 0 &&
+                          closure != null &&
+                          uid != null &&
+                          !store.previewSession)
                         TextButton(
-                          onPressed: busy ? null : () => closure.open(context, uid),
-                          child: Text(AppLocalizations.of(context).closureDeleteAccount),
+                          onPressed: busy
+                              ? null
+                              : () => closure.open(context, uid),
+                          child: Text(
+                            AppLocalizations.of(context).closureDeleteAccount,
+                          ),
                         ),
                     ],
                   ),
@@ -617,6 +626,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
   }
 
   Widget _flavor() {
+    final businessOnly = SocialScope.of(context).accountKind == 'business';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -625,19 +635,21 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           AppLocalizations.of(context).completion53,
         ),
         const SizedBox(height: 18),
-        FlavorCard(
-          key: const ValueKey('kind-reviewer'),
-          selected: pendingKind == 'reviewer',
-          image: 'assets/food/burger.jpg',
-          kicker: AppLocalizations.of(context).completion77,
-          title: AppLocalizations.of(context).completion79,
-          body: AppLocalizations.of(context).completion81,
-          onTap: () => setState(() {
-            pendingKind = 'reviewer';
-            formError = null;
-          }),
-        ),
-        const SizedBox(height: 12),
+        if (!businessOnly) ...[
+          FlavorCard(
+            key: const ValueKey('kind-reviewer'),
+            selected: pendingKind == 'reviewer',
+            image: 'assets/food/burger.jpg',
+            kicker: AppLocalizations.of(context).completion77,
+            title: AppLocalizations.of(context).completion79,
+            body: AppLocalizations.of(context).completion81,
+            onTap: () => setState(() {
+              pendingKind = 'reviewer';
+              formError = null;
+            }),
+          ),
+          const SizedBox(height: 12),
+        ],
         FlavorCard(
           key: const ValueKey('kind-business'),
           selected: pendingKind == 'business',

@@ -159,6 +159,8 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
     final id = row['id'] as String;
     final s = SocialScope.of(context);
     final db = s.remotePosts?.db, uid = s.profileUserId;
+    final authorUid = row['uid'] as String? ?? '';
+    final authorRestaurantId = row['authorRestaurantId'] as String?;
     Widget heart(int count, bool selected, VoidCallback? action) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -179,11 +181,11 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
       ],
     );
     return SocialActor(
-      uid: row['uid'] as String? ?? '',
+      uid: authorUid,
       name:
           row['name'] as String? ??
           AppLocalizations.of(context).profileUnavailable,
-      restaurantId: row['authorRestaurantId'] as String?,
+      restaurantId: authorRestaurantId,
       builder: (context, actor) => Padding(
         padding: EdgeInsetsDirectional.only(start: reply ? 34 : 0),
         child: Row(
@@ -235,6 +237,8 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                           target: ReportTarget.comment(id, widget.post.id),
                           media: remote.media,
                           viewerUid: viewer,
+                          authorUid: authorUid,
+                          authorRestaurantId: authorRestaurantId,
                           onBlock:
                               actor.isBusiness ||
                                   actor.uid.isEmpty ||

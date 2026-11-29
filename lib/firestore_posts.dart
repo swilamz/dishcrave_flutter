@@ -155,15 +155,18 @@ class FirestorePosts {
     FoodPost post,
     void Function(double) progress, {
     required String? expectedUid,
+    void Function()? checkSession,
   }) async {
     final uid = expectedUid;
     if (uid == null || uid != media.userId) {
       throw const MediaFailure('Sign in again before publishing.');
     }
     await media.health();
+    checkSession?.call();
     final uploaded = _uploads.putIfAbsent('$uid/${post.id}', () => {});
     final ids = <String>[];
     for (var i = 0; i < post.attachments.length; i++) {
+      checkSession?.call();
       final item = post.attachments[i];
       final key = '$i:${item.path}';
       if (!uploaded.containsKey(key)) {
@@ -179,16 +182,21 @@ class FirestorePosts {
       }
       ids.add(uploaded[key]!);
     }
-    await media.publish(post.id, {
-      'caption': post.caption,
-      'category': post.category,
-      'location': post.location,
-      'restaurantId': post.restaurantId,
-      'authorRestaurantId': post.authorRestaurantId,
-      'businessRestaurantId': post.businessRestaurantId,
-      'businessMenuItemId': post.businessMenuItemId,
-      'mediaIds': ids,
-    }, expectedUid: uid);
+    await media.publish(
+      post.id,
+      {
+        'caption': post.caption,
+        'category': post.category,
+        'location': post.authorRestaurantId == null ? post.location : '',
+        'restaurantId': post.restaurantId,
+        'authorRestaurantId': post.authorRestaurantId,
+        'businessRestaurantId': post.businessRestaurantId,
+        'businessMenuItemId': post.businessMenuItemId,
+        'mediaIds': ids,
+      },
+      expectedUid: uid,
+      checkSession: checkSession,
+    );
     progress(1);
     _uploads.remove('$uid/${post.id}');
   }

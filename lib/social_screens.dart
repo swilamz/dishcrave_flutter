@@ -1,3 +1,5 @@
+import 'business_profile_switcher.dart';
+
 import 'dart:async';
 import 'dart:developer' as developer;
 import 'dart:io' show ProcessInfo;
@@ -30,7 +32,8 @@ import 'post_widgets.dart';
 import 'profile.dart';
 import 'composer.dart';
 import 'restaurant_picker.dart';
-import 'restaurant_directions.dart';
+import 'restaurant_map.dart';
+import 'restaurant_map_data.dart';
 import 'restaurant_logo.dart';
 import 'ios_refresh.dart';
 
@@ -85,8 +88,18 @@ class _SocialShellState extends State<SocialShell> {
   Future<void> createMenu() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final store = SocialScope.read(context);
-    final principal = store.authorContext;
+    var principal = store.authorContext;
     if (principal.business) {
+      if (principal.restaurantId == null &&
+          store.managedBusinesses.length > 1) {
+        final uid = principal.uid;
+        if (!await showProfileSwitcher(context, businessOnly: true) ||
+            !mounted ||
+            store.profileUserId != uid) {
+          return;
+        }
+        principal = store.authorContext;
+      }
       final id = principal.restaurantId;
       if (id == null) {
         final l = AppLocalizations.of(context);
@@ -1211,7 +1224,8 @@ class _FeedScrollPosition extends ScrollPositionWithSingleContext {
 }
 
 class ExploreScreen extends StatefulWidget {
-  const ExploreScreen({super.key});
+  const ExploreScreen({super.key, this.mapSource});
+  final RestaurantMapSource? mapSource;
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
 }
@@ -1219,6 +1233,23 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreScreenState extends State<ExploreScreen> {
   String query = '', category = 'All', section = 'For you';
   final search = TextEditingController();
+  bool mapOpened = false;
+
+  Stream<RestaurantMapSnapshot> _mapSource() {
+    final firestore = SocialScope.read(context).remotePosts?.db;
+    return firestore == null
+        ? Stream.value((restaurants: [], fromCache: false))
+        : watchRestaurantMap(firestore);
+  }
+
+  void _selectSection(String value) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      section = value;
+      if (value == 'Map') mapOpened = true;
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -1305,6 +1336,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ),
         if (s.cloudSocial != null &&
             section != 'Places' &&
+            section != 'Map' &&
             query.trim().isNotEmpty)
           BusinessDirectory(query: query),
         CategoryStrip(
@@ -1324,7 +1356,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         label: Text(discoveryLabel(context, v)),
                         showCheckmark: false,
                         selected: section == v,
-                        onSelected: (_) => setState(() => section = v),
+                        onSelected: (_) => _selectSection(v),
                         selectedColor: Theme.of(context).colorScheme.primary,
                         labelStyle: TextStyle(
                           color: section == v
@@ -1380,8 +1412,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ...people.map((c) => creatorTile(s, c)),
           ],
         ],
-        if (section == 'Map' && s.cloudSocial != null)
-          RestaurantDirections(query: query),
+        if (mapOpened)
+          Visibility(
+            key: const ValueKey('explore-restaurant-map'),
+            visible: section == 'Map',
+            maintainState: true,
+            child: RestaurantMap(
+              key: ValueKey(s.profileUserId),
+              query: query,
+              category: category,
+              source: widget.mapSource ?? _mapSource,
+              onBrowse: () => _selectSection('Places'),
+            ),
+          ),
         if (section == 'Places') ...[
           SectionHeading(AppLocalizations.of(context).dirPlaces),
           if (s.cloudSocial != null)

@@ -1,6 +1,7 @@
 import 'business.dart';
 import 'menu_item_detail.dart';
 import 'restaurant_profile_repository.dart';
+import 'restaurant_picker.dart' show restaurantItems;
 
 import 'brand_icons.dart';
 import 'blocking_ui.dart';
@@ -322,6 +323,8 @@ class _PostCardState extends State<PostCard> {
                     target: ReportTarget.post(p.id),
                     media: remote.media,
                     viewerUid: uid,
+                    authorUid: p.author,
+                    authorRestaurantId: p.authorRestaurantId,
                     onBlock:
                         actor.isBusiness ||
                             actor.uid.isEmpty ||
@@ -521,12 +524,23 @@ class _PostCardState extends State<PostCard> {
                   padding: const EdgeInsets.only(top: 6),
                   child: RelativeTime(p.createdAt!),
                 ),
-              if (p.businessRestaurantId != null)
+              if (p.authorRestaurantId case final authorId?)
+                _RestaurantTag(
+                  id: authorId,
+                  businessStory: true,
+                  itemId:
+                      p.restaurantId == null &&
+                          (p.businessRestaurantId == null ||
+                              p.businessRestaurantId == authorId)
+                      ? p.businessMenuItemId
+                      : null,
+                )
+              else if (p.businessRestaurantId != null)
                 _RestaurantTag(
                   id: p.businessRestaurantId!,
                   itemId: p.businessMenuItemId,
                 ),
-              if (place != null)
+              if (place != null && p.authorRestaurantId == null)
                 Padding(
                   padding: const EdgeInsets.only(top: 9),
                   child: InkWell(
@@ -775,17 +789,23 @@ class PostActionButton extends StatelessWidget {
 }
 
 class _RestaurantTag extends StatefulWidget {
-  const _RestaurantTag({required this.id, this.itemId});
+  const _RestaurantTag({
+    required this.id,
+    this.itemId,
+    this.businessStory = false,
+  });
   final String id;
   final String? itemId;
+  final bool businessStory;
   @override
   State<_RestaurantTag> createState() => _RestaurantTagState();
 }
 
 class _RestaurantTagState extends State<_RestaurantTag> {
   late Stream<RestaurantProfileData?> restaurant = load();
-  Stream<RestaurantProfileData?> load() =>
-      FirestoreRestaurantProfileRepository().restaurant(widget.id);
+  Stream<RestaurantProfileData?> load() => FirestoreRestaurantProfileRepository(
+    db: SocialScope.read(context).remotePosts?.db,
+  ).restaurant(widget.id);
   @override
   void didUpdateWidget(covariant _RestaurantTag old) {
     super.didUpdateWidget(old);
@@ -799,31 +819,63 @@ class _RestaurantTagState extends State<_RestaurantTag> {
     builder: (context, snapshot) {
       final data = snapshot.data;
       if (data == null || !data.discoverable) return const SizedBox.shrink();
-      return TextButton.icon(
-        style: TextButton.styleFrom(
-          padding: EdgeInsets.zero,
-          minimumSize: const Size(44, 44),
-          alignment: AlignmentDirectional.centerStart,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => widget.itemId == null
-                ? RestaurantBusinessProfile(id: widget.id)
-                : MenuItemDetail(
-                    restaurantId: widget.id,
-                    itemId: widget.itemId!,
-                  ),
-          ),
-        ),
-        icon: const BrandIcon(Icons.storefront_outlined, size: 16),
-        label: Text(
-          data.postTagName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+      final product = restaurantItems(data)
+          .where((item) => item.id == widget.itemId)
+          .firstOrNull;
+      if (widget.businessStory) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (data.storyLocation.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  data.storyLocation,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            if (product != null)
+              link(
+                context,
+                product.name,
+                Icons.restaurant_outlined,
+                product.id,
+              ),
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          link(context, data.postTagName, Icons.storefront_outlined, null),
+          if (product != null)
+            link(context, product.name, Icons.restaurant_outlined, product.id),
+        ],
       );
     },
+  );
+
+  Widget link(
+    BuildContext context,
+    String label,
+    IconData icon,
+    String? itemId,
+  ) => TextButton.icon(
+    style: TextButton.styleFrom(
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(44, 44),
+      alignment: AlignmentDirectional.centerStart,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+    onPressed: () => Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => itemId == null
+            ? RestaurantBusinessProfile(id: widget.id)
+            : MenuItemDetail(restaurantId: widget.id, itemId: itemId),
+      ),
+    ),
+    icon: BrandIcon(icon, size: 16),
+    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
   );
 }

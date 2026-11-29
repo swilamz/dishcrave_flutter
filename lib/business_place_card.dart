@@ -21,11 +21,16 @@ bool matchesBusinessPlace(
     return false;
   }
   if (category == 'All') return true;
-  final value = r.category.toLowerCase();
-  if (category == 'Coffee') {
-    return ['coffee', 'cafe', 'café', 'قهوة', 'مقهى'].any(value.contains);
-  }
-  return value.contains(category.toLowerCase());
+  final value = '${r.category} ${r.text('cuisine')}'.toLowerCase();
+  final labels = switch (category) {
+    'Coffee' => ['coffee', 'cafe', 'café', 'قهوة', 'مقهى', 'كافيه'],
+    'Burgers' => ['burger', 'برجر', 'برغر'],
+    'Pizza' => ['pizza', 'بيتزا'],
+    'Sushi' => ['sushi', 'سوشي'],
+    'Dessert' => ['dessert', 'حلويات', 'حلوى'],
+    _ => [category.toLowerCase()],
+  };
+  return labels.any(value.contains);
 }
 
 class BusinessPlacesList extends StatefulWidget {

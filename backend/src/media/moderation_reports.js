@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { z } from 'zod';
-import { isDiscoverableRestaurant } from './business_identity.js';
+import { canManageRestaurant, isDiscoverableRestaurant } from './business_identity.js';
 import { MediaError } from './config.js';
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
@@ -54,12 +54,20 @@ export function reportTargetReferences(db, target) {
 
 const excerpt = (value, maximum) => typeof value === 'string' ? value.slice(0, maximum) : '';
 
-function subjectIdentity(target, data) {
-  const business = target.type === 'restaurant' ? target.id : data.authorRestaurantId;
-  if (id.safeParse(business).success) return { subjectRestaurantId: business };
-  const person = target.type === 'profile' ? target.id :
-    target.type === 'post' ? data.authorUid : data.uid;
-  return id.safeParse(person).success ? { subjectUid: person } : {};
+function targetAuthorUid(target, data) {
+  switch (target.type) {
+    case 'profile': return target.id;
+    case 'restaurant': return null;
+    case 'post': return data.authorUid;
+    // Older personal reviews used the UID as their key. Retained business reviews
+    // can instead have an opaque key after their original uploader is detached.
+    case 'restaurant_review': return data.uid ?? (data.authorRestaurantId == null ? target.id : null);
+    default: return data.uid;
+  }
+}
+
+function selfReportDenied() {
+  return new MediaError(403, "You can't report your own account or content.", 'self_report_not_allowed');
 }
 
 // A moderator gets the public-facing fields observed at submission. The
@@ -110,13 +118,7 @@ export function moderationReportService(db, { resolveUser, now = Date.now } = {}
         // Return the same acknowledgement after a lost response, even when
         // the subject was removed since the first accepted submission.
         if ((await tx.get(report)).exists) return { received: true };
-        const time = now();
-        const limit = (await tx.get(quota)).data();
-        const activeWindow = limit?.expiresAt?.toMillis() > time;
-        const count = activeWindow ? limit.count : 0;
-        if (count >= reportsPerWindow) {
-          throw new MediaError(429, 'The report limit has been reached. Try again later.', 'report_limit');
-        }
+        if (target.type === 'profile' && target.id === uid) throw selfReportDenied();
         const [subject, context] = await tx.getAll(record, ...(parent ? [parent] : []));
         const data = subject.data();
         const available = data && (
@@ -130,10 +132,31 @@ export function moderationReportService(db, { resolveUser, now = Date.now } = {}
             (target.type === 'item_review' && data.itemId !== target.itemId)) {
           throw new MediaError(404, 'This content is no longer available.', 'report_target_unavailable');
         }
+
+        const authorUid = targetAuthorUid(target, data);
+        if (authorUid === uid) throw selfReportDenied();
+        const restaurantId = target.type === 'restaurant' ? target.id :
+          target.type === 'profile' ? null : data.authorRestaurantId;
+        let identity = id.safeParse(authorUid).success ? { subjectUid: authorUid } : {};
+        if (id.safeParse(restaurantId).success) {
+          const restaurantPath = `restaurants/${restaurantId}`;
+          const restaurant = record.path === restaurantPath ? subject :
+            parent?.path === restaurantPath ? context : await tx.get(db.doc(restaurantPath));
+          if (canManageRestaurant(restaurant.data(), uid)) throw selfReportDenied();
+          identity = { subjectRestaurantId: restaurantId };
+        }
+
+        const time = now();
+        const limit = (await tx.get(quota)).data();
+        const activeWindow = limit?.expiresAt?.toMillis() > time;
+        const count = activeWindow ? limit.count : 0;
+        if (count >= reportsPerWindow) {
+          throw new MediaError(429, 'The report limit has been reached. Try again later.', 'report_limit');
+        }
         tx.create(report, {
           reporterUid: uid,
           target,
-          ...subjectIdentity(target, data),
+          ...identity,
           subjectVersion: subject.updateTime,
           reason,
           explanation,
