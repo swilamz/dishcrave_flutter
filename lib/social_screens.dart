@@ -32,10 +32,15 @@ import 'post_widgets.dart';
 import 'profile.dart';
 import 'composer.dart';
 import 'restaurant_picker.dart';
+import 'restaurant_catalog.dart';
+import 'restaurant_discovery_filters.dart';
+import 'restaurant_filters_sheet.dart';
+import 'restaurant_recommendation_shelf.dart';
 import 'restaurant_map.dart';
 import 'restaurant_map_data.dart';
 import 'restaurant_logo.dart';
 import 'ios_refresh.dart';
+import 'product_telemetry.dart';
 
 class SocialShell extends StatefulWidget {
   const SocialShell({super.key, required this.onSignOut, this.initialTab = 0});
@@ -58,6 +63,7 @@ class _SocialShellState extends State<SocialShell> {
 
   void _openExplore() {
     if (SocialScope.read(context).isBusinessContext) {
+      ProductTelemetry.instance.log(ProductEvent.exploreOpened);
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -78,7 +84,10 @@ class _SocialShellState extends State<SocialShell> {
     }
     if (value == 1) {
       final store = SocialScope.read(context);
-      if (!store.isBusinessContext) store.connectDiscovery();
+      if (!store.isBusinessContext) {
+        if (tab != 1) ProductTelemetry.instance.log(ProductEvent.exploreOpened);
+        store.connectDiscovery();
+      }
     }
     setState(() => tab = value);
     homeActive.value = value == 0;
@@ -1232,14 +1241,96 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreScreenState extends State<ExploreScreen> {
   String query = '', category = 'All', section = 'For you';
+  RestaurantFilters filters = noRestaurantFilters;
   final search = TextEditingController();
   bool mapOpened = false;
+  RestaurantCatalog? _catalog;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _recommendationBookmarks;
+  (FirebaseFirestore?, String?)? _catalogIdentity;
+  Timer? _searchDebounce;
+  bool _searchOutcomeRecorded = true;
 
-  Stream<RestaurantMapSnapshot> _mapSource() {
-    final firestore = SocialScope.read(context).remotePosts?.db;
-    return firestore == null
-        ? Stream.value((restaurants: [], fromCache: false))
-        : watchRestaurantMap(firestore);
+  Stream<RestaurantMapSnapshot> _mapSource() =>
+      Stream.value((restaurants: [], fromCache: false));
+
+  void _loadCatalogIfNeeded() {
+    if (_catalog case final catalog?
+        when catalog.rows == null && !catalog.failed) {
+      if (section == 'For you' ||
+          mapOpened ||
+          section == 'Places' ||
+          query.trim().isNotEmpty) {
+        unawaited(
+          catalog.loadMore(
+            batches: section == 'For you' && query.trim().isEmpty ? 1 : 3,
+          ),
+        );
+      }
+    }
+  }
+
+  void _updateCatalogSearch() => _catalog?.setSearching(
+    normalizeRestaurantSearch(query).isNotEmpty ||
+        category != 'All' ||
+        filters != noRestaurantFilters,
+  );
+
+  void _updateSearch(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 220), () {
+      _applySearch(value);
+    });
+  }
+
+  void _applySearch(String value) {
+    final normalized = normalizeRestaurantSearch(value);
+    if (normalizeRestaurantSearch(query) != normalized) {
+      _searchOutcomeRecorded = normalized.isEmpty || _catalog == null;
+      if (!_searchOutcomeRecorded) {
+        ProductTelemetry.instance.log(ProductEvent.restaurantSearch);
+      }
+    }
+    setState(() => query = value);
+    _updateCatalogSearch();
+    _loadCatalogIfNeeded();
+    _trackSearchOutcome();
+  }
+
+  void _trackSearchOutcome() {
+    final catalog = _catalog;
+    if (_searchOutcomeRecorded ||
+        !ProductTelemetry.instance.usage ||
+        catalog == null ||
+        section == 'Map') {
+      return;
+    }
+    final matches =
+        catalog.rows?.any(
+          (row) => matchesBusinessPlace(row, query, category, filters: filters),
+        ) ==
+        true;
+    if (!matches && (!catalog.complete || catalog.failed || catalog.cached)) {
+      return;
+    }
+    _searchOutcomeRecorded = true;
+    ProductTelemetry.instance.log(
+      matches ? ProductEvent.searchResultsShown : ProductEvent.searchEmpty,
+    );
+  }
+
+  void _clearSearch({bool resetCategory = false}) {
+    _searchDebounce?.cancel();
+    search.clear();
+    _searchOutcomeRecorded = true;
+    setState(() {
+      query = '';
+      if (resetCategory) {
+        category = 'All';
+        filters = noRestaurantFilters;
+      }
+    });
+    if (resetCategory) _catalog?.watchOpeningTimes(false);
+    _updateCatalogSearch();
   }
 
   void _selectSection(String value) {
@@ -1248,16 +1339,42 @@ class _ExploreScreenState extends State<ExploreScreen> {
       section = value;
       if (value == 'Map') mapOpened = true;
     });
+    _loadCatalogIfNeeded();
+    _trackSearchOutcome();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    SocialScope.of(context).connectDiscovery();
+    final store = SocialScope.of(context);
+    store.connectDiscovery();
+    final db = store.remotePosts?.db;
+    final identity = (db, store.profileUserId);
+    if (_catalogIdentity != identity) {
+      _catalogIdentity = identity;
+      _catalog?.dispose();
+      filters = noRestaurantFilters;
+      _catalog = db == null || store.profileUserId == null
+          ? null
+          : RestaurantCatalog.firestore(db);
+      _recommendationBookmarks = db == null || store.profileUserId == null
+          ? null
+          : db
+                .collection('users/${store.profileUserId}/savedRestaurants')
+                .orderBy('createdAt', descending: true)
+                .limit(30)
+                .snapshots();
+      _catalog?.addListener(_trackSearchOutcome);
+      _searchOutcomeRecorded = true;
+      _updateCatalogSearch();
+      _loadCatalogIfNeeded();
+    }
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _catalog?.dispose();
     search.dispose();
     super.dispose();
   }
@@ -1312,7 +1429,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               const SizedBox(height: 20),
               TextField(
                 controller: search,
-                onChanged: (v) => setState(() => query = v),
+                onChanged: _updateSearch,
                 decoration: InputDecoration(
                   hintText: AppLocalizations.of(context).ui33,
                   prefixIcon: BrandIcon(
@@ -1323,10 +1440,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ? null
                       : IconButton(
                           tooltip: AppLocalizations.of(context).ui15,
-                          onPressed: () => setState(() {
-                            query = '';
-                            search.clear();
-                          }),
+                          onPressed: _clearSearch,
                           icon: const BrandIcon(Icons.close),
                         ),
                 ),
@@ -1334,15 +1448,26 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ],
           ),
         ),
-        if (s.cloudSocial != null &&
-            section != 'Places' &&
-            section != 'Map' &&
-            query.trim().isNotEmpty)
-          BusinessDirectory(query: query),
         CategoryStrip(
           selected: category,
-          onSelect: (v) => setState(() => category = v),
+          onSelect: (v) {
+            setState(() => category = v);
+            _updateCatalogSearch();
+            _trackSearchOutcome();
+          },
         ),
+        if (_catalog case final catalog?
+            when section != 'Places' &&
+                section != 'Map' &&
+                query.trim().isNotEmpty)
+          BusinessPlacesList(
+            query: query,
+            category: category,
+            filters: filters,
+            catalog: catalog,
+            compact: true,
+            onClear: () => _clearSearch(resetCategory: true),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
           child: SingleChildScrollView(
@@ -1374,7 +1499,47 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
         ),
+        if (_catalog case final catalog?
+            when section == 'Places' ||
+                section == 'Map' ||
+                query.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: RestaurantFilterButton(
+              catalog: catalog,
+              filters: filters,
+              onChanged: (value) {
+                setState(() => filters = value);
+                _catalog?.watchOpeningTimes(value.openNow);
+                _updateCatalogSearch();
+                _trackSearchOutcome();
+              },
+            ),
+          ),
         if (section == 'For you' || section == 'Trending') ...[
+          if ((_catalog, _recommendationBookmarks)
+              case (final catalog?, final bookmarks?)
+              when section == 'For you' && q.isEmpty)
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              key: ValueKey(s.profileUserId),
+              stream: bookmarks,
+              builder: (context, snapshot) => RestaurantRecommendationShelf(
+                catalog: catalog,
+                cuisines: s.interests,
+                followed: s.followedRestaurants,
+                saved:
+                    snapshot.data?.docs.map((doc) => doc.id).toSet() ??
+                    const {},
+                managed: s.managedBusinesses
+                    .map((restaurant) => restaurant.id)
+                    .toSet(),
+                city: s.draft.city,
+                neighborhoods: s.draft.neighborhoods,
+                category: category,
+                filters: filters,
+                onBrowse: () => _selectSection('Places'),
+              ),
+            ),
           if (q.isEmpty && category == 'All') ...[
             SizedBox(
               height: 42,
@@ -1386,10 +1551,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       (tag) => Padding(
                         padding: const EdgeInsetsDirectional.only(end: 16),
                         child: TextButton(
-                          onPressed: () => setState(() {
-                            query = tag;
+                          onPressed: () {
+                            _searchDebounce?.cancel();
                             search.text = tag;
-                          }),
+                            _applySearch(tag);
+                          },
                           child: Text(
                             tag,
                             style: const TextStyle(fontSize: 12),
@@ -1400,11 +1566,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     .toList(),
               ),
             ),
-            SectionHeading(AppLocalizations.of(context).closerLook),
+            SectionHeading(
+              section == 'Trending'
+                  ? AppLocalizations.of(context).popularCommunityStories
+                  : AppLocalizations.of(context).closerLook,
+            ),
           ],
           PhotoGrid(
             section == 'Trending'
-                ? ([...posts]..sort((a, b) => b.likes.compareTo(a.likes)))
+                ? (posts
+                      .where((post) => post.authorRestaurantId == null)
+                      .toList()
+                    ..sort((a, b) => b.likes.compareTo(a.likes)))
                 : posts,
           ),
           if (q.isNotEmpty && people.isNotEmpty) ...[
@@ -1421,19 +1594,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
               key: ValueKey(s.profileUserId),
               query: query,
               category: category,
+              filters: filters,
               source: widget.mapSource ?? _mapSource,
+              catalog: widget.mapSource == null ? _catalog : null,
               onBrowse: () => _selectSection('Places'),
             ),
           ),
         if (section == 'Places') ...[
           SectionHeading(AppLocalizations.of(context).dirPlaces),
-          if (s.cloudSocial != null)
+          if (_catalog case final catalog?)
             BusinessPlacesList(
               query: query,
               category: category,
-              showEmpty: true,
+              filters: filters,
+              catalog: catalog,
+              onClear: () => _clearSearch(resetCategory: true),
             ),
-          if (s.cloudSocial == null)
+          if (_catalog == null)
             EmptyState(
               AppLocalizations.of(context).ui48,
               AppLocalizations.of(context).completion49,

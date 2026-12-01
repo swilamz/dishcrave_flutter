@@ -48,6 +48,22 @@ test('upload, authorization, idempotency, publication, range, restart and cleanu
  assert.equal((await req(`/v1/media/${item.mediaId}`)).status,404);
 });
 
+test('draft cleanup cannot delete media pinned for publication after the scan', async t => {
+ const root=await mkdtemp(path.join(os.tmpdir(),'dishcrave-cleanup-race-'));
+ const config=loadConfig({MEDIA_STORAGE_ROOT:root});
+ const storage=await openStorage(config);
+ t.after(async()=>{await storage.close();await rm(root,{recursive:true,force:true});});
+ const insert=storage.db.prepare('INSERT INTO media(id,uid,post,slot,state,created) VALUES(?,?,?,?,?,?)');
+ insert.run('expired-first','alice','first-draft',0,'ready',0);
+ insert.run('expired-second','alice','second-draft',0,'ready',0);
+ const pending=storage.cleanup();
+ assert.equal(storage.get('expired-first').state,'expiring');
+ storage.db.prepare("UPDATE media SET state='publishing' WHERE id=?").run('expired-second');
+ await pending;
+ assert.equal(storage.get('expired-first'),undefined);
+ assert.equal(storage.get('expired-second').state,'publishing');
+});
+
 test('real video validation/preview and low capacity reject safely', async t => {
  const {execFile}=await import('node:child_process'); const {promisify}=await import('node:util');const exec=promisify(execFile);
  const {processMedia,videoAvailable}=await import('../src/media/processing.js');
@@ -61,8 +77,9 @@ test('real video validation/preview and low capacity reject safely', async t => 
  const storage=await openStorage(config);
  await assert.rejects(storage.capacity(),e=>e.status===507);
  storage.db.prepare('INSERT INTO media(id,uid,post,slot,state,created) VALUES(?,?,?,?,?,?)').run('incomplete','alice','post-testing',0,'uploading',Date.now());
+ storage.db.prepare('INSERT INTO media(id,uid,post,slot,state,created) VALUES(?,?,?,?,?,?)').run('expired-interrupted','alice','post-expired',0,'expiring',Date.now());
  await storage.close();const reopened=await openStorage(config);
- assert.equal(reopened.get('incomplete'),undefined);await reopened.close();
+ assert.equal(reopened.get('incomplete'),undefined);assert.equal(reopened.get('expired-interrupted'),undefined);await reopened.close();
 
 });
 

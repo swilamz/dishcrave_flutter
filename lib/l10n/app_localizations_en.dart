@@ -10,6 +10,371 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get recommendationsForYou => 'Places for your tastes';
+
+  @override
+  String get recommendationsDiscover => 'Places to discover';
+
+  @override
+  String get recommendationsTaste => 'Matches cuisines or food you chose';
+
+  @override
+  String get recommendationsFollowed => 'You follow this restaurant';
+
+  @override
+  String get recommendationsSaved => 'You saved this restaurant';
+
+  @override
+  String get recommendationsLocal => 'In an area you selected';
+
+  @override
+  String get recommendationsSimilar =>
+      'Similar cuisine to places you saved or followed';
+
+  @override
+  String get recommendationsChecked => 'Location or menu information checked';
+
+  @override
+  String get popularCommunityStories => 'Popular community stories';
+
+  @override
+  String get collectionsTitle => 'Collections';
+
+  @override
+  String get collectionsAllSaved => 'All saved places';
+
+  @override
+  String get collectionsCreate => 'New collection';
+
+  @override
+  String get collectionsName => 'Collection name';
+
+  @override
+  String get collectionsEmpty => 'Create your first collection';
+
+  @override
+  String get collectionsEmptyBody =>
+      'Keep places together for whatever you’re planning.';
+
+  @override
+  String get collectionsNoSaved => 'No saved places yet';
+
+  @override
+  String get collectionsNoSavedBody =>
+      'Save a restaurant to find it here later.';
+
+  @override
+  String get collectionsNoPlaces => 'This collection is empty';
+
+  @override
+  String get collectionsNoPlacesBody => 'Add a restaurant to start your list.';
+
+  @override
+  String get collectionsAddPlace => 'Add restaurant';
+
+  @override
+  String get collectionsRemovePlace => 'Remove from collection';
+
+  @override
+  String get collectionsRename => 'Rename collection';
+
+  @override
+  String get collectionsDelete => 'Delete collection';
+
+  @override
+  String get collectionsDeleteBody =>
+      'This removes the collection. The restaurants you bookmarked stay in All saved places.';
+
+  @override
+  String get collectionsError => 'Couldn’t update your collections';
+
+  @override
+  String get collectionsRetryBody => 'Check your connection and try again.';
+
+  @override
+  String get collectionsAccountChanged =>
+      'The signed-in account changed. Reopen Collections to continue.';
+
+  @override
+  String get collectionsChanged =>
+      'This collection changed on another device. Review it and try again.';
+
+  @override
+  String get collectionsFull => 'This collection already has 100 restaurants.';
+
+  @override
+  String collectionsPlaceCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString places',
+      one: '1 place',
+      zero: 'No places',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewTaste => 'Taste';
+
+  @override
+  String get reviewValue => 'Value for money';
+
+  @override
+  String get reviewService => 'Service';
+
+  @override
+  String get reviewAtmosphere => 'Atmosphere';
+
+  @override
+  String get reviewPortion => 'Portion size';
+
+  @override
+  String get reviewOptionalDetails => 'Add details (optional)';
+
+  @override
+  String get reviewNoScore => 'Leave unrated';
+
+  @override
+  String get reviewWouldRecommend => 'Would you recommend this restaurant?';
+
+  @override
+  String get reviewRecommends => 'Recommends this restaurant';
+
+  @override
+  String get reviewWouldNotRecommend => 'Would not recommend';
+
+  @override
+  String get reviewFromBusiness => 'Review by a business account';
+
+  @override
+  String get reviewSummaryRetry => 'Retry the rating summary';
+
+  @override
+  String get restaurantOwnStories => 'From the restaurant';
+
+  @override
+  String reviewAspectScore(String aspect, int score) {
+    final intl.NumberFormat scoreNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoreString = scoreNumberFormat.format(score);
+
+    return '$aspect $scoreString/5';
+  }
+
+  @override
+  String restaurantReviewAverage(String score, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString customer reviews',
+      one: '1 customer review',
+    );
+    return 'Customer rating: $score from $_temp0';
+  }
+
+  @override
+  String get guestBrowse => 'Browse restaurants as a guest';
+
+  @override
+  String get guestSearchHint => 'Restaurant, neighborhood, or dish';
+
+  @override
+  String get guestSaveSignIn => 'Sign in to save this restaurant.';
+
+  @override
+  String get guestReviewSignIn => 'Sign in to write a review.';
+
+  @override
+  String get guestSaveResume => 'Save this restaurant?';
+
+  @override
+  String guestRating(int rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return '$ratingString out of 5 stars';
+  }
+
+  @override
+  String get discoveryFilters => 'Filters';
+
+  @override
+  String get discoveryFilterAny => 'Any';
+
+  @override
+  String get discoveryCuisine => 'Cuisine';
+
+  @override
+  String get discoveryCity => 'City';
+
+  @override
+  String get discoveryNeighborhood => 'Neighborhood';
+
+  @override
+  String get discoveryAvailability => 'Restaurant availability';
+
+  @override
+  String get discoveryOperating => 'Operating';
+
+  @override
+  String get discoveryTemporarilyClosed => 'Temporarily closed';
+
+  @override
+  String get discoveryPermanentlyClosed => 'Permanently closed';
+
+  @override
+  String get discoveryDining => 'Dining options';
+
+  @override
+  String get discoveryDineIn => 'Dine-in';
+
+  @override
+  String get discoveryTakeaway => 'Takeaway';
+
+  @override
+  String get discoveryDietary => 'Dietary options';
+
+  @override
+  String get discoveryVegan => 'Vegan';
+
+  @override
+  String get discoveryVegetarian => 'Vegetarian';
+
+  @override
+  String get discoveryHalal => 'Halal';
+
+  @override
+  String get discoveryGlutenFree => 'Gluten-free';
+
+  @override
+  String get discoveryMenuBudget => 'Lowest published menu-item price (EGP)';
+
+  @override
+  String discoveryBudgetLimit(String amount) {
+    return 'Up to $amount';
+  }
+
+  @override
+  String get discoveryBudgetExplanation =>
+      'Uses the lowest published EGP menu-item price, not an average meal cost.';
+
+  @override
+  String get discoveryOpenNow => 'Open now';
+
+  @override
+  String get discoveryHoursEvidence =>
+      'Only listings with reviewed local opening schedules can match.';
+
+  @override
+  String get discoveryApplyFilters => 'Apply filters';
+
+  @override
+  String get discoveryFiltersEmpty => 'No restaurants match these filters.';
+
+  @override
+  String get discoveryRefresh => 'Refresh directory';
+
+  @override
+  String get listingOpenNow => 'Open now';
+
+  @override
+  String get listingClosedNow => 'Closed now';
+
+  @override
+  String get dirCompleteMenu => 'Menu marked complete by the restaurant';
+
+  @override
+  String get telemetrySettings => 'Analytics & diagnostics';
+
+  @override
+  String get telemetryExplanation =>
+      'Both options are off by default. Your choices apply to this device and can be changed any time.';
+
+  @override
+  String get telemetryUsage => 'Share usage analytics';
+
+  @override
+  String get telemetryUsageDetail =>
+      'Share which features you use, such as opening menus or saving restaurants. Reports use an app installation identifier.';
+
+  @override
+  String get telemetryDiagnostics => 'Share crash diagnostics';
+
+  @override
+  String get telemetryDiagnosticsDetail =>
+      'Share technical reports to help us reproduce crashes and app errors.';
+
+  @override
+  String get telemetryError =>
+      'Couldn’t update this preference. Please try again.';
+
+  @override
+  String get correctionTitle => 'Suggest a correction';
+
+  @override
+  String get correctionAddress => 'Incorrect address';
+
+  @override
+  String get correctionPin => 'Wrong map location';
+
+  @override
+  String get correctionClosed => 'Restaurant permanently closed';
+
+  @override
+  String get correctionHours => 'Incorrect opening hours';
+
+  @override
+  String get correctionMenu => 'Outdated menu';
+
+  @override
+  String get correctionPrice => 'Incorrect price';
+
+  @override
+  String get correctionDuplicate => 'Duplicate listing';
+
+  @override
+  String get correctionBranch => 'Wrong branch information';
+
+  @override
+  String get correctionContact => 'Incorrect contact details';
+
+  @override
+  String get correctionPrivacy =>
+      'Tell us what needs updating and include a public source if you have one. The Dishcrave team will review your suggestion.';
+
+  @override
+  String get correctionExplanation => 'What should change?';
+
+  @override
+  String get correctionSelect => 'What is incorrect?';
+
+  @override
+  String get correctionSend => 'Send suggestion';
+
+  @override
+  String get correctionReceived =>
+      'Thanks. Your suggestion was sent for review.';
+
+  @override
+  String get correctionSignIn => 'Sign in to suggest a correction.';
+
+  @override
+  String get correctionApprove => 'Approve suggestion';
+
+  @override
+  String get correctionReject => 'Reject suggestion';
+
+  @override
   String get home => 'Home';
 
   @override
@@ -2058,7 +2423,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rpDirections => 'Directions';
 
   @override
-  String get rpVerified => 'Verified restaurant';
+  String get rpVerified => 'Business ownership verified';
+
+  @override
+  String listingChecked(String date) {
+    return 'Listing sources checked $date';
+  }
+
+  @override
+  String get listingLocationConfirmed => 'Branch location confirmed';
+
+  @override
+  String get listingHoursUnconfirmed => 'Opening hours unconfirmed';
+
+  @override
+  String listingHoursUnconfirmedValue(String hours) {
+    return '$hours (unconfirmed)';
+  }
+
+  @override
+  String listingMenuChecked(String date) {
+    return 'Menu source checked $date';
+  }
+
+  @override
+  String listingMenuUpdated(String date) {
+    return 'Menu updated by the restaurant on $date';
+  }
+
+  @override
+  String get listingMenuUnconfirmed => 'Menu source or check date unavailable';
 
   @override
   String get rpUnavailable => 'This restaurant is unavailable.';
@@ -2334,6 +2728,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placesMore => 'Show more restaurants';
+
+  @override
+  String get placesSearchPartial => 'More restaurants are available to search.';
+
+  @override
+  String get placesClearFilters => 'Clear search and filters';
 
   @override
   String get scanPriceNotListed => 'Price not listed';

@@ -17,21 +17,19 @@ final _available = RestaurantProfileData('alex-balbaa-sidi-beshr', {
   'name': _name,
   'listingKind': 'unclaimed',
   'verificationStatus': 'unclaimed',
-  'managerUids': <String>[],
+  'claimable': true,
 });
 final _managed = RestaurantProfileData('managed', {
   'name': 'Managed restaurant',
   'listingKind': 'managed',
   'verificationStatus': 'approved',
-  'ownerUid': 'owner',
-  'managerUids': ['owner'],
+  'claimable': false,
 });
 final _recovery = RestaurantProfileData('management-review', {
   'name': 'Recovery Café',
   'listingKind': 'managed',
   'verificationStatus': 'approved',
-  'managementReviewRequired': true,
-  'managerUids': <String>[],
+  'claimable': true,
 });
 
 Widget _app(Widget child, {String language = 'en'}) => MaterialApp(

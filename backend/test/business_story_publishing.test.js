@@ -203,6 +203,17 @@ test('HTTP publishing refuses a competing tag and keeps the same upload retryabl
     body: JSON.stringify(body),
   });
   const payload = { caption: 'Fresh coffee', category: 'Coffee', authorRestaurantId: 'cafe-a', mediaIds: [mediaId] };
+  const expired = await request('/publish', 'POST', { ...payload, mediaIds: [randomUUID()] });
+  assert.equal(expired.status, 403);
+  assert.equal((await expired.json()).errorCode, 'story_media_unavailable');
+  assert.equal(await reads(post), undefined);
+  const foreignMediaId = randomUUID();
+  disk.prepare('INSERT INTO media VALUES (?, ?, ?, ?, ?)').run(foreignMediaId, bob, post, 'image', 'ready');
+  const foreign = await request('/publish', 'POST', { ...payload, mediaIds: [foreignMediaId] });
+  assert.equal(foreign.status, 403);
+  assert.equal((await foreign.json()).errorCode, 'story_media_unavailable');
+  assert.equal(storage.get(foreignMediaId).state, 'ready');
+  assert.equal(await reads(post), undefined);
   const forged = await request('/publish', 'POST', { ...payload, authorUid: bob });
   assert.equal(forged.status, 400);
   const rejected = await request('/publish', 'POST', { ...payload, businessRestaurantId: 'cafe-b' });

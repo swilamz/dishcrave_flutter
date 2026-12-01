@@ -20,6 +20,12 @@
 // businessEmailOutbox: trusted immutable event snapshot, recipient, type,
 // provider delivery status/attempts/timestamps; admin read, server writes only.
 // businessVerificationAudit: internal administrator notes; admin read only.
+// restaurants/{rid}: server-authored canonical profile with private ownership
+// and moderation fields. Only its owner, managers and administrators may read.
+// publicRestaurants/{rid}: server-authored allowlist of public restaurant data
+// (name, discovery/claim fields, public menu and media metadata).
+// users/{uid}/restaurantCollections and restaurantCollectionTombstones are
+// accessible through the authenticated API. socialCounters carries revisions.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -142,6 +148,8 @@ service cloud.firestore {
     }
     match /users/{uid}/savedRestaurants/{target} { allow read: if signedIn() && request.auth.uid == uid; allow write: if false; }
     match /users/{uid}/followingRestaurants/{target} { allow read: if signedIn() && request.auth.uid == uid; allow write: if false; }
+    match /users/{uid}/restaurantCollections/{id} { allow read, write: if false; }
+    match /users/{uid}/restaurantCollectionTombstones/{id} { allow read, write: if false; }
     function validReadState(data) {
       return data.read is bool && data.read == true
         && data.diff(resource.data).affectedKeys().hasOnly(['read']);
@@ -193,8 +201,22 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/restaurants/$(rid))
         && approvedManager(rid);
     }
+    function restaurantAdmin() {
+      return request.auth.token.get('admin', false) == true;
+    }
+    match /publicRestaurants/{rid} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
     match /restaurants/{rid} {
-      allow read: if signedIn(); allow write: if false;
+      allow get: if signedIn() && (restaurantAdmin()
+        || request.auth.uid == resource.data.get('ownerUid', '')
+        || request.auth.uid in resource.data.get('managerUids', []));
+      // SocialStore queries managerUids array-contains the current UID. Using
+      // the indexed field directly lets Firestore prove the query constraints.
+      allow list: if signedIn() && (restaurantAdmin()
+        || request.auth.uid in resource.data.managerUids);
+      allow write: if false;
       match /followers/{uid} { allow read: if signedIn(); allow write: if false; }
       match /menuItemReviews/{id} { allow read: if signedIn(); allow write: if false; }
       match /menuItemStats/{id} { allow read: if signedIn(); allow write: if false; }

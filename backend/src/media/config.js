@@ -11,6 +11,7 @@ export function config(env = process.env) {
   return {
     root, host: env.HOST || '0.0.0.0', port: number('PORT', 8080, 65535),
     trustLoopbackProxy: env.MEDIA_TRUST_LOOPBACK_PROXY === 'true',
+    publicDiscoveryEnabled: env.PUBLIC_DISCOVERY_ENABLED === 'true',
     accountClosureEnabled: env.ACCOUNT_CLOSURE_ENABLED === 'true',
     accountClosureAcceptRequests: env.ACCOUNT_CLOSURE_ACCEPT_REQUESTS !== 'false',
     moderationEvidenceRetentionDays: env.MODERATION_EVIDENCE_RETENTION_DAYS === undefined

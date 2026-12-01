@@ -1,7 +1,5 @@
 import 'dart:math' show Random;
 
-import 'package:url_launcher/url_launcher.dart';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -13,6 +11,7 @@ import 'social_actor.dart';
 import 'social_store.dart';
 import 'relative_time.dart';
 import 'restaurant_picker.dart';
+import 'restaurant_menu_provenance.dart';
 import 'restaurant_profile_repository.dart';
 import 'safety_report.dart';
 import 'widgets.dart';
@@ -34,7 +33,11 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
               FirebaseFirestore.instance)
           .collection('restaurants')
           .doc(widget.restaurantId);
-  late final restaurant = root.snapshots();
+  late final restaurant =
+      (SocialScope.maybeOf(context)?.remotePosts?.db ??
+              FirebaseFirestore.instance)
+          .doc('publicRestaurants/${widget.restaurantId}')
+          .snapshots();
   late final stats = root
       .collection('menuItemStats')
       .doc(widget.itemId)
@@ -56,8 +59,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
         : store.profileUserId;
     return uid != null &&
             store?.isBusinessContext != true &&
-            !restaurant.managedBy(uid) &&
-            restaurant.values['ownerUid'] != uid
+            store?.managedBusiness(restaurant.id) == null
         ? uid
         : null;
   }
@@ -104,7 +106,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
           if (!s.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final r = RestaurantProfileData(
+          final r = RestaurantProfileData.public(
             widget.restaurantId,
             s.data!.data() ?? {},
           );
@@ -117,15 +119,8 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
             children: [
               Text(r.name, style: Theme.of(context).textTheme.titleMedium),
               BusinessMenuRow(item),
-              if (r.text('menuVerifiedAt').isNotEmpty)
-                Text(
-                  '${l.dirReviewed}: ${r.text('menuVerifiedAt')}',
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
-                ),
-              if (r.text('listingKind') == 'unclaimed')
+              RestaurantMenuProvenance(r),
+              if (r.menuCoverage == 'partial')
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
@@ -134,7 +129,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                   ),
                 ),
               const SizedBox(height: 16),
-              if (r.text('listingKind') == 'unclaimed' &&
+              if (r.menuCoverage == 'partial' &&
                   r.text('menuScope') != 'branch')
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -142,20 +137,6 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                     l.dirBrandMenuHint,
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
-                ),
-              if (r.text('menuSourceUrl').startsWith('https://'))
-                TextButton.icon(
-                  onPressed: () async {
-                    final ok = await launchUrl(
-                      Uri.parse(r.text('menuSourceUrl')),
-                      mode: LaunchMode.externalApplication,
-                    );
-                    if (!ok && context.mounted) {
-                      notice(context, l.bizLoadError);
-                    }
-                  },
-                  icon: const Icon(Icons.open_in_new, size: 16),
-                  label: Text(l.dirSource),
                 ),
               StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                 stream: stats,

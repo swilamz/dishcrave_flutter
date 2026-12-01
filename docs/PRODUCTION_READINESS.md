@@ -1,5 +1,7 @@
 # Dishcrave production readiness
 
+> See [DISCOVERY_TRUST_UPGRADE_STATUS.md](DISCOVERY_TRUST_UPGRADE_STATUS.md) for the 30 November 2026 discovery changes, test results and release blockers. This document records the earlier baseline.
+
 ## Repository baseline
 
 Inspected local commit `5822829` and the working tree on

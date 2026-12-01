@@ -20,6 +20,15 @@ import {
 export { deliverBusinessEmails } from './verification_emails.js';
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 const text = max => z.string().trim().max(max);
+const reviewRating = z.number().int().min(1).max(5);
+const reviewDetailsSchema = z.strictObject({
+  taste: reviewRating.optional(),
+  value: reviewRating.optional(),
+  service: reviewRating.optional(),
+  atmosphere: reviewRating.optional(),
+  portion: reviewRating.optional(),
+  recommended: z.boolean().optional(),
+});
 export const businessSchema = z.object({
   name:text(120).min(2), category:text(80).min(1), description:text(2000).min(10),
   email:z.string().email().max(200), phone:text(32).min(6), applicant:text(120).min(2),
@@ -99,10 +108,11 @@ export function socialServices(db, accountExists = null, options = {}) {
         const actorRestaurantId = selected
           ? await resolveBusinessActor(db,tx,uid,profile,requestedId)
           : null;
-        const managers = !selected ? [] : type === 'user' ? [target] :
-          isApprovedRestaurant(recipientData) ? await eligibleNotificationRecipients(
-            db, tx, uid, recipientData.managerUids || [],
-          ) : [];
+        const eligible = type === 'user' ? [target] :
+          isApprovedRestaurant(recipientData) ? recipientData.managerUids || [] : [];
+        const managers = selected ? await eligibleNotificationRecipients(
+          db, tx, uid, eligible, type === 'user' ? 'followers' : 'restaurantFollowers',
+        ) : [];
         const eventId = followNotificationId(type, target, uid);
         const notices = selected
           ? await Promise.all(managers.map(manager => tx.get(doc(`users/${manager}/notifications/${eventId}`))))
@@ -349,8 +359,9 @@ export function socialServices(db, accountExists = null, options = {}) {
     async review(uid,rid,body) {
       id.parse(rid);
       const data=z.object({
-        rating:z.number().int().min(1).max(5),
+        rating:reviewRating,
         text:text(2000).min(1),
+        details: reviewDetailsSchema.optional(),
         authorRestaurantId:optionalBusinessActor,
       }).strict().parse(body);
       await db.runTransaction(async tx=>{
@@ -362,14 +373,17 @@ export function socialServices(db, accountExists = null, options = {}) {
         const formerActor=previous.data()?.authorRestaurantId;
         if (formerActor && data.authorRestaurantId!=null && formerActor!==data.authorRestaurantId) fail(409,'The review author cannot change.');
         const authorRestaurantId=await resolveBusinessActor(db,tx,uid,user.data(),formerActor??data.authorRestaurantId);
-        const managers=isApprovedRestaurant(r.data()) ? await eligibleNotificationRecipients(
-          db, tx, uid, r.data().managerUids || [],
+        const managers=!previous.exists && isApprovedRestaurant(r.data()) ? await eligibleNotificationRecipients(
+          db, tx, uid, r.data().managerUids || [], 'reviews',
         ) : [];
         const notices=await Promise.all(managers.map(manager=>tx.get(doc(`users/${manager}/notifications/review_${rid}_${uid}`))));
         tx.set(review,{
           rating:data.rating,text:data.text,uid,
           ...(authorRestaurantId ? {authorRestaurantId} : {name:user.data().displayName||'Food lover'}),
-          createdAt:FieldValue.serverTimestamp(),
+          createdAt:previous.get('createdAt') ?? FieldValue.serverTimestamp(),
+          ...(previous.exists ? { updatedAt: FieldValue.serverTimestamp() } : {}),
+          ...(data.details !== undefined || previous.get('details') !== undefined
+            ? { details: data.details ?? previous.get('details') } : {}),
         });
         for(const [index,manager] of managers.entries()){
           if(!notices[index].exists||notices[index].data().read===true)tx.set(doc(`users/${manager}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});

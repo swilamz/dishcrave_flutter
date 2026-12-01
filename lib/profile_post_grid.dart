@@ -126,7 +126,9 @@ class ProfilePostGridState extends State<ProfilePostGrid> {
                   }
                 : null,
           )
-        else if (!_loading && !_failed)
+        else if (!_loading &&
+            !_failed &&
+            (widget.saved || page?.hasMore != true))
           EmptyState(l.noRecent, l.newStories),
         if (_loading) const LinearProgressIndicator(),
         if (_failed)

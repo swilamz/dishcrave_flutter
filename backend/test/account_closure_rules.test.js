@@ -71,6 +71,7 @@ beforeEach(async () => {
     batch.set(doc(db, 'restaurants/cafe'), {
       verificationStatus: 'approved', ownerUid: closer, managerUids: [closer, peer],
     });
+    batch.set(doc(db, 'publicRestaurants/cafe'), { name: 'Café' });
     batch.set(doc(db, 'restaurants/cafe/dailyMetrics/today'), { views: 2 });
     batch.set(doc(db, `users/${closer}/following/${viewer}`), timestamp());
     batch.set(doc(db, `users/${closer}/followers/${viewer}`), timestamp());
@@ -89,6 +90,7 @@ test('the same signed-in credential loses Firestore access as soon as its closur
   await assertSucceeds(getDocFromServer(profile));
   await assertSucceeds(feed(db));
   await assertSucceeds(list(db, 'restaurants'));
+  await assertSucceeds(list(db, 'publicRestaurants'));
   await assertSucceeds(read(db, 'restaurants/cafe/dailyMetrics/today'));
   await assertSucceeds(read(db, auditPath));
   await assertSucceeds(setDoc(preferences, { locale: 'ar' }));
@@ -99,6 +101,7 @@ test('the same signed-in credential loses Firestore access as soon as its closur
   await assertFails(getDocFromServer(profile));
   await assertFails(feed(db));
   await assertFails(list(db, 'restaurants'));
+  await assertFails(list(db, 'publicRestaurants'));
   await assertFails(read(db, 'restaurants/cafe/dailyMetrics/today'));
   await assertFails(read(db, auditPath));
   await assertFails(list(db, `users/${closer}/following`));
@@ -129,7 +132,8 @@ test('non-closing users retain broad feeds and other profiles but cannot open th
   await assertSucceeds(list(db, `users/${viewer}/following`));
   await assertSucceeds(read(otherManager, 'restaurants/cafe/dailyMetrics/today'));
   assert.equal((await assertSucceeds(feed(db))).size, 3);
-  assert.equal((await assertSucceeds(list(db, 'restaurants'))).size, 1);
+  await assertFails(list(db, 'restaurants'));
+  assert.equal((await assertSucceeds(list(db, 'publicRestaurants'))).size, 1);
   assert.equal((await assertSucceeds(list(db, `${brandPost}/comments`))).size, 2);
   await assertSucceeds(read(db, `${brandPost}/comments/brand`));
 });

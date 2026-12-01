@@ -65,6 +65,15 @@ export function createMediaApp({ config, storage, services, processor = processM
   });
   app.get('/health', (_req, res) => res.json({ ok: true, service: 'dishcrave-local-media' }));
   app.use('/v1', rateLimit({ windowMs: 60000, limit: 240, standardHeaders: 'draft-8', legacyHeaders: false }));
+  if (config.publicDiscoveryEnabled && services.publicDiscovery) {
+    const limit = rateLimit({ windowMs: 60000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false });
+    app.get('/v1/discovery/restaurants', limit, route(async (req, res) => {
+      res.json(await services.publicDiscovery.page(req.query));
+    }));
+    app.get('/v1/discovery/restaurants/:id', limit, route(async (req, res) => {
+      res.json(await services.publicDiscovery.detail(req.params.id));
+    }));
+  }
   app.post('/v1/safety/account-closure/status', rateLimit({
     windowMs: 60000, limit: 24, standardHeaders: 'draft-8', legacyHeaders: false,
   }), express.json({ limit: '1kb' }), route(async (req, res) => {
@@ -117,8 +126,12 @@ export function createMediaApp({ config, storage, services, processor = processM
         if (count !== size) throw new MediaError(400, 'Upload was incomplete. Retry with the same draft.');
         const digest = hash.digest('hex');
         if (previous) {
-          if (previous.digest !== digest) throw new MediaError(409, 'Attachment changed. Start a new draft or remove the previous upload.');
-          reply = { mediaId: previous.id, mediaType: previous.type, storageProvider: 'local', displayOrder: slot }; status = 200; return;
+          const current = storage.get(previous.id);
+          if (current) {
+            if (!['ready','publishing','published',...(post.startsWith('menuscan-')?['menu-source']:[])].includes(current.state)) throw new MediaError(409, 'This attachment is being removed. Retry uploading shortly.');
+            if (current.digest !== digest) throw new MediaError(409, 'Attachment changed. Start a new draft or remove the previous upload.');
+            reply = { mediaId: current.id, mediaType: current.type, storageProvider: 'local', displayOrder: slot }; status = 200; return;
+          }
         }
         if (await services.getPost(post)) throw new MediaError(409, 'This post is already published.');
         storage.db.prepare('INSERT INTO media(id,uid,post,slot,state,created) VALUES(?,?,?,?,?,?)').run(id, req.user.uid, post, slot, 'uploading', Date.now()); inserted = true;
@@ -215,6 +228,21 @@ export function createMediaApp({ config, storage, services, processor = processM
   app.put('/v1/business/restaurants/:id/save',route(async(req,res)=>{
     await services.social.saveRestaurant(req.user.uid,req.params.id,req.body.selected);res.json({saved:req.body.selected});
   }));
+  app.get('/v1/me/restaurant-collections', route(async (req, res) => {
+    res.json(await services.restaurantCollections.list(req.user.uid, req.query));
+  }));
+  app.post('/v1/me/restaurant-collections', route(async (req, res) => {
+    res.json(await services.restaurantCollections.create(req.user.uid, req.body));
+  }));
+  app.get('/v1/me/restaurant-collections/:id', route(async (req, res) => {
+    res.json(await services.restaurantCollections.read(req.user.uid, req.params.id));
+  }));
+  app.patch('/v1/me/restaurant-collections/:id', route(async (req, res) => {
+    res.json(await services.restaurantCollections.edit(req.user.uid, req.params.id, req.body));
+  }));
+  app.delete('/v1/me/restaurant-collections/:id', route(async (req, res) => {
+    res.json(await services.restaurantCollections.remove(req.user.uid, req.params.id, req.body));
+  }));
   app.post('/v1/business/restaurants/:id/reviews',route(async(req,res)=>{
     await services.social.review(req.user.uid,req.params.id,req.body);res.json({saved:true});
   }));
@@ -267,7 +295,7 @@ export function createMediaApp({ config, storage, services, processor = processM
       const { mediaIds, ...metadata } = parsed.data;
       if (new Set(mediaIds).size !== mediaIds.length) throw new MediaError(400, 'Duplicate media references.');
       const rows = mediaIds.map(id => storage.get(id));
-      if (rows.some(m => !m || m.uid !== req.user.uid || m.post !== req.params.postId || !['ready','publishing','published'].includes(m.state))) throw new MediaError(403, 'All attachments must be completed uploads owned by this author.');
+      if (rows.some(m => !m || m.uid !== req.user.uid || m.post !== req.params.postId || !['ready','publishing','published'].includes(m.state))) throw new MediaError(403, 'All attachments must be completed uploads owned by this author.', 'story_media_unavailable');
       const media = rows.map((m, i) => ({ mediaId: m.id, mediaType: m.type, storageProvider: 'local', mediaKey: m.id, displayOrder: i }));
       // Null explicitly pins personal authorship, but older clients omitted it
       // for the same personal post. Keep their existing retry key compatible.

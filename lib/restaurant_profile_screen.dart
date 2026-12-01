@@ -15,12 +15,15 @@ import 'restaurant_directions.dart';
 import 'l10n/app_localizations.dart';
 import 'post_engagement.dart';
 import 'post_widgets.dart';
+import 'product_telemetry.dart';
 import 'public_profile.dart';
 import 'relative_time.dart';
 import 'restaurant_media_viewer.dart';
 import 'restaurant_listing_photo.dart';
 import 'restaurant_logo.dart';
+import 'restaurant_menu_provenance.dart';
 import 'restaurant_profile_repository.dart';
+import 'restaurant_review_details.dart';
 import 'safety_report.dart';
 import 'social_models.dart';
 import 'social_actor.dart';
@@ -49,6 +52,7 @@ class RestaurantProfileScreen extends StatefulWidget {
     this.openDirections,
     this.onPost,
     this.actions,
+    this.initialIntent,
   });
   final String id;
   final RestaurantProfileRepository? repository;
@@ -63,6 +67,7 @@ class RestaurantProfileScreen extends StatefulWidget {
   final Future<bool> Function(Uri uri)? openDirections;
   final Future<void> Function(FoodPost post)? onPost;
   final List<Widget>? actions;
+  final RestaurantProfileIntent? initialIntent;
   @override
   State<RestaurantProfileScreen> createState() =>
       _RestaurantProfileScreenState();
@@ -75,10 +80,13 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
   late Stream<List<RestaurantFeedback>> reviews;
   late Stream<List<FoodPost>> mentions;
   Stream<List<FoodPost>>? authoredPosts;
+  Future<RestaurantReviewSummary?>? reviewSummary;
   String? uid;
   final viewed = <String>{};
+  final tracked = <String>{};
   int tab = 0, reviewLimit = 5, mentionLimit = 5;
   bool saving = false, following = false, navigating = false;
+  bool intentHandled = false;
   @override
   void initState() {
     super.initState();
@@ -90,6 +98,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
     reviews = repo.feedback(widget.id, reviewLimit);
     mentions = repo.mentions(widget.id, mentionLimit);
     authoredPosts = null;
+    reviewSummary = null;
   }
 
   @override
@@ -98,7 +107,9 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
     if (oldWidget.id != widget.id) {
       reviewLimit = mentionLimit = 5;
       tab = 0;
+      intentHandled = false;
       viewed.clear();
+      tracked.clear();
       connect();
       saved = uid == null ? null : repo.saved(widget.id, uid!);
     }
@@ -165,6 +176,67 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
     }
   }
 
+  bool canReview(RestaurantProfileData r) =>
+      uid != null &&
+      SocialScope.read(context).managedBusiness(r.id) == null &&
+      !SocialScope.read(context).isBusinessContext;
+
+  void resumeIntent(RestaurantProfileData r, {required bool? isSaved}) {
+    final intent = widget.initialIntent;
+    final originalUid = uid;
+    if (intent == null ||
+        intentHandled ||
+        originalUid == null ||
+        (intent == RestaurantProfileIntent.save && isSaved == null)) {
+      return;
+    }
+    intentHandled = true;
+    final store = SocialScope.read(context);
+    final accountSession = store.accountSessionVersion;
+    bool actionIsCurrent() =>
+        mounted &&
+        uid == originalUid &&
+        widget.id == r.id &&
+        store.accountSessionVersion == accountSession &&
+        ModalRoute.of(context)?.isCurrent == true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!actionIsCurrent()) return;
+      final l = AppLocalizations.of(context);
+      if (intent == RestaurantProfileIntent.review) {
+        if (canReview(r)) {
+          await writeReview(r);
+        } else {
+          message(l.storyReviewPersonalOnly);
+        }
+        return;
+      }
+      if (isSaved == true) return;
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l.guestSaveResume),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.bizSave),
+            ),
+          ],
+        ),
+      );
+      if (confirm == true && actionIsCurrent()) await save(true);
+    });
+  }
+
+  Future<void> writeReview(RestaurantProfileData r) async {
+    await widget.onReview(r);
+    if (mounted && widget.id == r.id) setState(() => reviewSummary = null);
+  }
+
   Future<void> directions(RestaurantProfileData r) async {
     if (navigating) return;
     final uri = r.directionsUri;
@@ -179,6 +251,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
           await (widget.openDirections?.call(uri) ??
               launchRestaurantDirections(uri));
       if (!opened) throw StateError('Maps unavailable');
+      ProductTelemetry.instance.log(ProductEvent.directionsOpened);
       // Analytics are best effort, never a precondition for opening Maps.
       if (originalUid != null) {
         unawaited(
@@ -193,7 +266,14 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
   }
 
   void recordView(RestaurantProfileData r) {
-    if (uid == null || r.managedBy(uid) || !viewed.add('$uid/${r.id}')) return;
+    if (tracked.add('$uid/${r.id}')) {
+      ProductTelemetry.instance.restaurantOpened(r.id);
+    }
+    if (uid == null ||
+        SocialScope.read(context).managedBusiness(r.id) != null ||
+        !viewed.add('$uid/${r.id}')) {
+      return;
+    }
     unawaited(repo.metric(r.id, uid!, 'views').catchError((_) {}));
   }
 
@@ -250,7 +330,8 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
               );
             }
             recordView(r);
-            final owner = r.canManage(uid);
+            final managed = SocialScope.of(context).managedBusiness(r.id);
+            final owner = managed != null && r.verified && r.active;
             final listingPhoto = r.cover.isEmpty && widget.imageBuilder == null
                 ? restaurantListingPhotos[r.id]
                 : null;
@@ -386,7 +467,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                   ),
                               ],
                             ),
-                            if (r.text('listingKind') == 'unclaimed')
+                            if (r.text('verificationStatus') == 'unclaimed')
                               Padding(
                                 padding: const EdgeInsets.only(top: 12),
                                 child: Text(
@@ -403,10 +484,30 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                 icon: Icons.location_on_outlined,
                                 text: r.location,
                               ),
+                            if (r.locationConfirmed)
+                              _Detail(
+                                icon: Icons.pin_drop_outlined,
+                                text: l.listingLocationConfirmed,
+                              ),
+                            if (r.listingCheckedAt case final checked?)
+                              _Detail(
+                                icon: Icons.info_outline,
+                                text: l.listingChecked(
+                                  MaterialLocalizations.of(context)
+                                      .formatMediumDate(checked),
+                                ),
+                              ),
                             if (r.hours.isNotEmpty)
                               _Detail(
                                 icon: Icons.schedule_outlined,
-                                text: r.hours,
+                                text: r.hoursConfirmed
+                                    ? r.hours
+                                    : l.listingHoursUnconfirmedValue(r.hours),
+                              ),
+                            if (r.hours.isEmpty)
+                              _Detail(
+                                icon: Icons.schedule_outlined,
+                                text: l.listingHoursUnconfirmed,
                               ),
                             if (r.publicEmail.isNotEmpty)
                               _Detail(
@@ -452,19 +553,30 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                     _Action(
                                       label: l.editProfile,
                                       icon: Icons.edit_outlined,
-                                      onPressed: () => widget.onEdit(r),
+                                      onPressed: () => widget.onEdit(managed),
                                     ),
                                     _Action(
                                       label: l.bizDashboard,
                                       icon: Icons.storefront_outlined,
-                                      onPressed: () => widget.onDashboard(r),
+                                      onPressed: () =>
+                                          widget.onDashboard(managed),
                                     ),
                                   ],
                                 ),
                               ),
                               const SizedBox(height: 8),
                             ],
-                            _actions(r, r.managedBy(uid)),
+                            _actions(r, owner),
+                            TextButton.icon(
+                              style: _textButtonStyle(context),
+                              onPressed: () =>
+                                  suggestRestaurantCorrection(context, r.id),
+                              icon: const Icon(
+                                Icons.edit_note_outlined,
+                                size: 20,
+                              ),
+                              label: Text(l.correctionTitle),
+                            ),
                             const SizedBox(height: 24),
                           ],
                         ),
@@ -478,13 +590,20 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                         scale: MediaQuery.textScalerOf(context)
                             .scale(1)
                             .clamp(1, 3),
-                        onSelected: (value) => setState(() => tab = value),
+                        onSelected: (value) {
+                          if (value == 2 && tab != 2) {
+                            ProductTelemetry.instance.log(
+                              ProductEvent.menuViewed,
+                            );
+                          }
+                          setState(() => tab = value);
+                        },
                       ),
                     ),
                     if (tab == 0)
-                      ..._community(r, r.managedBy(uid))
+                      ..._community(r, owner)
                     else
-                      ..._gallery(r, owner, menu: tab == 2),
+                      ..._gallery(r, owner ? managed : null, menu: tab == 2),
                     const SliverToBoxAdapter(child: SizedBox(height: 32)),
                   ],
                 ),
@@ -502,6 +621,14 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
       stream: saved,
       builder: (context, snapshot) {
         final isSaved = snapshot.data == true;
+        resumeIntent(
+          r,
+          isSaved:
+              snapshot.hasError ||
+                  snapshot.connectionState == ConnectionState.waiting
+              ? null
+              : snapshot.data,
+        );
         final isFollowing = store.followedRestaurants.contains(r.id);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -605,7 +732,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _Heading(l.posts),
+                        _Heading(l.restaurantOwnStories),
                         PhotoGrid(posts),
                         const SizedBox(height: 24),
                       ],
@@ -614,15 +741,31 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 ),
               _Heading(
                 l.bizFeedback,
-                action:
-                    uid != null &&
-                        !r.managedBy(uid) &&
-                        r.values['ownerUid'] != uid &&
-                        !SocialScope.of(context).isBusinessContext
-                    ? l.rpWriteReview
-                    : null,
-                onAction: () => widget.onReview(r),
+                action: canReview(r) ? l.rpWriteReview : null,
+                onAction: () => writeReview(r),
               ),
+              if (repo case final FirestoreRestaurantProfileRepository source)
+                FutureBuilder<RestaurantReviewSummary?>(
+                  future: reviewSummary ??= source.reviewSummary(r.id),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return TextButton(
+                        onPressed: () => setState(() => reviewSummary = null),
+                        child: Text(l.reviewSummaryRetry),
+                      );
+                    }
+                    final result = snapshot.data;
+                    if (result == null) return const SizedBox.shrink();
+                    final score = NumberFormat(
+                      '0.0',
+                      l.localeName,
+                    ).format(result.average);
+                    return _Detail(
+                      icon: Icons.star_rounded,
+                      text: l.restaurantReviewAverage(score, result.count),
+                    );
+                  },
+                ),
               StreamBuilder<List<RestaurantFeedback>>(
                 stream: reviews,
                 builder: (context, snapshot) {
@@ -708,7 +851,9 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
             sliver: SliverList.builder(
               itemCount:
                   posts.length +
-                  (posts.length >= mentionLimit && mentionLimit < 100 ? 1 : 0),
+                  (snapshot.data!.length >= mentionLimit && mentionLimit < 100
+                      ? 1
+                      : 0),
               itemBuilder: (context, index) {
                 if (index == posts.length) {
                   return TextButton(
@@ -731,6 +876,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
 
   Widget _feedback(RestaurantFeedback review) {
     final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
     return SocialActor(
       uid: review.uid,
       name: review.name,
@@ -783,7 +929,36 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                         ),
                     ],
                   ),
+                  if (actor.isBusiness)
+                    Text(
+                      l.reviewFromBusiness,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
                   Text(review.text),
+                  if (review.aspectRatings.isNotEmpty ||
+                      review.recommended != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          for (final entry in review.aspectRatings.entries)
+                            Text(
+                              l.reviewAspectScore(
+                                restaurantReviewAspectLabel(l, entry.key),
+                                entry.value,
+                              ),
+                            ),
+                          if (review.recommended case final recommended?)
+                            Text(
+                              recommended
+                                  ? l.reviewRecommends
+                                  : l.reviewWouldNotRecommend,
+                            ),
+                        ],
+                      ),
+                    ),
                   if (review.createdAt != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -908,7 +1083,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
 
   List<Widget> _gallery(
     RestaurantProfileData r,
-    bool owner, {
+    RestaurantProfileData? managed, {
     required bool menu,
   }) {
     final l = AppLocalizations.of(context),
@@ -917,6 +1092,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
         ? (r.values['menuItems'] as List? ?? [])
               .map(BusinessMenuItem.parse)
               .whereType<BusinessMenuItem>()
+              .where((item) => item.reviewStatus == 'approved')
               .toList()
         : <BusinessMenuItem>[];
     return [
@@ -928,9 +1104,16 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
             children: [
               _Heading(
                 menu ? l.bizMenu : l.bizPhotos,
-                action: owner ? l.rpManageMedia : null,
-                onAction: () => widget.onManageMedia(r),
+                action: managed != null ? l.rpManageMedia : null,
+                onAction: () {
+                  if (managed != null) widget.onManageMedia(managed);
+                },
               ),
+              if (menu && (meals.isNotEmpty || ids.isNotEmpty))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: RestaurantMenuProvenance(r),
+                ),
               if (menu && r.text('menuCoverage') == 'partial') ...[
                 Text(
                   l.dirPartialMenu,

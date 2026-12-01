@@ -32,7 +32,7 @@ export async function assertPersonalInteraction(db, transaction, uid, target) {
   }
 }
 
-export async function eligibleNotificationRecipients(db, transaction, uid, recipients) {
+export async function eligibleNotificationRecipients(db, transaction, uid, recipients, preference) {
   const peers = [...new Set(recipients)].filter(target => hasPeer(uid, target));
   if (peers.length === 0) return [];
   const edges = await transaction.getAll(...peers.flatMap(target => [
@@ -40,7 +40,10 @@ export async function eligibleNotificationRecipients(db, transaction, uid, recip
     directedBlock(db, target, uid),
     closureJob(db, target),
   ]));
-  return peers.filter((_, index) => !edges[index * 3].exists && !edges[index * 3 + 1].exists && !edges[index * 3 + 2].exists);
+  const accessible = peers.filter((_, index) => !edges[index * 3].exists && !edges[index * 3 + 1].exists && !edges[index * 3 + 2].exists);
+  if (!preference || accessible.length === 0) return accessible;
+  const preferences = await transaction.getAll(...accessible.map(target => db.doc(`users/${target}/preferences/notifications`)));
+  return accessible.filter((_, index) => preferences[index].get(preference) !== false);
 }
 
 const decrement = (snapshot, field) => Math.max(0, (snapshot.data()?.[field] ?? 0) - 1);

@@ -1,8 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'business.dart';
 import 'restaurant_picker.dart';
+import 'restaurant_catalog.dart';
+import 'restaurant_discovery_filters.dart';
 import 'l10n/app_localizations.dart';
 import 'restaurant_media_viewer.dart';
 import 'restaurant_listing_photo.dart';
@@ -11,26 +12,60 @@ import 'restaurant_profile_repository.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 
-bool matchesBusinessPlace(
-  RestaurantProfileData r,
-  String query,
-  String category,
-) {
-  final search = query.trim().toLowerCase();
-  if (!restaurantMatches(r, search)) {
-    return false;
-  }
+bool matchesBusinessCategory(RestaurantProfileData r, String category) {
   if (category == 'All') return true;
-  final value = '${r.category} ${r.text('cuisine')}'.toLowerCase();
+  final value = normalizeRestaurantSearch(
+    [
+      r.category,
+      r.cuisine,
+      ...r.categories,
+      for (final item in restaurantItems(r)) item.category,
+    ].join(' '),
+  );
   final labels = switch (category) {
-    'Coffee' => ['coffee', 'cafe', 'café', 'قهوة', 'مقهى', 'كافيه'],
+    'Coffee' => ['coffee', 'cafe', 'قهوة', 'مقهى', 'كافيه'],
     'Burgers' => ['burger', 'برجر', 'برغر'],
     'Pizza' => ['pizza', 'بيتزا'],
     'Sushi' => ['sushi', 'سوشي'],
     'Dessert' => ['dessert', 'حلويات', 'حلوى'],
-    _ => [category.toLowerCase()],
+    _ => [category],
   };
-  return labels.any(value.contains);
+  return labels.any(
+    (label) => value.contains(normalizeRestaurantSearch(label)),
+  );
+}
+
+bool matchesBusinessPlace(
+  RestaurantProfileData r,
+  String query,
+  String category, {
+  RestaurantFilters filters = noRestaurantFilters,
+  DateTime? now,
+}) =>
+    matchesBusinessCategory(r, category) &&
+    restaurantMatches(r, query) &&
+    matchesRestaurantFilters(r, filters, now ?? DateTime.now());
+
+List<RestaurantProfileData> rankBusinessPlaces(
+  Iterable<RestaurantProfileData> rows,
+  String query,
+  String category, {
+  RestaurantFilters filters = noRestaurantFilters,
+}) {
+  final now = DateTime.now();
+  final results =
+      [
+        for (final r in rows)
+          if (matchesBusinessCategory(r, category) &&
+              matchesRestaurantFilters(r, filters, now))
+            if (restaurantSearchScore(r, query) case final score?) (r, score),
+      ]..sort((a, b) {
+        final score = b.$2.compareTo(a.$2);
+        if (score != 0) return score;
+        final name = a.$1.name.toLowerCase().compareTo(b.$1.name.toLowerCase());
+        return name != 0 ? name : a.$1.id.compareTo(b.$1.id);
+      });
+  return results.map((entry) => entry.$1).toList(growable: false);
 }
 
 class BusinessPlacesList extends StatefulWidget {
@@ -38,89 +73,147 @@ class BusinessPlacesList extends StatefulWidget {
     super.key,
     required this.query,
     required this.category,
-    this.source,
-    this.showEmpty = false,
+    required this.catalog,
+    this.compact = false,
+    this.onClear,
+    this.onOpen,
+    this.filters = noRestaurantFilters,
   });
   final String query, category;
-  final bool showEmpty;
-  final Stream<List<RestaurantProfileData>>? source;
+  final RestaurantCatalog catalog;
+  final bool compact;
+  final VoidCallback? onClear;
+  final ValueChanged<String>? onOpen;
+  final RestaurantFilters filters;
+
   @override
   State<BusinessPlacesList> createState() => _BusinessPlacesListState();
 }
 
 class _BusinessPlacesListState extends State<BusinessPlacesList> {
-  late Stream<List<RestaurantProfileData>> stream;
   int visibleLimit = 6;
-  void connect() {
-    stream =
-        widget.source ??
-        FirebaseFirestore.instance
-            .collection('restaurants')
-            .orderBy('name')
-            .limit(30)
-            .snapshots()
-            .map(
-              (s) => s.docs
-                  .map((d) => RestaurantProfileData(d.id, d.data()))
-                  .toList(),
-            );
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    connect();
-  }
 
   @override
   void didUpdateWidget(BusinessPlacesList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.source != widget.source) connect();
+    if (oldWidget.query != widget.query ||
+        oldWidget.category != widget.category ||
+        oldWidget.filters != widget.filters ||
+        oldWidget.catalog != widget.catalog) {
+      visibleLimit = 6;
+    }
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => StreamBuilder<List<RestaurantProfileData>>(
-    stream: stream,
-    builder: (context, snapshot) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.catalog,
+    builder: (context, _) {
+      final catalog = widget.catalog;
       final l = AppLocalizations.of(context);
-      if (snapshot.hasError) {
-        return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              Text(l.placesCloudError),
-              TextButton(
-                onPressed: () => setState(connect),
-                child: Text(l.retry),
-              ),
-            ],
-          ),
-        );
-      }
-      if (!snapshot.hasData) {
-        return const Padding(
-          padding: EdgeInsets.all(20),
-          child: LinearProgressIndicator(),
-        );
-      }
-      final rows = snapshot.data!
-          .where((r) => matchesBusinessPlace(r, widget.query, widget.category))
-          .toList();
-      if (rows.isEmpty && widget.showEmpty) return EmptyState(l.ui48, l.ui86);
+      final arabic = Localizations.localeOf(context).languageCode == 'ar';
+      final rows = rankBusinessPlaces(
+        catalog.rows ?? const [],
+        widget.query,
+        widget.category,
+        filters: widget.filters,
+      );
+      final canShowMore = rows.length > visibleLimit;
       return Column(
         children: [
           for (final row in rows.take(visibleLimit))
-            Padding(
-              key: ValueKey(row.id),
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
-              child: BusinessPlaceCard(row),
+            if (widget.compact)
+              ListTile(
+                key: ValueKey(row.id),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+                leading: RestaurantLogo(
+                  row,
+                  size: 44,
+                  radius: 12,
+                  decodeWidth: 132,
+                ),
+                title: Text(
+                  arabic && row.arabicName.isNotEmpty
+                      ? row.arabicName
+                      : row.name,
+                ),
+                subtitle: switch (arabic ? row.text('addressAr') : '') {
+                  final address when address.isNotEmpty => Text(address),
+                  _ when row.location.isNotEmpty => Text(row.location),
+                  _ => null,
+                },
+                onTap: () {
+                  if (widget.onOpen case final open?) {
+                    open(row.id);
+                  } else {
+                    Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => RestaurantBusinessProfile(id: row.id),
+                      ),
+                    );
+                  }
+                },
+              )
+            else
+              Padding(
+                key: ValueKey(row.id),
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
+                child: BusinessPlaceCard(row),
+              ),
+          if (catalog.loading)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: LinearProgressIndicator(),
             ),
-          if (rows.length > visibleLimit)
+          if (catalog.cached ||
+              catalog.failed ||
+              (!catalog.loading && !catalog.complete))
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+              child: Text(
+                catalog.failed
+                    ? l.placesCloudError
+                    : catalog.cached
+                    ? l.mapCachedRestaurants
+                    : l.placesSearchPartial,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          if (rows.isEmpty && catalog.complete && !catalog.loading)
+            EmptyState(
+              widget.filters == noRestaurantFilters
+                  ? l.mapNoResults
+                  : l.discoveryFiltersEmpty,
+              l.ui86,
+            ),
+          if (rows.isEmpty &&
+              catalog.complete &&
+              widget.onClear != null &&
+              (widget.query.isNotEmpty ||
+                  widget.category != 'All' ||
+                  widget.filters != noRestaurantFilters))
             TextButton(
-              onPressed: () => setState(() => visibleLimit += 6),
-              child: Text(l.placesMore),
+              onPressed: widget.onClear,
+              child: Text(l.placesClearFilters),
+            ),
+          if (catalog.complete &&
+              !catalog.loading &&
+              !canShowMore &&
+              !widget.compact)
+            TextButton(
+              onPressed: catalog.refresh,
+              child: Text(l.discoveryRefresh),
+            ),
+          if (canShowMore || (!catalog.complete && !catalog.loading))
+            TextButton(
+              onPressed: catalog.failed || catalog.cached
+                  ? catalog.refresh
+                  : canShowMore
+                  ? () => setState(() => visibleLimit += 6)
+                  : () => catalog.loadMore(batches: 3),
+              child: Text(
+                catalog.failed || catalog.cached ? l.retry : l.placesMore,
+              ),
             ),
         ],
       );

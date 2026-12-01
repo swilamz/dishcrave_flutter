@@ -1,18 +1,113 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'local_media_client.dart';
+import 'product_telemetry.dart';
 import 'restaurant_coordinates.dart';
+import 'restaurant_opening_schedule.dart';
+import 'restaurant_review_details.dart';
 import 'social_models.dart';
+
+enum RestaurantProfileIntent { save, review }
 
 /// Public restaurant metadata. Verification/membership remain server controlled.
 class RestaurantProfileData {
   RestaurantProfileData(this.id, Map<String, dynamic> data)
-    : values = Map.unmodifiable(data);
+    : values = Map.unmodifiable(data),
+      _publicProjection = false;
+
+  RestaurantProfileData._projection(this.id, Map<String, dynamic> data)
+    : values = Map.unmodifiable(data),
+      _publicProjection = true;
+
+  /// Read only the server's customer-facing projection. Management metadata
+  /// is available exclusively through the authenticated manager workflow.
+  factory RestaurantProfileData.public(String id, Map<String, dynamic> data) {
+    const fields = {
+      'name',
+      'nameAr',
+      'brand',
+      'branch',
+      'city',
+      'neighborhood',
+      'neighbourhood',
+      'district',
+      'address',
+      'addressAr',
+      'location',
+      'category',
+      'categories',
+      'cuisine',
+      'description',
+      'hours',
+      'publicEmail',
+      'publicPhone',
+      'logoId',
+      'coverId',
+      'photoIds',
+      'menuIds',
+      'menuItems',
+      'menuCoverage',
+      'menuScope',
+      'menuSourceUrl',
+      'menuVerifiedAt',
+      'menuUpdatedAt',
+      'verificationStatus',
+      'claimable',
+      'followerCount',
+      'itemReviewCount',
+      'itemRatingAverage',
+      'restaurantAvailability',
+      'availabilityEvidence',
+      'hoursEvidence',
+      'openingSchedule',
+      'diningEvidence',
+      'dietaryEvidence',
+      'research',
+      'latitude',
+      'longitude',
+      'locationEvidenceVerified',
+      'locationEvidence',
+      'googlePlaceId',
+      'placeIdEvidenceVerified',
+      'placeIdEvidence',
+    };
+    return RestaurantProfileData._projection(id, {
+      for (final entry in data.entries)
+        if (fields.contains(entry.key)) entry.key: entry.value,
+    });
+  }
   final String id;
   final Map<String, dynamic> values;
+  final bool _publicProjection;
   String text(String key) =>
       values[key] is String ? (values[key] as String).trim() : '';
   String get name => text('name');
+  String get arabicName => text('nameAr');
+  String get brand => text('brand');
+  String get branch => text('branch');
+  String get city => text('city');
+  String get neighborhood =>
+      [
+        text('neighborhood'),
+        text('neighbourhood'),
+        text('district'),
+      ].where((value) => value.isNotEmpty).firstOrNull ??
+      '';
+  String get cuisine => text('cuisine');
+  List<String> get categories => values['categories'] is List
+      ? (values['categories'] as List).whereType<String>().toList(
+          growable: false,
+        )
+      : const [];
+  String get menuCoverage => text('menuCoverage');
+  String get menuScope => text('menuScope');
+  String get verifiedAvailability {
+    final value = text('restaurantAvailability');
+    return _confirmedEvidence('availabilityEvidence', 'availability', value)
+        ? value
+        : '';
+  }
+
   String get postTagName {
     if (text('branch').isEmpty) return name;
     final branchSeparator = name.lastIndexOf(' · ');
@@ -35,14 +130,173 @@ class RestaurantProfileData {
   String get logo => text('logoId');
   String get cover => text('coverId');
   bool get verified => text('verificationStatus') == 'approved';
+  DateTime? get menuUpdatedAt => _checkedDate(values['menuUpdatedAt']);
+  Uri? get menuSource {
+    final lastUpdate = _dateValue(values['menuUpdatedAt']);
+    final checked = _checkedDate(values['menuVerifiedAt']);
+    if (lastUpdate != null && _isFutureDay(lastUpdate)) return null;
+    if (lastUpdate != null &&
+        (checked == null || lastUpdate.isAfter(checked))) {
+      return null;
+    }
+    return _sourceUri(values['menuSourceUrl']);
+  }
+
+  DateTime? get menuCheckedAt =>
+      menuSource == null ? null : _checkedDate(values['menuVerifiedAt']);
+  DateTime? get listingCheckedAt {
+    final research = values['research'];
+    if (research is! Map || research['sources'] is! List) return null;
+    final sources = research['sources'] as List;
+    return sources.any(
+          (source) => source is Map && _sourceUri(source['url']) != null,
+        )
+        ? _checkedDate(research['researchedAt'])
+        : null;
+  }
+
+  bool get locationConfirmed {
+    final evidence = values['locationEvidence'];
+    final position = coordinates;
+    return placeIdConfirmed ||
+        (position != null &&
+            evidence is Map &&
+            evidence['latitude'] == position.latitude &&
+            evidence['longitude'] == position.longitude &&
+            _confirmedLocationEvidence(evidence));
+  }
+
+  bool get placeIdConfirmed {
+    final placeId = text('googlePlaceId');
+    final evidence = values['placeIdEvidence'];
+    if (placeId.isEmpty ||
+        RegExp(r'\s').hasMatch(placeId) ||
+        location.isEmpty ||
+        evidence is! Map) {
+      return false;
+    }
+    final serverReviewed = values['placeIdEvidenceVerified'] == true;
+    final checkedAt = evidence['checkedAt'];
+    final today = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+    return evidence['precision'] == 'branch' &&
+        evidence['address'] == location &&
+        evidence['placeId'] == placeId &&
+        _sourceUri(evidence['sourceUrl']) != null &&
+        const {
+          'official_locator',
+          'owner_details',
+          'licensed_map',
+          'field_check',
+        }.contains(evidence['sourceType']) &&
+        const {'high', 'medium'}.contains(evidence['confidence']) &&
+        (serverReviewed ||
+            (!_publicProjection &&
+                evidence['method'] is String &&
+                (evidence['method'] as String).trim().length >= 4 &&
+                (evidence['method'] as String).length <= 200 &&
+                evidence['reviewer'] is String &&
+                (evidence['reviewer'] as String).trim().length >= 2 &&
+                (evidence['reviewer'] as String).length <= 120)) &&
+        checkedAt is String &&
+        RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(checkedAt) &&
+        _checkedDate(checkedAt) != null &&
+        checkedAt.compareTo(today) <= 0;
+  }
+
+  bool get hoursConfirmed =>
+      _confirmedEvidence('hoursEvidence', 'hours', hours);
+
+  late final RestaurantOpeningSchedule? openingSchedule =
+      _confirmedEvidence('openingSchedule', 'address', location)
+      ? RestaurantOpeningSchedule.parse(values['openingSchedule'])
+      : null;
+
+  Set<String> verifiedOptions(String key) {
+    final evidence = values[key];
+    if (!_confirmedEvidence(key, 'address', location) ||
+        evidence is! Map ||
+        evidence['options'] is! List) {
+      return const {};
+    }
+    return (evidence['options'] as List).whereType<String>().toSet();
+  }
+
+  bool _confirmedEvidence(String key, String field, String sourceValue) {
+    final evidence = values[key];
+    return sourceValue.isNotEmpty &&
+        evidence is Map &&
+        evidence[field] == sourceValue &&
+        _sourceUri(evidence['sourceUrl']) != null &&
+        _checkedDate(evidence['checkedAt']) != null;
+  }
+
+  bool _confirmedLocationEvidence(Map evidence) {
+    final checkedAt = evidence['checkedAt'];
+    final today = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+    final serverReviewed = values['locationEvidenceVerified'] == true;
+    return _confirmedEvidence('locationEvidence', 'address', location) &&
+        const {
+          'official_locator',
+          'owner_details',
+          'licensed_map',
+          'field_check',
+        }.contains(evidence['sourceType']) &&
+        const {'high', 'medium'}.contains(evidence['confidence']) &&
+        (serverReviewed ||
+            (!_publicProjection &&
+                evidence['method'] is String &&
+                (evidence['method'] as String).trim().length >= 4 &&
+                (evidence['method'] as String).length <= 200 &&
+                evidence['reviewer'] is String &&
+                (evidence['reviewer'] as String).trim().length >= 2 &&
+                (evidence['reviewer'] as String).length <= 120)) &&
+        checkedAt is String &&
+        RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(checkedAt) &&
+        checkedAt.compareTo(today) <= 0;
+  }
+
+  static Uri? _sourceUri(Object? value) {
+    final uri = value is String ? Uri.tryParse(value.trim()) : null;
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      return null;
+    }
+    return uri.replace(query: '', fragment: '');
+  }
+
+  static DateTime? _checkedDate(Object? value) {
+    final date = _dateValue(value);
+    return date == null || _isFutureDay(date) ? null : date;
+  }
+
+  static DateTime? _dateValue(Object? value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    if (value is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) {
+      return null;
+    }
+    final date = DateTime.tryParse(value);
+    if (date == null || date.toIso8601String().substring(0, 10) != value) {
+      return null;
+    }
+    return date;
+  }
+
+  static bool _isFutureDay(DateTime date) {
+    final value = date.toUtc(), now = DateTime.now().toUtc();
+    return DateTime.utc(
+      value.year,
+      value.month,
+      value.day,
+    ).isAfter(DateTime.utc(now.year, now.month, now.day));
+  }
+
   bool get claimable =>
       active &&
-      values['ownerUid'] == null &&
-      values['managerUids'] is List &&
-      (values['managerUids'] as List).isEmpty &&
-      ((text('listingKind') == 'unclaimed' &&
-              text('verificationStatus') == 'unclaimed') ||
-          (verified && values['managementReviewRequired'] == true));
+      const {'approved', 'unclaimed'}.contains(text('verificationStatus')) &&
+      values['claimable'] == true;
   int get followers =>
       (values['followerCount'] as num?)?.toInt().clamp(0, 1 << 53) ?? 0;
   List<String> media(String key) =>
@@ -64,6 +318,11 @@ class RestaurantProfileData {
   bool canManage(String? uid) => verified && active && managedBy(uid);
   bool get discoverable =>
       active &&
+      (!_publicProjection ||
+          const {
+            'approved',
+            'unclaimed',
+          }.contains(text('verificationStatus'))) &&
       ![
         'pending',
         'draft',
@@ -73,8 +332,12 @@ class RestaurantProfileData {
 
   RestaurantCoordinates? get coordinates {
     final evidence = values['locationEvidence'];
-    if (evidence != null &&
-        (evidence is! Map || evidence['precision'] != 'branch')) {
+    if (evidence is! Map ||
+        evidence['precision'] != 'branch' ||
+        evidence['address'] != location ||
+        evidence['latitude'] != values['latitude'] ||
+        evidence['longitude'] != values['longitude'] ||
+        !_confirmedLocationEvidence(evidence)) {
       return null;
     }
     final region = '${text('city')} ${text('address')} ${text('location')}'
@@ -93,7 +356,7 @@ class RestaurantProfileData {
   /// Prefer a provider listing, then checked coordinates, then a full address.
   Uri? get directionsUri {
     final placeId = text('googlePlaceId');
-    final hasPlaceId = placeId.isNotEmpty && !RegExp(r'\s').hasMatch(placeId);
+    final hasPlaceId = placeIdConfirmed && !RegExp(r'\s').hasMatch(placeId);
     final position = coordinates;
     final namedAddress = [name, location].where((v) => v.isNotEmpty).join(', ');
     final coordinateText = position == null
@@ -124,14 +387,30 @@ class RestaurantFeedback {
       rating = data['rating'] is num
           ? (data['rating'] as num).toDouble()
           : null,
+      aspectRatings = _aspectRatings(data['details']),
+      recommended =
+          data['details'] is Map && data['details']['recommended'] is bool
+          ? data['details']['recommended'] as bool
+          : null,
       createdAt = data['createdAt'] is Timestamp
           ? (data['createdAt'] as Timestamp).toDate()
           : data['createdAt'] as DateTime?;
   final String id, uid, name, text;
   final String? authorRestaurantId;
   final double? rating;
+  final Map<String, int> aspectRatings;
+  final bool? recommended;
   final DateTime? createdAt;
+
+  static Map<String, int> _aspectRatings(Object? value) => {
+    if (value is Map)
+      for (final field in restaurantReviewAspects)
+        if (value[field] case final int score when score >= 1 && score <= 5)
+          field: score,
+  };
 }
+
+typedef RestaurantReviewSummary = ({int count, double average});
 
 abstract class RestaurantProfileRepository {
   Stream<RestaurantProfileData?> restaurant(String id);
@@ -154,10 +433,12 @@ class FirestoreRestaurantProfileRepository
   final LocalMediaClient media;
   @override
   Stream<RestaurantProfileData?> restaurant(String id) => db
-      .doc('restaurants/$id')
+      .doc('publicRestaurants/$id')
       .snapshots()
       .map(
-        (row) => row.exists ? RestaurantProfileData(row.id, row.data()!) : null,
+        (row) => row.exists
+            ? RestaurantProfileData.public(row.id, row.data()!)
+            : null,
       );
   @override
   Stream<bool> saved(String restaurantId, String uid) => db
@@ -175,6 +456,39 @@ class FirestoreRestaurantProfileRepository
             (s) =>
                 s.docs.map((d) => RestaurantFeedback(d.id, d.data())).toList(),
           );
+
+  Future<RestaurantReviewSummary?> reviewSummary(String id) async {
+    // Firestore's `== null` query omits legacy personal reviews where the
+    // authorRestaurantId field was never written. Read a bounded window and
+    // classify locally so legacy customer reviews remain included. If the
+    // window is full, suppress the summary rather than publish a partial score.
+    final snapshot = await db
+        .collection('restaurants/$id/reviews')
+        .limit(101)
+        .get();
+    if (snapshot.docs.length > 100) return null;
+    final personal = snapshot.docs
+        .map((row) => row.data())
+        .where((review) {
+          final rating = review['rating'];
+          return review['authorRestaurantId'] == null &&
+              rating is num &&
+              rating >= 1 &&
+              rating <= 5;
+        })
+        .toList(growable: false);
+    if (personal.isEmpty) {
+      return null;
+    }
+    final total = personal.fold<double>(
+      0,
+      (totalSoFar, review) => totalSoFar + (review['rating'] as num).toDouble(),
+    );
+    final score = total / personal.length;
+    if (!score.isFinite) return null;
+    return (count: personal.length, average: score);
+  }
+
   @override
   Stream<List<FoodPost>> mentions(String restaurantId, int limit) =>
       _posts('businessRestaurantId', restaurantId, limit);
@@ -231,6 +545,9 @@ class FirestoreRestaurantProfileRepository
       {'selected': selected},
       method: 'PUT',
       expectedUid: uid,
+    );
+    ProductTelemetry.instance.log(
+      selected ? ProductEvent.restaurantSaved : ProductEvent.restaurantUnsaved,
     );
   }
 

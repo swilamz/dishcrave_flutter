@@ -1,18 +1,25 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'account_closure.dart';
 import 'account_closure_device.dart';
 import 'account_closure_service.dart';
 import 'auth.dart';
+import 'business.dart' show RestaurantBusinessProfile;
 import 'entry.dart';
 import 'firebase_auth_repository.dart';
 import 'firebase_options.dart';
+import 'guest_discovery.dart';
 import 'profile_remote.dart';
 import 'profile_setup.dart';
+import 'product_telemetry.dart';
+import 'public_discovery_client.dart';
 import 'social_store.dart';
 import 'social_screens.dart';
 import 'firestore_posts.dart';
@@ -24,6 +31,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppPreferences.instance.load();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  if (!kIsWeb &&
+      [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ].contains(defaultTargetPlatform)) {
+    final telemetry = ProductTelemetry.instance;
+    telemetry.captureUnhandledErrors();
+    unawaited(
+      SharedPreferences.getInstance()
+          .then(
+            (prefs) => telemetry.initialize(FirebaseTelemetryProvider(), prefs),
+          )
+          .catchError((_) {}),
+    );
+  }
   runApp(
     DishcraveApp(
       auth: FirebaseAuthRepository(),
@@ -48,9 +70,11 @@ class _DishcraveAppState extends State<DishcraveApp> {
   late final store = widget.store ?? SocialStore(directory: widget.directory);
   late final auth = widget.auth ?? UnconfiguredAuthRepository();
   final closureService = AccountClosureService(LocalMediaClient.shared);
+  final navigator = GlobalKey<NavigatorState>();
   bool splash = true, authLoaded = false;
   bool hasClosureReceipts = false;
   AuthSession? session;
+  GuestDiscoveryResult? guestResult;
   String? authError;
   int shellTab = 0;
   @override
@@ -64,7 +88,79 @@ class _DishcraveAppState extends State<DishcraveApp> {
     shellTab = tab;
     final saved = await store.finishProfile();
     if (mounted) setState(() {});
+    if (saved) resumeGuestIntent();
     return saved;
+  }
+
+  Future<void> authenticated(AuthSession value) async {
+    ProductTelemetry.instance.log(ProductEvent.authCompleted);
+    authError = null;
+    session = value;
+    await store.beginProfile(
+      userId: value.userId,
+      suggestedName: value.name,
+      email: value.email,
+      provider: value.provider,
+    );
+    if (mounted) setState(() {});
+    resumeGuestIntent();
+  }
+
+  VoidCallback? get guestEntry =>
+      session == null && PublicDiscoveryClient.configuredBase != null
+      ? browseAsGuest
+      : null;
+
+  Future<void> browseAsGuest() async {
+    final nav = navigator.currentState;
+    final base = PublicDiscoveryClient.configuredBase;
+    if (base == null || nav == null || session != null) return;
+    final client = PublicDiscoveryClient(base: base);
+    try {
+      final result = await nav.push<GuestDiscoveryResult>(
+        MaterialPageRoute(
+          builder: (_) => GuestDiscovery(client: client, auth: auth),
+        ),
+      );
+      if (!mounted || result == null) return;
+      guestResult = result;
+      if (!store.onboardingDone) {
+        try {
+          await store.finishOnboarding();
+          ProductTelemetry.instance.log(ProductEvent.onboardingSkipped);
+        } catch (_) {
+          // A saved account can still finish profile setup after sign-in.
+        }
+      }
+      if (mounted) await authenticated(result.session);
+    } finally {
+      client.close();
+    }
+  }
+
+  void resumeGuestIntent() {
+    final result = guestResult;
+    if (result == null ||
+        !store.profileComplete ||
+        session?.userId != result.session.userId) {
+      return;
+    }
+    guestResult = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          session?.userId != result.session.userId ||
+          store.profileUserId != result.session.userId) {
+        return;
+      }
+      navigator.currentState?.push<void>(
+        MaterialPageRoute(
+          builder: (_) => RestaurantBusinessProfile(
+            id: result.restaurantId,
+            initialIntent: result.intent,
+          ),
+        ),
+      );
+    });
   }
 
   Future<void> restore() async {
@@ -83,7 +179,12 @@ class _DishcraveAppState extends State<DishcraveApp> {
           provider: session!.provider,
         );
       }
-    } catch (_) {
+    } catch (_, stack) {
+      ProductTelemetry.instance.log(ProductEvent.sessionError);
+      ProductTelemetry.instance.diagnostic(
+        DiagnosticKind.sessionRestore,
+        stack,
+      );
       authError = 'Your session could not be restored. Please log in again.';
     }
     if (mounted) setState(() => authLoaded = true);
@@ -198,6 +299,7 @@ class _DishcraveAppState extends State<DishcraveApp> {
       listenable: AppPreferences.instance,
       builder: (context, _) => MaterialApp(
         title: 'Dishcrave',
+        navigatorKey: navigator,
         builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
           value: Theme.of(context).brightness == Brightness.dark
               ? SystemUiOverlayStyle.light
@@ -237,9 +339,10 @@ class _DishcraveAppState extends State<DishcraveApp> {
               }
               if (store.replayIntro ||
                   (!store.onboardingDone &&
+                      session == null &&
                       !store.profileComplete &&
                       !hasClosureReceipts)) {
-                return const OnboardingScreen();
+                return OnboardingScreen(onBrowse: guestEntry);
               }
               if (session != null) {
                 if (store.profilePending && !store.profileComplete) {
@@ -248,6 +351,7 @@ class _DishcraveAppState extends State<DishcraveApp> {
                     onEnterApp: enterFromSetup,
                     onLeave: () async {
                       await auth.signOut();
+                      guestResult = null;
                       session = null;
                       await store.signOut();
                       if (mounted) setState(() {});
@@ -258,6 +362,7 @@ class _DishcraveAppState extends State<DishcraveApp> {
                   initialTab: shellTab,
                   onSignOut: () async {
                     await auth.signOut();
+                    guestResult = null;
                     if (mounted) setState(() => session = null);
                     await store.signOut();
                   },
@@ -280,20 +385,11 @@ class _DishcraveAppState extends State<DishcraveApp> {
                       child: AuthScreen(
                         key: const ValueKey('auth'),
                         repository: auth,
+                        onBrowse: guestEntry,
                         closureStatus: hasClosureReceipts
                             ? ClosureStatusLink(service: closureService)
                             : null,
-                        onAuthenticated: (value) async {
-                          authError = null;
-                          session = value;
-                          await store.beginProfile(
-                            userId: value.userId,
-                            suggestedName: value.name,
-                            email: value.email,
-                            provider: value.provider,
-                          );
-                          if (mounted) setState(() {});
-                        },
+                        onAuthenticated: authenticated,
                       ),
                     ),
                   ],

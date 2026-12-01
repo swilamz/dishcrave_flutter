@@ -77,6 +77,7 @@ Map<String, dynamic> _review(String uid, String text) => {
 };
 
 class _Firestore extends Fake implements FirebaseFirestore {
+  final rootReads = <String>[];
   final records = <String, Map<String, dynamic>>{
     'restaurants/$_first': _restaurant('First Restaurant', [
       _viewer,
@@ -87,6 +88,17 @@ class _Firestore extends Fake implements FirebaseFirestore {
       _otherManager,
     ]),
     'restaurants/$_unmanaged': _restaurant('Third Restaurant', [_customer]),
+    for (final (id, name) in [
+      (_first, 'First Restaurant'),
+      (_second, 'Second Restaurant'),
+      (_unmanaged, 'Third Restaurant'),
+    ])
+      'publicRestaurants/$id': {
+        ..._restaurant(name, [_viewer])
+          ..remove('ownerUid')
+          ..remove('managerUids'),
+        'claimable': false,
+      },
   };
   final memberships =
       StreamController<QuerySnapshot<Map<String, dynamic>>>.broadcast();
@@ -190,7 +202,10 @@ class _Document extends Fake
   Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
     bool includeMetadataChanges = false,
     ListenSource source = ListenSource.defaultSource,
-  }) => Stream.value(_Snapshot(path, db.records[path]));
+  }) {
+    db.rootReads.add(path);
+    return Stream.value(_Snapshot(path, db.records[path]));
+  }
 }
 
 // ignore: subtype_of_sealed_class
@@ -350,6 +365,27 @@ void main() {
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
   });
+
+  test(
+    'ordinary restaurant profile reads never fall back to canonical roots',
+    () async {
+      final fixture = _Fixture();
+      final repository = FirestoreRestaurantProfileRepository(
+        db: fixture.db,
+        media: fixture.store.remotePosts!.media,
+      );
+      final projected = await repository.restaurant(_first).first;
+      expect(projected?.name, 'First Restaurant');
+      expect(projected?.values.containsKey('managerUids'), isFalse);
+      fixture.db.records.remove('publicRestaurants/$_first');
+      expect(await repository.restaurant(_first).first, isNull);
+      expect(fixture.db.rootReads, [
+        'publicRestaurants/$_first',
+        'publicRestaurants/$_first',
+      ]);
+      expect(fixture.db.records['restaurants/$_first'], isNotNull);
+    },
+  );
 
   testWidgets(
     'detached business posts remain reportable until membership is unknown or granted',

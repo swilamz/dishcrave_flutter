@@ -4,9 +4,10 @@ import test, { after, before, beforeEach } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { collection, doc, getDoc, getDocs, limit, or, query, updateDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, query, updateDoc, where } from 'firebase/firestore';
 import { accountClosureSocialSteps } from '../src/media/account_closure_social.js';
 import { socialServices } from '../src/media/social.js';
+import { backfillRestaurantProjections } from '../src/media/restaurant_projection.js';
 import { eventIdFor, jobIdFor } from '../src/media/verification_emails.js';
 import { emailTypes } from '../src/media/verification_templates.js';
 
@@ -172,9 +173,9 @@ test('a protected last-manager claim keeps verified public data and permits only
   });
   await exhaust('restaurantMemberships');
   const client = env.authenticatedContext('applicant-one').firestore();
-  const rows = (await assertSucceeds(getDocs(query(collection(client, 'restaurants'), or(
-    where('listingKind', '==', 'unclaimed'), where('managementReviewRequired', '==', true),
-  ), limit(30))))).docs;
+  await backfillRestaurantProjections(db, { apply: true });
+  const rows = (await assertSucceeds(getDocs(query(collection(client, 'publicRestaurants'),
+    where('claimable', '==', true), limit(30))))).docs;
   assert.ok(rows.some(row => row.id === claim.restaurantId && row.get('verificationStatus') === 'approved'));
   assert.ok(rows.some(row => row.id === 'available-directory-cafe'));
   await assertFails(updateDoc(doc(client, `restaurants/${claim.restaurantId}`), { managerUids: ['applicant-one'] }));

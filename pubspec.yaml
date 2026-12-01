@@ -51,6 +51,10 @@ dependencies:
 
   url_launcher: ^6.3.3
   google_sign_in: ^7.2.0
+  # SwiftPM versions aligned with Firebase Apple SDK 13.1.1.
+  firebase_analytics: 13.0.1
+  firebase_crashlytics: 6.0.1
+  timezone: ^0.11.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

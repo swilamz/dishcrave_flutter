@@ -176,17 +176,125 @@ class _ConnectionRowState extends State<ConnectionRow> {
   );
 }
 
+const notificationPreferenceDefaults = <String, bool>{
+  'followers': true,
+  'comments': true,
+  'likes': true,
+  'restaurantFollowers': true,
+  'mentions': true,
+  'reviews': true,
+  'verification': true,
+  'push': false,
+};
+
+bool notificationPreferencesInitialized(Map<String, dynamic>? values) =>
+    values != null &&
+    notificationPreferenceDefaults.keys.every((key) => values[key] is bool);
+
+/// Update only the selected preference on an initialized document. Initial
+/// creation/legacy repair reads the latest document in a transaction so another
+/// device's concurrent selection cannot be overwritten by stale defaults.
+Future<void> saveNotificationPreference(
+  DocumentReference<Map<String, dynamic>> ref,
+  Map<String, dynamic>? current,
+  String key,
+  bool value,
+) async {
+  if (!notificationPreferenceDefaults.containsKey(key) || key == 'push') {
+    throw ArgumentError.value(key, 'key', 'Unsupported preference');
+  }
+  if (notificationPreferencesInitialized(current)) {
+    await ref.update({key: value});
+    return;
+  }
+  await ref.firestore.runTransaction((transaction) async {
+    final latest = await transaction.get(ref);
+    transaction.set(ref, {
+      ...notificationPreferenceDefaults,
+      ...?latest.data(),
+      key: value,
+    });
+  });
+}
+
 class NotificationPreferencesScreen extends StatelessWidget {
   const NotificationPreferencesScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    final uid = SocialScope.of(context).profileUserId!,
+    final uid = SocialScope.of(context).profileUserId,
         l = AppLocalizations.of(context);
+    if (uid == null) {
+      return Scaffold(appBar: AppBar(title: Text(l.bizNotifications)));
+    }
     final ref = FirebaseFirestore.instance
         .collection('users')
         .doc(uid)
         .collection('preferences')
         .doc('notifications');
+    return Scaffold(
+      appBar: AppBar(title: Text(l.bizNotifications)),
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        key: ValueKey(uid),
+        stream: ref.snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return Center(child: Text(l.bizLoadError));
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final current = snapshot.data?.data();
+          return NotificationPreferencesList(
+            key: ValueKey(uid),
+            values: current,
+            onChanged: (key, value) =>
+                saveNotificationPreference(ref, current, key, value),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class NotificationPreferencesList extends StatefulWidget {
+  const NotificationPreferencesList({
+    super.key,
+    required this.values,
+    required this.onChanged,
+  });
+
+  final Map<String, dynamic>? values;
+  final Future<void> Function(String key, bool value) onChanged;
+
+  @override
+  State<NotificationPreferencesList> createState() =>
+      _NotificationPreferencesListState();
+}
+
+class _NotificationPreferencesListState
+    extends State<NotificationPreferencesList> {
+  final _pending = <String>{};
+
+  Future<void> change(String key, bool value) async {
+    if (_pending.contains(key)) return;
+    // Ordinary field updates are optimistic in Firestore and may queue while
+    // offline. Only initial/legacy document transactions need a pending lock.
+    final initializing = !notificationPreferencesInitialized(widget.values);
+    if (initializing) setState(() => _pending.add(key));
+    try {
+      await widget.onChanged(key, value);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).bizSaveError)),
+        );
+      }
+    } finally {
+      if (mounted && initializing) setState(() => _pending.remove(key));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final labels = {
       'followers': l.bizFollowers,
       'comments': l.bizComments,
@@ -196,46 +304,23 @@ class NotificationPreferencesScreen extends StatelessWidget {
       'reviews': l.bizFeedback,
       'verification': l.bizVerificationUpdates,
     };
-    return Scaffold(
-      appBar: AppBar(title: Text(l.bizNotifications)),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: ref.snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) return Center(child: Text(l.bizLoadError));
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final values = <String, dynamic>{
-            for (final k in labels.keys) k: true,
-            'push': false,
-            ...?snapshot.data?.data(),
-          };
-          return ListView(
-            children: [
-              for (final entry in labels.entries)
-                SwitchListTile(
-                  title: Text(entry.value),
-                  value: values[entry.key] == true,
-                  onChanged: (v) async {
-                    try {
-                      await ref.set({...values, entry.key: v});
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text(l.bizSaveError)));
-                      }
-                    }
-                  },
-                ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(l.bizPushUnavailable),
-              ),
-            ],
-          );
-        },
-      ),
+    final values = {...notificationPreferenceDefaults, ...?widget.values};
+    return ListView(
+      children: [
+        for (final entry in labels.entries)
+          SwitchListTile(
+            key: ValueKey('notification-${entry.key}'),
+            title: Text(entry.value),
+            value: values[entry.key] == true,
+            onChanged: _pending.contains(entry.key)
+                ? null
+                : (value) => change(entry.key, value),
+          ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(l.bizPushUnavailable),
+        ),
+      ],
     );
   }
 }

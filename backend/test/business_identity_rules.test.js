@@ -7,11 +7,13 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, query,
-  serverTimestamp, setDoc, updateDoc, where, writeBatch,
+  collection, deleteDoc, doc, documentId, getCountFromServer, getDoc, getDocFromServer,
+  getDocs, getDocsFromServer, limit, orderBy, query, serverTimestamp, setDoc,
+  startAfter, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 const restaurantPath = 'restaurants/approved-cafe';
+const publicRestaurantPath = 'publicRestaurants/approved-cafe';
 const postPath = 'posts/cafe-thread';
 const summaryPath = `${postPath}/engagement/summary`;
 let env;
@@ -29,6 +31,7 @@ const personal = uid => ({
 });
 
 before(async () => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? '', /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/);
   env = await initializeTestEnvironment({
     projectId: 'demo-dishcrave-identity',
     firestore: { rules: await readFile(new URL('../../firestore.rules', import.meta.url), 'utf8') },
@@ -166,10 +169,13 @@ test('pending, rejected, suspended and deleted restaurants grant no management a
 test('restaurant transfer revokes private analytics access on the former owner’s session', async () => {
   const owner = client('owner');
   const successor = client('successor');
+  await assertSucceeds(getDocFromServer(doc(owner, restaurantPath)));
   await assertSucceeds(getDoc(doc(owner, `${restaurantPath}/dailyMetrics/today`)));
   await seed(db => updateDoc(doc(db, restaurantPath), {
     ownerUid: 'successor', managerUids: ['successor'],
   }));
+  await assertFails(getDocFromServer(doc(owner, restaurantPath)));
+  await assertSucceeds(getDocFromServer(doc(successor, restaurantPath)));
   await assertFails(getDoc(doc(owner, `${restaurantPath}/dailyMetrics/today`)));
   await assertSucceeds(getDoc(doc(successor, `${restaurantPath}/dailyMetrics/today`)));
 });
@@ -211,19 +217,117 @@ test('comment likes retain signed-in reads and viewer-only writes', async () => 
   await assertSucceeds(deleteDoc(like));
 });
 
-test('manager query works with existing rules and does not expose private documents', async () => {
+test('canonical restaurant access requires ownership, verified membership data, or an administrator claim', async () => {
+  const separate = 'restaurants/other-cafe';
+  const legacy = 'restaurants/owner-only';
+  await seed(async db => {
+    const batch = writeBatch(db);
+    batch.update(doc(db, restaurantPath), { ownershipEvidence: 'Private restaurant evidence' });
+    batch.set(doc(db, separate), { ownerUid: 'other', managerUids: ['other'] });
+    batch.set(doc(db, legacy), { ownerUid: 'owner' });
+    await batch.commit();
+  });
   const owner = client('owner');
+  const manager = client('manager');
   const customer = client('customer');
+  const admin = env.authenticatedContext('operator', { admin: true }).firestore();
   const anonymous = env.unauthenticatedContext().firestore();
-  const managed = await getDocs(query(collection(owner, 'restaurants'), where('managerUids', 'array-contains', 'owner')));
-  assert.deepEqual(managed.docs.map(d => d.id), ['approved-cafe']);
-  await assertFails(getDocs(collection(anonymous, 'restaurants')));
+  const priv = db => collection(db, 'restaurants');
+  const membership = (db, uid) => getDocsFromServer(query(priv(db), where('managerUids', 'array-contains', uid)));
+
+  for (const [db, uid] of [[owner, 'owner'], [manager, 'manager']]) {
+    const managed = await assertSucceeds(membership(db, uid));
+    assert.deepEqual(managed.docs.map(d => d.id), ['approved-cafe']);
+    assert.equal((await assertSucceeds(getDocFromServer(doc(db, restaurantPath)))).get('ownershipEvidence'), 'Private restaurant evidence');
+  }
+  assert.equal((await assertSucceeds(membership(customer, 'customer'))).empty, true);
+  await assertSucceeds(getDocFromServer(doc(owner, legacy)));
+  await assertSucceeds(getDocFromServer(doc(admin, separate)));
+  assert.equal((await assertSucceeds(getDocsFromServer(priv(admin)))).size, 3);
+  for (const db of [anonymous, customer]) {
+    await assertFails(getDocFromServer(doc(db, restaurantPath)));
+    await assertFails(getDocsFromServer(priv(db)));
+  }
+  await assertFails(getDocFromServer(doc(manager, separate)));
+  await assertFails(getDocsFromServer(priv(manager)));
+  await assertFails(membership(manager, 'owner'));
+  await assertFails(membership(customer, 'manager'));
+  await assertFails(setDoc(doc(admin, separate), { ownerUid: 'operator', managerUids: ['operator'] }));
+
   await assertSucceeds(getDoc(doc(owner, 'users/owner')));
   await assertSucceeds(getDoc(doc(owner, 'businessApplications/owner')));
   await assertFails(getDoc(doc(customer, 'users/owner')));
   await assertFails(getDocs(collection(customer, 'users')));
   await assertFails(getDoc(doc(customer, 'businessApplications/owner')));
   await assertFails(getDoc(doc(customer, `${restaurantPath}/dailyMetrics/today`)));
+});
+
+test('discovery queries and public restaurant subcollections remain available to signed-in readers', async () => {
+  await seed(async db => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, publicRestaurantPath), { name: 'Approved Café', claimable: false });
+    batch.set(doc(db, 'publicRestaurants/unclaimed-cafe'), { name: 'Unclaimed Café', claimable: true });
+    batch.set(doc(db, `${restaurantPath}/reviews/customer`), { rating: 4, createdAt: serverTimestamp() });
+    batch.set(doc(db, `${restaurantPath}/followers/customer`), { createdAt: serverTimestamp() });
+    batch.set(doc(db, `${restaurantPath}/menuItemReviews/item-review`), { rating: 5, itemId: 'coffee', createdAt: serverTimestamp() });
+    batch.set(doc(db, `${restaurantPath}/menuItemStats/coffee`), { count: 1 });
+    await batch.commit();
+  });
+  const diner = client('customer');
+  const admin = env.authenticatedContext('operator', { admin: true }).firestore();
+  const anonymous = env.unauthenticatedContext().firestore();
+  const listing = await assertSucceeds(getDocFromServer(doc(diner, publicRestaurantPath)));
+  assert.deepEqual(listing.data(), { name: 'Approved Café', claimable: false });
+  const catalog = collection(diner, 'publicRestaurants');
+  const first = await assertSucceeds(getDocsFromServer(query(catalog, orderBy(documentId()), limit(1))));
+  const next = await assertSucceeds(getDocsFromServer(query(catalog, orderBy(documentId()), startAfter(first.docs[0].id), limit(1))));
+  assert.deepEqual(next.docs.map(d => d.id), ['unclaimed-cafe']);
+  const claims = await assertSucceeds(getDocsFromServer(query(catalog, where('claimable', '==', true), limit(30))));
+  assert.deepEqual(claims.docs.map(d => d.id), ['unclaimed-cafe']);
+  assert.equal((await assertSucceeds(getDocsFromServer(query(catalog, orderBy('name'), limit(30))))).size, 2);
+
+  for (const child of ['reviews', 'followers', 'menuItemReviews']) {
+    assert.equal((await assertSucceeds(getDocsFromServer(collection(diner, `${restaurantPath}/${child}`)))).size, 1);
+    await assertFails(getDocsFromServer(collection(anonymous, `${restaurantPath}/${child}`)));
+  }
+  const stats = `${restaurantPath}/menuItemStats/coffee`;
+  await assertSucceeds(getDocFromServer(doc(diner, stats)));
+  await assertFails(getDocFromServer(doc(anonymous, stats)));
+  await assertFails(getDocFromServer(doc(diner, restaurantPath)));
+  await assertFails(getDocFromServer(doc(anonymous, publicRestaurantPath)));
+  await assertFails(getDocsFromServer(collection(anonymous, 'publicRestaurants')));
+  await assertFails(setDoc(doc(diner, 'publicRestaurants/forged'), { name: 'Forged' }));
+  await assertFails(updateDoc(doc(diner, publicRestaurantPath), { name: 'Forged' }));
+  await assertFails(deleteDoc(doc(admin, publicRestaurantPath)));
+});
+
+test('personal restaurant collections are API-only and only their owner can watch the revision', async () => {
+  const path = 'users/owner';
+  const lists = ['restaurantCollections', 'restaurantCollectionTombstones'];
+  const revision = `${path}/socialCounters/restaurantCollections`;
+  await seed(async db => {
+    const batch = writeBatch(db);
+    for (const list of lists) batch.set(doc(db, `${path}/${list}/saved-list`), { revision: 1 });
+    batch.set(doc(db, revision), { revision: 1 });
+    await batch.commit();
+  });
+
+  const owner = client('owner');
+  const other = client('customer');
+  const admin = env.authenticatedContext('operator', { admin: true }).firestore();
+  await assertSucceeds(getDocFromServer(doc(owner, revision)));
+  await assertFails(updateDoc(doc(owner, revision), { revision: 0 }));
+  for (const db of [other, admin]) await assertFails(getDocFromServer(doc(db, revision)));
+  for (const db of [owner, other, admin]) {
+    for (const list of lists) {
+      const record = `${path}/${list}/saved-list`;
+      await assertFails(getDocFromServer(doc(db, record)));
+      await assertFails(getDocsFromServer(collection(db, `${path}/${list}`)));
+      await assertFails(setDoc(doc(db, `${path}/${list}/new-list`), { revision: 1 }));
+      await assertFails(updateDoc(doc(db, record), { revision: 0 }));
+      await assertFails(deleteDoc(doc(db, record)));
+    }
+  }
 });
 
 test('business owner legacy avatars are private, while ordinary and legacy customer avatars remain public to signed-in users', async () => {

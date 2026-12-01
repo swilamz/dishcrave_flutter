@@ -19,6 +19,9 @@ class _Store extends SocialStore {
   }
   @override
   CloudSocial get cloudSocial => _Cloud();
+  List<RestaurantProfileData> memberships = [];
+  @override
+  List<RestaurantProfileData> get managedBusinesses => memberships;
   bool fail = false;
   int calls = 0;
   Completer<void>? pending;
@@ -125,6 +128,11 @@ Future<void> _mount(
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(repo.close);
   addTearDown(store.dispose);
+  if (owner) {
+    store.memberships = [
+      RestaurantProfileData('restaurant', data(owner: true)),
+    ];
+  }
   Future<void> route(String name) async {
     routes?.add(name);
   }
@@ -162,7 +170,7 @@ Future<void> _mount(
   );
   await tester.pump();
   repo.rows.add(
-    RestaurantProfileData(
+    RestaurantProfileData.public(
       'restaurant',
       fields ?? data(owner: owner, verified: verified),
     ),
@@ -182,6 +190,46 @@ Future<void> _reach(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  test('public projection cannot confer manager privileges and uses reviewed Place ID evidence', () {
+    final projected = <String, dynamic>{
+      ...data(owner: true),
+      'claimable': true,
+      'ownerUid': 'viewer',
+      'privateNotes': 'secret',
+      'googlePlaceId': 'checked-place-id',
+      'placeIdEvidenceVerified': true,
+      'placeIdEvidence': {
+        'precision': 'branch',
+        'address': 'Alexandria, Egypt',
+        'placeId': 'checked-place-id',
+        'sourceUrl': 'https://example.test/branch',
+        'checkedAt': '2025-01-01',
+        'sourceType': 'official_locator',
+        'confidence': 'high',
+      },
+    };
+    final restaurant = RestaurantProfileData.public('id', projected);
+    expect(restaurant.values.keys, isNot(contains('ownerUid')));
+    expect(restaurant.values.keys, isNot(contains('managerUids')));
+    expect(restaurant.values.keys, isNot(contains('privateNotes')));
+    expect(restaurant.canManage('viewer'), isFalse);
+    expect(restaurant.claimable, isTrue);
+    expect(
+      restaurant.directionsUri?.queryParameters['destination_place_id'],
+      'checked-place-id',
+    );
+    final unreviewed = RestaurantProfileData.public('id', {
+      ...projected,
+      'claimable': false,
+      'placeIdEvidenceVerified': false,
+    });
+    expect(unreviewed.claimable, isFalse);
+    expect(
+      unreviewed.directionsUri?.queryParameters['destination_place_id'],
+      isNull,
+    );
+  });
+
   test(
     'verification, membership, media references and genuine map destination',
     () {
@@ -218,6 +266,18 @@ void main() {
       'address':
           'San Stefano Grand Plaza Mall, El Geish Road, Alexandria, Egypt',
       'googlePlaceId': 'ChIJBc8zSy7F9RQR5mNni7V4Rxs',
+      'placeIdEvidence': {
+        'precision': 'branch',
+        'address':
+            'San Stefano Grand Plaza Mall, El Geish Road, Alexandria, Egypt',
+        'placeId': 'ChIJBc8zSy7F9RQR5mNni7V4Rxs',
+        'sourceUrl': 'https://example.test/branch',
+        'checkedAt': '2026-11-17',
+        'sourceType': 'official_locator',
+        'confidence': 'high',
+        'method': 'Matched the official branch locator',
+        'reviewer': 'Test reviewer',
+      },
     });
     final uri = restaurant.directionsUri!;
     expect(uri.host, 'www.google.com');
@@ -227,6 +287,41 @@ void main() {
       'destination': 'Starbucks, San Stefano Grand Plaza Mall, El Geish Road, Alexandria, Egypt',
       'destination_place_id': 'ChIJBc8zSy7F9RQR5mNni7V4Rxs',
     });
+  });
+
+  test('unreviewed or mismatched Place IDs fall back to checked coordinates or address', () {
+    final unreviewed = RestaurantProfileData('id', {
+      'name': 'Cafe',
+      'address': 'Branch address, Alexandria, Egypt',
+      'googlePlaceId': 'unverified-id',
+    });
+    expect(unreviewed.directionsUri!.queryParameters, {
+      'api': '1',
+      'destination': 'Cafe, Branch address, Alexandria, Egypt',
+    });
+
+    final mismatched = RestaurantProfileData('id', {
+      'name': 'Cafe',
+      'address': 'Branch address, Alexandria, Egypt',
+      'googlePlaceId': 'unverified-id',
+      'placeIdEvidence': {
+        'precision': 'branch',
+        'address': 'Another branch address',
+        'placeId': 'unverified-id',
+        'sourceUrl': 'https://example.test/branch',
+        'checkedAt': '2026-11-17',
+        'sourceType': 'official_locator',
+        'confidence': 'high',
+        'method': 'Matched the official branch locator',
+        'reviewer': 'Test reviewer',
+      },
+    });
+    expect(
+      mismatched.directionsUri!.queryParameters.containsKey(
+        'destination_place_id',
+      ),
+      isFalse,
+    );
   });
   for (final locale in ['en', 'ar']) {
     for (final brightness in Brightness.values) {
@@ -555,12 +650,16 @@ void main() {
         'name': 'Mona',
         'text': 'Lovely coffee.',
         'rating': 4,
+        'details': {'taste': 5, 'value': 8, 'recommended': true},
         'createdAt': DateTime.now().subtract(const Duration(hours: 2)),
       }),
     ];
     await tester.tap(find.text(l.retry));
     await tester.pumpAndSettle();
     expect(find.text('Lovely coffee.'), findsOneWidget);
+    expect(find.text(l.reviewAspectScore(l.reviewTaste, 5)), findsOneWidget);
+    expect(find.text(l.reviewAspectScore(l.reviewValue, 8)), findsNothing);
+    expect(find.text(l.reviewRecommends), findsOneWidget);
     expect(find.text('2 hours ago'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

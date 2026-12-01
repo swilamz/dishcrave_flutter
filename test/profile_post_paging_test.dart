@@ -54,6 +54,90 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 void main() {
+  test(
+    'personal pages span business posts, including across a deleted cursor',
+    () async {
+      final rows = <ProfilePostRow>[
+        for (var n = 1; n <= 137; n++)
+          (
+            cursor: FeedCursor(n ~/ 2, 0, n.toString().padLeft(3, '0')),
+            personalPost: n > 71 || n % 3 == 0
+                ? null
+                : _page(n.toString()).posts.single,
+          ),
+      ];
+      Future<PostGridPage> page(
+        FeedDirection direction, [
+        FeedCursor? boundary,
+      ]) => readPersonalProfilePage(
+        direction: direction,
+        boundary: boundary,
+        read: (after, count) async {
+          final descending = direction == FeedDirection.older;
+          return (descending ? rows.reversed : rows)
+              .where(
+                (row) =>
+                    after == null ||
+                    (descending
+                        ? row.cursor.compareTo(after) < 0
+                        : row.cursor.compareTo(after) > 0),
+              )
+              .take(count)
+              .toList();
+        },
+      );
+
+      final first = await page(FeedDirection.older);
+      expect(first.posts, hasLength(24));
+      expect(first.posts.first.id, '71');
+      expect(first.hasMore, isTrue);
+      expect(
+        rows.singleWhere((row) => row.cursor == first.last).personalPost,
+        isNull,
+      );
+      rows.removeWhere((row) => row.cursor == first.last);
+      final second = await page(FeedDirection.older, first.last);
+      expect(second.posts, hasLength(24));
+      expect(second.hasMore, isFalse);
+      expect(second.posts.last.id, '1');
+      expect(
+        second.posts
+            .map((post) => post.id)
+            .toSet()
+            .intersection(first.posts.map((post) => post.id).toSet()),
+        isEmpty,
+      );
+      final back = await page(FeedDirection.newer, second.first);
+      expect(
+        back.posts.map((post) => post.id),
+        first.posts.map((post) => post.id),
+      );
+    },
+  );
+
+  test(
+    'a batch cap gives an advancing cursor through business-only rows',
+    () async {
+      final cursors = <FeedCursor?>[];
+      final page = await readPersonalProfilePage(
+        direction: FeedDirection.older,
+        read: (after, count) async {
+          cursors.add(after);
+          final next = after?.seconds ?? 400;
+          return [
+            for (var i = 1; i <= count; i++)
+              (cursor: FeedCursor(next - i, 0, 'business'), personalPost: null),
+          ];
+        },
+      );
+      expect(cursors, hasLength(6));
+      expect(cursors.last?.seconds, 240);
+      expect(page.posts, isEmpty);
+      expect(page.hasMore, isTrue);
+      expect(page.last?.seconds, 208);
+    },
+  );
+
   testWidgets('bookmarks page and retry independently of Home', (tester) async {
     final profiles = _Profiles();
     final key = GlobalKey<ProfilePostGridState>();

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'l10n/app_localizations.dart';
 import 'local_media_client.dart';
 import 'post_widgets.dart';
+import 'safety_report.dart' show restaurantCorrectionReasons;
 import 'social_store.dart';
 import 'widgets.dart';
 
@@ -30,6 +31,7 @@ Map<String, String> _reasons(AppLocalizations l) => {
   'fake_review': l.safetyReasonReview,
   'privacy': l.safetyReasonPrivacy,
   'other': l.safetyReasonOther,
+  ...restaurantCorrectionReasons(l),
 };
 
 Map<String, String> _statuses(AppLocalizations l) => {
@@ -43,6 +45,8 @@ String _action(AppLocalizations l, String value) => switch (value) {
   'resolve' => l.modResolve,
   'hide' => l.modHide,
   'restore' => l.modRestore,
+  'approve_correction' => l.correctionApprove,
+  'reject_correction' => l.correctionReject,
   _ => value,
 };
 
@@ -344,7 +348,8 @@ class _ModerationCaseState extends State<_ModerationCase> {
       'action': action,
       'reason': reason,
       'revision': report['revision'],
-      if (action == 'hide') 'subjectVersion': report['subjectVersion'],
+      if (action == 'hide' || action == 'approve_correction')
+        'subjectVersion': report['subjectVersion'],
       'requestId': List.generate(
         24,
         (_) => random.nextInt(16).toRadixString(16),

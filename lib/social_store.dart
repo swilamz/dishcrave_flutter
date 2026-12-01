@@ -13,6 +13,7 @@ import 'firestore_posts.dart';
 import 'local_media_client.dart';
 import 'post_engagement.dart';
 import 'profile_remote.dart';
+import 'product_telemetry.dart';
 import 'social_models.dart';
 import 'data.dart';
 import 'restaurant_profile_repository.dart';
@@ -402,6 +403,9 @@ class SocialStore extends ChangeNotifier {
         expectedUid: uid,
         actorRestaurantId: activeBusiness?.id,
       );
+      if (restaurant && !previous) {
+        ProductTelemetry.instance.log(ProductEvent.restaurantFollowed);
+      }
     } catch (_) {
       if (profileUserId == uid &&
           generation == _profileSession &&

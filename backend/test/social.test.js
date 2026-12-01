@@ -2,12 +2,13 @@ import test,{before,after,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,updateDoc} from 'firebase/firestore';
+import {average,collection,count,doc,getAggregateFromServer,setDoc,getDoc,query,updateDoc,where,runTransaction} from 'firebase/firestore';
 import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {socialServices} from '../src/media/social.js';
 import {firestoreServices} from '../src/media/firebase.js';
 import {migrateBusinessActors} from '../src/media/business_actor_migration.js';
+import {syncRestaurantProjection} from '../src/media/restaurant_projection.js';
 let env,app,db,api;
 before(async()=>{env=await initializeTestEnvironment({projectId:'demo-dishcrave',firestore:{rules:await readFile('../firestore.rules','utf8')}});app=initializeApp({projectId:'demo-dishcrave'},'social-test');db=getFirestore(app);api=socialServices(db);});
 after(async()=>{await env?.cleanup();if(app)await deleteApp(app);});
@@ -62,11 +63,66 @@ test('preferences remain private and reject invalid fields',async()=>{
  const path='users/alice/preferences/notifications',data={followers:true,comments:true,likes:true,restaurantFollowers:true,mentions:true,reviews:true,verification:true,push:false};
  await assertSucceeds(setDoc(doc(alice,path),data));await assertFails(getDoc(doc(bob,path)));await assertFails(updateDoc(doc(alice,path),{push:'yes'}));await assertFails(updateDoc(doc(alice,path),{admin:true}));
 });
+test('notification preference initialization and field updates preserve concurrent choices', async()=>{
+ const alice=env.authenticatedContext('alice').firestore(),bob=env.authenticatedContext('bob').firestore();
+ const path='users/alice/preferences/notifications';
+ const defaults={followers:true,comments:true,likes:true,restaurantFollowers:true,mentions:true,reviews:true,verification:true,push:false};
+ const ref=doc(alice,path);
+ await assertFails(setDoc(ref,{followers:false}));
+ const initialize=(key,value)=>runTransaction(alice,async tx=>{
+   const current=await tx.get(ref);
+   tx.set(ref,{...defaults,...current.data(),[key]:value});
+ });
+ await Promise.all([initialize('followers',false),initialize('comments',false)]);
+ assert.deepEqual((await getDoc(ref)).data(),{...defaults,followers:false,comments:false});
+ await Promise.all([updateDoc(ref,{likes:false}),updateDoc(ref,{reviews:false})]);
+ assert.deepEqual((await getDoc(ref)).data(),{...defaults,followers:false,comments:false,likes:false,reviews:false});
+ await assertFails(updateDoc(doc(bob,path),{likes:true}));
+});
 test('saves persist; owners cannot review their own restaurant',async()=>{
  await api.saveRestaurant('alice','cafe',true);assert.equal((await db.doc('users/alice/savedRestaurants/cafe').get()).exists,true);
  await api.saveRestaurant('alice','cafe',false);assert.equal((await db.doc('users/alice/savedRestaurants/cafe').get()).exists,false);
  await api.review('alice','cafe',{rating:4,text:'A pleasant meal'});assert.equal((await db.doc('restaurants/cafe/reviews/alice').get()).data().rating,4);
  await assert.rejects(api.review('bob','cafe',{rating:5,text:'Own review'}));await assert.rejects(api.editRestaurant('alice','cafe',{name:'Cafe',description:'changed',hours:''}));
+});
+
+test('review details validate, edits keep one review and preserve the original date', async () => {
+  const ref = db.doc('restaurants/cafe/reviews/alice');
+  const original = { rating: 4, text: 'A pleasant meal', details: { taste: 5, value: 4, recommended: true } };
+  await api.review('alice', 'cafe', original);
+  const date = (await ref.get()).get('createdAt');
+  assert.deepEqual((await ref.get()).get('details'), original.details);
+  await assert.rejects(api.review('alice', 'cafe', { ...original, details: { taste: 6 } }), { name: 'ZodError' });
+  await assert.rejects(api.review('alice', 'cafe', { ...original, details: { verifiedVisit: true } }), { name: 'ZodError' });
+  await api.review('alice', 'cafe', { rating: 3, text: 'Updated my review' });
+  const legacyEdit = await ref.get();
+  assert.deepEqual(legacyEdit.get('details'), original.details);
+  assert.ok(legacyEdit.get('createdAt').isEqual(date));
+  assert.ok(legacyEdit.get('updatedAt').toMillis() >= date.toMillis());
+  await api.review('alice', 'cafe', { rating: 2, text: 'New details', details: { recommended: false } });
+  assert.deepEqual((await ref.get()).get('details'), { recommended: false });
+  assert.equal((await db.collection('restaurants/cafe/reviews').count().get()).data().count, 1);
+});
+
+test('Firestore null authorship filter excludes legacy rows where the field is missing', async () => {
+  const reviews = db.collection('restaurants/cafe/reviews');
+  await reviews.doc('legacy-personal').set({ rating: 4, text: 'Legacy personal review' });
+  await reviews.doc('explicit-personal').set({ rating: 5, text: 'New personal review', authorRestaurantId: null });
+  await reviews.doc('business').set({ rating: 1, text: 'Business review', authorRestaurantId: 'cafe' });
+  const visible = await reviews.where('authorRestaurantId', '==', null).get();
+  assert.deepEqual(visible.docs.map(row => row.id).sort(), ['explicit-personal']);
+});
+
+test('signed-in rating summaries use real valid reviews and exclude moderated content', async () => {
+  await db.doc('restaurants/cafe/reviews/alice').set({rating: 4, text: 'Review one'});
+  await db.doc('restaurants/cafe/reviews/carol').set({rating: 5, text: 'Review two'});
+  await db.doc('restaurants/cafe/reviews/bad-legacy').set({rating: 10, text: 'Invalid rating'});
+  await db.doc('moderationArchives/hidden-review').set({data: {rating: 1, text: 'Hidden'}});
+  const fixtureQuery = firestore => query(collection(firestore, 'restaurants/cafe/reviews'), where('rating', 'in', [1, 2, 3, 4, 5]));
+  const summary = firestore => getAggregateFromServer(fixtureQuery(firestore), { reviews: count(), rating: average('rating') });
+  await assertFails(summary(env.unauthenticatedContext().firestore()));
+  const data = (await assertSucceeds(summary(env.authenticatedContext('alice').firestore()))).data();
+  assert.deepEqual(data, { reviews: 2, rating: 4.5 });
 });
 
 test('incomplete drafts stay private and do not create restaurant or email records',async()=>{
@@ -97,7 +153,11 @@ test('restaurant menu persists, retries idempotently and rejects non-managers',a
  const bob=env.authenticatedContext('bob').firestore();
  await assertFails(updateDoc(doc(bob,'restaurants/cafe'),{menuItems:[],menuVersion:999}));
  const alice=env.authenticatedContext('alice').firestore();
- assert.deepEqual((await getDoc(doc(alice,'restaurants/cafe'))).data().menuItems,items);
+ await assertFails(getDoc(doc(alice, 'restaurants/cafe')));
+ await syncRestaurantProjection(db, 'cafe');
+ const publicMenu = (await assertSucceeds(getDoc(doc(alice, 'publicRestaurants/cafe')))).get('menuItems');
+ assert.deepEqual(publicMenu.map(({id, name, category, priceCents, currency}) =>
+   ({id, name, category, priceCents, currency})), items);
 });
 test('concurrent menu updates have one winner and never overwrite a newer revision',async()=>{
  const input={items:[{id:'tea',name:'Tea',category:'Drinks',priceCents:4000,currency:'EGP'}],expectedRevision:0};
@@ -153,11 +213,15 @@ test('an optional claim preserves the public listing until independent approval'
   await useBusinessAccount('alice');
   const listing = db.doc('restaurants/directory-cafe');
   const reviewer = env.authenticatedContext('bob').firestore();
-  const customerListing = doc(reviewer, listing.path);
+  const customerListing = doc(reviewer, 'publicRestaurants', listing.id);
   const customerReview = doc(reviewer, listing.collection('reviews').doc('bob').path);
   await listing.set(directoryListing);
+  await syncRestaurantProjection(db, listing.id);
+  await assertFails(getDoc(doc(reviewer, listing.path)));
   const beforeClaim = await assertSucceeds(getDoc(customerListing));
-  assert.deepEqual(beforeClaim.data(), directoryListing);
+  assert.equal(beforeClaim.get('name'), directoryListing.name);
+  assert.equal(beforeClaim.get('claimable'), true);
+  assert.equal(beforeClaim.get('managerUids'), undefined);
   await assert.rejects(api.claimRestaurant('bob', claimRequest), {message: 'A business account is required.'});
   await assert.rejects(api.claimRestaurant('alice', {...claimRequest, restaurantId: 'cafe'}));
   await api.claimRestaurant('alice', claimRequest);
@@ -168,8 +232,9 @@ test('an optional claim preserves the public listing until independent approval'
   const application = (await db.doc('businessApplications/alice').get()).data();
   assert.equal(application.claimRestaurantId, listing.id);
   assert.equal(application.status, 'pending');
+  await syncRestaurantProjection(db, listing.id);
   const pendingListing = await assertSucceeds(getDoc(customerListing));
-  assert.deepEqual(pendingListing.data(), directoryListing);
+  assert.deepEqual(pendingListing.data(), beforeClaim.data());
   await api.review('bob', listing.id, {rating: 5, text: 'Great coffee.'});
   const pendingReview = (await assertSucceeds(getDoc(customerReview))).data();
   assert.equal(pendingReview.uid, 'bob');
@@ -185,6 +250,12 @@ test('an optional claim preserves the public listing until independent approval'
   assert.equal(approved.verificationStatus, 'approved');
   assert.deepEqual(approved.menuItems, directoryListing.menuItems);
   assert.equal(approved.followerCount, 3);
+  await syncRestaurantProjection(db, listing.id);
+  const publicApproved = await assertSucceeds(getDoc(customerListing));
+  assert.equal(publicApproved.get('verificationStatus'), 'approved');
+  assert.equal(publicApproved.get('claimable'), false);
+  assert.equal(publicApproved.get('followerCount'), 3);
+  assert.equal(publicApproved.get('ownerUid'), undefined);
   assert.deepEqual((await assertSucceeds(getDoc(customerReview))).data(), pendingReview);
   await api.editRestaurant('alice', listing.id, {name: approved.name, description: 'Owner update', hours: ''});
   const notices = await db.collection('users/alice/notifications').get();

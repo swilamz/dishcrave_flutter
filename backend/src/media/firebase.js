@@ -9,6 +9,8 @@ import { assertEditable } from './post_permissions.js';
 import { initialEngagement, postEngagementServices } from './post_engagement.js';
 import { moderationReportService } from './moderation_reports.js';
 import { moderationCases } from './moderation_cases.js';
+import { publicDiscoveryService } from './public_discovery.js';
+import { restaurantCollections } from './restaurant_collections.js';
 import { assertContentWritable } from './moderation_state.js';
 import { accountClosureService, isAccountClosing } from './account_closure.js';
 import { blockService, eligibleNotificationRecipients, hasPersonalBlock } from './blocks.js';
@@ -94,6 +96,8 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
     engagement: postEngagementServices(firestore),
     moderationReports: moderationReportService(firestore, { resolveUser }),
     moderationCases: moderationCases(firestore),
+    publicDiscovery: publicDiscoveryService(firestore),
+    restaurantCollections: restaurantCollections(firestore),
     blocks: blockService(firestore),
     accountClosure: accountClosureService(firestore, auth),
     social: socialServices(firestore,async uid=>{const u=await resolveUser(uid);return !!u&&!u.disabled;},{resolveUser,adminUids}),
@@ -152,7 +156,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
           ? {authorRestaurantId}
           : {authorName:String(p?.displayName || 'Food lover').slice(0,120),authorHandle:String(p?.handle || '').slice(0,64)};
         const managers = await eligibleNotificationRecipients(firestore, tx, data.authorUid,
-          (listing?.managerUids || []).filter(manager => canManageRestaurant(listing, manager)));
+          (listing?.managerUids || []).filter(manager => canManageRestaurant(listing, manager)), 'mentions');
         const post = {...content,...fields,...identity,revision:0,createdAt:FieldValue.serverTimestamp()};
         tx.create(ref, post);
         tx.create(ref.collection('engagement').doc('summary'),initialEngagement);

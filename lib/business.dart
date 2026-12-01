@@ -1,6 +1,7 @@
 import 'business_profile_switcher.dart';
-import 'restaurant_picker.dart';
 import 'restaurant_profile_repository.dart';
+import 'restaurant_collections_screen.dart';
+import 'restaurant_review_details.dart';
 import 'restaurant_logo.dart';
 import 'business_claim.dart';
 import 'menu_scanner.dart';
@@ -18,12 +19,14 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 
 import 'package:image_picker/image_picker.dart';
 
 import 'brand_icons.dart';
 import 'social_store.dart';
 import 'local_media_client.dart';
+import 'product_telemetry.dart';
 import 'remote_media_image.dart';
 import 'l10n/app_localizations.dart';
 
@@ -499,16 +502,19 @@ class RestaurantBusinessProfile extends StatelessWidget {
     this.repository,
     this.actions,
     this.dashboardAction,
+    this.initialIntent,
   });
   final String id;
   final RestaurantProfileRepository? repository;
   final List<Widget>? actions;
   final VoidCallback? dashboardAction;
+  final RestaurantProfileIntent? initialIntent;
   @override
   Widget build(BuildContext context) => RestaurantProfileScreen(
     id: id,
     repository: repository,
     actions: actions,
+    initialIntent: initialIntent,
     onEdit: (r) => Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -538,10 +544,13 @@ class RestaurantBusinessProfile extends StatelessWidget {
         builder: (_) => BusinessMediaEditor(id: r.id, data: r.values),
       ),
     ),
-    onReview: (r) => Navigator.push<void>(
-      context,
-      MaterialPageRoute(builder: (_) => BusinessReviewEditor(id: r.id)),
-    ),
+    onReview: (r) {
+      ProductTelemetry.instance.log(ProductEvent.reviewOpened);
+      return Navigator.push<void>(
+        context,
+        MaterialPageRoute(builder: (_) => BusinessReviewEditor(id: r.id)),
+      );
+    },
     onFollowers: (r) => Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -917,61 +926,19 @@ class BusinessAdminScreen extends StatelessWidget {
   }
 }
 
-class BusinessDirectory extends StatelessWidget {
-  const BusinessDirectory({super.key, this.query = ''});
-  final String query;
-  @override
-  Widget build(BuildContext context) =>
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('restaurants')
-            .orderBy('name')
-            .limit(30)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Text(AppLocalizations.of(context).bizLoadError);
-          }
-          if (!snapshot.hasData) return const LinearProgressIndicator();
-          final rows = snapshot.data!.docs
-              .map((d) => RestaurantProfileData(d.id, d.data()))
-              .where((r) => restaurantMatches(r, query));
-          return Column(
-            children: [
-              for (final r in rows)
-                ListTile(
-                  leading: RestaurantLogo(
-                    r,
-                    size: 44,
-                    radius: 12,
-                    decodeWidth: 132,
-                  ),
-                  title: Text(r.name),
-                  subtitle: Text(r.location),
-                  trailing: r.verified ? const BrandIcon(Icons.verified) : null,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => RestaurantBusinessProfile(id: r.id),
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      );
-}
-
 class BusinessReviewEditor extends StatefulWidget {
-  const BusinessReviewEditor({super.key, required this.id});
+  const BusinessReviewEditor({super.key, required this.id, this.media});
   final String id;
+  final LocalMediaClient? media;
   @override
   State<BusinessReviewEditor> createState() => _BusinessReviewEditorState();
 }
 
 class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
   final text = TextEditingController();
-  int rating = 5;
+  final scores = <String, int>{};
+  int? rating;
+  bool? recommended;
   bool busy = false;
   late final principal = SocialScope.of(context).authorContext;
   @override
@@ -983,6 +950,7 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final number = NumberFormat.decimalPattern(l.localeName);
     final identity = principal;
     if (identity.business ||
         SocialScope.of(context).authorContext != identity) {
@@ -1000,8 +968,11 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
             children: [
               for (var n = 1; n <= 5; n++)
                 IconButton(
-                  onPressed: () => setState(() => rating = n),
-                  icon: BrandIcon(n <= rating ? Icons.star : Icons.star_border),
+                  tooltip: l.guestRating(n),
+                  isSelected: n <= (rating ?? 0),
+                  onPressed: busy ? null : () => setState(() => rating = n),
+                  icon: const BrandIcon(Icons.star_border),
+                  selectedIcon: const BrandIcon(Icons.star),
                 ),
             ],
           ),
@@ -1011,8 +982,68 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
             maxLength: 2000,
             decoration: InputDecoration(labelText: l.bizFeedback),
           ),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(l.reviewOptionalDetails),
+            children: [
+              for (final key in restaurantReviewAspects)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: DropdownButtonFormField<int>(
+                    initialValue: scores[key] ?? 0,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: restaurantReviewAspectLabel(l, key),
+                    ),
+                    items: [
+                      DropdownMenuItem(value: 0, child: Text(l.reviewNoScore)),
+                      for (var n = 1; n <= 5; n++)
+                        DropdownMenuItem(
+                          value: n,
+                          child: Text(number.format(n)),
+                        ),
+                    ],
+                    onChanged: busy
+                        ? null
+                        : (value) => setState(() {
+                            if (value == null || value == 0) {
+                              scores.remove(key);
+                            } else {
+                              scores[key] = value;
+                            }
+                          }),
+                  ),
+                ),
+              DropdownButtonFormField<int>(
+                initialValue: switch (recommended) {
+                  true => 1,
+                  false => -1,
+                  null => 0,
+                },
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l.reviewWouldRecommend),
+                items: [
+                  DropdownMenuItem(value: 0, child: Text(l.reviewNoScore)),
+                  DropdownMenuItem(value: 1, child: Text(l.reviewRecommends)),
+                  DropdownMenuItem(
+                    value: -1,
+                    child: Text(l.reviewWouldNotRecommend),
+                  ),
+                ],
+                onChanged: busy
+                    ? null
+                    : (value) => setState(
+                        () => recommended = switch (value) {
+                          1 => true,
+                          -1 => false,
+                          _ => null,
+                        },
+                      ),
+              ),
+            ],
+          ),
           FilledButton(
-            onPressed: busy
+            onPressed: busy || rating == null
                 ? null
                 : () async {
                     if (text.text.trim().isEmpty) return;
@@ -1023,10 +1054,23 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
                     }
                     setState(() => busy = true);
                     try {
-                      await LocalMediaClient.shared.socialRequest(
-                        '/v1/business/restaurants/${widget.id}/reviews',
-                        {'rating': rating, 'text': text.text.trim()},
-                        expectedUid: identity.uid,
+                      await (widget.media ?? LocalMediaClient.shared)
+                          .socialRequest(
+                            '/v1/business/restaurants/${widget.id}/reviews',
+                            {
+                              'rating': rating,
+                              'text': text.text.trim(),
+                              if (scores.isNotEmpty || recommended != null)
+                                'details': {
+                                  ...scores,
+                                  if (recommended != null)
+                                    'recommended': recommended,
+                                },
+                            },
+                            expectedUid: identity.uid,
+                          );
+                      ProductTelemetry.instance.log(
+                        ProductEvent.reviewPublished,
                       );
                       if (context.mounted) Navigator.pop(context);
                     } catch (_) {
@@ -1172,22 +1216,98 @@ class SavedBusinessPlaces extends StatelessWidget {
   const SavedBusinessPlaces({super.key});
   @override
   Widget build(BuildContext context) {
-    final uid = SocialScope.of(context).profileUserId;
+    final store = SocialScope.of(context);
+    final uid = store.profileUserId;
     if (uid == null) return const SizedBox.shrink();
+    return _SavedRestaurantBookmarks(
+      key: ValueKey(uid),
+      uid: uid,
+      db: store.remotePosts?.db ?? FirebaseFirestore.instance,
+    );
+  }
+}
+
+class _SavedRestaurantBookmarks extends StatefulWidget {
+  const _SavedRestaurantBookmarks({
+    super.key,
+    required this.uid,
+    required this.db,
+  });
+  final String uid;
+  final FirebaseFirestore db;
+
+  @override
+  State<_SavedRestaurantBookmarks> createState() =>
+      _SavedRestaurantBookmarksState();
+}
+
+class _SavedRestaurantBookmarksState extends State<_SavedRestaurantBookmarks> {
+  static const _page = 30;
+  int limit = _page;
+  late var stream = _watch();
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _watch() => widget.db
+      .collection('users')
+      .doc(widget.uid)
+      .collection('savedRestaurants')
+      .orderBy('createdAt', descending: true)
+      .limit(limit + 1)
+      .snapshots();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .collection('savedRestaurants')
-          .orderBy('createdAt', descending: true)
-          .limit(30)
-          .snapshots(),
+      stream: stream,
       builder: (context, snapshot) => Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.collectionsAllSaved,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => openRestaurantCollections(context),
+                  icon: const Icon(Icons.folder_outlined),
+                  label: Text(l.collectionsTitle),
+                ),
+              ],
+            ),
+          ),
+          if (snapshot.connectionState == ConnectionState.waiting)
+            const LinearProgressIndicator(),
+          if (snapshot.hasError) ...[
+            EmptyState(l.collectionsError, l.collectionsRetryBody),
+            TextButton(
+              onPressed: () => setState(() => stream = _watch()),
+              child: Text(l.retry),
+            ),
+          ],
+          if (snapshot.hasData && snapshot.data!.docs.isEmpty)
+            EmptyState(
+              l.collectionsNoSaved,
+              l.collectionsNoSavedBody,
+              icon: Icons.bookmark_outline,
+            ),
           for (final d
-              in snapshot.data?.docs ??
-                  <QueryDocumentSnapshot<Map<String, dynamic>>>[])
+              in (snapshot.data?.docs ??
+                      <QueryDocumentSnapshot<Map<String, dynamic>>>[])
+                  .take(limit))
             RestaurantConnectionRow(key: ValueKey(d.id), id: d.id),
+          if ((snapshot.data?.docs.length ?? 0) > limit &&
+              snapshot.connectionState != ConnectionState.waiting)
+            TextButton(
+              onPressed: () => setState(() {
+                limit += _page;
+                stream = _watch();
+              }),
+              child: Text(l.placesMore),
+            ),
         ],
       ),
     );

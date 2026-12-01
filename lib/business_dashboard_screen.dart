@@ -14,6 +14,7 @@ import 'restaurant_logo.dart';
 import 'restaurant_profile_repository.dart';
 import 'social_models.dart';
 import 'social_actor.dart';
+import 'social_store.dart';
 import 'widgets.dart';
 
 class BusinessDashboardScreen extends StatefulWidget {
@@ -68,6 +69,24 @@ class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    if (widget.repository == null) {
+      // Management data comes from the store's authenticated membership
+      // query; ordinary profile reads use the public projection only.
+      final store = SocialScope.of(context);
+      if (store.profileUserId != widget.viewerUid) {
+        return _StatePanel(title: l.bdRestricted);
+      }
+      if (store.businessContextLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (store.businessContextError != null) {
+        return _StatePanel(
+          title: l.bizLoadError,
+          retry: store.connectBusinessContext,
+        );
+      }
+      return _content(store.managedBusiness(widget.id), l);
+    }
     return StreamBuilder<RestaurantProfileData?>(
       key: ObjectKey(restaurant),
       stream: restaurant,
@@ -84,20 +103,21 @@ class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
             ),
           );
         }
-        final r = snapshot.data;
-        if (r == null) return widget.draftBuilder(context);
-        // No analytics, application-note or customer listeners until server
-        // membership permits access. Firestore remains the security boundary.
-        if (!r.canManage(widget.viewerUid)) {
-          return _StatePanel(title: l.bdRestricted);
-        }
-        return _OwnerContent(
-          key: ValueKey('${widget.id}/${widget.viewerUid}'),
-          r: r,
-          repo: repo,
-          config: widget,
-        );
+        return _content(snapshot.data, l);
       },
+    );
+  }
+
+  Widget _content(RestaurantProfileData? r, AppLocalizations l) {
+    if (r == null) return widget.draftBuilder(context);
+    if (!r.canManage(widget.viewerUid)) {
+      return _StatePanel(title: l.bdRestricted);
+    }
+    return _OwnerContent(
+      key: ValueKey('${widget.id}/${widget.viewerUid}'),
+      r: r,
+      repo: repo,
+      config: widget,
     );
   }
 }

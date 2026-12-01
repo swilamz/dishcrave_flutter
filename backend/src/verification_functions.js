@@ -11,6 +11,7 @@ import {socialServices} from './media/social.js';
 import {deliverBusinessEmails,reconcileEmailDelivery,resumeOwnerEmails} from './media/verification_emails.js';
 import {accountClosureService} from './media/account_closure.js';
 import {MediaError} from './media/config.js';
+export {refreshRestaurantProjection} from './restaurant_projection_function.js';
 
 const app=initializeApp();
 const db=getFirestore(app);

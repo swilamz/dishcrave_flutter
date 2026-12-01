@@ -4,7 +4,10 @@ import 'package:flutter_map/flutter_map.dart' show TileProvider;
 import 'brand_icons.dart';
 import 'business.dart';
 import 'l10n/app_localizations.dart';
+import 'product_telemetry.dart';
 import 'restaurant_directions.dart';
+import 'restaurant_catalog.dart';
+import 'restaurant_discovery_filters.dart';
 import 'restaurant_logo.dart';
 import 'restaurant_map_data.dart';
 import 'restaurant_map_surface.dart';
@@ -16,19 +19,23 @@ class RestaurantMap extends StatefulWidget {
     super.key,
     required this.query,
     required this.category,
-    required this.source,
+    this.source,
     required this.onBrowse,
+    this.catalog,
     this.tileProvider,
     this.openDirections = launchRestaurantDirections,
     this.openProfile,
-  });
+    this.filters = noRestaurantFilters,
+  }) : assert(catalog != null || source != null);
 
   final String query, category;
-  final RestaurantMapSource source;
+  final RestaurantMapSource? source;
+  final RestaurantCatalog? catalog;
   final VoidCallback onBrowse;
   final TileProvider? tileProvider;
   final Future<bool> Function(Uri) openDirections;
   final void Function(String)? openProfile;
+  final RestaurantFilters filters;
 
   @override
   State<RestaurantMap> createState() => _RestaurantMapState();
@@ -36,12 +43,12 @@ class RestaurantMap extends StatefulWidget {
 
 class _RestaurantMapState extends State<RestaurantMap>
     with AutomaticKeepAliveClientMixin {
-  late Stream<RestaurantMapSnapshot> _source = widget.source();
+  late Stream<RestaurantMapSnapshot>? _source = widget.source?.call();
   final _preview = GlobalKey();
   String? _selected;
   bool _openingDirections = false;
   List<RestaurantProfileData>? _lastRows;
-  (String, String)? _lastFilters;
+  (String, String, RestaurantFilters, int)? _lastFilters;
   late ({List<RestaurantMapPin> pins, int matches}) _results;
 
   @override
@@ -51,7 +58,7 @@ class _RestaurantMapState extends State<RestaurantMap>
   void didUpdateWidget(RestaurantMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.source != widget.source) {
-      _source = widget.source();
+      _source = widget.source?.call();
       _selected = null;
     }
   }
@@ -82,6 +89,7 @@ class _RestaurantMapState extends State<RestaurantMap>
       );
     }
     if (!mounted || restaurant == null) return;
+    ProductTelemetry.instance.log(ProductEvent.mapMarkerSelected);
     final id = restaurant.id;
     setState(() => _selected = id);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -115,6 +123,7 @@ class _RestaurantMapState extends State<RestaurantMap>
       if (!await widget.openDirections(uri)) {
         throw StateError('Maps unavailable');
       }
+      ProductTelemetry.instance.log(ProductEvent.directionsOpened);
     } catch (_) {
       if (mounted) {
         notice(context, AppLocalizations.of(context).rpDirectionsError);
@@ -128,102 +137,122 @@ class _RestaurantMapState extends State<RestaurantMap>
   Widget build(BuildContext context) {
     super.build(context);
     final l = AppLocalizations.of(context);
+    final catalog = widget.catalog;
+    Widget resultsView(
+      BuildContext context,
+      AsyncSnapshot<RestaurantMapSnapshot> snapshot,
+    ) {
+      final data = snapshot.data;
+      final rows =
+          catalog?.rows ?? data?.restaurants ?? const <RestaurantProfileData>[];
+      final now = DateTime.now();
+      final filters = (widget.query, widget.category, widget.filters,
+        widget.filters.openNow ? now.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute : 0);
+      if (!identical(_lastRows, rows) || _lastFilters != filters) {
+        _lastRows = rows;
+        _lastFilters = filters;
+        _results = filterRestaurantMap(rows, widget.query, widget.category, filters: widget.filters, now: now);
+      }
+      final results = _results;
+      final selectedPin = results.pins
+          .where((pin) => pin.contains(_selected))
+          .firstOrNull;
+      final selected = selectedPin?.restaurants
+          .where((row) => row.id == _selected)
+          .firstOrNull;
+      if (selected == null) _selected = null;
+      final failed = catalog?.failed ?? snapshot.hasError;
+      final cached = catalog?.cached ?? data?.fromCache ?? false;
+      final loading = catalog?.loading ?? (data == null && !failed);
+      final partial = catalog != null && !catalog.complete;
+      final String? status = failed
+          ? l.mapRestaurantsError
+          : cached
+          ? l.mapCachedRestaurants
+          : partial
+          ? loading
+                ? null
+                : l.placesSearchPartial
+          : data == null && catalog == null
+          ? null
+          : results.matches == 0
+          ? (widget.filters == noRestaurantFilters ? l.mapNoResults : l.discoveryFiltersEmpty)
+          : results.pins.isEmpty
+          ? l.mapNoPins
+          : null;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RestaurantMapSurface(
+            pins: results.pins,
+            selected: _selected,
+            onPin: _select,
+            onDismiss: () {
+              if (_selected != null) setState(() => _selected = null);
+            },
+            tileProvider: widget.tileProvider,
+          ),
+          if (loading)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: LinearProgressIndicator(
+                semanticsLabel: l.mapLoadingRestaurants,
+              ),
+            ),
+          if (selected != null)
+            Padding(
+              key: _preview,
+              padding: const EdgeInsets.only(top: 10),
+              child: _RestaurantMapPreview(
+                restaurant: selected,
+                onOpen: () => _view(selected.id),
+                onDismiss: () => setState(() => _selected = null),
+                onDirections: switch (selected.directionsUri) {
+                  final uri? when !_openingDirections => () => _directions(uri),
+                  _ => null,
+                },
+              ),
+            ),
+          if (status != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(status, style: Theme.of(context).textTheme.bodySmall),
+                  if (failed || cached || (partial && !loading))
+                    TextButton(
+                      onPressed: catalog == null
+                          ? () =>
+                                setState(() => _source = widget.source?.call())
+                          : () => catalog.loadMore(batches: 3),
+                      child: Text(failed || cached ? l.retry : l.placesMore),
+                    ),
+                  if (results.pins.isEmpty)
+                    TextButton(
+                      onPressed: widget.onBrowse,
+                      child: Text(l.mapBrowseRestaurants),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22),
-      child: StreamBuilder<RestaurantMapSnapshot>(
-        stream: _source,
-        builder: (context, snapshot) {
-          final data = snapshot.data;
-          final rows = data?.restaurants ?? const <RestaurantProfileData>[];
-          final filters = (widget.query, widget.category);
-          if (!identical(_lastRows, rows) || _lastFilters != filters) {
-            _lastRows = rows;
-            _lastFilters = filters;
-            _results = filterRestaurantMap(rows, widget.query, widget.category);
-          }
-          final results = _results;
-          final selectedPin = results.pins
-              .where((pin) => pin.contains(_selected))
-              .firstOrNull;
-          final selected = selectedPin?.restaurants
-              .where((row) => row.id == _selected)
-              .firstOrNull;
-          if (selected == null) _selected = null;
-          final String? status = snapshot.hasError
-              ? l.mapRestaurantsError
-              : data == null
-              ? null
-              : data.fromCache
-              ? l.mapCachedRestaurants
-              : results.matches == 0
-              ? l.mapNoResults
-              : results.pins.isEmpty
-              ? l.mapNoPins
-              : null;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              RestaurantMapSurface(
-                pins: results.pins,
-                selected: _selected,
-                onPin: _select,
-                onDismiss: () {
-                  if (_selected != null) setState(() => _selected = null);
-                },
-                tileProvider: widget.tileProvider,
-              ),
-              if (data == null && !snapshot.hasError)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: LinearProgressIndicator(
-                    semanticsLabel: l.mapLoadingRestaurants,
-                  ),
-                ),
-              if (selected != null)
-                Padding(
-                  key: _preview,
-                  padding: const EdgeInsets.only(top: 10),
-                  child: _RestaurantMapPreview(
-                    restaurant: selected,
-                    onOpen: () => _view(selected.id),
-                    onDismiss: () => setState(() => _selected = null),
-                    onDirections: switch (selected.directionsUri) {
-                      final uri? when !_openingDirections => () => _directions(
-                        uri,
-                      ),
-                      _ => null,
-                    },
-                  ),
-                ),
-              if (status != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        status,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      if (snapshot.hasError)
-                        TextButton(
-                          onPressed: () =>
-                              setState(() => _source = widget.source()),
-                          child: Text(l.retry),
-                        ),
-                      if (results.pins.isEmpty)
-                        TextButton(
-                          onPressed: widget.onBrowse,
-                          child: Text(l.mapBrowseRestaurants),
-                        ),
-                    ],
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
+      child: catalog == null
+          ? StreamBuilder<RestaurantMapSnapshot>(
+              stream: _source,
+              builder: resultsView,
+            )
+          : ListenableBuilder(
+              listenable: catalog,
+              builder: (context, _) =>
+                  resultsView(context, const AsyncSnapshot.nothing()),
+            ),
     );
   }
 }

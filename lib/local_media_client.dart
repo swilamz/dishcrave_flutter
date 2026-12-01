@@ -186,15 +186,18 @@ class LocalMediaClient {
     int slot, {
     required void Function(double) onProgress,
     String? expectedUid,
+    void Function()? checkSession,
   }) async {
     final owner = expectedUid ?? userId;
     _checkUser(owner);
+    checkSession?.call();
     final file = File(path), length = await File(path).length();
     if (length > 100 * 1024 * 1024) {
       throw const MediaFailure('Each video must be 100 MB or smaller.');
     }
     for (var attempt = 0; attempt < 2; attempt++) {
       _checkUser(owner);
+      checkSession?.call();
       final request = http.StreamedRequest(
         'POST',
         uri('/v1/media/upload')
@@ -202,6 +205,7 @@ class LocalMediaClient {
       );
       request.headers.addAll(await headers());
       _checkUser(owner);
+      checkSession?.call();
       request.headers['Content-Type'] = 'application/octet-stream';
       request.contentLength = length;
       final connection = _uploadClient();
@@ -214,6 +218,7 @@ class LocalMediaClient {
             .addStream(
               file.openRead().map((chunk) {
                 _checkUser(owner);
+                checkSession?.call();
                 sent += chunk.length;
                 onProgress(sent / length);
                 return chunk;
@@ -223,6 +228,7 @@ class LocalMediaClient {
         final response = await Future.wait([responseFuture, writeFuture])
             .timeout(const Duration(seconds: 130));
         _checkUser(owner);
+        checkSession?.call();
         final result = response.first as http.Response;
         if (result.statusCode >= 500 && attempt == 0) continue;
         return _decode(result);

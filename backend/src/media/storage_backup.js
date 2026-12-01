@@ -80,7 +80,7 @@ async function inventory(root, db, destination) {
   let interrupted = 0;
   for (const row of db.prepare('SELECT id, uid, post, state, bytes FROM media ORDER BY id').iterate()) {
     if (!validId(row.id)) throw new Error('Media index contains an invalid ID.');
-    if (row.state === 'uploading') {
+    if (['uploading', 'expiring'].includes(row.state)) {
       interrupted++;
       continue;
     }

@@ -284,6 +284,59 @@ void main() {
     expect(attempts, 2);
     expect(progress.last, 1);
   });
+  test(
+    'an upload cannot start or retry after its business session is revoked',
+    () async {
+      final folder = await Directory.systemTemp.createTemp('media-session-');
+      final file = await File('${folder.path}/photo.jpg')
+          .writeAsBytes([1, 2, 3]);
+      addTearDown(() => folder.delete(recursive: true));
+      var allowed = true, sends = 0;
+      final client = LocalMediaClient(
+        baseUrl: 'https://media.example.test',
+        userId: () => 'alice',
+        token: () async => 'token',
+        uploadClient: () => MockClient((_) async {
+          sends++;
+          allowed = false;
+          return http.Response('{}', 503);
+        }),
+      );
+      await expectLater(
+        client.upload(
+          file.path,
+          'post-testing',
+          0,
+          expectedUid: 'alice',
+          onProgress: (_) {},
+          checkSession: () {
+            if (!allowed) {
+              throw const MediaFailure('Restaurant access changed.');
+            }
+          },
+        ),
+        throwsA(isA<MediaFailure>()),
+      );
+      expect(sends, 1);
+      await expectLater(
+        client.upload(
+          file.path,
+          'post-testing',
+          0,
+          expectedUid: 'alice',
+          onProgress: (_) {},
+          checkSession: () {
+            if (!allowed) {
+              throw const MediaFailure('Restaurant access changed.');
+            }
+          },
+        ),
+        throwsA(isA<MediaFailure>()),
+      );
+      expect(sends, 1);
+    },
+  );
+
   test('publish uses stable IDs; account changes reject the result', () async {
     String? uid = 'alice';
     final client = LocalMediaClient(

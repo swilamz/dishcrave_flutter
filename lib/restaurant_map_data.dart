@@ -1,7 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 import 'business_place_card.dart';
 import 'restaurant_coordinates.dart';
+import 'restaurant_discovery_filters.dart';
 import 'restaurant_profile_repository.dart';
 
 typedef RestaurantMapSnapshot = ({
@@ -9,23 +8,6 @@ typedef RestaurantMapSnapshot = ({
   bool fromCache,
 });
 typedef RestaurantMapSource = Stream<RestaurantMapSnapshot> Function();
-
-/// One bounded stream per opened Explore map. Camera movements are local.
-Stream<RestaurantMapSnapshot> watchRestaurantMap(FirebaseFirestore firestore) =>
-    firestore
-        .collection('restaurants')
-        .orderBy('name')
-        .limit(100)
-        .snapshots(includeMetadataChanges: true)
-        .map(
-          (snapshot) => (
-            restaurants: snapshot.docs
-                .map((doc) => RestaurantProfileData(doc.id, doc.data()))
-                .where((row) => row.discoverable && row.name.isNotEmpty)
-                .toList(growable: false),
-            fromCache: snapshot.metadata.isFromCache,
-          ),
-        );
 
 class RestaurantMapPin {
   RestaurantMapPin(this.position, RestaurantProfileData restaurant)
@@ -40,13 +22,16 @@ class RestaurantMapPin {
 ({List<RestaurantMapPin> pins, int matches}) filterRestaurantMap(
   List<RestaurantProfileData> restaurants,
   String query,
-  String category,
-) {
+  String category, {
+  RestaurantFilters filters = noRestaurantFilters,
+  DateTime? now,
+}) {
   final pins = <RestaurantMapPin>[];
   final ids = <String>{};
+  final instant = now ?? DateTime.now();
   for (final restaurant in restaurants) {
     if (restaurant.name.isEmpty ||
-        !matchesBusinessPlace(restaurant, query, category) ||
+        !matchesBusinessPlace(restaurant, query, category, filters: filters, now: instant) ||
         !ids.add(restaurant.id)) {
       continue;
     }

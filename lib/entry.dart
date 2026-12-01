@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'widgets.dart';
 import 'social_store.dart';
+import 'product_telemetry.dart';
+import 'telemetry_settings.dart';
 
 class BrandSplash extends StatefulWidget {
   const BrandSplash({super.key, required this.onComplete});
@@ -81,7 +83,8 @@ class _BrandSplashState extends State<BrandSplash>
 }
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.onBrowse});
+  final VoidCallback? onBrowse;
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
@@ -89,17 +92,25 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   late PageController controller;
   bool initialized = false;
+  bool trackedOnboarding = false;
   int page = 0;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (initialized) return;
     initialized = true;
+    trackOnboarding();
     page = SocialScope.of(context).introductionPage;
     controller = PageController(initialPage: page);
   }
 
   bool busy = false;
+  void trackOnboarding() {
+    if (trackedOnboarding || !ProductTelemetry.instance.usage) return;
+    trackedOnboarding = true;
+    ProductTelemetry.instance.log(ProductEvent.onboardingStarted);
+  }
+
   final pages = const [
     (
       'onboard_discover',
@@ -128,10 +139,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  Future<void> finish() async {
+  Future<void> finish({bool skipped = false}) async {
     setState(() => busy = true);
     try {
       await SocialScope.of(context).finishOnboarding();
+      ProductTelemetry.instance.log(
+        skipped
+            ? ProductEvent.onboardingSkipped
+            : ProductEvent.onboardingCompleted,
+      );
     } catch (_) {
       if (mounted) {
         notice(context, AppLocalizations.of(context).permFailure);
@@ -153,7 +169,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const BrandLogo(width: 136),
                 const Spacer(),
                 TextButton(
-                  onPressed: busy ? null : finish,
+                  onPressed: busy ? null : () => finish(skipped: true),
                   child: Text(AppLocalizations.of(context).skip),
                 ),
               ],
@@ -320,6 +336,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               },
             ),
           ),
+          if (widget.onBrowse != null)
+            TextButton(
+              onPressed: busy ? null : widget.onBrowse,
+              child: Text(AppLocalizations.of(context).guestBrowse),
+            ),
+          TelemetrySettingsLink(compact: true, onReturn: trackOnboarding),
           Padding(
             padding: const EdgeInsets.fromLTRB(26, 12, 26, 20),
             child: Row(

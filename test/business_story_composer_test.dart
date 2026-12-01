@@ -312,6 +312,66 @@ Widget _composer({String? restaurantId, VoidCallback? onPublished}) => Scaffold(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  test('expired staged media is uploaded again without changing business authorship or draft ID', () async {
+    var uploads = 0;
+    final bodies = <Map<String, dynamic>>[];
+    final media = LocalMediaClient(
+      baseUrl: 'https://media.example.test',
+      userId: () => 'owner',
+      token: () async => 'signed',
+      uploadClient: () => MockClient((request) async {
+        expect(request.url.queryParameters, {
+          'postId': 'post-expired-media',
+          'slot': '0',
+        });
+        expect(request.headers['Authorization'], 'Bearer signed');
+        expect(request.bodyBytes, isNotEmpty);
+        return http.Response(
+          jsonEncode({'mediaId': 'upload-${++uploads}'}),
+          201,
+        );
+      }),
+      client: MockClient((request) async {
+        if (request.url.path == '/health') return http.Response('{}', 200);
+        expect(request.url.path, '/v1/posts/post-expired-media/publish');
+        bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+        return bodies.length == 1
+            ? http.Response(
+                '{"error":"Attachments unavailable","errorCode":"story_media_unavailable"}',
+                403,
+              )
+            : http.Response('{"published":true}', 200);
+      }),
+    );
+    final remote = FirestorePosts(firestore: _MenuFirestore(), media: media);
+    final post = FoodPost(
+      id: 'post-expired-media',
+      author: 'owner',
+      authorRestaurantId: second.id,
+      caption: 'Fresh coffee',
+      category: 'Coffee',
+      location: 'Client location',
+      businessMenuItemId: 'second-coffee',
+      attachments: [photo],
+    );
+    await expectLater(
+      remote.publish(post, (_) {}, expectedUid: 'owner'),
+      throwsA(isA<MediaFailure>()),
+    );
+    await remote.publish(post, (_) {}, expectedUid: 'owner');
+    expect(uploads, 2);
+    expect(bodies.map((body) => body['mediaIds']), [
+      ['upload-1'],
+      ['upload-2'],
+    ]);
+    for (final body in bodies) {
+      expect(body['authorRestaurantId'], second.id);
+      expect(body['businessRestaurantId'], isNull);
+      expect(body['businessMenuItemId'], 'second-coffee');
+      expect(body['location'], '');
+    }
+  });
+
   testWidgets(
     'a business story’s product and author open their separate destinations',
     (tester) async {

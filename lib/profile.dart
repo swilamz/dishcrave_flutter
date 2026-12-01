@@ -25,6 +25,7 @@ import 'composer.dart';
 import 'ios_refresh.dart';
 import 'moderation_console.dart';
 import 'account_closure.dart';
+import 'telemetry_settings.dart';
 
 Future<void> openCreator(BuildContext context, Creator creator) =>
     Navigator.push<void>(
@@ -998,6 +999,7 @@ class DishcraveSettings extends StatelessWidget {
             subtitle: Text(AppLocalizations.of(context).privacyInfo),
             isThreeLine: true,
           ),
+          const TelemetrySettingsLink(),
           if (closure != null && uid != null && !store.previewSession) ...[
             const SizedBox(height: 8),
             const Divider(),

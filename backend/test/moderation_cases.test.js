@@ -150,6 +150,53 @@ test('queue cursor is stable at equal timestamps with type, status, reason and d
     index.fields.map(field => field.fieldPath).join(',') === 'status,target.type,reason,createdAt'));
 });
 
+test('restaurant corrections are private, idempotent and decided by an independent administrator', async () => {
+  const listing = `restaurants/${restaurant}`;
+  await db.doc(listing).update({ address: 'Original address' });
+  const change = {
+    target: { type: 'restaurant', id: restaurant },
+    reason: 'correction_address', explanation: 'The entrance is on the next street.',
+  };
+  await assert.rejects(services.moderationReports.submit(reporter.uid, { ...change, explanation: '' }), { status: 400 });
+  await Promise.all([
+    services.moderationReports.submit(reporter.uid, change),
+    services.moderationReports.submit(reporter.uid, change),
+  ]);
+  const { cases } = await services.moderationCases.search(staff, { reason: change.reason });
+  assert.equal(cases.length, 1);
+  const [{ id }] = cases;
+  const independent = { uid: 'independent-admin', admin: true };
+  assert.deepEqual((await detail(id)).actions, []);
+  const initial = await services.moderationCases.detail(independent, id);
+  assert.deepEqual(initial.actions, ['approve_correction', 'reject_correction']);
+  assert.equal(initial.evidence.address, 'Original address');
+  const approval = input('approve_correction', 'correction', { subjectVersion: initial.subjectVersion });
+  for (const forbidden of [staff, adminActor, { ...reporter, admin: true }]) {
+    await assert.rejects(services.moderationCases.decide(forbidden, id, approval), { status: 403 });
+  }
+  await assert.rejects(services.moderationCases.decide(independent, id, input('resolve', 'wrong-action')), stale);
+  await db.doc(listing).update({ address: 'Updated by the catalog team' });
+  await assert.rejects(services.moderationCases.decide(independent, id, approval), stale);
+  const current = await services.moderationCases.detail(independent, id);
+  const decision = { ...approval, subjectVersion: current.subjectVersion };
+  const outcomes = await Promise.allSettled([
+    services.moderationCases.decide(independent, id, decision),
+    services.moderationCases.decide(independent, id, input('reject_correction', 'correction-rejection')),
+  ]);
+  assert.equal(outcomes.filter(option => option.status === 'fulfilled').length, 1);
+  assert.equal(outcomes.find(option => option.status === 'rejected').reason.status, 409);
+  const result = await services.moderationCases.detail(independent, id);
+  const approved = result.status === 'resolved';
+  assert.deepEqual(await services.moderationCases.decide(independent, id,
+    approved ? decision : input('reject_correction', 'correction-rejection')),
+  { status: approved ? 'resolved' : 'dismissed', revision: 1 });
+  assert.equal(result.history[0].action, approved ? 'approve_correction' : 'reject_correction');
+  assert.equal(result.history[0].actorUid, independent.uid);
+  assert.equal(result.history.length, 1);
+  assert.equal((await get(listing)).get('address'), 'Updated by the catalog team');
+  await assertFails(getDoc(doc(env.authenticatedContext(reporter.uid).firestore(), `moderationReports/${id}`)));
+});
+
 test('staff must review a changed subject and competing decisions commit exactly one outcome', async () => {
   const id = await report('post', post);
   const original = await detail(id);
@@ -220,6 +267,30 @@ test('comment and review holds reconcile public totals and cannot be overwritten
   assert.equal((await get(`posts/${post}/engagement/summary`)).get('comments'), 2);
   assert.equal((await get(`restaurants/${restaurant}/menuItemStats/${item}`)).get('count'), 1);
   assert.equal((await get(`restaurants/${restaurant}`)).get('itemRatingAverage'), 4);
+});
+
+test('restaurant managers can report customer reviews but cannot decide cases about their own listing', async () => {
+  const restaurantReview = {
+    target: { type: 'restaurant_review', id: writer, restaurantId: restaurant },
+    reason: 'fake_review', explanation: 'This review appears to be fabricated.',
+  };
+  const itemReview = {
+    target: { type: 'item_review', id: reviewId, restaurantId: restaurant, itemId: item },
+    reason: 'fake_review', explanation: 'This item review appears to be fabricated.',
+  };
+  assert.deepEqual(await services.moderationReports.submit(adminActor.uid, restaurantReview), { received: true });
+  assert.deepEqual(await services.moderationReports.submit(adminActor.uid, itemReview), { received: true });
+
+  const restaurantCase = await report('restaurant_review', writer, { restaurantId: restaurant });
+  const itemCase = await report('item_review', reviewId, { restaurantId: restaurant, itemId: item });
+  await assert.rejects(
+    services.moderationCases.decide(adminActor, restaurantCase, input('resolve', 'owner-review')),
+    { status: 403 },
+  );
+  await assert.rejects(
+    services.moderationCases.decide(adminActor, itemCase, input('resolve', 'owner-item-review')),
+    { status: 403 },
+  );
 });
 
 test('profile and restaurant cases receive policy decisions while leaving identities intact', async () => {

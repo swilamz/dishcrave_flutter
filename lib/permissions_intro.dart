@@ -126,20 +126,17 @@ class _PermissionsIntroState extends State<PermissionsIntro>
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  if (requested)
-                    const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  else if (!picker)
-                    Switch.adaptive(
-                      key: ValueKey('permission-${p.name}'),
-                      value: selected,
-                      activeTrackColor: scheme.primary,
-                      onChanged: available
-                          ? (_) => controller.request(p)
-                          : null,
+                  if (!picker)
+                    // Keep the Material 3 switch mounted while awaiting the OS.
+                    Semantics(
+                      label: title,
+                      child: Switch(
+                        key: ValueKey('permission-${p.name}'),
+                        value: selected,
+                        onChanged: available
+                            ? (_) => controller.request(p)
+                            : null,
+                      ),
                     ),
                 ],
               ),
@@ -151,12 +148,28 @@ class _PermissionsIntroState extends State<PermissionsIntro>
               const SizedBox(height: 8),
               Semantics(
                 liveRegion: true,
-                child: Text(
-                  controller.loading ? l.permChecking : status(value),
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Row(
+                  children: [
+                    if (requested) ...[
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Text(
+                        controller.loading || requested
+                            ? l.permChecking
+                            : status(value),
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (picker)

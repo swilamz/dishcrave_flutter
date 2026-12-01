@@ -7,6 +7,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore';
 import { blockService, followNotificationId, maximumBlocks } from '../src/media/blocks.js';
 import { firestoreServices } from '../src/media/firebase.js';
+import { syncRestaurantProjection } from '../src/media/restaurant_projection.js';
 
 const projectId = 'demo-dishcrave-blocks';
 let env, admin, db, services;
@@ -139,13 +140,35 @@ test('public restaurant follows, reviews and mentions fan out only to unblocked 
   await services.social.follow('bob', 'restaurant', 'cafe', true);
   await services.social.review('bob', 'cafe', { rating: 5, text: 'Good coffee' });
   await services.publish('new-mention', {
-    authorUid: 'bob', authorRestaurantId: 'bobs-cafe', publishKey: 'publish', caption: 'A visit',
+    authorUid: 'bob', publishKey: 'publish', caption: 'A visit',
     category: 'Cafe', businessRestaurantId: 'cafe', media: [],
   });
   const items = async uid => (await db.collection(`users/${uid}/notifications`).get()).docs.map(item => item.get('type')).sort();
   assert.deepEqual(await items('alice'), []);
   assert.deepEqual(await items('carol'), ['followers', 'mentions', 'reviews']);
   assert.equal(await get(badge('carol'), 'unread'), 3);
+  assert.equal(await get('restaurants/cafe/reviews/bob', 'rating'), 5);
+  assert.equal(await get('posts/new-mention', 'businessRestaurantId'), 'cafe');
+});
+
+test('per-account notification preferences suppress new alerts without affecting the underlying actions', async () => {
+  await record('users/carol/preferences/notifications').set({
+    followers: false, restaurantFollowers: false, mentions: false, reviews: false,
+  });
+  await services.social.follow('bob', 'user', 'carol', true);
+  await services.social.follow('bob', 'restaurant', 'cafe', true);
+  await services.social.review('bob', 'cafe', { rating: 5, text: 'Good coffee' });
+  await services.publish('new-mention', {
+    authorUid: 'bob', publishKey: 'publish', caption: 'A visit',
+    category: 'Cafe', businessRestaurantId: 'cafe', media: [],
+  });
+
+  assert.equal((await db.collection('users/carol/notifications').get()).size, 0);
+  assert.equal((await record(badge('carol')).get()).exists, false);
+  assert.equal((await db.collection('users/alice/notifications').get()).size, 3);
+  assert.equal(await get(badge('alice'), 'unread'), 3);
+  assert.equal((await record('users/carol/followers/bob').get()).exists, true);
+  assert.equal(await get('restaurants/cafe', 'followerCount'), 1);
   assert.equal(await get('restaurants/cafe/reviews/bob', 'rating'), 5);
   assert.equal(await get('posts/new-mention', 'businessRestaurantId'), 'cafe');
 });
@@ -216,5 +239,7 @@ test('rules deny forged blocks and direct likes but preserve the community query
   await assertFails(setDoc(like(alice, 'cafe-post', 'brand-comment', 'bob'), { createdAt: serverTimestamp() }));
   assert.equal((await assertSucceeds(getDocs(query(collection(bob, 'posts'), orderBy('createdAt', 'desc'), limit(12))))).size, 3);
   await assertSucceeds(getDocs(collection(bob, 'posts/cafe-post/comments')));
-  await assertSucceeds(getDoc(doc(bob, 'restaurants/cafe')));
+  await syncRestaurantProjection(db, 'cafe');
+  assert.equal((await assertSucceeds(getDoc(doc(bob, 'publicRestaurants/cafe')))).exists(), true);
+  await assertFails(getDoc(doc(bob, 'restaurants/cafe')));
 });

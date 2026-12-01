@@ -98,6 +98,630 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @recommendationsForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Places for your tastes'**
+  String get recommendationsForYou;
+
+  /// No description provided for @recommendationsDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'Places to discover'**
+  String get recommendationsDiscover;
+
+  /// No description provided for @recommendationsTaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches cuisines or food you chose'**
+  String get recommendationsTaste;
+
+  /// No description provided for @recommendationsFollowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You follow this restaurant'**
+  String get recommendationsFollowed;
+
+  /// No description provided for @recommendationsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'You saved this restaurant'**
+  String get recommendationsSaved;
+
+  /// No description provided for @recommendationsLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'In an area you selected'**
+  String get recommendationsLocal;
+
+  /// No description provided for @recommendationsSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar cuisine to places you saved or followed'**
+  String get recommendationsSimilar;
+
+  /// No description provided for @recommendationsChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Location or menu information checked'**
+  String get recommendationsChecked;
+
+  /// No description provided for @popularCommunityStories.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular community stories'**
+  String get popularCommunityStories;
+
+  /// No description provided for @collectionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get collectionsTitle;
+
+  /// No description provided for @collectionsAllSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'All saved places'**
+  String get collectionsAllSaved;
+
+  /// No description provided for @collectionsCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New collection'**
+  String get collectionsCreate;
+
+  /// No description provided for @collectionsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection name'**
+  String get collectionsName;
+
+  /// No description provided for @collectionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your first collection'**
+  String get collectionsEmpty;
+
+  /// No description provided for @collectionsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep places together for whatever you’re planning.'**
+  String get collectionsEmptyBody;
+
+  /// No description provided for @collectionsNoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved places yet'**
+  String get collectionsNoSaved;
+
+  /// No description provided for @collectionsNoSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a restaurant to find it here later.'**
+  String get collectionsNoSavedBody;
+
+  /// No description provided for @collectionsNoPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'This collection is empty'**
+  String get collectionsNoPlaces;
+
+  /// No description provided for @collectionsNoPlacesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a restaurant to start your list.'**
+  String get collectionsNoPlacesBody;
+
+  /// No description provided for @collectionsAddPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Add restaurant'**
+  String get collectionsAddPlace;
+
+  /// No description provided for @collectionsRemovePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from collection'**
+  String get collectionsRemovePlace;
+
+  /// No description provided for @collectionsRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename collection'**
+  String get collectionsRename;
+
+  /// No description provided for @collectionsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete collection'**
+  String get collectionsDelete;
+
+  /// No description provided for @collectionsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the collection. The restaurants you bookmarked stay in All saved places.'**
+  String get collectionsDeleteBody;
+
+  /// No description provided for @collectionsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update your collections'**
+  String get collectionsError;
+
+  /// No description provided for @collectionsRetryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get collectionsRetryBody;
+
+  /// No description provided for @collectionsAccountChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The signed-in account changed. Reopen Collections to continue.'**
+  String get collectionsAccountChanged;
+
+  /// No description provided for @collectionsChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This collection changed on another device. Review it and try again.'**
+  String get collectionsChanged;
+
+  /// No description provided for @collectionsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This collection already has 100 restaurants.'**
+  String get collectionsFull;
+
+  /// No description provided for @collectionsPlaceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0 {No places} =1 {1 place} other {{count} places}}'**
+  String collectionsPlaceCount(int count);
+
+  /// No description provided for @reviewTaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Taste'**
+  String get reviewTaste;
+
+  /// No description provided for @reviewValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value for money'**
+  String get reviewValue;
+
+  /// No description provided for @reviewService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get reviewService;
+
+  /// No description provided for @reviewAtmosphere.
+  ///
+  /// In en, this message translates to:
+  /// **'Atmosphere'**
+  String get reviewAtmosphere;
+
+  /// No description provided for @reviewPortion.
+  ///
+  /// In en, this message translates to:
+  /// **'Portion size'**
+  String get reviewPortion;
+
+  /// No description provided for @reviewOptionalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Add details (optional)'**
+  String get reviewOptionalDetails;
+
+  /// No description provided for @reviewNoScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave unrated'**
+  String get reviewNoScore;
+
+  /// No description provided for @reviewWouldRecommend.
+  ///
+  /// In en, this message translates to:
+  /// **'Would you recommend this restaurant?'**
+  String get reviewWouldRecommend;
+
+  /// No description provided for @reviewRecommends.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommends this restaurant'**
+  String get reviewRecommends;
+
+  /// No description provided for @reviewWouldNotRecommend.
+  ///
+  /// In en, this message translates to:
+  /// **'Would not recommend'**
+  String get reviewWouldNotRecommend;
+
+  /// No description provided for @reviewFromBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Review by a business account'**
+  String get reviewFromBusiness;
+
+  /// No description provided for @reviewSummaryRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry the rating summary'**
+  String get reviewSummaryRetry;
+
+  /// No description provided for @restaurantOwnStories.
+  ///
+  /// In en, this message translates to:
+  /// **'From the restaurant'**
+  String get restaurantOwnStories;
+
+  /// No description provided for @reviewAspectScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{aspect} {score}/5'**
+  String reviewAspectScore(String aspect, int score);
+
+  /// No description provided for @restaurantReviewAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer rating: {score} from {count, plural, =1 {1 customer review} other {{count} customer reviews}}'**
+  String restaurantReviewAverage(String score, int count);
+
+  /// No description provided for @guestBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse restaurants as a guest'**
+  String get guestBrowse;
+
+  /// No description provided for @guestSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant, neighborhood, or dish'**
+  String get guestSearchHint;
+
+  /// No description provided for @guestSaveSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save this restaurant.'**
+  String get guestSaveSignIn;
+
+  /// No description provided for @guestReviewSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to write a review.'**
+  String get guestReviewSignIn;
+
+  /// No description provided for @guestSaveResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this restaurant?'**
+  String get guestSaveResume;
+
+  /// No description provided for @guestRating.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} out of 5 stars'**
+  String guestRating(int rating);
+
+  /// No description provided for @discoveryFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get discoveryFilters;
+
+  /// No description provided for @discoveryFilterAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get discoveryFilterAny;
+
+  /// No description provided for @discoveryCuisine.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuisine'**
+  String get discoveryCuisine;
+
+  /// No description provided for @discoveryCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get discoveryCity;
+
+  /// No description provided for @discoveryNeighborhood.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighborhood'**
+  String get discoveryNeighborhood;
+
+  /// No description provided for @discoveryAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant availability'**
+  String get discoveryAvailability;
+
+  /// No description provided for @discoveryOperating.
+  ///
+  /// In en, this message translates to:
+  /// **'Operating'**
+  String get discoveryOperating;
+
+  /// No description provided for @discoveryTemporarilyClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporarily closed'**
+  String get discoveryTemporarilyClosed;
+
+  /// No description provided for @discoveryPermanentlyClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently closed'**
+  String get discoveryPermanentlyClosed;
+
+  /// No description provided for @discoveryDining.
+  ///
+  /// In en, this message translates to:
+  /// **'Dining options'**
+  String get discoveryDining;
+
+  /// No description provided for @discoveryDineIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Dine-in'**
+  String get discoveryDineIn;
+
+  /// No description provided for @discoveryTakeaway.
+  ///
+  /// In en, this message translates to:
+  /// **'Takeaway'**
+  String get discoveryTakeaway;
+
+  /// No description provided for @discoveryDietary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dietary options'**
+  String get discoveryDietary;
+
+  /// No description provided for @discoveryVegan.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegan'**
+  String get discoveryVegan;
+
+  /// No description provided for @discoveryVegetarian.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetarian'**
+  String get discoveryVegetarian;
+
+  /// No description provided for @discoveryHalal.
+  ///
+  /// In en, this message translates to:
+  /// **'Halal'**
+  String get discoveryHalal;
+
+  /// No description provided for @discoveryGlutenFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Gluten-free'**
+  String get discoveryGlutenFree;
+
+  /// No description provided for @discoveryMenuBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest published menu-item price (EGP)'**
+  String get discoveryMenuBudget;
+
+  /// No description provided for @discoveryBudgetLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {amount}'**
+  String discoveryBudgetLimit(String amount);
+
+  /// No description provided for @discoveryBudgetExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the lowest published EGP menu-item price, not an average meal cost.'**
+  String get discoveryBudgetExplanation;
+
+  /// No description provided for @discoveryOpenNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open now'**
+  String get discoveryOpenNow;
+
+  /// No description provided for @discoveryHoursEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Only listings with reviewed local opening schedules can match.'**
+  String get discoveryHoursEvidence;
+
+  /// No description provided for @discoveryApplyFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply filters'**
+  String get discoveryApplyFilters;
+
+  /// No description provided for @discoveryFiltersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurants match these filters.'**
+  String get discoveryFiltersEmpty;
+
+  /// No description provided for @discoveryRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh directory'**
+  String get discoveryRefresh;
+
+  /// No description provided for @listingOpenNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open now'**
+  String get listingOpenNow;
+
+  /// No description provided for @listingClosedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed now'**
+  String get listingClosedNow;
+
+  /// No description provided for @dirCompleteMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu marked complete by the restaurant'**
+  String get dirCompleteMenu;
+
+  /// No description provided for @telemetrySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics & diagnostics'**
+  String get telemetrySettings;
+
+  /// No description provided for @telemetryExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Both options are off by default. Your choices apply to this device and can be changed any time.'**
+  String get telemetryExplanation;
+
+  /// No description provided for @telemetryUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share usage analytics'**
+  String get telemetryUsage;
+
+  /// No description provided for @telemetryUsageDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Share which features you use, such as opening menus or saving restaurants. Reports use an app installation identifier.'**
+  String get telemetryUsageDetail;
+
+  /// No description provided for @telemetryDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Share crash diagnostics'**
+  String get telemetryDiagnostics;
+
+  /// No description provided for @telemetryDiagnosticsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Share technical reports to help us reproduce crashes and app errors.'**
+  String get telemetryDiagnosticsDetail;
+
+  /// No description provided for @telemetryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update this preference. Please try again.'**
+  String get telemetryError;
+
+  /// No description provided for @correctionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a correction'**
+  String get correctionTitle;
+
+  /// No description provided for @correctionAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect address'**
+  String get correctionAddress;
+
+  /// No description provided for @correctionPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong map location'**
+  String get correctionPin;
+
+  /// No description provided for @correctionClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant permanently closed'**
+  String get correctionClosed;
+
+  /// No description provided for @correctionHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect opening hours'**
+  String get correctionHours;
+
+  /// No description provided for @correctionMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Outdated menu'**
+  String get correctionMenu;
+
+  /// No description provided for @correctionPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect price'**
+  String get correctionPrice;
+
+  /// No description provided for @correctionDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate listing'**
+  String get correctionDuplicate;
+
+  /// No description provided for @correctionBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong branch information'**
+  String get correctionBranch;
+
+  /// No description provided for @correctionContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect contact details'**
+  String get correctionContact;
+
+  /// No description provided for @correctionPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what needs updating and include a public source if you have one. The Dishcrave team will review your suggestion.'**
+  String get correctionPrivacy;
+
+  /// No description provided for @correctionExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'What should change?'**
+  String get correctionExplanation;
+
+  /// No description provided for @correctionSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'What is incorrect?'**
+  String get correctionSelect;
+
+  /// No description provided for @correctionSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send suggestion'**
+  String get correctionSend;
+
+  /// No description provided for @correctionReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. Your suggestion was sent for review.'**
+  String get correctionReceived;
+
+  /// No description provided for @correctionSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to suggest a correction.'**
+  String get correctionSignIn;
+
+  /// No description provided for @correctionApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve suggestion'**
+  String get correctionApprove;
+
+  /// No description provided for @correctionReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject suggestion'**
+  String get correctionReject;
+
   /// No description provided for @home.
   ///
   /// In en, this message translates to:
@@ -3941,8 +4565,50 @@ abstract class AppLocalizations {
   /// No description provided for @rpVerified.
   ///
   /// In en, this message translates to:
-  /// **'Verified restaurant'**
+  /// **'Business ownership verified'**
   String get rpVerified;
+
+  /// No description provided for @listingChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing sources checked {date}'**
+  String listingChecked(String date);
+
+  /// No description provided for @listingLocationConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch location confirmed'**
+  String get listingLocationConfirmed;
+
+  /// No description provided for @listingHoursUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening hours unconfirmed'**
+  String get listingHoursUnconfirmed;
+
+  /// No description provided for @listingHoursUnconfirmedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} (unconfirmed)'**
+  String listingHoursUnconfirmedValue(String hours);
+
+  /// No description provided for @listingMenuChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu source checked {date}'**
+  String listingMenuChecked(String date);
+
+  /// No description provided for @listingMenuUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu updated by the restaurant on {date}'**
+  String listingMenuUpdated(String date);
+
+  /// No description provided for @listingMenuUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu source or check date unavailable'**
+  String get listingMenuUnconfirmed;
 
   /// No description provided for @rpUnavailable.
   ///
@@ -4369,6 +5035,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show more restaurants'**
   String get placesMore;
+
+  /// No description provided for @placesSearchPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'More restaurants are available to search.'**
+  String get placesSearchPartial;
+
+  /// No description provided for @placesClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search and filters'**
+  String get placesClearFilters;
 
   /// No description provided for @scanPriceNotListed.
   ///

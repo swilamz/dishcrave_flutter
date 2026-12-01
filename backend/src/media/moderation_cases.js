@@ -4,7 +4,7 @@ import { canManageRestaurant, isDiscoverableRestaurant } from './business_identi
 import { isAccountClosing } from './account_closure.js';
 import { MediaError } from './config.js';
 import { updateItemRating } from './item_reviews.js';
-import { moderationEvidence, reportTargetReferences } from './moderation_reports.js';
+import { isRestaurantCorrection, moderationEvidence, reportTargetReferences, restaurantCorrectionReasons } from './moderation_reports.js';
 import { deletedContentMarker, moderationArchive } from './moderation_state.js';
 import { readEngagement, updateEngagement } from './post_engagement.js';
 
@@ -20,19 +20,19 @@ const caseQuery = z.strictObject({
   type: z.enum(['post', 'comment', 'profile', 'restaurant', 'restaurant_review', 'item_review']).optional(),
   reason: z.enum([
     'spam', 'privacy', 'other', 'harassment', 'hate', 'sexual', 'violence',
-    'impersonation', 'misleading_business', 'fake_review',
+    'impersonation', 'misleading_business', 'fake_review', ...restaurantCorrectionReasons,
   ]).optional(),
   from: day.optional(),
   through: day.optional(),
   after: caseId.optional(),
 }).refine(({ from, through }) => !from || !through || from <= through);
 const decisionSchema = z.strictObject({
-  action: z.enum(['dismiss', 'resolve', 'hide', 'restore']),
+  action: z.enum(['dismiss', 'resolve', 'hide', 'restore', 'approve_correction', 'reject_correction']),
   reason: z.string().trim().min(3).max(600),
   requestId: z.string().regex(/^[A-Za-z0-9_-]{16,80}$/),
   revision: z.number().int().min(0),
   subjectVersion: z.string().regex(/^[0-9]+:[0-9]+$/).optional(),
-}).refine(data => (data.action === 'hide') === (data.subjectVersion != null));
+}).refine(data => (['hide', 'approve_correction'].includes(data.action)) === (data.subjectVersion != null));
 const pageSize = 25;
 const version = snapshot => snapshot.exists
   ? `${snapshot.updateTime.seconds}:${snapshot.updateTime.nanoseconds}` : null;
@@ -68,7 +68,9 @@ async function assertIndependent(db, tx, actor, report, content) {
   if (actor.uid === report.reporterUid || actor.uid === author) {
     throw new MediaError(403, 'An independent moderator must decide this case.');
   }
-  const restaurantId = content?.authorRestaurantId ?? report.subjectRestaurantId;
+  const restaurantId = content?.authorRestaurantId ?? report.subjectRestaurantId ??
+    (['restaurant_review', 'item_review'].includes(report.target?.type)
+      ? report.target.restaurantId : null);
   if (restaurantId && canManageRestaurant((await tx.get(db.doc(`restaurants/${restaurantId}`))).data(), actor.uid)) {
     throw new MediaError(403, 'An independent moderator must decide this case.');
   }
@@ -168,13 +170,18 @@ export function moderationCases(db) {
       const history = await doc.ref.collection('decisions').orderBy('createdAt', 'desc').limit(20).get();
       const live = active.exists && (!parent || (data.target.type === 'comment'
         ? container[0].exists : isDiscoverableRestaurant(container[0].data())));
+      const correction = isRestaurantCorrection(data.reason);
       return {
         ...summary(doc),
         explanation: data.explanation, evidence: data.evidence,
         currentEvidence: live ? moderationEvidence(data.target.type, active.data()) : null,
         subjectVersion: live ? version(active) : null,
         contentState: archived.exists ? 'hidden' : live ? 'active' : 'unavailable',
-        actions: data.status === 'pending'
+        actions: correction
+          ? data.status === 'pending' && actor.admin === true && actor.uid !== data.reporterUid
+            && !canManageRestaurant(active.data(), actor.uid)
+            ? [...(live && isDiscoverableRestaurant(active.data()) ? ['approve_correction'] : []), 'reject_correction'] : []
+          : data.status === 'pending'
           ? ['dismiss', 'resolve', ...(hideable.has(data.target.type) && live && !archived.exists ? ['hide'] : [])]
           : archived.data()?.caseId === id ? ['restore'] : [],
         history: history.docs.map(item => ({
@@ -201,6 +208,12 @@ export function moderationCases(db) {
         const [report, prior] = await tx.getAll(ref, receipt);
         if (!report.exists) throw new MediaError(404, 'This case is unavailable.');
         const record = report.data();
+        const correction = isRestaurantCorrection(record.reason);
+        const correctionAction = ['approve_correction', 'reject_correction'].includes(input.action);
+        if (correction && actor.admin !== true) {
+          throw new MediaError(403, 'Administrator access required.', 'moderation_access_denied');
+        }
+        if (correction !== correctionAction) throw conflict('Choose an action for this case type.');
         if (prior.exists) {
           const data = prior.data();
           if (data.actorUid !== actor.uid || data.action !== input.action ||
@@ -217,10 +230,15 @@ export function moderationCases(db) {
           await changeVisibility(db, tx, ref, record, input, actor);
         } else {
           const { record: subject } = reportTargetReferences(db, record.target);
-          await assertIndependent(db, tx, actor, record, (await tx.get(subject)).data());
+          const current = await tx.get(subject);
+          if (input.action === 'approve_correction' &&
+              (!isDiscoverableRestaurant(current.data()) || version(current) !== input.subjectVersion)) {
+            throw conflict('The listing changed. Review it again before approving the correction.');
+          }
+          await assertIndependent(db, tx, actor, record, current.data());
         }
         const previous = { status: record.status, revision: record.revision };
-        const next = { status: input.action === 'dismiss' ? 'dismissed' : 'resolved',
+        const next = { status: ['dismiss', 'reject_correction'].includes(input.action) ? 'dismissed' : 'resolved',
           revision: record.revision + 1 };
         const visibility = input.action === 'hide' ? { before: 'active', after: 'hidden' } :
           restoring ? { before: 'hidden', after: 'active' } : null;

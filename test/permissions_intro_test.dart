@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:dishcrave_flutter/app_preferences.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/permissions.dart';
 import 'package:dishcrave_flutter/permissions_intro.dart';
+import 'package:flutter/cupertino.dart' show CupertinoSwitch;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,6 +14,7 @@ class FakePermissions implements DishcravePermissions {
   final requested = <AppPermission>[];
   int openedSettings = 0, statusCalls = 0;
   var next = PermissionAccess.granted;
+  Completer<void>? pendingRequest;
   final statuses = <AppPermission, PermissionAccess>{};
   @override
   Future<PermissionAccess> status(AppPermission p) async {
@@ -24,6 +28,7 @@ class FakePermissions implements DishcravePermissions {
   @override
   Future<PermissionAccess> request(AppPermission p) async {
     requested.add(p);
+    await pendingRequest?.future;
     return statuses[p] = p == AppPermission.photos
         ? PermissionAccess.picker
         : next;
@@ -40,9 +45,10 @@ Widget host(
   String locale = 'en',
   Brightness brightness = Brightness.light,
   double scale = 1,
+  TargetPlatform? platform,
 }) => MaterialApp(
   locale: Locale(locale),
-  theme: dishcraveTheme(brightness),
+  theme: dishcraveTheme(brightness).copyWith(platform: platform),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   builder: (context, child) => MediaQuery(
@@ -162,6 +168,36 @@ void main() {
     expect(fake.statuses[AppPermission.camera], PermissionAccess.restricted);
   });
 
+  testWidgets('permission switch stays mounted during the OS request', (
+    tester,
+  ) async {
+    final fake = FakePermissions()..pendingRequest = Completer<void>();
+    await tester.pumpWidget(
+      host(
+        PermissionsIntro(service: fake, onFinished: null),
+        platform: TargetPlatform.iOS,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final notifications = find.byKey(
+      const ValueKey('permission-notifications'),
+    );
+    final original = tester.element(notifications);
+    await tester.tap(notifications);
+    await tester.pump();
+    expect(tester.element(notifications), same(original));
+    expect(tester.widget<Switch>(notifications).value, isFalse);
+    expect(tester.widget<Switch>(notifications).onChanged, isNull);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    fake.pendingRequest!.complete();
+    await tester.pumpAndSettle();
+    expect(tester.element(notifications), same(original));
+    expect(tester.widget<Switch>(notifications).value, isTrue);
+    expect(tester.widget<Switch>(notifications).onChanged, isNotNull);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(fake.requested, [AppPermission.notifications]);
+  });
+
   test(
     'controller disposes safely and reports unavailable without grants',
     () async {
@@ -223,9 +259,12 @@ void main() {
               locale: lang,
               brightness: brightness,
               scale: 1.5,
+              platform: TargetPlatform.iOS,
             ),
           );
           await tester.pumpAndSettle();
+          expect(find.byType(Switch), findsWidgets);
+          expect(find.byType(CupertinoSwitch), findsNothing);
           final photos = find.byKey(const ValueKey('permission-photos'));
           await tester.ensureVisible(photos);
           await tester.tap(photos);

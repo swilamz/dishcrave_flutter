@@ -10,6 +10,375 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get recommendationsForYou => 'أماكن تناسب ذوقك';
+
+  @override
+  String get recommendationsDiscover => 'أماكن تستحق الاكتشاف';
+
+  @override
+  String get recommendationsTaste => 'يناسب المأكولات التي اخترتها';
+
+  @override
+  String get recommendationsFollowed => 'أنت تتابع هذا المطعم';
+
+  @override
+  String get recommendationsSaved => 'لقد حفظت هذا المطعم';
+
+  @override
+  String get recommendationsLocal => 'في منطقة اخترتها';
+
+  @override
+  String get recommendationsSimilar =>
+      'مأكولات تشبه ما في الأماكن التي حفظتها أو تابعتها';
+
+  @override
+  String get recommendationsChecked => 'تم التحقق من الموقع أو القائمة';
+
+  @override
+  String get popularCommunityStories => 'قصص رائجة من المجتمع';
+
+  @override
+  String get collectionsTitle => 'المجموعات';
+
+  @override
+  String get collectionsAllSaved => 'كل الأماكن المحفوظة';
+
+  @override
+  String get collectionsCreate => 'مجموعة جديدة';
+
+  @override
+  String get collectionsName => 'اسم المجموعة';
+
+  @override
+  String get collectionsEmpty => 'أنشئ مجموعتك الأولى';
+
+  @override
+  String get collectionsEmptyBody =>
+      'اجمع الأماكن التي تناسب خططك في مجموعة واحدة.';
+
+  @override
+  String get collectionsNoSaved => 'لا توجد أماكن محفوظة بعد';
+
+  @override
+  String get collectionsNoSavedBody => 'احفظ مطعمًا لتعود إليه من هنا لاحقًا.';
+
+  @override
+  String get collectionsNoPlaces => 'هذه المجموعة فارغة';
+
+  @override
+  String get collectionsNoPlacesBody => 'أضف مطعمًا لتبدأ قائمتك.';
+
+  @override
+  String get collectionsAddPlace => 'أضف مطعمًا';
+
+  @override
+  String get collectionsRemovePlace => 'إزالة من المجموعة';
+
+  @override
+  String get collectionsRename => 'إعادة تسمية المجموعة';
+
+  @override
+  String get collectionsDelete => 'حذف المجموعة';
+
+  @override
+  String get collectionsDeleteBody =>
+      'سيُحذف هذا التجميع وتبقى المطاعم التي حفظتها في قائمة كل الأماكن المحفوظة.';
+
+  @override
+  String get collectionsError => 'تعذّر تحديث مجموعاتك';
+
+  @override
+  String get collectionsRetryBody => 'تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get collectionsAccountChanged =>
+      'تغيّر الحساب الذي سجّلت الدخول به. أعد فتح المجموعات للمتابعة.';
+
+  @override
+  String get collectionsChanged =>
+      'تغيّرت هذه المجموعة على جهاز آخر. راجعها وحاول مرة أخرى.';
+
+  @override
+  String get collectionsFull => 'تضم هذه المجموعة 100 مطعم بالفعل.';
+
+  @override
+  String collectionsPlaceCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString مكان',
+      many: '$countString مكانًا',
+      few: '$countString أماكن',
+      two: 'مكانان',
+      one: 'مكان واحد',
+      zero: 'بلا أماكن',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewTaste => 'المذاق';
+
+  @override
+  String get reviewValue => 'القيمة مقابل السعر';
+
+  @override
+  String get reviewService => 'الخدمة';
+
+  @override
+  String get reviewAtmosphere => 'الأجواء';
+
+  @override
+  String get reviewPortion => 'حجم الوجبة';
+
+  @override
+  String get reviewOptionalDetails => 'أضف تفاصيل (اختياري)';
+
+  @override
+  String get reviewNoScore => 'بلا تقييم';
+
+  @override
+  String get reviewWouldRecommend => 'هل تنصح بهذا المطعم؟';
+
+  @override
+  String get reviewRecommends => 'ينصح بهذا المطعم';
+
+  @override
+  String get reviewWouldNotRecommend => 'لا ينصح بهذا المطعم';
+
+  @override
+  String get reviewFromBusiness => 'مراجعة من حساب تجاري';
+
+  @override
+  String get reviewSummaryRetry => 'أعد محاولة تحميل ملخص التقييمات';
+
+  @override
+  String get restaurantOwnStories => 'من المطعم';
+
+  @override
+  String reviewAspectScore(String aspect, int score) {
+    final intl.NumberFormat scoreNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoreString = scoreNumberFormat.format(score);
+
+    return '$aspect $scoreString/5';
+  }
+
+  @override
+  String restaurantReviewAverage(String score, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString تقييم من العملاء',
+      many: '$countString تقييمًا من العملاء',
+      few: '$countString تقييمات من العملاء',
+      two: 'تقييمان من العملاء',
+      one: 'تقييم واحد من العملاء',
+      zero: 'بلا تقييمات من العملاء',
+    );
+    return 'تقييم العملاء: $score · $_temp0';
+  }
+
+  @override
+  String get guestBrowse => 'تصفّح المطاعم كضيف';
+
+  @override
+  String get guestSearchHint => 'مطعم أو حي أو طبق';
+
+  @override
+  String get guestSaveSignIn => 'سجّل الدخول لحفظ هذا المطعم.';
+
+  @override
+  String get guestReviewSignIn => 'سجّل الدخول لكتابة مراجعة.';
+
+  @override
+  String get guestSaveResume => 'هل تريد حفظ هذا المطعم؟';
+
+  @override
+  String guestRating(int rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return '$ratingString من 5 نجوم';
+  }
+
+  @override
+  String get discoveryFilters => 'عوامل التصفية';
+
+  @override
+  String get discoveryFilterAny => 'أي خيار';
+
+  @override
+  String get discoveryCuisine => 'نوع المطبخ';
+
+  @override
+  String get discoveryCity => 'المدينة';
+
+  @override
+  String get discoveryNeighborhood => 'الحي';
+
+  @override
+  String get discoveryAvailability => 'حالة المطعم';
+
+  @override
+  String get discoveryOperating => 'يعمل';
+
+  @override
+  String get discoveryTemporarilyClosed => 'مغلق مؤقتًا';
+
+  @override
+  String get discoveryPermanentlyClosed => 'مغلق نهائيًا';
+
+  @override
+  String get discoveryDining => 'خيارات تناول الطعام';
+
+  @override
+  String get discoveryDineIn => 'تناول الطعام داخل المطعم';
+
+  @override
+  String get discoveryTakeaway => 'طلبات خارجية';
+
+  @override
+  String get discoveryDietary => 'الخيارات الغذائية';
+
+  @override
+  String get discoveryVegan => 'نباتي صرف';
+
+  @override
+  String get discoveryVegetarian => 'نباتي';
+
+  @override
+  String get discoveryHalal => 'حلال';
+
+  @override
+  String get discoveryGlutenFree => 'خالٍ من الغلوتين';
+
+  @override
+  String get discoveryMenuBudget => 'أقل سعر لصنف منشور بالقائمة (جنيه مصري)';
+
+  @override
+  String discoveryBudgetLimit(String amount) {
+    return 'حتى $amount';
+  }
+
+  @override
+  String get discoveryBudgetExplanation =>
+      'يعتمد على أقل سعر منشور لصنف واحد بالجنيه المصري، وليس متوسط تكلفة الوجبة.';
+
+  @override
+  String get discoveryOpenNow => 'مفتوح الآن';
+
+  @override
+  String get discoveryHoursEvidence =>
+      'تظهر النتائج فقط للمطاعم التي تمت مراجعة ساعات عملها المحلية.';
+
+  @override
+  String get discoveryApplyFilters => 'تطبيق عوامل التصفية';
+
+  @override
+  String get discoveryFiltersEmpty => 'لا توجد مطاعم تطابق عوامل التصفية.';
+
+  @override
+  String get discoveryRefresh => 'تحديث دليل المطاعم';
+
+  @override
+  String get listingOpenNow => 'مفتوح الآن';
+
+  @override
+  String get listingClosedNow => 'مغلق الآن';
+
+  @override
+  String get dirCompleteMenu => 'القائمة محددة على أنها كاملة من قِبل المطعم';
+
+  @override
+  String get telemetrySettings => 'التحليلات والتشخيصات';
+
+  @override
+  String get telemetryExplanation =>
+      'الخياران متوقفان افتراضيًا. تسري اختياراتك على هذا الجهاز ويمكن تغييرها في أي وقت.';
+
+  @override
+  String get telemetryUsage => 'مشاركة تحليلات الاستخدام';
+
+  @override
+  String get telemetryUsageDetail =>
+      'شارك بيانات الميزات التي تستخدمها، مثل فتح القوائم أو حفظ المطاعم. تستخدم التقارير معرّفًا لتثبيت التطبيق.';
+
+  @override
+  String get telemetryDiagnostics => 'مشاركة تشخيصات الأعطال';
+
+  @override
+  String get telemetryDiagnosticsDetail =>
+      'شارك تقارير تقنية لمساعدتنا في إعادة إنتاج الأعطال وأخطاء التطبيق.';
+
+  @override
+  String get telemetryError => 'تعذّر تحديث هذا التفضيل. حاول مرة أخرى.';
+
+  @override
+  String get correctionTitle => 'اقترح تصحيحًا';
+
+  @override
+  String get correctionAddress => 'العنوان غير صحيح';
+
+  @override
+  String get correctionPin => 'الموقع على الخريطة غير صحيح';
+
+  @override
+  String get correctionClosed => 'المطعم مغلق نهائيًا';
+
+  @override
+  String get correctionHours => 'ساعات العمل غير صحيحة';
+
+  @override
+  String get correctionMenu => 'قائمة الطعام قديمة';
+
+  @override
+  String get correctionPrice => 'السعر غير صحيح';
+
+  @override
+  String get correctionDuplicate => 'صفحة مكررة للمطعم';
+
+  @override
+  String get correctionBranch => 'بيانات الفرع غير صحيحة';
+
+  @override
+  String get correctionContact => 'بيانات التواصل غير صحيحة';
+
+  @override
+  String get correctionPrivacy =>
+      'أخبرنا بما يحتاج إلى تحديث وأرفق مصدرًا عامًا إن توفر. سيراجع فريق Dishcrave اقتراحك.';
+
+  @override
+  String get correctionExplanation => 'ما الذي يحتاج إلى تصحيح؟';
+
+  @override
+  String get correctionSelect => 'ما المعلومة غير الصحيحة؟';
+
+  @override
+  String get correctionSend => 'أرسل الاقتراح';
+
+  @override
+  String get correctionReceived => 'شكرًا لك. أُرسل اقتراحك للمراجعة.';
+
+  @override
+  String get correctionSignIn => 'سجّل الدخول لاقتراح تصحيح.';
+
+  @override
+  String get correctionApprove => 'قبول الاقتراح';
+
+  @override
+  String get correctionReject => 'رفض الاقتراح';
+
+  @override
   String get home => 'الرئيسية';
 
   @override
@@ -2060,7 +2429,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rpDirections => 'الاتجاهات';
 
   @override
-  String get rpVerified => 'مطعم موثّق';
+  String get rpVerified => 'ملكية النشاط التجاري موثّقة';
+
+  @override
+  String listingChecked(String date) {
+    return 'تاريخ مراجعة مصادر المعلومات $date';
+  }
+
+  @override
+  String get listingLocationConfirmed => 'تم التحقق من موقع الفرع';
+
+  @override
+  String get listingHoursUnconfirmed => 'ساعات العمل غير مؤكدة';
+
+  @override
+  String listingHoursUnconfirmedValue(String hours) {
+    return '$hours (غير مؤكدة)';
+  }
+
+  @override
+  String listingMenuChecked(String date) {
+    return 'تاريخ مراجعة مصدر القائمة $date';
+  }
+
+  @override
+  String listingMenuUpdated(String date) {
+    return 'حدّث المطعم القائمة في $date';
+  }
+
+  @override
+  String get listingMenuUnconfirmed =>
+      'مصدر القائمة أو تاريخ مراجعتها غير متاح';
 
   @override
   String get rpUnavailable => 'هذا المطعم غير متاح.';
@@ -2335,6 +2734,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get placesMore => 'عرض المزيد من المطاعم';
+
+  @override
+  String get placesSearchPartial => 'يمكن البحث في مزيد من المطاعم.';
+
+  @override
+  String get placesClearFilters => 'مسح البحث وعوامل التصفية';
 
   @override
   String get scanPriceNotListed => 'السعر غير مذكور';

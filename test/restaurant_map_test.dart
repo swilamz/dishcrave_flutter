@@ -29,6 +29,19 @@ RestaurantProfileData listing(
   'category': 'Coffee',
   'latitude': lat,
   'longitude': lon,
+  if (lat != null && lon != null)
+    'locationEvidence': {
+      'precision': 'branch',
+      'address': 'Test Street, Alexandria, Egypt',
+      'latitude': lat,
+      'longitude': lon,
+      'sourceUrl': 'https://example.test/branches/$id',
+      'checkedAt': '2026-11-17',
+      'sourceType': 'field_check',
+      'confidence': 'high',
+      'method': 'Confirmed against the branch entrance',
+      'reviewer': 'Test reviewer',
+    },
   ...extra,
 });
 
@@ -44,7 +57,21 @@ final pizza = listing(
   'Synthetic pizzeria',
   31.24,
   29.98,
-  extra: {'category': 'Pizza', 'googlePlaceId': 'test_place_id'},
+  extra: {
+    'category': 'Pizza',
+    'googlePlaceId': 'test_place_id',
+    'placeIdEvidence': {
+      'precision': 'branch',
+      'address': 'Test Street, Alexandria, Egypt',
+      'placeId': 'test_place_id',
+      'sourceUrl': 'https://example.test/branch',
+      'checkedAt': '2026-11-17',
+      'sourceType': 'official_locator',
+      'confidence': 'high',
+      'method': 'Matched the official branch locator',
+      'reviewer': 'Test reviewer',
+    },
+  },
 );
 final addressOnly = listing('address', 'Address only', null, null);
 RestaurantMapSnapshot catalog(
@@ -97,6 +124,37 @@ void main() {
     expect(RestaurantCoordinates.parse(90, 12), isNull);
     expect(RestaurantCoordinates.parse(0, 0), isNull);
     expect(listing('swapped', 'Reversed', 29.94, 31.21).coordinates, isNull);
+    expect(
+      listing(
+        'legacy',
+        'Unreviewed coordinates',
+        31.21,
+        29.94,
+        extra: {'locationEvidence': null},
+      ).coordinates,
+      isNull,
+    );
+    expect(
+      listing(
+        'incomplete',
+        'Incomplete evidence',
+        31.21,
+        29.94,
+        extra: {
+          'locationEvidence': {
+            'precision': 'branch',
+            'address': 'Test Street, Alexandria, Egypt',
+            'latitude': 31.21,
+            'longitude': 29.94,
+            'checkedAt': '2026-11-17',
+            'sourceType': 'field_check',
+            'method': 'Confirmed against the branch entrance',
+            'reviewer': 'Test reviewer',
+          },
+        },
+      ).coordinates,
+      isNull,
+    );
     expect(
       listing(
         'approximate',

@@ -15,11 +15,17 @@ const targetSchema = z.discriminatedUnion('type', [
 ]);
 const commonReasons = ['spam', 'privacy', 'other'];
 const abusiveReasons = ['harassment', 'hate', 'sexual', 'violence'];
+export const restaurantCorrectionReasons = [
+  'correction_address', 'correction_pin', 'correction_closed', 'correction_hours',
+  'correction_menu', 'correction_price', 'correction_duplicate',
+  'correction_branch', 'correction_contact',
+];
+export const isRestaurantCorrection = reason => restaurantCorrectionReasons.includes(reason);
 const reasons = {
   post: [...commonReasons, ...abusiveReasons],
   comment: [...commonReasons, ...abusiveReasons],
   profile: [...commonReasons, ...abusiveReasons, 'impersonation'],
-  restaurant: [...commonReasons, 'impersonation', 'misleading_business'],
+  restaurant: [...commonReasons, 'impersonation', 'misleading_business', ...restaurantCorrectionReasons],
   restaurant_review: [...commonReasons, ...abusiveReasons, 'fake_review'],
   item_review: [...commonReasons, ...abusiveReasons, 'fake_review'],
 };
@@ -27,7 +33,8 @@ const reportSchema = z.strictObject({
   target: targetSchema,
   reason: z.string().max(40),
   explanation: z.string().trim().max(2000).optional().default(''),
-}).refine(report => reasons[report.target.type].includes(report.reason));
+}).refine(report => reasons[report.target.type].includes(report.reason) &&
+  (!isRestaurantCorrection(report.reason) || report.explanation.length >= 3));
 const windowMs = 24 * 60 * 60 * 1000;
 const reportsPerWindow = 10;
 
@@ -108,9 +115,11 @@ export function moderationReportService(db, { resolveUser, now = Date.now } = {}
       const parsed = reportSchema.safeParse(input);
       if (!parsed.success) throw new MediaError(400, 'Check your report and try again.', 'invalid_report');
       const { target, reason, explanation } = parsed.data;
+      const correction = isRestaurantCorrection(reason);
       const { record, parent } = reportTargetReferences(db, target);
       const reportId = createHash('sha256')
-        .update(JSON.stringify([uid, target.type, record.path, target.itemId ?? null]))
+        .update(JSON.stringify([uid, target.type, record.path, target.itemId ?? null,
+          ...(correction ? [reason, explanation] : [])]))
         .digest('hex');
       const report = db.doc(`moderationReports/${reportId}`);
       const quota = db.doc(`moderationReportLimits/${uid}`);
@@ -142,7 +151,7 @@ export function moderationReportService(db, { resolveUser, now = Date.now } = {}
           const restaurantPath = `restaurants/${restaurantId}`;
           const restaurant = record.path === restaurantPath ? subject :
             parent?.path === restaurantPath ? context : await tx.get(db.doc(restaurantPath));
-          if (canManageRestaurant(restaurant.data(), uid)) throw selfReportDenied();
+          if (!correction && canManageRestaurant(restaurant.data(), uid)) throw selfReportDenied();
           identity = { subjectRestaurantId: restaurantId };
         }
 

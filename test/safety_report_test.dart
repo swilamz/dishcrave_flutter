@@ -285,4 +285,68 @@ void main() {
     });
     expect(find.text('Report received for review.'), findsOneWidget);
   });
+
+  testWidgets(
+    'an Arabic correction requires details and sends the canonical restaurant ID',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final store = SocialStore()..profileUserId = 'viewer';
+      addTearDown(store.dispose);
+      final requests = <http.Request>[];
+      final media = LocalMediaClient(
+        baseUrl: 'https://media.example.test',
+        userId: () => 'viewer',
+        token: () async => 'test-identity',
+        client: MockClient((request) async {
+          requests.add(request);
+          return http.Response('{"received":true}', 200);
+        }),
+      );
+      await tester.pumpWidget(
+        SocialScope(
+          store: store,
+          child: host(
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => suggestRestaurantCorrection(
+                  context,
+                  'canonical-cafe',
+                  media: media,
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+            language: 'ar',
+            brightness: Brightness.dark,
+          ),
+        ),
+      );
+      await tapVisible(tester, find.text('Open'));
+      final picker = find.byType(DropdownButtonFormField<String>);
+      final context = tester.element(picker);
+      final l = AppLocalizations.of(context);
+      expect(Directionality.of(context), TextDirection.rtl);
+      await tapVisible(tester, picker);
+      await tapVisible(tester, find.text(l.correctionAddress).last);
+      final send = find.widgetWithText(FilledButton, l.correctionSend);
+      expect(tester.widget<FilledButton>(send).onPressed, isNull);
+      await tester.enterText(
+        find.byType(TextField),
+        'المدخل في الشارع الجانبي',
+      );
+      await tester.pumpAndSettle();
+      await tapVisible(tester, send);
+      expect(requests.single.url.path, '/v1/safety/reports');
+      expect(jsonDecode(requests.single.body), {
+        'target': {'type': 'restaurant', 'id': 'canonical-cafe'},
+        'reason': 'correction_address',
+        'explanation': 'المدخل في الشارع الجانبي',
+      });
+      expect(find.text(l.correctionReceived), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

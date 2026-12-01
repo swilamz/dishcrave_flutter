@@ -54,17 +54,31 @@ export async function openStorage(config) {
       throw new MediaError(507, 'MacBook storage is low. Free space or back up media before uploading.');
     }
   }
-  // Only never-published staging entries expire. A publishing entry is pinned:
-  // Firestore may have committed even if the server lost its response.
+  // Claim each expired row immediately before removing files. Publication
+  // pins its rows synchronously; a stale cleanup scan must not delete them.
+  let cleaning = false;
   async function cleanup(now = Date.now()) {
-    for (const row of db.prepare("SELECT * FROM media WHERE state IN ('uploading','ready') AND created<?").all(now - config.retention)) await remove(row);
-    for (const name of await readdir(path.join(config.root, 'temporary'))) {
-      const target = path.join(config.root, 'temporary', name);
-      if ((await stat(target)).mtimeMs < now - config.retention) await rm(target, { force: true });
-    }
+    if (cleaning) return;
+    cleaning = true;
+    try {
+      const cutoff = now - config.retention;
+      const candidates = db.prepare("SELECT * FROM media WHERE state='expiring' OR (state IN ('uploading','ready') AND created<?)").all(cutoff);
+      const claim = db.prepare("UPDATE media SET state='expiring' WHERE id=? AND (state='expiring' OR (state IN ('uploading','ready') AND created<?))");
+      for (const row of candidates) {
+        if (claim.run(row.id, cutoff).changes) await remove(row);
+      }
+      for (const name of await readdir(path.join(config.root, 'temporary'))) {
+        const target = path.join(config.root, 'temporary', name);
+        const info = await stat(target).catch(error => {
+          if (error.code !== 'ENOENT') throw error;
+          return null;
+        });
+        if (info && info.mtimeMs < cutoff) await rm(target, { force: true });
+      }
+    } finally { cleaning = false; }
   }
   // A lock guarantees no other server is processing these after a restart.
-  for (const row of db.prepare("SELECT * FROM media WHERE state='uploading'").all()) await remove(row);
+  for (const row of db.prepare("SELECT * FROM media WHERE state IN ('uploading','expiring')").all()) await remove(row);
   return { db, get, forPost, file, remove, stats, capacity, cleanup,
     async close() { db.close(); await rm(lock, { force: true }); } };
 }

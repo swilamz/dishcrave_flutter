@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'l10n/app_localizations.dart';
 import 'local_media_client.dart';
+import 'product_telemetry.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 
@@ -59,6 +60,79 @@ enum _SafetyAction { report, block }
 const _selfReportNotAllowed = 'self_report_not_allowed';
 const _reportAccountChanged = 'report_account_changed';
 const _reportIdentityUnavailable = 'report_identity_unavailable';
+
+Map<String, String> restaurantCorrectionReasons(AppLocalizations l) => {
+  'correction_address': l.correctionAddress,
+  'correction_pin': l.correctionPin,
+  'correction_closed': l.correctionClosed,
+  'correction_hours': l.correctionHours,
+  'correction_menu': l.correctionMenu,
+  'correction_price': l.correctionPrice,
+  'correction_duplicate': l.correctionDuplicate,
+  'correction_branch': l.correctionBranch,
+  'correction_contact': l.correctionContact,
+};
+
+Future<void> suggestRestaurantCorrection(
+  BuildContext context,
+  String restaurantId, {
+  LocalMediaClient? media,
+}) async {
+  final store = SocialScope.of(context);
+  final uid = store.profileUserId;
+  final client = media ?? LocalMediaClient.shared;
+  if (uid == null || store.profileResolving || client.userId != uid) {
+    notice(context, AppLocalizations.of(context).correctionSignIn);
+    return;
+  }
+  final session = store.accountSessionVersion;
+  final eligibility = ValueNotifier<String?>(null);
+  void refresh() {
+    if (store.accountSessionVersion != session ||
+        store.profileUserId != uid ||
+        client.userId != uid) {
+      eligibility.value = _reportAccountChanged;
+    }
+  }
+
+  void check() {
+    refresh();
+    if (eligibility.value case final code?) {
+      throw MediaFailure('Account changed.', code: code);
+    }
+  }
+
+  store.addListener(refresh);
+  try {
+    await showSafetyReport(
+      context,
+      ReportType.restaurant,
+      (reason, explanation) async {
+        check();
+        final result = await client.socialRequest(
+          '/v1/safety/reports',
+          {
+            'target': ReportTarget.restaurant(restaurantId).toJson(),
+            'reason': reason,
+            'explanation': explanation,
+          },
+          expectedUid: uid,
+          checkSession: check,
+        );
+        check();
+        if (result['received'] != true) {
+          throw const MediaFailure('Invalid report acknowledgement.');
+        }
+        ProductTelemetry.instance.log(ProductEvent.correctionSubmitted);
+      },
+      eligibility: eligibility,
+      correction: true,
+    );
+  } finally {
+    store.removeListener(refresh);
+    eligibility.dispose();
+  }
+}
 
 class SafetyReportMenu extends StatelessWidget {
   const SafetyReportMenu({
@@ -235,6 +309,7 @@ Future<void> showSafetyReport(
   ReportType type,
   Future<void> Function(String reason, String explanation) submit, {
   ValueListenable<String?>? eligibility,
+  bool correction = false,
 }) async {
   final received = await showModalBottomSheet<bool>(
     context: context,
@@ -243,18 +318,20 @@ Future<void> showSafetyReport(
     isDismissible: false,
     enableDrag: false,
     builder: (_) => eligibility == null
-        ? _ReportSheet(type: type, submit: submit)
+        ? _ReportSheet(type: type, submit: submit, correction: correction)
         : ValueListenableBuilder<String?>(
             valueListenable: eligibility,
             builder: (_, restriction, _) => _ReportSheet(
               type: type,
               submit: submit,
               restriction: restriction,
+              correction: correction,
             ),
           ),
   );
   if (context.mounted && received == true) {
-    notice(context, AppLocalizations.of(context).safetyReportReceived);
+    final l = AppLocalizations.of(context);
+    notice(context, correction ? l.correctionReceived : l.safetyReportReceived);
   }
 }
 
@@ -263,10 +340,12 @@ class _ReportSheet extends StatefulWidget {
     required this.type,
     required this.submit,
     this.restriction,
+    required this.correction,
   });
   final ReportType type;
   final Future<void> Function(String, String) submit;
   final String? restriction;
+  final bool correction;
 
   @override
   State<_ReportSheet> createState() => _ReportSheetState();
@@ -279,6 +358,7 @@ class _ReportSheetState extends State<_ReportSheet> {
   bool get canSend =>
       !busy &&
       reason != null &&
+      (!widget.correction || explanation.text.trim().length >= 3) &&
       widget.restriction == null &&
       errorCode != _selfReportNotAllowed;
 
@@ -312,33 +392,37 @@ class _ReportSheetState extends State<_ReportSheet> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final options = {
-      'spam': l.safetyReasonSpam,
-      if (widget.type != ReportType.restaurant) ...{
-        'harassment': l.safetyReasonHarassment,
-        'hate': l.safetyReasonHate,
-        'sexual': l.safetyReasonSexual,
-        'violence': l.safetyReasonViolence,
-      },
-      if (widget.type == ReportType.profile ||
-          widget.type == ReportType.restaurant)
-        'impersonation': l.safetyReasonImpersonation,
-      if (widget.type == ReportType.restaurant)
-        'misleading_business': l.safetyReasonBusiness,
-      if (widget.type == ReportType.restaurantReview ||
-          widget.type == ReportType.itemReview)
-        'fake_review': l.safetyReasonReview,
-      'privacy': l.safetyReasonPrivacy,
-      'other': l.safetyReasonOther,
-    };
-    final title = switch (widget.type) {
-      ReportType.post => l.safetyReportPost,
-      ReportType.comment => l.safetyReportComment,
-      ReportType.profile => l.safetyReportProfile,
-      ReportType.restaurant => l.safetyReportRestaurant,
-      ReportType.restaurantReview ||
-      ReportType.itemReview => l.safetyReportReview,
-    };
+    final options = widget.correction
+        ? restaurantCorrectionReasons(l)
+        : {
+            'spam': l.safetyReasonSpam,
+            if (widget.type != ReportType.restaurant) ...{
+              'harassment': l.safetyReasonHarassment,
+              'hate': l.safetyReasonHate,
+              'sexual': l.safetyReasonSexual,
+              'violence': l.safetyReasonViolence,
+            },
+            if (widget.type == ReportType.profile ||
+                widget.type == ReportType.restaurant)
+              'impersonation': l.safetyReasonImpersonation,
+            if (widget.type == ReportType.restaurant)
+              'misleading_business': l.safetyReasonBusiness,
+            if (widget.type == ReportType.restaurantReview ||
+                widget.type == ReportType.itemReview)
+              'fake_review': l.safetyReasonReview,
+            'privacy': l.safetyReasonPrivacy,
+            'other': l.safetyReasonOther,
+          };
+    final title = widget.correction
+        ? l.correctionTitle
+        : switch (widget.type) {
+            ReportType.post => l.safetyReportPost,
+            ReportType.comment => l.safetyReportComment,
+            ReportType.profile => l.safetyReportProfile,
+            ReportType.restaurant => l.safetyReportRestaurant,
+            ReportType.restaurantReview ||
+            ReportType.itemReview => l.safetyReportReview,
+          };
     final error = switch (widget.restriction ?? errorCode) {
       final code? => _reportError(l, code),
       null => null,
@@ -373,23 +457,45 @@ class _ReportSheetState extends State<_ReportSheet> {
                     ),
                   ],
                 ),
-                Text(l.safetyReportPrivacy, style: theme.textTheme.bodyMedium),
+                Text(
+                  widget.correction
+                      ? l.correctionPrivacy
+                      : l.safetyReportPrivacy,
+                  style: theme.textTheme.bodyMedium,
+                ),
                 const SizedBox(height: 12),
-                RadioGroup<String>(
-                  groupValue: reason,
-                  onChanged: (value) => setState(() => reason = value),
-                  child: Column(
-                    children: [
+                if (widget.correction)
+                  DropdownButtonFormField<String>(
+                    initialValue: reason,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l.correctionSelect),
+                    items: [
                       for (final option in options.entries)
-                        RadioListTile<String>(
+                        DropdownMenuItem(
                           value: option.key,
-                          enabled: !busy,
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(option.value),
+                          child: Text(option.value),
                         ),
                     ],
+                    onChanged: busy
+                        ? null
+                        : (value) => setState(() => reason = value),
+                  )
+                else
+                  RadioGroup<String>(
+                    groupValue: reason,
+                    onChanged: (value) => setState(() => reason = value),
+                    child: Column(
+                      children: [
+                        for (final option in options.entries)
+                          RadioListTile<String>(
+                            value: option.key,
+                            enabled: !busy,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(option.value),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: explanation,
@@ -397,8 +503,11 @@ class _ReportSheetState extends State<_ReportSheet> {
                   maxLength: 500,
                   minLines: 2,
                   maxLines: 4,
+                  onChanged: widget.correction ? (_) => setState(() {}) : null,
                   decoration: InputDecoration(
-                    labelText: l.safetyReportExplanation,
+                    labelText: widget.correction
+                        ? l.correctionExplanation
+                        : l.safetyReportExplanation,
                   ),
                 ),
                 if (error != null)
@@ -426,7 +535,11 @@ class _ReportSheetState extends State<_ReportSheet> {
                             Flexible(child: Text(l.safetyReportSending)),
                           ],
                         )
-                      : Text(l.safetySendReport),
+                      : Text(
+                          widget.correction
+                              ? l.correctionSend
+                              : l.safetySendReport,
+                        ),
                 ),
               ],
             ),
