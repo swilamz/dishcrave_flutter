@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Dishcrave — Confirm Email</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="stylesheet" href="/styles/main.css?v=5.4">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="/">
+        <img src="/assets/dishcrave-logo.png" alt="Dishcrave" width="148" height="43">
+      </a>
+      <button id="lang-btn" class="lang-btn" type="button">العربية</button>
+    </div>
+  </header>
+
+  <main class="subpage-main">
+    <div class="container">
+      <div class="subpage-card">
+        <div id="token-feedback" data-token-feedback role="status" aria-live="polite">
+          <h1 id="title">Confirm your email</h1>
+          <p id="message">Confirm your email to complete your Dishcrave registration.</p>
+        </div>
+        <label class="checkbox-row token-consent" hidden>
+          <input id="token-consent" type="checkbox">
+          <span id="token-consent-copy">Send me occasional Dishcrave launch updates.</span>
+        </label>
+        <p class="subpage-actions">
+          <button id="token-action" class="btn btn-primary" type="button" hidden>Confirm email</button>
+          <a id="home-link" class="btn btn-secondary" href="/">Return to Dishcrave</a>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/scripts/confirm.js?v=cf4"></script>
+</body>
+</html>

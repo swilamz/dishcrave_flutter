@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7ed">
+  <title>Dishcrave — Discover food worth going out for</title>
+  <meta name="description" content="Dishcrave is a food discovery and social platform to explore restaurants, discover dishes, and share real food experiences. Join the early-access waitlist.">
+  <link rel="canonical" href="https://dishcrave.online/">
+  <link rel="alternate" hreflang="en" href="https://dishcrave.online/">
+  <link rel="alternate" hreflang="ar-EG" href="https://dishcrave.online/ar/">
+  <link rel="alternate" hreflang="x-default" href="https://dishcrave.online/">
+  <script src="/scripts/locale-init.js?v=4" defer></script>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dishcrave">
+  <meta property="og:title" content="Dishcrave — Discover food worth going out for">
+  <meta property="og:description" content="Explore restaurants, discover standout dishes, and share real food experiences. Join the Dishcrave early-access waitlist.">
+  <meta property="og:url" content="https://dishcrave.online/">
+  <meta property="og:image" content="https://dishcrave.online/assets/og-image-current-v4.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ar_EG">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Dishcrave — Discover food worth going out for">
+  <meta name="twitter:description" content="Explore restaurants, discover standout dishes, and share real food experiences.">
+  <meta name="twitter:image" content="https://dishcrave.online/assets/og-image-current-v4.png">
+
+  <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin-v12.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles/main.css?v=5.4">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Dishcrave",
+    "url": "https://dishcrave.online/",
+    "description": "Dishcrave is a food discovery and social platform for exploring restaurants, dishes, and real food stories."
+  }
+  </script>
+  <script type="module" src="/scripts/app.js?v=cf6"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipToContent">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="/" aria-label="Dishcrave Home" data-i18n-label="homeLabel">
+        <picture>
+          <source srcset="/assets/dishcrave-logo.webp" type="image/webp">
+          <img src="/assets/dishcrave-logo.png" alt="Dishcrave" width="148" height="43">
+        </picture>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation" data-i18n-label="navigationLabel">
+        <a href="#how-it-works" data-i18n="navHowItWorks">How it works</a>
+        <a href="#business" data-i18n="navRestaurants">For Restaurants</a>
+        <a href="/privacy/?lang=en" data-privacy-link data-i18n="navPrivacy">Privacy</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="lang-toggle" class="lang-btn" type="button" lang="ar" data-i18n="langSwitchLabel">العربية</button>
+        <a class="btn btn-primary nav-cta" href="#signup" data-i18n="navWaitlistCta">Join the waitlist</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" id="waitlist" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-intro">
+            <span class="eyebrow" data-i18n="heroEyebrow">Early Access · Egypt</span>
+            <h1 id="hero-title" data-i18n="heroTitle">Discover food worth going out for.</h1>
+            <p class="hero-lead" data-i18n="heroLead">
+              Find restaurants and dishes you’ll love. Discover food stories and save places to try.
+            </p>
+          </div>
+
+          <div class="waitlist-card hero-signup" id="signup" aria-labelledby="signup-title">
+            <h2 id="signup-title" data-i18n="signupTitle">Get early access</h2>
+            <p class="signup-intro" data-i18n="signupIntro">Free to join. We’ll let you know when early access opens.</p>
+            <form id="hero-waitlist-form" data-waitlist-form method="post" novalidate>
+              <label class="field-label" for="hero-email" data-i18n="emailLabel">Email address</label>
+              <div class="inline-form-row">
+                <input
+                  id="hero-email" aria-describedby="hero-status hero-notice"
+                  name="email"
+                  type="email"
+                  autocomplete="email" inputmode="email" maxlength="254" autocapitalize="none" spellcheck="false"
+                  required
+                  placeholder="Enter your email"
+                  data-i18n-placeholder="emailPlaceholder"
+                >
+                <button id="hero-submit" class="btn btn-primary" type="submit" aria-describedby="hero-notice" data-i18n="heroSubmit" disabled>
+                  Join the waitlist
+                </button>
+              </div>
+
+              <div id="hero-status" class="status-banner" role="status" aria-live="polite" aria-atomic="true"></div>
+              <div class="hp-field" aria-hidden="true">
+                <label for="hero-hp">Leave this field blank</label>
+                <input id="hero-hp" name="website" type="text" tabindex="-1" autocomplete="off">
+              </div>
+
+              <div class="waitlist-challenge" data-turnstile hidden></div>
+              <div class="form-help">
+                <a href="/privacy/?lang=en" data-privacy-link data-i18n="privacyLink">How we use your email</a>
+                <button type="submit" class="waitlist-resend" data-waitlist-resend data-i18n="resendConfirmation" disabled>Request a new link</button>
+              </div>
+            </form>
+            <div class="availability-panel" data-waitlist-unavailable hidden><p class="status-banner" data-waitlist-status data-i18n="waitlistUnavailable" role="status">The waitlist is taking a break. Please try again shortly.</p><button class="btn btn-secondary retry-btn" type="button" data-waitlist-retry data-i18n="retryAvailability" disabled>Check again</button></div>
+            <p class="form-hint" id="hero-notice" data-i18n="heroHint">Confirm by email. Unsubscribe anytime.</p>
+            <noscript><p class="form-hint" data-i18n="enableJavaScript">Turn on JavaScript to join the waitlist.</p></noscript>
+
+            <div id="hero-followup" class="profile-followup" hidden>
+              <h3 data-i18n="profileTitle">Optional: help us tailor your invite</h3>
+              <p data-i18n="profileDesc">You can add these details now or skip this step.</p>
+              <form id="hero-followup-form" novalidate>
+                <div class="form-grid-2">
+                  <div>
+                    <label class="field-label" for="hero-first-name" data-i18n="firstNameLabel">First name</label>
+                    <input id="hero-first-name" type="text" autocomplete="given-name" maxlength="80" data-i18n-placeholder="firstNamePlaceholder" placeholder="e.g. Omar">
+                  </div>
+                  <div>
+                    <label class="field-label" for="hero-city" data-i18n="cityLabel">City or governorate</label>
+                    <select id="hero-city"></select>
+                  </div>
+                </div>
+                <div style="margin-top: 12px;">
+                  <label class="field-label" for="hero-platform" data-i18n="platformLabel">Preferred platform</label>
+                  <select id="hero-platform">
+                    <option value="" data-i18n="platformSelectPlaceholder">Select platform (optional)</option>
+                    <option value="ios" data-i18n="platformIos">iOS</option>
+                    <option value="android" data-i18n="platformAndroid">Android</option>
+                    <option value="both" data-i18n="platformBoth">Both iOS &amp; Android</option>
+                  </select>
+                </div>
+                <div class="form-actions">
+                  <button id="hero-followup-save" class="btn btn-primary" type="submit" data-i18n="profileSave">Save preferences</button>
+                  <button id="hero-followup-skip" class="btn btn-secondary" type="button" data-i18n="profileSkip">Skip</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <a href="#how-it-works" class="btn btn-secondary"><span data-i18n="exploreCta">Explore the app</span><span class="direction-arrow" aria-hidden="true">→</span></a>
+          </div>
+        </div>
+
+        <figure class="hero-visual">
+          <div class="preview-stage">
+            <div class="preview-label"><span class="preview-dot" aria-hidden="true"></span><span data-i18n="previewLabel">Inside Dishcrave</span></div>
+            <div class="phone-frame">
+              <svg class="phone-hardware" viewBox="0 0 71.85 150.01" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="iphone-satin-rail" x1="0" y1="0" x2="1" y2=".08">
+                    <stop offset="0" stop-color="#a7a9ad"/><stop offset=".035" stop-color="#d0d1d3"/><stop offset=".16" stop-color="#d7d8da"/><stop offset=".84" stop-color="#d7d8da"/><stop offset=".965" stop-color="#c0c2c5"/><stop offset="1" stop-color="#95989d"/>
+                  </linearGradient>
+                  <linearGradient id="iphone-button-metal" x1="0" x2="1">
+                    <stop offset="0" stop-color="#92959a"/><stop offset=".45" stop-color="#d1d2d4"/><stop offset="1" stop-color="#a6a8ac"/>
+                  </linearGradient>
+                  <clipPath id="iphone-active-area" clipPathUnits="objectBoundingBox">
+                    <path d="M 0.2522157 0.0000000 H 0.7477843 C 0.8537149 0.0000000 0.9131573 0.0031369 0.9545327 0.0209131 C 0.9931800 0.0399442 1.0000000 0.0672853 1.0000000 0.1160091 V 0.8839909 C 1.0000000 0.9327147 0.9931800 0.9600558 0.9545327 0.9790869 C 0.9131573 0.9968631 0.8537149 1.0000000 0.7477843 1.0000000 H 0.2522157 C 0.1462851 1.0000000 0.0868427 0.9968631 0.0454673 0.9790869 C 0.0068200 0.9600558 0.0000000 0.9327147 0.0000000 0.8839909 V 0.1160091 C 0.0000000 0.0672853 0.0068200 0.0399442 0.0454673 0.0209131 C 0.0868427 0.0031369 0.1462851 0.0000000 0.2522157 0.0000000 Z "/>
+                  </clipPath>
+                </defs>
+                <g fill="url(#iphone-button-metal)" stroke="#777b81" stroke-width=".10">
+                  <rect class="phone-control" x="-.45" y="30.83" width=".77" height="6.90" rx=".27"/>
+                  <rect class="phone-control" x="-.45" y="42.83" width=".77" height="11.20" rx=".27"/>
+                  <rect class="phone-control" x="-.45" y="57.03" width=".77" height="11.20" rx=".27"/>
+                  <rect class="phone-control" x="71.53" y="46.68" width=".77" height="17.70" rx=".27"/>
+                </g>
+                <path d="M 19.43000 0.00000 H 52.42000 C 60.58060 0.00000 64.59200 0.57000 68.05000 3.80000 C 71.28000 7.25800 71.85000 11.26940 71.85000 19.43000 V 130.58000 C 71.85000 138.74060 71.28000 142.75200 68.05000 146.21000 C 64.59200 149.44000 60.58060 150.01000 52.42000 150.01000 H 19.43000 C 11.26940 150.01000 7.25800 149.44000 3.80000 146.21000 C 0.57000 142.75200 0.00000 138.74060 0.00000 130.58000 V 19.43000 C 0.00000 11.26940 0.57000 7.25800 3.80000 3.80000 C 7.25800 0.57000 11.26940 0.00000 19.43000 0.00000 Z" fill="url(#iphone-satin-rail)" stroke="#a3a5aa" stroke-width=".15"/>
+                <path d="M 19.43000 1.20000 H 52.42000 C 60.07660 1.20000 64.06331 1.71728 67.20147 4.64853 C 70.13272 7.78669 70.65000 11.77340 70.65000 19.43000 V 130.58000 C 70.65000 138.23660 70.13272 142.22331 67.20147 145.36147 C 64.06331 148.29272 60.07660 148.81000 52.42000 148.81000 H 19.43000 C 11.77340 148.81000 7.78669 148.29272 4.64853 145.36147 C 1.71728 142.22331 1.20000 138.23660 1.20000 130.58000 V 19.43000 C 1.20000 11.77340 1.71728 7.78669 4.64853 4.64853 C 7.78669 1.71728 11.77340 1.20000 19.43000 1.20000 Z" fill="#08090b" stroke="#686b70" stroke-width=".10"/>
+                <rect x="31.15" y="1.35" width="9.55" height=".26" rx=".13" fill="#33353a"/>
+                <rect class="phone-control" x="71.46" y="89.85" width=".29" height="17.10" rx=".12" fill="#8d9095"/>
+              </svg>
+              <div class="phone-screen">
+                <picture>
+                  <source srcset="/assets/explore-current-v4-717.webp 717w, /assets/explore-current-v4-1206.webp 1206w" sizes="(max-width: 560px) 244px, 295px" type="image/webp">
+                  <img src="/assets/explore-current-v4.png" alt="Dishcrave Explore screen with search, food categories, Map tab and sample food photography" data-i18n-alt="previewAlt" width="1206" height="2622" fetchpriority="high" decoding="async">
+                </picture>
+                <svg class="phone-status" viewBox="0 0 1206 2622" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                  <text class="phone-time" x="212" y="118" font-size="54" font-weight="600" text-anchor="middle" fill="#111214">9:41</text>
+                  <g class="phone-status-right" fill="#111214">
+                    <rect x="835" y="105" width="12" height="17" rx="3"/>
+                    <rect x="852" y="96" width="12" height="26" rx="3"/>
+                    <rect x="869" y="86" width="12" height="36" rx="3"/>
+                    <rect x="886" y="76" width="12" height="46" rx="3"/>
+                    <g fill="none" stroke="#111214" stroke-width="9" stroke-linecap="round">
+                      <path d="M916 86 Q945 62 974 86"/>
+                      <path d="M926 98 Q945 83 964 98"/>
+                      <path d="M936 110 Q945 103 954 110"/>
+                    </g>
+                    <circle cx="945" cy="121" r="4.5"/>
+                    <g class="phone-battery">
+                      <rect x="990" y="75" width="108" height="49" rx="13"/>
+                      <rect x="1102" y="90" width="7" height="19" rx="3" opacity=".65"/>
+                      <text x="1044" y="113" fill="#fff" font-size="40" font-weight="700" text-anchor="middle">100</text>
+                    </g>
+                  </g>
+                </svg>
+                <span class="dynamic-island" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="visual-caption" data-i18n="previewCaption">Current app preview</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section section-soft" id="how-it-works">
+      <div class="container">
+        <div class="section-header" data-scroll-reveal>
+          <h2 data-i18n="featuresTitle">Your next favorite spot starts here.</h2>
+          <p data-i18n="featuresLead">
+            Ever saved a food video and forgotten where it was from? Discover dishes, find the restaurant behind them, and keep the places you want to try in one place.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card" data-scroll-reveal>
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></span>
+            <h3 data-i18n="f1Title">Discover restaurants and individual dishes</h3>
+            <p data-i18n="f1Desc">Browse curated food categories, restaurant pages, and dish-level reviews to decide what to try next.</p>
+          </article>
+
+          <article class="feature-card" data-scroll-reveal>
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span>
+            <h3 data-i18n="f2Title">Real food stories from the community</h3>
+            <p data-i18n="f2Desc">Share photos, short videos, and honest impressions with friends and fellow food lovers across Egypt.</p>
+          </article>
+
+          <article class="feature-card" data-scroll-reveal>
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg></span>
+            <h3 data-i18n="f3Title">Save inspiration for later</h3>
+            <p data-i18n="f3Desc">Bookmark dishes and places you want to visit so great recommendations are never lost.</p>
+          </article>
+
+          <article class="feature-card" data-scroll-reveal>
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2-6H5zM5 10v10h14V10M10 20v-6h4v6"/></svg></span>
+            <h3 data-i18n="f4Title">Official restaurant profiles</h3>
+            <p data-i18n="f4Desc">Follow verified restaurants for menu updates, signature dishes, and direct community engagement.</p>
+          </article>
+        </div>
+
+        <div class="food-intro">
+          <h3 data-i18n="foodTitle">Whatever you’re craving.</h3>
+          <p data-i18n="foodLead">Find inspiration for your next bite.</p>
+        </div>
+        <div class="food-strip" data-scroll-reveal aria-label="Food categories" data-i18n-label="foodCategoriesLabel">
+          <div class="food-tile">
+            <img src="/assets/food/pasta.webp" alt="Pasta dish" data-i18n-alt="altPasta" width="720" height="540" loading="lazy">
+            <span data-i18n="catPasta">Pasta</span>
+          </div>
+          <div class="food-tile">
+            <img src="/assets/food/pizza.webp" alt="Wood-fired pizza" data-i18n-alt="altPizza" width="720" height="540" loading="lazy">
+            <span data-i18n="catPizza">Pizza</span>
+          </div>
+          <div class="food-tile">
+            <img src="/assets/food/burger.webp" alt="Artisan burger" data-i18n-alt="altBurger" width="720" height="540" loading="lazy">
+            <span data-i18n="catBurgers">Burgers</span>
+          </div>
+          <div class="food-tile">
+            <img src="/assets/food/sushi.webp" alt="Fresh sushi platter" data-i18n-alt="altSushi" width="720" height="540" loading="lazy">
+            <span data-i18n="catSushi">Sushi</span>
+          </div>
+          <div class="food-tile">
+            <img src="/assets/food/coffee.webp" alt="Specialty coffee" data-i18n-alt="altCoffee" width="720" height="540" loading="lazy">
+            <span data-i18n="catCoffee">Coffee</span>
+          </div>
+          <div class="food-tile">
+            <img src="/assets/food/dessert.webp" alt="Dessert plate" data-i18n-alt="altDessert" width="720" height="540" loading="lazy">
+            <span data-i18n="catDessert">Dessert</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="business-section" id="business">
+      <div class="container business-grid">
+        <div class="business-copy">
+          <span class="eyebrow" data-i18n="bizEyebrow">Dishcrave for Restaurants</span>
+          <h2 data-scroll-reveal data-i18n="bizTitle">Bring your restaurant to the table before launch.</h2>
+          <p data-i18n="bizLead">
+            Register your interest to establish an official restaurant presence and connect with food-focused guests as Dishcrave rolls out.
+          </p>
+
+          <ul class="benefit-list">
+            <li data-i18n="bizB1">Establish an official, verified restaurant profile.</li>
+            <li data-i18n="bizB2">Showcase your menu and individual signature dishes.</li>
+            <li data-i18n="bizB3">Connect with local diners discovering new places to eat.</li>
+            <li data-i18n="bizB4">Share restaurant stories, updates, and community highlights.</li>
+          </ul>
+
+          <div class="trust-note" data-i18n="bizTrustNote">
+            Submitting this form registers early interest only. It does not grant restaurant ownership, verified status, or management access. Official ownership verification takes place separately during onboarding.
+          </div>
+        </div>
+
+        <div class="business-form-card">
+          <span class="form-kicker" data-i18n="businessKicker">For restaurant owners</span>
+          <h3 data-i18n="bizFormTitle">Restaurant &amp; Business Waitlist</h3>
+          <p data-i18n="bizFormDesc">Tell us about your restaurant. No ownership documents are needed right now.</p>
+
+          <div class="availability-panel" data-waitlist-unavailable hidden><p class="status-banner" data-waitlist-status data-i18n="waitlistUnavailable" role="status">The waitlist is taking a break. Please try again shortly.</p><button class="btn btn-secondary retry-btn" type="button" data-waitlist-retry data-i18n="retryAvailability" disabled>Check again</button></div>
+          <form id="business-form" class="form-stack" data-waitlist-form method="post" novalidate>
+            <div>
+              <label class="field-label" for="biz-name" data-i18n="bizNameLabel">Restaurant or business name</label>
+              <input id="biz-name" type="text" required maxlength="140" data-i18n-placeholder="bizNamePlaceholder" placeholder="e.g. Bistro El Nile / مطعم النيل">
+            </div>
+
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="biz-contact" data-i18n="bizContactLabel">Contact person name</label>
+                <input id="biz-contact" type="text" required maxlength="120" autocomplete="name" data-i18n-placeholder="bizContactPlaceholder" placeholder="Your full name">
+              </div>
+              <div>
+                <label class="field-label" for="biz-email" data-i18n="bizEmailLabel">Business or contact email</label>
+                <input id="biz-email" type="email" required maxlength="254" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="biz-status" data-i18n-placeholder="bizEmailPlaceholder" placeholder="owner@restaurant.com">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="biz-phone" data-i18n="bizPhoneLabel">Phone number (optional, Egypt)</label>
+                <input id="biz-phone" type="tel" maxlength="32" autocomplete="tel" data-i18n-placeholder="bizPhonePlaceholder" placeholder="+20 10 1234 5678">
+              </div>
+              <div>
+                <label class="field-label" for="biz-city" data-i18n="bizCityLabel">City / Governorate</label>
+                <select id="biz-city" required></select>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="biz-role" data-i18n="bizRoleLabel">Your role in the business</label>
+                <select id="biz-role" required></select>
+              </div>
+              <div>
+                <label class="field-label" for="biz-branches" data-i18n="bizBranchesLabel">Number of branches (optional)</label>
+                <input id="biz-branches" type="number" min="1" max="500" inputmode="numeric" placeholder="1">
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="biz-website" data-i18n="bizWebsiteLabel">Website or official social link (optional)</label>
+              <input id="biz-website" type="url" maxlength="300" data-i18n-placeholder="bizWebsitePlaceholder" placeholder="https://instagram.com/yourrestaurant">
+            </div>
+
+            <div class="hp-field" aria-hidden="true">
+              <label for="biz-hp">Leave this field blank</label>
+              <input id="biz-hp" name="website" type="text" tabindex="-1" autocomplete="off">
+            </div>
+
+
+            <p class="form-hint" id="biz-notice">
+              <span data-i18n="heroHint">Confirm by email. Unsubscribe anytime.</span>
+              <a href="/privacy/?lang=en" data-privacy-link data-i18n="footerPrivacy">Privacy notice</a>
+            </p>
+            <div class="waitlist-challenge" data-turnstile hidden></div>
+            <button id="biz-submit" class="btn btn-primary" type="submit" aria-describedby="biz-notice" data-i18n="bizSubmit" disabled>
+              Register business interest
+            </button>
+            <div id="biz-status" class="status-banner" role="status" aria-live="polite" aria-atomic="true"></div>
+            <button type="submit" class="waitlist-resend" data-waitlist-resend data-i18n="resendConfirmation" disabled>Request a new link</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq-section" id="faq" aria-labelledby="faq-title">
+      <div class="container faq-grid">
+        <div class="section-header" data-scroll-reveal>
+          <h2 id="faq-title" data-i18n="faqTitle">Before your first bite.</h2>
+          <p data-i18n="faqLead">A few things to know about early access.</p>
+        </div>
+        <div class="faq-list">
+          <details><summary data-i18n="faq1Q">What is Dishcrave?</summary><p data-i18n="faq1A">A food discovery and social app for exploring restaurants, individual dishes and food experiences, and saving places to try later.</p></details>
+          <details><summary data-i18n="faq2Q">When and where will it launch?</summary><p data-i18n="faq2A">We are developing the app for Egypt, with Alexandria as our initial focus. A public launch date and broader availability have not been announced.</p></details>
+          <details><summary data-i18n="faq3Q">Is joining the waitlist free?</summary><p data-i18n="faq3A">Yes. Joining does not require an account, payment or commitment.</p></details>
+          <details><summary data-i18n="faq4Q">How will I hear about early access?</summary><p data-i18n="faq4A">When registration is available, join with your email and confirm it using the link we send. Early-access updates will follow when available. You can unsubscribe at any time.</p></details>
+        </div>
+      </div>
+    </section>
+    <section class="closing-cta" aria-labelledby="closing-title">
+      <div class="container">
+        <h2 id="closing-title" data-scroll-reveal data-i18n="closingTitle">Be first at the table.</h2>
+        <p data-i18n="closingLead">
+          Join the Dishcrave waitlist to receive a confirmation email and early-access updates as we open in Egypt.
+        </p>
+
+        <div class="waitlist-card">
+          <div class="availability-panel" data-waitlist-unavailable hidden><p class="status-banner" data-waitlist-status data-i18n="waitlistUnavailable" role="status">The waitlist is taking a break. Please try again shortly.</p><button class="btn btn-secondary retry-btn" type="button" data-waitlist-retry data-i18n="retryAvailability" disabled>Check again</button></div>
+          <form id="closing-waitlist-form" data-waitlist-form method="post" novalidate>
+            <label class="field-label" for="closing-email" data-i18n="emailLabel">Email address</label>
+            <div class="inline-form-row">
+              <input
+                id="closing-email" aria-describedby="closing-status"
+                name="email"
+                type="email"
+                autocomplete="email" inputmode="email" maxlength="254" autocapitalize="none" spellcheck="false"
+                required
+                placeholder="Enter your email"
+                data-i18n-placeholder="emailPlaceholder"
+              >
+              <button id="closing-submit" class="btn btn-primary" type="submit" aria-describedby="closing-notice" data-i18n="heroSubmit" disabled>
+                Join the waitlist
+              </button>
+            </div>
+            <div id="closing-status" class="status-banner" role="status" aria-live="polite" aria-atomic="true"></div>
+            <div class="hp-field" aria-hidden="true">
+              <label for="closing-hp">Leave this field blank</label>
+              <input id="closing-hp" name="website" type="text" tabindex="-1" autocomplete="off">
+            </div>
+            <p class="form-hint" id="closing-notice">
+              <span data-i18n="heroHint">Confirm by email. Unsubscribe anytime.</span>
+              <a href="/privacy/?lang=en" data-privacy-link data-i18n="footerPrivacy">Privacy notice</a>
+            </p>
+            <div class="waitlist-challenge" data-turnstile hidden></div>
+            <button type="submit" class="waitlist-resend" data-waitlist-resend data-i18n="resendConfirmation" disabled>Request a new link</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <picture>
+          <source srcset="/assets/dishcrave-logo.webp" type="image/webp">
+          <img src="/assets/dishcrave-logo.png" alt="Dishcrave" width="132" height="38">
+        </picture>
+        <div data-i18n="footerTagline">Food discovery &amp; community · dishcrave.online</div>
+      </div>
+
+      <div class="footer-links">
+        <a href="#signup" data-i18n="footerTop">Join the Waitlist</a>
+        <a href="#business" data-i18n="footerBusiness">For Restaurants</a>
+        <a href="/privacy/?lang=en" data-privacy-link data-i18n="footerPrivacy">Privacy notice</a>
+      </div>
+
+      <div data-i18n="footerCopy">© 2026 Dishcrave. All rights reserved.</div>
+    </div>
+  </footer>
+</body>
+</html>

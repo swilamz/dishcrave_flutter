@@ -1,0 +1,9 @@
+# Only for the local development configuration and synthetic addresses.
+# Cloudflare's published dummy key cannot enable hosted admissions.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+TOKEN_SIGNING_SECRET=replace-with-at-least-32-random-characters
+RATE_LIMIT_SECRET=replace-with-a-different-random-32-character-secret
+# Delayed email mode remains active unless both values below are configured.
+# Use isolated credentials and the provider-approved test recipient for email tests.
+# RESEND_API_KEY=
+# WAITLIST_EMAIL_FROM=

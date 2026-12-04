@@ -5,18 +5,25 @@ import {getAuth} from 'firebase-admin/auth';
 import {getFirestore} from 'firebase-admin/firestore';
 import {onDocumentCreated} from 'firebase-functions/v2/firestore';
 import {onSchedule} from 'firebase-functions/v2/scheduler';
-import {onCall,HttpsError} from 'firebase-functions/v2/https';
+import {onCall,onRequest,HttpsError} from 'firebase-functions/v2/https';
 import {defineBoolean,defineSecret,defineString} from 'firebase-functions/params';
 import {socialServices} from './media/social.js';
 import {deliverBusinessEmails,reconcileEmailDelivery,resumeOwnerEmails} from './media/verification_emails.js';
 import {accountClosureService} from './media/account_closure.js';
 import {MediaError} from './media/config.js';
+import {createWaitlistRouter,WAITLIST_ORIGINS} from './waitlist/http.js';
+import {deliverWaitlistEmails} from './waitlist/emails.js';
+import {deleteWaitlistEntry,exportWaitlistCsv,getWaitlistStats,listWaitlistEntries,updateWaitlistEntryStatus} from './waitlist/admin.js';
+import {WaitlistError} from './waitlist/service.js';
 export {refreshRestaurantProjection} from './restaurant_projection_function.js';
 
 const app=initializeApp();
 const db=getFirestore(app);
+
 const key=defineSecret('RESEND_API_KEY');
-const sender=defineString('BUSINESS_EMAIL_FROM');
+// Email jobs already record missing sender configuration. Other functions can
+// start and deploy without an email provider or an interactive CLI prompt.
+const sender=defineString('BUSINESS_EMAIL_FROM',{default:''});
 const recipient=defineString('BUSINESS_ADMIN_NOTIFICATION_EMAIL',{default:'aboswilam400@gmail.com'});
 const adminUids=defineString('BUSINESS_ADMIN_UIDS',{default:'L1TlN7hY2lTCP7HiGtKMdomGbmx1'});
 const adminLocale=defineString('BUSINESS_ADMIN_EMAIL_LOCALE',{default:'en'});
@@ -133,3 +140,103 @@ export const requestAccountClosure = closureEndpoint(async request =>
   webClosure.request(await eligibleWebClosureActor(request), request.data), 8);
 
 export const accountClosureReceiptStatus = closureEndpoint(request => webClosure.status(request.data), 24);
+
+// --- Dishcrave Pre-Launch Waitlist & Admin Management ---
+const waitlistSiteUrl = defineString('WAITLIST_SITE_URL', {default: 'https://dishcrave.online'});
+const waitlistEmailFrom = defineString('WAITLIST_EMAIL_FROM', {default: ''});
+const waitlistEmailLogoUrl = defineString('WAITLIST_EMAIL_LOGO_URL', {default: 'https://dishcrave.online/assets/dishcrave-logo.png'});
+// Explicit operational release gate: do not admit registrations until the
+// dedicated email worker and verified sender have been approved and tested.
+const waitlistAcceptRegistrations = defineBoolean('WAITLIST_ACCEPT_REGISTRATIONS', {default: false});
+const waitlistApp = createWaitlistRouter(db, {
+  admissionsReady: () => waitlistAcceptRegistrations.value() &&
+    Boolean((waitlistEmailFrom.value() || sender.value()).trim()),
+});
+export const waitlistApi = onRequest({
+  region: 'europe-west1',
+  maxInstances: 4,
+  concurrency: 20,
+  timeoutSeconds: 15,
+}, waitlistApp);
+
+function waitlistEnv() {
+  return {
+    RESEND_API_KEY: key.value(),
+    WAITLIST_EMAIL_FROM: waitlistEmailFrom.value() || sender.value(),
+    BUSINESS_EMAIL_FROM: sender.value(),
+    WAITLIST_SITE_URL: waitlistSiteUrl.value(),
+    WAITLIST_EMAIL_LOGO_URL: waitlistEmailLogoUrl.value(),
+  };
+}
+
+export const waitlistEmailCreated = onDocumentCreated({
+  document: 'waitlistEmailOutbox/{job}',
+  region: 'europe-west1',
+  secrets: [key],
+  retry: true,
+  maxInstances: 2,
+  timeoutSeconds: 120,
+}, async () => {
+  await deliverWaitlistEmails(db, waitlistEnv());
+});
+
+export const waitlistEmailRetry = onSchedule({
+  schedule: 'every 5 minutes',
+  region: 'europe-west1',
+  secrets: [key],
+  maxInstances: 1,
+  timeoutSeconds: 120,
+}, async () => {
+  await deliverWaitlistEmails(db, waitlistEnv());
+});
+
+async function requireWaitlistAdmin(request) {
+  const admin = await actor(request);
+  if (admin.admin !== true) {
+    throw new HttpsError('permission-denied', 'Administrator access required.');
+  }
+  return admin;
+}
+
+function mapWaitlistCallableError(error) {
+  if (error instanceof HttpsError) return error;
+  if (error instanceof WaitlistError) {
+    const codeMap = {400: 'invalid-argument', 403: 'permission-denied', 404: 'not-found', 409: 'failed-precondition'};
+    return new HttpsError(codeMap[error.status] || 'invalid-argument', error.message);
+  }
+  return new HttpsError('internal', 'Waitlist operation failed.');
+}
+
+const waitlistAdminOptions = {
+  region: 'europe-west1',
+  maxInstances: 2,
+  cors: WAITLIST_ORIGINS,
+};
+
+export const waitlistAdminStats = onCall(waitlistAdminOptions, async request => {
+  await requireWaitlistAdmin(request);
+  try { return await getWaitlistStats(db); } catch (e) { throw mapWaitlistCallableError(e); }
+});
+
+export const waitlistAdminList = onCall(waitlistAdminOptions, async request => {
+  await requireWaitlistAdmin(request);
+  try { return await listWaitlistEntries(db, request.data || {}); } catch (e) { throw mapWaitlistCallableError(e); }
+});
+
+export const waitlistAdminUpdateStatus = onCall(waitlistAdminOptions, async request => {
+  const admin = await requireWaitlistAdmin(request);
+  try { return await updateWaitlistEntryStatus(db, request.data || {}, admin.uid); } catch (e) { throw mapWaitlistCallableError(e); }
+});
+
+export const waitlistAdminDelete = onCall(waitlistAdminOptions, async request => {
+  await requireWaitlistAdmin(request);
+  try { return await deleteWaitlistEntry(db, request.data?.entryId); } catch (e) { throw mapWaitlistCallableError(e); }
+});
+
+export const waitlistAdminExportCsv = onCall(waitlistAdminOptions, async request => {
+  await requireWaitlistAdmin(request);
+  try {
+    const csv = await exportWaitlistCsv(db, request.data || {});
+    return {csv};
+  } catch (e) { throw mapWaitlistCallableError(e); }
+});

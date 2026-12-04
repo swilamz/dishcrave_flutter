@@ -1,0 +1,110 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dishcrave-waitlist-local",
+  "main": "src/index.js",
+  // Latest date exercised by the locked workerd runtime.
+  "compatibility_date": "2026-08-06",
+  "workers_dev": false,
+  "preview_urls": false,
+  "no_bundle": false,
+  "minify": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": {"enabled": true, "invocation_logs": false},
+    "traces": {"enabled": false}
+  },
+  "vars": {
+    "WAITLIST_MODE": "local",
+    "WAITLIST_ADMISSIONS_ENABLED": "true",
+    "WAITLIST_ALLOWED_ORIGINS": "http://127.0.0.1:8788,http://localhost:8788,http://127.0.0.1:5000,http://localhost:5000",
+    "WAITLIST_SITE_URL": "http://127.0.0.1:8788",
+    "WAITLIST_CONSENT_VERSION": "2026-12-cloudflare-v1"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dishcrave-waitlist-local",
+      "database_id": "local",
+      "remote": false,
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "REQUEST_LIMITER",
+      "namespace_id": "10139",
+      "simple": {"limit": 30, "period": 60}
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "dishcrave-waitlist-staging",
+      "account_id": "70f8656c2ca5b6dbd3f5faeff47215bc",
+      "workers_dev": true,
+      "preview_urls": false,
+      "triggers": {"crons": ["*/5 * * * *"]},
+      "vars": {
+        "WAITLIST_MODE": "staging",
+        "WAITLIST_ADMISSIONS_ENABLED": "true",
+        "WAITLIST_ALLOWED_ORIGINS": "https://dishcrave-online--waitlist-staging-z8r58mi5.web.app",
+        "WAITLIST_SITE_URL": "https://dishcrave-online--waitlist-staging-z8r58mi5.web.app",
+        "WAITLIST_STAGING_RECIPIENTS": "delivered+dishcrave-waitlist-staging@resend.dev",
+        "WAITLIST_EMAIL_FROM": "Dishcrave <hello@mail.dishcrave.online>",
+        "WAITLIST_EMAIL_DAILY_LIMIT": "5",
+        "WAITLIST_EMAIL_MONTHLY_LIMIT": "15",
+        "WAITLIST_ADMISSION_LIMIT": "3",
+        "WAITLIST_CONSENT_VERSION": "2026-12-cloudflare-v1"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "dishcrave-waitlist-staging",
+          "database_id": "723acc3a-ef09-496f-b694-db461cb365fe",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "REQUEST_LIMITER",
+          "namespace_id": "10140",
+          "simple": {"limit": 30, "period": 60}
+        }
+      ]
+    },
+    "production": {
+      "name": "dishcrave-waitlist",
+      "account_id": "70f8656c2ca5b6dbd3f5faeff47215bc",
+      "workers_dev": true,
+      "preview_urls": false,
+      "triggers": {"crons": ["*/5 * * * *"]},
+      "vars": {
+        "WAITLIST_MODE": "production",
+        "WAITLIST_ADMISSIONS_ENABLED": "true",
+        "WAITLIST_ALLOWED_ORIGINS": "https://dishcrave.online,https://dishcrave-online.web.app,https://dishcrave-online.firebaseapp.com",
+        "WAITLIST_SITE_URL": "https://dishcrave.online",
+        "WAITLIST_EMAIL_FROM": "Dishcrave <hello@mail.dishcrave.online>",
+        "WAITLIST_EMAIL_DAILY_LIMIT": "95",
+        "WAITLIST_EMAIL_MONTHLY_LIMIT": "2985",
+        "WAITLIST_ADMISSION_LIMIT": "70",
+        "WAITLIST_CONSENT_VERSION": "2026-12-cloudflare-v1"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "dishcrave-waitlist",
+          "database_id": "7b7c917d-47fd-4c8c-b59e-0da715654c12",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "REQUEST_LIMITER",
+          "namespace_id": "10141",
+          "simple": {"limit": 30, "period": 60}
+        }
+      ]
+    }
+  }
+}

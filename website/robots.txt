@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /confirm/
+Disallow: /unsubscribe/
+Disallow: /api/
+
+Sitemap: https://dishcrave.online/sitemap.xml

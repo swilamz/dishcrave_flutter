@@ -237,5 +237,13 @@ service cloud.firestore {
           || request.resource.data.accountKind == 'business');
       allow delete: if false;
     }
+    // Waitlist collections are strictly server-only.
+    match /waitlistEntries/{id} { allow read, write: if false; }
+    match /waitlistDeduplication/{id} { allow read, write: if false; }
+    match /waitlistConfirmations/{id} { allow read, write: if false; }
+    match /waitlistUnsubscribes/{id} { allow read, write: if false; }
+    match /waitlistFollowUps/{id} { allow read, write: if false; }
+    match /waitlistEmailOutbox/{id} { allow read, write: if false; }
+    match /waitlistRateLimits/{id} { allow read, write: if false; }
   }
 }

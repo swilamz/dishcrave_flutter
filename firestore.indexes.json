@@ -273,6 +273,48 @@
       ]
     },
     {
+      "collectionGroup": "waitlistEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "waitlistEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "waitlistEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "confirmationStatus", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "waitlistEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "waitlistEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "confirmationStatus", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "reviews",
       "queryScope": "COLLECTION",
       "fields": [
@@ -296,6 +338,9 @@
     {"collectionGroup": "metricEvents", "fieldPath": "uid", "indexes": [{"order": "ASCENDING", "queryScope": "COLLECTION"}, {"order": "DESCENDING", "queryScope": "COLLECTION"}, {"order": "ASCENDING", "queryScope": "COLLECTION_GROUP"}]},
     {"collectionGroup": "moderationContent", "fieldPath": "data.uid", "indexes": [{"order": "ASCENDING", "queryScope": "COLLECTION"}]},
     {"collectionGroup": "moderationContent", "fieldPath": "data.authorUid", "indexes": [{"order": "ASCENDING", "queryScope": "COLLECTION"}]},
-    {"collectionGroup": "accountClosureReceipts", "fieldPath": "expiresAt", "ttl": true, "indexes": []}
+    {"collectionGroup": "accountClosureReceipts", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
+    {"collectionGroup": "waitlistRateLimits", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
+    {"collectionGroup": "waitlistConfirmations", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
+    {"collectionGroup": "waitlistFollowUps", "fieldPath": "expiresAt", "ttl": true, "indexes": []}
   ]
 }

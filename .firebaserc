@@ -2,6 +2,17 @@
   "projects": {
     "default": "dishcrave-app"
   },
-  "targets": {},
+  "targets": {
+    "dishcrave-app": {
+      "hosting": {
+        "website": ["dishcrave-online"]
+      }
+    },
+    "demo-dishcrave": {
+      "hosting": {
+        "website": ["dishcrave-online"]
+      }
+    }
+  },
   "etags": {}
 }

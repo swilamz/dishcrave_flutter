@@ -1,0 +1,18 @@
+{
+  "name": "dishcrave-waitlist-worker",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "dev": "wrangler dev --local --ip 127.0.0.1",
+    "pretest": "npm run build",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "build": "wrangler deploy --dry-run --outdir .wrangler/bundle"
+  },
+  "dependencies": {"zod": "4.6.7"},
+  "devDependencies": {"miniflare": "4.20260730.0", "wrangler": "4.170.0"},
+  "overrides": {
+    "miniflare": {"sharp": "0.35.6", "undici": "7.30.3", "ws": "8.23.1"}
+  }
+}
