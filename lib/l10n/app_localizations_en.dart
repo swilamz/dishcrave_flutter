@@ -155,6 +155,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewSummaryRetry => 'Retry the rating summary';
 
   @override
+  String get reviewSummaryUnavailable =>
+      'Customer rating summary is unavailable.';
+
+  @override
+  String get itemNoCustomerReviews => 'No customer reviews yet.';
+
+  @override
   String get restaurantOwnStories => 'From the restaurant';
 
   @override
@@ -372,6 +379,90 @@ class AppLocalizationsEn extends AppLocalizations {
   String get correctionApprove => 'Approve suggestion';
 
   @override
+  String get correctionApplyVerified => 'Apply verified change';
+
+  @override
+  String get correctionVerifiedApplied => 'Verified change applied';
+
+  @override
+  String get correctionEditChange => 'Edit verified change';
+
+  @override
+  String get correctionCurrentListing => 'Current branch details';
+
+  @override
+  String get correctionLatitude => 'Latitude';
+
+  @override
+  String get correctionLongitude => 'Longitude';
+
+  @override
+  String get correctionUpdatedHours => 'Updated opening hours';
+
+  @override
+  String get correctionOperatingStatus => 'Operating status';
+
+  @override
+  String get correctionOperating => 'Operating';
+
+  @override
+  String get correctionTemporarilyClosed => 'Temporarily closed';
+
+  @override
+  String get correctionPermanentlyClosed => 'Permanently closed';
+
+  @override
+  String get correctionEvidenceUrl => 'Public evidence link';
+
+  @override
+  String get correctionSourceType => 'Source type';
+
+  @override
+  String get correctionSourceOfficial => 'Official branch locator';
+
+  @override
+  String get correctionSourceOwner => 'Business owner information';
+
+  @override
+  String get correctionSourceMap => 'Licensed map source';
+
+  @override
+  String get correctionSourceField => 'On-site verification';
+
+  @override
+  String get correctionConfidence => 'Evidence confidence';
+
+  @override
+  String get correctionConfidenceHigh => 'High';
+
+  @override
+  String get correctionConfidenceMedium => 'Medium';
+
+  @override
+  String get correctionDateChecked => 'Date checked';
+
+  @override
+  String get correctionAttestation =>
+      'I checked the source for this exact branch.';
+
+  @override
+  String get correctionRequired => 'Complete this field.';
+
+  @override
+  String get correctionReasonRequired => 'Enter a reason for the decision.';
+
+  @override
+  String get correctionInvalidCoordinates =>
+      'Enter valid coordinates for the branch.';
+
+  @override
+  String get correctionInvalidUrl => 'Enter a public HTTPS link.';
+
+  @override
+  String get correctionEvidenceInvalid =>
+      'Check that the evidence and values match this branch.';
+
+  @override
   String get correctionReject => 'Reject suggestion';
 
   @override
@@ -415,6 +506,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get system => 'System default';
+
+  @override
+  String get settingsAdminTools => 'Administration';
 
   @override
   String get preferences => 'Preferences';
@@ -3045,6 +3139,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mapNoPins =>
       'Restaurant pins will appear as locations are verified.';
+
+  @override
+  String mapMatchesWithoutPins(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches have no verified pin.',
+      one: '1 match has no verified pin.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get mapLoadingRestaurants => 'Loading restaurants';

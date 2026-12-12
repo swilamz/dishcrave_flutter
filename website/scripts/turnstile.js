@@ -34,6 +34,10 @@ function loadSdk() {
   return sdkLoad;
 }
 
+export function warmTurnstile() {
+  void loadSdk().catch(() => {});
+}
+
 // Each button invocation owns one widget and one single-use response. The
 // widget is removed after submission so retries require a fresh challenge.
 export async function withTurnstile(form, { siteKey, action, language }, submit) {

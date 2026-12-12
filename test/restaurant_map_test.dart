@@ -294,6 +294,7 @@ void main() {
       final tiles = _Tiles();
       Stream<RestaurantMapSnapshot> source() => snapshots.stream;
       final opened = <String>[];
+      var browseRequests = 0;
       Uri? destination;
       addTearDown(snapshots.close);
       addTearDown(filter.dispose);
@@ -307,7 +308,7 @@ void main() {
                 category: value.$2,
                 source: source,
                 tileProvider: tiles,
-                onBrowse: () {},
+                onBrowse: () => browseRequests++,
                 openProfile: opened.add,
                 openDirections: (uri) async {
                   destination = uri;
@@ -357,9 +358,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(_pin('pizza'), findsOneWidget);
       expect(find.text(pizza.name), findsNothing);
-      snapshots.add(catalog([coffee, pizza, addressOnly]));
+      final sharedPin = listing('shared', 'Synthetic branch', 31.21, 29.94);
+      snapshots.add(catalog([coffee, sharedPin, pizza, addressOnly]));
       await tester.pumpAndSettle();
       expect(camera.camera.center, center);
+      expect(_pin('address'), findsNothing);
+      expect(find.text('1 match has no verified pin.'), findsOneWidget);
+      final browse = find.text('Browse restaurants');
+      await tester.ensureVisible(browse);
+      await tester.tap(browse);
+      expect(browseRequests, 1);
+      filter.value = ('Synthetic', 'All');
+      await tester.pumpAndSettle();
+      expect(browse, findsNothing);
       await tester.pumpWidget(const SizedBox());
     },
   );

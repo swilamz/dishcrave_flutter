@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:dishcrave_flutter/app_preferences.dart';
 import 'package:dishcrave_flutter/business_place_card.dart';
 import 'package:dishcrave_flutter/business_menu_widgets.dart';
+import 'package:dishcrave_flutter/feed_timeline.dart';
+import 'package:dishcrave_flutter/firestore_posts.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/restaurant_profile_repository.dart';
 import 'package:dishcrave_flutter/restaurant_profile_screen.dart';
@@ -54,6 +56,13 @@ class _Repository extends Fake implements RestaurantProfileRepository {
   Stream<List<Never>> authoredPosts(String id, int limit) => Stream.value([]);
   @override
   Stream<List<Never>> mentions(String id, int limit) => Stream.value([]);
+  @override
+  Future<PostGridPage> storyPage(
+    String restaurantId, {
+    required bool authored,
+    required FeedDirection direction,
+    FeedCursor? boundary,
+  }) async => (posts: <Never>[], first: null, last: null, hasMore: false);
 }
 
 Widget _image(String id, BoxFit fit, int? width) =>

@@ -32,7 +32,7 @@ export function updateItemRating(tx, restaurant, stats, itemId, previous, next) 
 
 /** One authoritative review per Firebase UID and menu item. Counters and the
  * review are committed together; retries cannot increment a second time. */
-export function itemReviewService(db) {
+export function itemReviewService(db, { now = Date.now } = {}) {
   return async (uid, rid, itemId, input, remove = false) => {
     identifier.parse(uid); identifier.parse(rid); identifier.parse(itemId);
     const data = remove
@@ -66,7 +66,7 @@ export function itemReviewService(db) {
       }
       if (remove && !old) return {deleted:true};
       if ((old?.revision || 0) !== data.expectedRevision) throw new MediaError(409, 'Your review changed. Reopen it before saving.');
-      if (!remove && old?.updatedAt && Date.now() - old.updatedAt.toMillis() < 5000) {
+      if (!remove && old?.updatedAt && now() - old.updatedAt.toMillis() < 5000) {
         throw new MediaError(429, 'Wait a moment before updating your review again.');
       }
       updateItemRating(tx, restaurant, aggregate, itemId, old?.rating, remove ? null : data.rating);

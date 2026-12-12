@@ -130,18 +130,20 @@ test('unreviewed, mismatched or malformed location evidence cannot publish a pin
 test('sync reads canonical state inside every transaction attempt, replaces, and deletes unavailable projections', async () => {
   const root = 'restaurants/cafe', target = 'publicRestaurants/cafe';
   const records = new Map([[root, canonical], [target, { obsoletePrivateField: 'private' }]]);
-  let reads = 0, retry = true;
+  let reads = 0, committedWrites = 0, retry = true;
   const db = {
     doc: path => path,
     async runTransaction(callback) {
       for (;;) {
         const writes = [];
         const result = await callback({
-          async get(ref) {
-            assert.equal(ref, root);
+          async getAll(...refs) {
+            assert.deepEqual(refs, [root, target]);
             reads++;
-            const data = records.get(ref);
-            return { exists: records.has(ref), data: () => data };
+            return refs.map(ref => {
+              const data = records.get(ref);
+              return { exists: records.has(ref), data: () => data };
+            });
           },
           set(ref, value, options) {
             assert.equal(ref, target);
@@ -156,6 +158,7 @@ test('sync reads canonical state inside every transaction attempt, replaces, and
           continue;
         }
         writes.forEach(write => write());
+        committedWrites += writes.length;
         return result;
       }
     },
@@ -165,13 +168,18 @@ test('sync reads canonical state inside every transaction attempt, replaces, and
   assert.equal(records.get(target).name, 'New canonical name');
   assert.equal(Object.hasOwn(records.get(target), 'obsoletePrivateField'), false);
   assert.equal(Object.hasOwn(records.get(target), 'logoId'), false);
+  assert.equal(await syncRestaurantProjection(db, 'cafe'), true);
+  assert.equal(committedWrites, 1);
   records.set(root, { ...canonical, suspended: true });
   assert.equal(await syncRestaurantProjection(db, 'cafe'), false);
   assert.equal(records.has(target), false);
+  assert.equal(await syncRestaurantProjection(db, 'cafe'), false);
+  assert.equal(committedWrites, 2);
   records.set(root, canonical);
   assert.equal(await syncRestaurantProjection(db, 'cafe'), true);
   records.delete(root);
   assert.equal(await syncRestaurantProjection(db, 'cafe'), false);
   assert.equal(records.has(target), false);
+  assert.equal(committedWrites, 4);
   await assert.rejects(syncRestaurantProjection(db, '../cafe'));
 });

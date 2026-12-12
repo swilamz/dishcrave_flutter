@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
 import 'product_telemetry.dart';
 import 'widgets.dart';
@@ -36,7 +35,12 @@ class TelemetrySettingsLink extends StatelessWidget {
         return compact
             ? TextButton(onPressed: open, child: title)
             : ListTile(
-                leading: const BrandIcon(Icons.analytics_outlined),
+                leading: const Icon(Icons.analytics_outlined, size: 22),
+                trailing: Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 title: title,
                 onTap: open,
               );

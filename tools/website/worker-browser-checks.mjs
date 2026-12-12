@@ -82,7 +82,8 @@ export async function runWorkerQa({ base, workerOrigin, viewport, go, evaluate, 
   await layout('en', 390);
   await enterEmail(fixtureEmail.toUpperCase());
   await activate('#hero-submit');
-  await consumerStatus('confirmationDelayed');
+  await consumerStatus('alreadyJoined');
+  assert.match(await evaluate("document.querySelector('#hero-status').textContent"), /Request a new link/);
   await enterEmail(fixtureEmail);
   await activate('#hero-waitlist-form [data-waitlist-resend]');
   await consumerStatus('confirmationDelayed');
@@ -147,6 +148,13 @@ export async function runWorkerQa({ base, workerOrigin, viewport, go, evaluate, 
     assert.equal(rows.find(row => row.normalized_email === fixtureEmail)?.status, previous);
     assert(await evaluate("!document.querySelector('#token-action').hidden"));
     if (page === 'confirm') {
+      const spacing = await evaluate(`(() => {
+        const primary = document.querySelector('#token-action').getBoundingClientRect();
+        const secondary = document.querySelector('#home-link').getBoundingClientRect();
+        return Math.max(secondary.top - primary.bottom, primary.left - secondary.right,
+          secondary.left - primary.right);
+      })()`);
+      assert(spacing >= 11, 'confirmation actions should have visible spacing in Arabic on mobile');
       assert.equal(await evaluate("document.querySelector('#token-consent').checked"), false);
       await activate('#token-consent');
     }

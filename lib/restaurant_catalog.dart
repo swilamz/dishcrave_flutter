@@ -46,6 +46,7 @@ class RestaurantCatalog extends ChangeNotifier {
   final Future<RestaurantCatalogPage> Function(String? after, int limit) _read;
   List<RestaurantProfileData>? _rows;
   String? _cursor;
+  final _seenCursors = <String>{};
   Timer? _openingClock;
   int _searchPagesLeft = 0;
   bool _searching = false;
@@ -66,7 +67,7 @@ class RestaurantCatalog extends ChangeNotifier {
   void setSearching(bool searching) {
     if (_disposed || _searching == searching) return;
     _searching = searching;
-    _searchPagesLeft = searching && !_failed && !_cached
+    _searchPagesLeft = searching && !_complete && !_failed && !_cached
         ? _automaticSearchPages
         : 0;
     if (_searchPagesLeft > 0) unawaited(_loadMore(batches: 0));
@@ -81,8 +82,16 @@ class RestaurantCatalog extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (_disposed || _loading) return;
+    // All discovery surfaces use refresh for their Retry action. Continue
+    // from the last server-confirmed cursor rather than rereading its prefix
+    // or replacing already-loaded results after a late-page failure.
+    if (_failed || _cached) {
+      await loadMore(batches: 3);
+      return;
+    }
     _complete = false;
     _cursor = null;
+    _seenCursors.clear();
     await loadMore(batches: 3);
   }
 
@@ -97,7 +106,9 @@ class RestaurantCatalog extends ChangeNotifier {
     try {
       for (
         var batch = 0;
-        (batch < batches || _searchPagesLeft > 0) && !_complete;
+        batch < _automaticSearchPages &&
+            (batch < batches || _searchPagesLeft > 0) &&
+            !_complete;
         batch++
       ) {
         if (_searchPagesLeft > 0) _searchPagesLeft--;
@@ -109,6 +120,10 @@ class RestaurantCatalog extends ChangeNotifier {
           _searchPagesLeft = 0;
           break;
         }
+        if (page.next != null &&
+            (page.next == _cursor || _seenCursors.contains(page.next))) {
+          throw StateError('The discovery cursor did not advance.');
+        }
         final byId = <String, RestaurantProfileData>{
           if (_cursor != null)
             for (final row in _rows ?? const <RestaurantProfileData>[])
@@ -116,9 +131,7 @@ class RestaurantCatalog extends ChangeNotifier {
           for (final row in _visible(page.rows)) row.id: row,
         };
         _rows = List.unmodifiable(byId.values);
-        if (page.next != null && page.next == _cursor) {
-          throw StateError('The discovery cursor did not advance.');
-        }
+        if (page.next case final next?) _seenCursors.add(next);
         _cursor = page.next;
         _complete = page.next == null;
         notifyListeners();
@@ -127,7 +140,9 @@ class RestaurantCatalog extends ChangeNotifier {
       _searchPagesLeft = 0;
       if (!_disposed) _failed = true;
     } finally {
-      if (_complete) _searchPagesLeft = 0;
+      // Repeated search toggles during an in-flight read cannot extend a
+      // single automatic burst beyond four pages.
+      _searchPagesLeft = 0;
       _loading = false;
       if (!_disposed) notifyListeners();
     }

@@ -6,7 +6,9 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import 'l10n/app_localizations.dart';
 import 'local_media_client.dart';
+import 'menu_recognition.dart' show menuDigits;
 import 'post_widgets.dart';
+import 'restaurant_coordinates.dart';
 import 'safety_report.dart' show restaurantCorrectionReasons;
 import 'social_store.dart';
 import 'widgets.dart';
@@ -53,6 +55,8 @@ String _action(AppLocalizations l, String value) => switch (value) {
 String _message(AppLocalizations l, Object error) => switch (error) {
   MediaFailure(code: 'moderation_access_denied') => l.modAccessRequired,
   MediaFailure(code: 'moderation_stale') => l.modCaseChanged,
+  MediaFailure(code: 'moderation_invalid_correction') =>
+    l.correctionEvidenceInvalid,
   _ => l.modRequestFailed,
 };
 
@@ -61,6 +65,12 @@ String _date(AppLocalizations l, Object? value) => value is num
           .add_jm()
           .format(DateTime.fromMillisecondsSinceEpoch(value.toInt()))
     : '';
+
+Map<String, String> _availability(AppLocalizations l) => {
+  'operating': l.correctionOperating,
+  'temporarily_closed': l.correctionTemporarilyClosed,
+  'permanently_closed': l.correctionPermanentlyClosed,
+};
 
 class ModerationConsole extends StatefulWidget {
   const ModerationConsole({
@@ -337,12 +347,38 @@ class _ModerationCaseState extends State<_ModerationCase> {
     expectedUid: widget.viewerUid,
   );
 
-  Future<void> choose(String action, Map<String, dynamic> report) async {
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (_) => _DecisionReason(action: action),
-    );
+  Future<void> choose(
+    String action,
+    Map<String, dynamic> report, {
+    bool applyCorrection = false,
+  }) async {
+    final Map<String, dynamic>? correction;
+    final String? reason;
+    if (applyCorrection) {
+      final current = report['currentEvidence'] as Map<String, dynamic>;
+      final result = await Navigator.push<_ReviewedChange>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => _CorrectionReview(
+            restaurantId: report['target']['id'] as String,
+            kind: report['applicableCorrectionKind'] as String,
+            current: current,
+            draft: pending,
+          ),
+        ),
+      );
+      reason = result?.reason;
+      correction = result?.correction;
+    } else {
+      reason = await showDialog<String>(
+        context: context,
+        builder: (_) => _DecisionReason(action: action),
+      );
+      correction = null;
+    }
     if (!mounted || reason == null) return;
+    final store = SocialScope.maybeOf(context);
+    if (store != null && store.profileUserId != widget.viewerUid) return;
     final random = Random.secure();
     pending = {
       'action': action,
@@ -350,6 +386,7 @@ class _ModerationCaseState extends State<_ModerationCase> {
       'revision': report['revision'],
       if (action == 'hide' || action == 'approve_correction')
         'subjectVersion': report['subjectVersion'],
+      'correction': ?correction,
       'requestId': List.generate(
         24,
         (_) => random.nextInt(16).toRadixString(16),
@@ -441,6 +478,18 @@ class _ModerationCaseState extends State<_ModerationCase> {
                 (evidence['mediaIds'] as List?)?.whereType<String>() ??
                 const <String>[];
             final actions = (report['actions'] as List).whereType<String>();
+            final canApply =
+                actions.contains('approve_correction') &&
+                const {
+                  'pin',
+                  'availability',
+                  'hours',
+                }.contains(report['applicableCorrectionKind']) &&
+                current?['address'] is String &&
+                (current!['address'] as String).isNotEmpty;
+            final invalidCorrection =
+                error is MediaFailure &&
+                (error as MediaFailure).code == 'moderation_invalid_correction';
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -500,12 +549,36 @@ class _ModerationCaseState extends State<_ModerationCase> {
                     ),
                   ),
                 if (pending != null && !busy)
-                  FilledButton(onPressed: decide, child: Text(l.retry))
+                  FilledButton(
+                    onPressed: invalidCorrection && canApply
+                        ? () => choose(
+                            'approve_correction',
+                            report,
+                            applyCorrection: true,
+                          )
+                        : decide,
+                    child: Text(
+                      invalidCorrection && canApply
+                          ? l.correctionEditChange
+                          : l.retry,
+                    ),
+                  )
                 else if (snapshot.connectionState == ConnectionState.done)
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      if (canApply)
+                        FilledButton(
+                          onPressed: busy
+                              ? null
+                              : () => choose(
+                                  'approve_correction',
+                                  report,
+                                  applyCorrection: true,
+                                ),
+                          child: Text(l.correctionApplyVerified),
+                        ),
                       for (final action in actions)
                         OutlinedButton(
                           onPressed: busy ? null : () => choose(action, report),
@@ -522,9 +595,29 @@ class _ModerationCaseState extends State<_ModerationCase> {
                 for (final decision in report['history'] as List)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(_action(l, decision['action'] as String)),
-                    subtitle: Text(
-                      '${decision['reason']}\n${_date(l, decision['createdAt'])} · ${decision['actorUid']}',
+                    title: Text(
+                      decision['correction'] == null
+                          ? _action(l, decision['action'] as String)
+                          : l.correctionVerifiedApplied,
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${decision['reason']}\n${_date(l, decision['createdAt'])} · ${decision['actorUid']}',
+                        ),
+                        if (decision['correction']
+                            case final Map<String, dynamic> audit) ...[
+                          _Evidence(
+                            label: l.modOriginalEvidence,
+                            data: audit['before'] as Map<String, dynamic>,
+                          ),
+                          _Evidence(
+                            label: l.modCurrentEvidence,
+                            data: audit['after'] as Map<String, dynamic>,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
               ],
@@ -543,6 +636,7 @@ class _Evidence extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final values = data.entries
         .where(
           (entry) => [
@@ -551,9 +645,21 @@ class _Evidence extends StatelessWidget {
             'address',
             'text',
             'rating',
+            'latitude',
+            'longitude',
+            'hours',
+            'restaurantAvailability',
           ].contains(entry.key),
         )
-        .map((entry) => entry.value.toString())
+        .where((entry) => entry.value != null)
+        .map(
+          (entry) => switch (entry.key) {
+            'latitude' => '${l.correctionLatitude} ${entry.value}',
+            'longitude' => '${l.correctionLongitude} ${entry.value}',
+            'restaurantAvailability' => _availability(l)[entry.value] ?? '',
+            _ => entry.value.toString(),
+          },
+        )
         .where((value) => value.isNotEmpty);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -613,6 +719,295 @@ class _EvidencePhotoState extends State<_EvidencePhoto> {
           : const Center(child: CircularProgressIndicator()),
     ),
   );
+}
+
+typedef _ReviewedChange = ({String reason, Map<String, dynamic> correction});
+
+class _CorrectionReview extends StatefulWidget {
+  const _CorrectionReview({
+    required this.restaurantId,
+    required this.kind,
+    required this.current,
+    this.draft,
+  });
+
+  final String restaurantId, kind;
+  final Map<String, dynamic> current;
+  final Map<String, dynamic>? draft;
+
+  @override
+  State<_CorrectionReview> createState() => _CorrectionReviewState();
+}
+
+class _CorrectionReviewState extends State<_CorrectionReview> {
+  final form = GlobalKey<FormState>();
+  late final draft = widget.draft?['correction'] as Map<String, dynamic>?;
+  late final latitude = TextEditingController(
+    text: draft?['latitude']?.toString(),
+  );
+  late final longitude = TextEditingController(
+    text: draft?['longitude']?.toString(),
+  );
+  late final hours = TextEditingController(text: draft?['hours'] as String?);
+  late final source = TextEditingController(
+    text: draft?['sourceUrl'] as String?,
+  );
+  late final reason = TextEditingController(
+    text: widget.draft?['reason'] as String?,
+  );
+  late String? sourceType = draft?['sourceType'] as String?;
+  late String? confidence = draft?['confidence'] as String?;
+  late String? availability = draft?['availability'] as String?;
+  late DateTime? checked = DateTime.tryParse(
+    draft?['checkedAt'] as String? ?? '',
+  );
+  bool verified = false;
+
+  @override
+  void dispose() {
+    for (final controller in [latitude, longitude, hours, source, reason]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  double? coordinate(String text) =>
+      text.contains('٬') ? null : double.tryParse(menuDigits(text).trim());
+
+  RestaurantCoordinates? get position => RestaurantCoordinates.parse(
+    coordinate(latitude.text),
+    coordinate(longitude.text),
+  );
+
+  void submit() {
+    final errors = form.currentState!.validateGranularly();
+    if (errors.isNotEmpty) {
+      Scrollable.ensureVisible(errors.first.context, alignment: .15);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    final change = (
+      reason: reason.text.trim(),
+      correction: <String, dynamic>{
+        'kind': widget.kind,
+        'restaurantId': widget.restaurantId,
+        'address': widget.current['address'],
+        'verified': true,
+        'sourceUrl': source.text.trim(),
+        'checkedAt': DateFormat('yyyy-MM-dd', 'en').format(checked!),
+        'sourceType': sourceType!,
+        'confidence': confidence!,
+        if (widget.kind == 'pin') ...{
+          'latitude': position!.latitude,
+          'longitude': position!.longitude,
+        },
+        if (widget.kind == 'hours') 'hours': hours.text.trim(),
+        if (widget.kind == 'availability') 'availability': availability!,
+      },
+    );
+    Navigator.pop(context, change);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final coordinateKeyboard = const TextInputType.numberWithOptions(
+      decimal: true,
+      signed: true,
+    );
+
+    String? requiredText(String? value) =>
+        (value?.trim().isNotEmpty ?? false) ? null : l.correctionRequired;
+
+    Widget select(
+      String label,
+      String? value,
+      Map<String, String> options,
+      ValueChanged<String?> changed,
+    ) => DropdownButtonFormField<String>(
+      decoration: InputDecoration(labelText: label),
+      initialValue: value,
+      isExpanded: true,
+      items: [
+        for (final entry in options.entries)
+          DropdownMenuItem(
+            value: entry.key,
+            child: Text(entry.value, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: changed,
+      validator: requiredText,
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l.correctionApplyVerified)),
+      body: SafeArea(
+        child: Form(
+          key: form,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainer,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    child: _Evidence(
+                      label: l.correctionCurrentListing,
+                      data: widget.current,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (widget.kind == 'pin') ...[
+                  TextFormField(
+                    controller: latitude,
+                    textDirection: TextDirection.ltr,
+                    keyboardType: coordinateKeyboard,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l.correctionLatitude,
+                    ),
+                    validator: (_) => position == null
+                        ? l.correctionInvalidCoordinates
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: longitude,
+                    textDirection: TextDirection.ltr,
+                    keyboardType: coordinateKeyboard,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l.correctionLongitude,
+                    ),
+                    validator: (_) => position == null
+                        ? l.correctionInvalidCoordinates
+                        : null,
+                  ),
+                ] else if (widget.kind == 'hours')
+                  TextFormField(
+                    controller: hours,
+                    maxLength: 400,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText: l.correctionUpdatedHours,
+                    ),
+                    validator: requiredText,
+                  )
+                else
+                  select(
+                    l.correctionOperatingStatus,
+                    availability,
+                    _availability(l),
+                    (value) => availability = value,
+                  ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: source,
+                  maxLength: 1000,
+                  keyboardType: TextInputType.url,
+                  textDirection: TextDirection.ltr,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: l.correctionEvidenceUrl,
+                  ),
+                  validator: (value) {
+                    final url = Uri.tryParse(value?.trim() ?? '');
+                    return url != null &&
+                            url.scheme == 'https' &&
+                            url.host.isNotEmpty &&
+                            url.userInfo.isEmpty
+                        ? null
+                        : l.correctionInvalidUrl;
+                  },
+                ),
+                const SizedBox(height: 12),
+                select(l.correctionSourceType, sourceType, {
+                  'official_locator': l.correctionSourceOfficial,
+                  'owner_details': l.correctionSourceOwner,
+                  'licensed_map': l.correctionSourceMap,
+                  'field_check': l.correctionSourceField,
+                }, (value) => sourceType = value),
+                const SizedBox(height: 12),
+                select(l.correctionConfidence, confidence, {
+                  'high': l.correctionConfidenceHigh,
+                  'medium': l.correctionConfidenceMedium,
+                }, (value) => confidence = value),
+                FormField<DateTime>(
+                  initialValue: checked,
+                  validator: (value) =>
+                      value == null ? l.correctionRequired : null,
+                  builder: (field) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_outlined),
+                    title: Text(l.correctionDateChecked),
+                    subtitle: field.errorText != null
+                        ? Text(
+                            field.errorText!,
+                            style: TextStyle(color: colors.error),
+                          )
+                        : checked == null
+                        ? null
+                        : Text(
+                            MaterialLocalizations.of(context)
+                                .formatMediumDate(checked!),
+                          ),
+                    onTap: () async {
+                      final now = DateTime.now().toUtc();
+                      final date = await showDatePicker(
+                        context: context,
+                        initialDate: checked,
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime(now.year, now.month, now.day),
+                      );
+                      if (mounted && date != null) {
+                        checked = date;
+                        field.didChange(date);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: reason,
+                  maxLength: 300,
+                  maxLines: 3,
+                  decoration: InputDecoration(labelText: l.modDecisionReason),
+                  validator: (value) => (value?.trim().length ?? 0) >= 3
+                      ? null
+                      : l.correctionReasonRequired,
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: verified,
+                  onChanged: (value) =>
+                      setState(() => verified = value ?? false),
+                  title: Text(l.correctionAttestation),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: verified ? submit : null,
+                  child: Text(l.correctionApplyVerified),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _DecisionReason extends StatefulWidget {

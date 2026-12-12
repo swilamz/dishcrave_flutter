@@ -315,22 +315,10 @@ class _SocialShellState extends State<SocialShell> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               if (i == 2)
-                                Container(
-                                  width: 47,
-                                  height: 30,
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: BrandIcon(
-                                    icon,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary,
-                                    size: 27,
-                                  ),
+                                BrandIcon(
+                                  icon,
+                                  color: Theme.of(context).colorScheme.tertiary,
+                                  size: 28,
                                 )
                               else if (i == 4 && activeBusiness != null)
                                 RestaurantLogo(
@@ -824,21 +812,18 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
                   padding: const EdgeInsets.symmetric(horizontal: 22),
                   child: Row(
                     children: [
-                      Flexible(child: _tab(context, l.forYou, false)),
-                      const SizedBox(width: 18),
-                      Flexible(child: _tab(context, l.following, true)),
-                      const Spacer(),
-                      SizedBox.square(
-                        dimension: 48,
-                        child: timeline?.newPostsAvailable == true
-                            ? IconButton(
-                                key: const ValueKey('feed-new-posts'),
-                                tooltip: l.feedNewPosts,
-                                onPressed: () => refresh(revealHead: true),
-                                icon: const BrandIcon(Icons.arrow_upward),
-                              )
-                            : null,
-                      ),
+                      Expanded(child: _tab(context, l.forYou, false)),
+                      Expanded(child: _tab(context, l.following, true)),
+                      if (timeline?.newPostsAvailable == true)
+                        SizedBox.square(
+                          dimension: 48,
+                          child: IconButton(
+                            key: const ValueKey('feed-new-posts'),
+                            tooltip: l.feedNewPosts,
+                            onPressed: () => refresh(revealHead: true),
+                            icon: const BrandIcon(Icons.arrow_upward),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -944,25 +929,41 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
       child: InkWell(
         key: ValueKey(following ? 'feed-following' : 'feed-for-you'),
         onTap: () => _select(following),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                width: 2,
-                color: selected ? palette.primary : Colors.transparent,
+        child: Column(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 45),
+              child: Center(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected
+                        ? (palette.brightness == Brightness.dark
+                              ? palette.onSurface
+                              : palette.primary)
+                        : palette.onSurfaceVariant,
+                  ),
+                ),
               ),
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: selected ? palette.primary : palette.onSurfaceVariant,
+            AnimatedFractionallySizedBox(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              widthFactor: selected ? .56 : 0,
+              child: Container(
+                height: 3,
+                decoration: BoxDecoration(
+                  color: palette.tertiary,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

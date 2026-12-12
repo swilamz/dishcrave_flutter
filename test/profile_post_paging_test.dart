@@ -57,11 +57,11 @@ void main() {
   test(
     'personal pages span business posts, including across a deleted cursor',
     () async {
-      final rows = <ProfilePostRow>[
+      final rows = <FilteredPostRow>[
         for (var n = 1; n <= 137; n++)
           (
             cursor: FeedCursor(n ~/ 2, 0, n.toString().padLeft(3, '0')),
-            personalPost: n > 71 || n % 3 == 0
+            post: n > 71 || n % 3 == 0
                 ? null
                 : _page(n.toString()).posts.single,
           ),
@@ -69,7 +69,7 @@ void main() {
       Future<PostGridPage> page(
         FeedDirection direction, [
         FeedCursor? boundary,
-      ]) => readPersonalProfilePage(
+      ]) => readFilteredPostPage(
         direction: direction,
         boundary: boundary,
         read: (after, count) async {
@@ -91,10 +91,7 @@ void main() {
       expect(first.posts, hasLength(24));
       expect(first.posts.first.id, '71');
       expect(first.hasMore, isTrue);
-      expect(
-        rows.singleWhere((row) => row.cursor == first.last).personalPost,
-        isNull,
-      );
+      expect(rows.singleWhere((row) => row.cursor == first.last).post, isNull);
       rows.removeWhere((row) => row.cursor == first.last);
       final second = await page(FeedDirection.older, first.last);
       expect(second.posts, hasLength(24));
@@ -119,14 +116,14 @@ void main() {
     'a batch cap gives an advancing cursor through business-only rows',
     () async {
       final cursors = <FeedCursor?>[];
-      final page = await readPersonalProfilePage(
+      final page = await readFilteredPostPage(
         direction: FeedDirection.older,
         read: (after, count) async {
           cursors.add(after);
           final next = after?.seconds ?? 400;
           return [
             for (var i = 1; i <= count; i++)
-              (cursor: FeedCursor(next - i, 0, 'business'), personalPost: null),
+              (cursor: FeedCursor(next - i, 0, 'business'), post: null),
           ];
         },
       );

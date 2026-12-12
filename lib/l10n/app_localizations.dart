@@ -350,6 +350,18 @@ abstract class AppLocalizations {
   /// **'Retry the rating summary'**
   String get reviewSummaryRetry;
 
+  /// No description provided for @reviewSummaryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer rating summary is unavailable.'**
+  String get reviewSummaryUnavailable;
+
+  /// No description provided for @itemNoCustomerReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'No customer reviews yet.'**
+  String get itemNoCustomerReviews;
+
   /// No description provided for @restaurantOwnStories.
   ///
   /// In en, this message translates to:
@@ -716,6 +728,168 @@ abstract class AppLocalizations {
   /// **'Approve suggestion'**
   String get correctionApprove;
 
+  /// No description provided for @correctionApplyVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply verified change'**
+  String get correctionApplyVerified;
+
+  /// No description provided for @correctionVerifiedApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified change applied'**
+  String get correctionVerifiedApplied;
+
+  /// No description provided for @correctionEditChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit verified change'**
+  String get correctionEditChange;
+
+  /// No description provided for @correctionCurrentListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Current branch details'**
+  String get correctionCurrentListing;
+
+  /// No description provided for @correctionLatitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude'**
+  String get correctionLatitude;
+
+  /// No description provided for @correctionLongitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude'**
+  String get correctionLongitude;
+
+  /// No description provided for @correctionUpdatedHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated opening hours'**
+  String get correctionUpdatedHours;
+
+  /// No description provided for @correctionOperatingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Operating status'**
+  String get correctionOperatingStatus;
+
+  /// No description provided for @correctionOperating.
+  ///
+  /// In en, this message translates to:
+  /// **'Operating'**
+  String get correctionOperating;
+
+  /// No description provided for @correctionTemporarilyClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporarily closed'**
+  String get correctionTemporarilyClosed;
+
+  /// No description provided for @correctionPermanentlyClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently closed'**
+  String get correctionPermanentlyClosed;
+
+  /// No description provided for @correctionEvidenceUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Public evidence link'**
+  String get correctionEvidenceUrl;
+
+  /// No description provided for @correctionSourceType.
+  ///
+  /// In en, this message translates to:
+  /// **'Source type'**
+  String get correctionSourceType;
+
+  /// No description provided for @correctionSourceOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Official branch locator'**
+  String get correctionSourceOfficial;
+
+  /// No description provided for @correctionSourceOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Business owner information'**
+  String get correctionSourceOwner;
+
+  /// No description provided for @correctionSourceMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Licensed map source'**
+  String get correctionSourceMap;
+
+  /// No description provided for @correctionSourceField.
+  ///
+  /// In en, this message translates to:
+  /// **'On-site verification'**
+  String get correctionSourceField;
+
+  /// No description provided for @correctionConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence confidence'**
+  String get correctionConfidence;
+
+  /// No description provided for @correctionConfidenceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get correctionConfidenceHigh;
+
+  /// No description provided for @correctionConfidenceMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get correctionConfidenceMedium;
+
+  /// No description provided for @correctionDateChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Date checked'**
+  String get correctionDateChecked;
+
+  /// No description provided for @correctionAttestation.
+  ///
+  /// In en, this message translates to:
+  /// **'I checked the source for this exact branch.'**
+  String get correctionAttestation;
+
+  /// No description provided for @correctionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete this field.'**
+  String get correctionRequired;
+
+  /// No description provided for @correctionReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason for the decision.'**
+  String get correctionReasonRequired;
+
+  /// No description provided for @correctionInvalidCoordinates.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid coordinates for the branch.'**
+  String get correctionInvalidCoordinates;
+
+  /// No description provided for @correctionInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a public HTTPS link.'**
+  String get correctionInvalidUrl;
+
+  /// No description provided for @correctionEvidenceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that the evidence and values match this branch.'**
+  String get correctionEvidenceInvalid;
+
   /// No description provided for @correctionReject.
   ///
   /// In en, this message translates to:
@@ -805,6 +979,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'System default'**
   String get system;
+
+  /// No description provided for @settingsAdminTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Administration'**
+  String get settingsAdminTools;
 
   /// No description provided for @preferences.
   ///
@@ -5611,6 +5791,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restaurant pins will appear as locations are verified.'**
   String get mapNoPins;
+
+  /// No description provided for @mapMatchesWithoutPins.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 match has no verified pin.} other{{count} matches have no verified pin.}}'**
+  String mapMatchesWithoutPins(int count);
 
   /// No description provided for @mapLoadingRestaurants.
   ///

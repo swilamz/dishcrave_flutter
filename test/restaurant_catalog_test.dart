@@ -16,8 +16,11 @@ RestaurantCatalog catalogFixture(List<String?> reads) => RestaurantCatalog((
   final rows = [
     for (var number = start; number < start + limit && number <= 200; number++)
       RestaurantProfileData(number.toString().padLeft(3, '0'), {
-        'name': number == 153 ? 'Harbor Café' : 'Listing $number',
+        'name': number == 153 || number == 193
+            ? 'Harbor Café'
+            : 'Listing $number',
         'nameAr': number == 153 ? 'مقهى الميناء' : '',
+        if (number == 193) 'branch': 'East Harbor',
         'verificationStatus': 'unclaimed',
       }),
   ];
@@ -80,6 +83,86 @@ void main() {
     expect(catalog.complete, isFalse);
   });
 
+  test('rapid search toggles cannot extend one automatic read burst', () async {
+    final reads = <String?>[];
+    final catalog = catalogFixture(reads);
+    addTearDown(catalog.dispose);
+    final finished = Completer<void>();
+    void toggleDuringBurst() {
+      if (!catalog.loading && !finished.isCompleted) {
+        finished.complete();
+      } else if (catalog.loading && catalog.rows != null) {
+        catalog.setSearching(false);
+        catalog.setSearching(true);
+      }
+    }
+
+    catalog.addListener(toggleDuringBurst);
+    catalog.setSearching(true);
+    await finished.future.timeout(const Duration(seconds: 2));
+    expect(reads, [null, '032', '064', '096']);
+    expect(catalog.complete, isFalse);
+    catalog.removeListener(toggleDuringBurst);
+    await catalog.loadMore();
+    expect(reads.last, '128');
+  });
+
+  test(
+    'retry resumes the last confirmed cursor after a late cache or error',
+    () async {
+      final reads = <String?>[];
+      final catalog = RestaurantCatalog((cursor, _) async {
+        reads.add(cursor);
+        final attempt = reads.length;
+        if (attempt == 2) throw StateError('offline');
+        return (
+          rows: [
+            RestaurantProfileData(attempt == 1 ? 'first' : 'second', {
+              'name': 'Cafe',
+            }),
+          ],
+          cached: attempt == 3,
+          next: attempt == 1 ? 'first' : null,
+        );
+      });
+      addTearDown(catalog.dispose);
+      await catalog.loadMore(batches: 2);
+      expect(catalog.failed, isTrue);
+      expect(catalog.rows!.map((row) => row.id), ['first']);
+      await catalog.refresh();
+      expect(catalog.cached, isTrue);
+      expect(catalog.complete, isFalse);
+      expect(catalog.rows!.map((row) => row.id), ['first']);
+      await catalog.refresh();
+      expect(catalog.complete, isTrue);
+      expect(catalog.cached, isFalse);
+      expect(catalog.failed, isFalse);
+      expect(catalog.rows!.map((row) => row.id), ['first', 'second']);
+      expect(reads, [null, 'first', 'first', 'first']);
+    },
+  );
+
+  test('cyclic cursor fails before merging its unconfirmed page', () async {
+    final reads = <String?>[];
+    final catalog = RestaurantCatalog((cursor, _) async {
+      reads.add(cursor);
+      final id = 'row${reads.length}';
+      return (
+        rows: [
+          RestaurantProfileData(id, {'name': id}),
+        ],
+        cached: false,
+        next: cursor == 'a' ? 'b' : 'a',
+      );
+    });
+    addTearDown(catalog.dispose);
+    await catalog.loadMore(batches: 4);
+    expect(reads, [null, 'a', 'b']);
+    expect(catalog.failed, isTrue);
+    expect(catalog.complete, isFalse);
+    expect(catalog.rows!.map((row) => row.id), ['row1', 'row2']);
+  });
+
   testWidgets('Arabic picker finds a match beyond its first page', (
     tester,
   ) async {
@@ -111,6 +194,40 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'picker continues explicitly beyond automatic coverage and labels the branch',
+    (tester) async {
+      final reads = <String?>[];
+      final catalog = catalogFixture(reads);
+      addTearDown(catalog.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: RestaurantPicker(catalog: catalog)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Harbor East');
+      // Local filtering is immediate; no stale first-page rows remain tappable.
+      await tester.pump();
+      expect(find.text('Listing 1'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 221));
+      await tester.pumpAndSettle();
+      expect(reads, [null, '032', '064', '096', '128']);
+      expect(find.text('East Harbor'), findsNothing);
+      final l = AppLocalizations.of(tester.element(find.byType(Scaffold)));
+      expect(find.text(l.placesSearchPartial), findsOneWidget);
+      await tester.tap(find.text(l.placesMore));
+      await tester.pumpAndSettle();
+      expect(catalog.complete, isTrue);
+      expect(reads, [null, '032', '064', '096', '128', '160', '192']);
+      expect(find.byKey(const ValueKey('193')), findsOneWidget);
+      expect(find.text('East Harbor'), findsOneWidget);
+      expect(find.text(l.placesSearchPartial), findsNothing);
+    },
+  );
 
   test(
     'catalog uses document boundaries and keeps partial coverage explicit',
@@ -231,6 +348,52 @@ void main() {
         restaurantSearchScore(restaurant, 'harbor café')!,
         greaterThan(restaurantSearchScore(incidental, 'harbor café')!),
       );
+    },
+  );
+
+  test(
+    'normalization handles Arabic digits, hamza, formatting and Latin accents',
+    () {
+      expect(normalizeRestaurantSearch('شَارِع فُؤاد ١٢'), 'شارع فواد 12');
+      expect(normalizeRestaurantSearch('شارع فواد ۱۲'), 'شارع فواد 12');
+      expect(
+        normalizeRestaurantSearch('Bruxie’s · De\u0301lices'),
+        'bruxies delices',
+      );
+      expect(normalizeRestaurantSearch('مَـق\u200fهَى'), 'مقهي');
+    },
+  );
+
+  test(
+    'exact branch identity outranks incidental address and menu matches',
+    () {
+      final branch = RestaurantProfileData('san-stefano', {
+        'name': 'Harbor Café',
+        'nameAr': 'مقهى الميناء · سان ستيفانو',
+        'brand': 'Harbor Café',
+        'branch': 'San Stefano',
+      });
+      final other = RestaurantProfileData('raml', {
+        'name': 'Harbor Café',
+        'nameAr': 'مقهى الميناء · محطة الرمل',
+        'brand': 'Harbor Café',
+        'branch': 'Raml Station',
+        'address': 'Near San Stefano',
+        'addressAr': 'قرب سان ستيفانو',
+      });
+      for (final query in [
+        'Harbor Cafe San Stefano',
+        'Harbor سان ستيفانو',
+        'سان ستيفانو',
+      ]) {
+        expect(
+          restaurantSearchScore(branch, query)!,
+          greaterThan(restaurantSearchScore(other, query)!),
+          reason: query,
+        );
+      }
+      expect(restaurantMatches(branch, 'Harbor Raml'), isFalse);
+      expect(restaurantMatches(branch, 'or'), isFalse);
     },
   );
 

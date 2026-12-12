@@ -1,6 +1,6 @@
 import { getWaitlistTarget, SITE_CONFIG } from './config.js?v=cf1';
-import { BUSINESS_ROLES, EGYPT_CITIES, TRANSLATIONS } from './i18n.js?v=cf4';
-import { withTurnstile } from './turnstile.js?v=cf2';
+import { BUSINESS_ROLES, EGYPT_CITIES, TRANSLATIONS } from './i18n.js?v=cf5';
+import { warmTurnstile, withTurnstile } from './turnstile.js?v=cf3';
 
 const LOCALE_KEY = 'dishcrave.website.locale';
 let currentLocale = getInitialLocale();
@@ -225,6 +225,10 @@ function applyTranslations() {
 
 const pendingConsumerEmails = new Set();
 const acknowledgedConsumerEmails = new Map();
+
+function prepareSignupForm(form) {
+  if (waitlistTarget) form.addEventListener('focusin', warmTurnstile, { once: true });
+}
 let pendingProfileToken;
 function setupConsumerForm({ formId, emailId, honeypotId, submitId, statusId, followupId, source }) {
   const form = document.getElementById(formId);
@@ -236,6 +240,7 @@ function setupConsumerForm({ formId, emailId, honeypotId, submitId, statusId, fo
   const statusEl = document.getElementById(statusId);
   const followupEl = followupId ? document.getElementById(followupId) : null;
   let inFlight = false;
+  prepareSignupForm(form);
   setSubmissionState(form, submitBtn, resendBtn, null);
   emailInput.addEventListener('blur', () => {
     if (!inFlight && emailInput.value.trim() && !isValidEmail(emailInput.value)) {
@@ -266,7 +271,7 @@ function setupConsumerForm({ formId, emailId, honeypotId, submitId, statusId, fo
     if (pendingConsumerEmails.has(emailKey)) return;
     const acknowledgement = acknowledgedConsumerEmails.get(emailKey);
     if (!resend && acknowledgement && Date.now() - acknowledgement.at < 60000) {
-      setBanner(statusEl, 'success', acknowledgement.message);
+      setBanner(statusEl, 'success', 'alreadyJoined');
       return;
     }
     pendingConsumerEmails.add(emailKey);
@@ -288,9 +293,10 @@ function setupConsumerForm({ formId, emailId, honeypotId, submitId, statusId, fo
         source,
       }, statusEl);
 
-      const message = acceptedMessage(result, resend ? 'resendSuccess' : 'consumerSuccess');
+      const message = result.alreadyJoined ? 'alreadyJoined'
+        : acceptedMessage(result, resend ? 'resendSuccess' : 'consumerSuccess');
       if (!resend) {
-        const entry = { at: Date.now(), message };
+        const entry = { at: Date.now() };
         acknowledgedConsumerEmails.set(emailKey, entry);
         setTimeout(() => {
           if (acknowledgedConsumerEmails.get(emailKey) === entry) acknowledgedConsumerEmails.delete(emailKey);
@@ -371,6 +377,7 @@ function setupBusinessForm() {
   const statusEl = document.getElementById('biz-status');
   const emailInput = document.getElementById('biz-email');
   let inFlight = false;
+  prepareSignupForm(form);
   setSubmissionState(form, submitBtn, resendBtn, null);
   emailInput.addEventListener('blur', () => {
     if (!inFlight && emailInput.value.trim() && !isValidEmail(emailInput.value)) {
@@ -447,6 +454,10 @@ function setupBusinessForm() {
       const result = await postProtected(form, resend ? 'waitlist_resend' : 'waitlist_business',
         resend ? '/api/waitlist/resend' : '/api/waitlist/business',
         resend ? { email, type: 'business' } : payload, statusEl);
+      if (result.alreadyJoined) {
+        setBanner(statusEl, 'success', 'alreadyJoined');
+        return;
+      }
       if (!resend && emailInput.value.trim() === email) form.reset();
       setBanner(statusEl, 'success', acceptedMessage(result, resend ? 'resendSuccess' : 'businessSuccess'));
     } catch (error) {

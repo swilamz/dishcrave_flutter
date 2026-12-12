@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dishcrave_flutter/app_preferences.dart';
 import 'package:dishcrave_flutter/cloud_social.dart';
+import 'package:dishcrave_flutter/feed_timeline.dart';
+import 'package:dishcrave_flutter/firestore_posts.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/restaurant_media_viewer.dart';
 import 'package:dishcrave_flutter/restaurant_profile_repository.dart';
@@ -40,13 +42,16 @@ class _Store extends SocialStore {
 class _Repository implements RestaurantProfileRepository {
   final rows = StreamController<RestaurantProfileData?>.broadcast();
   final saves = StreamController<bool>.broadcast();
+  final storyUpdates = StreamController<List<FoodPost>>.broadcast();
   int listeners = 0, savesSent = 0;
   int authoredPostQueries = 0;
+  final mentionBoundaries = <FeedCursor?>[];
   final metrics = <String>[];
   bool failSave = false, failMetric = false;
   Completer<void>? pendingSave;
   List<RestaurantFeedback> feedbackRows = [];
   List<FoodPost> postRows = [];
+  List<FoodPost> restaurantPosts = [];
   bool failReviews = false, failMentions = false;
   @override
   Stream<RestaurantProfileData?> restaurant(String id) {
@@ -61,15 +66,65 @@ class _Repository implements RestaurantProfileRepository {
       ? Stream.error(StateError('offline'))
       : Stream.value(feedbackRows.take(limit).toList());
   @override
-  Stream<List<FoodPost>> authoredPosts(String id, int limit) {
-    authoredPostQueries++;
-    return Stream.value([]);
-  }
+  Stream<List<FoodPost>> authoredPosts(String id, int limit) =>
+      Stream.value(restaurantPosts.take(limit).toList());
 
   @override
   Stream<List<FoodPost>> mentions(String id, int limit) => failMentions
       ? Stream.error(StateError('offline'))
       : Stream.value(postRows.take(limit).toList());
+
+  @override
+  Future<PostGridPage> storyPage(
+    String restaurantId, {
+    required bool authored,
+    required FeedDirection direction,
+    FeedCursor? boundary,
+  }) async {
+    if (authored) {
+      authoredPostQueries++;
+    } else {
+      mentionBoundaries.add(boundary);
+      if (failMentions) throw StateError('offline');
+    }
+    final older = direction == FeedDirection.older;
+    final rows = [
+      for (final post in authored ? restaurantPosts : postRows)
+        (
+          cursor: FeedCursor(
+            (post.createdAt?.millisecondsSinceEpoch ?? 0) ~/ 1000,
+            0,
+            post.id,
+          ),
+          post: authored || post.authorRestaurantId == null ? post : null,
+        ),
+    ]..sort((a, b) => a.cursor.compareTo(b.cursor));
+    return readFilteredPostPage(
+      direction: direction,
+      boundary: boundary,
+      pageSize: 6,
+      batchSize: 12,
+      read: (after, limit) async => (older ? rows.reversed : rows)
+          .where(
+            (row) =>
+                after == null ||
+                (older
+                    ? row.cursor.compareTo(after) < 0
+                    : row.cursor.compareTo(after) > 0),
+          )
+          .take(limit)
+          .toList(),
+    );
+  }
+
+  @override
+  Stream<List<FoodPost>> watchStories(
+    String restaurantId,
+    List<String> ids, {
+    required bool authored,
+  }) => storyUpdates.stream.map(
+    (posts) => posts.where((post) => ids.contains(post.id)).toList(),
+  );
   @override
   Future<void> save(String id, String uid, bool selected) async {
     savesSent++;
@@ -87,6 +142,7 @@ class _Repository implements RestaurantProfileRepository {
   Future<void> close() async {
     await rows.close();
     await saves.close();
+    await storyUpdates.close();
   }
 }
 
@@ -721,6 +777,60 @@ void main() {
     expect(routes, ['post']);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('customer mentions page by cursor and reflect server deletions', (
+    tester,
+  ) async {
+    final repo = _Repository(), store = _Store();
+    final timestamp = DateTime.now().subtract(const Duration(hours: 1));
+    FoodPost story(String id, {bool business = false}) => FoodPost(
+      id: id,
+      author: 'mona',
+      authorName: 'Mona',
+      authorRestaurantId: business ? 'restaurant' : null,
+      businessRestaurantId: 'restaurant',
+      caption: 'Coffee story $id',
+      category: 'Coffee',
+      media: 'assets/food/coffee.jpg',
+      createdAt: timestamp,
+    );
+    final business = story('business', business: true);
+    repo.postRows = [business, for (var i = 8; i > 0; i--) story('$i')];
+    repo.restaurantPosts = [business];
+    await _mount(tester, repo, store);
+    final l = AppLocalizations.of(
+      tester.element(find.byType(RestaurantProfileScreen)),
+    );
+    expect(repo.mentionBoundaries, [null]);
+    await _reach(tester, find.text('Coffee story 8'));
+    expect(find.text('Coffee story business'), findsNothing);
+    final more = find.text(l.rpMorePosts);
+    await _reach(tester, more);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(repo.mentionBoundaries.last?.id, '3');
+    final secondPage = find.text('Coffee story 2');
+    await _reach(tester, secondPage);
+    expect(find.text('Coffee story 1'), findsOneWidget);
+    repo.postRows.removeWhere((row) => row.id == '2');
+    repo.storyUpdates.add(repo.postRows);
+    await tester.pumpAndSettle();
+    expect(secondPage, findsNothing);
+    final previous = find.byTooltip(
+      MaterialLocalizations.of(
+        tester.element(find.byType(RestaurantProfileScreen)),
+      ).previousPageTooltip,
+    );
+    await _reach(tester, previous);
+    await tester.tap(previous);
+    await tester.pumpAndSettle();
+    expect(repo.mentionBoundaries.last?.id, '2');
+    await _reach(tester, find.text('Coffee story 8'));
+    // The branded post has its own grid below customer content.
+    await _reach(tester, find.byKey(const ValueKey('grid-business')));
+    expect(find.text(l.restaurantOwnStories), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('photo grid opens selected photo and handles an empty gallery', (
     tester,
   ) async {

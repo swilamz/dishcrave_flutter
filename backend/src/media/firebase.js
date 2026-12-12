@@ -4,6 +4,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { readFile } from 'node:fs/promises';
 import { MediaError } from './config.js';
 import { itemReviewService } from './item_reviews.js';
+import { customerReviewSummary } from './review_summary.js';
 import { socialServices } from './social.js';
 import { assertEditable } from './post_permissions.js';
 import { initialEngagement, postEngagementServices } from './post_engagement.js';
@@ -93,6 +94,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
     resolveUser,
     accountClosureWorkerContext: { db: firestore, auth },
     itemReview: itemReviewService(firestore),
+    reviewSummary: (restaurantId, itemId) => customerReviewSummary(firestore, restaurantId, itemId),
     engagement: postEngagementServices(firestore),
     moderationReports: moderationReportService(firestore, { resolveUser }),
     moderationCases: moderationCases(firestore),

@@ -97,7 +97,12 @@ export function moderationEvidence(type, data) {
       return {
         name: excerpt(data.name, 120),
         text: excerpt(data.description, 1200),
-        address: excerpt(data.address, 400),
+        address: excerpt(typeof data.address === 'string' && data.address.trim() ? data.address.trim() : data.location, 400),
+        hours: excerpt(data.hours, 400),
+        ...(Number.isFinite(data.latitude) && Number.isFinite(data.longitude)
+          ? { latitude: data.latitude, longitude: data.longitude } : {}),
+        ...(['operating', 'temporarily_closed', 'permanently_closed'].includes(data.restaurantAvailability)
+          ? { restaurantAvailability: data.restaurantAvailability } : {}),
       };
     default:
       return {

@@ -127,6 +127,24 @@ test('provider acceptance stores only sanitized metadata and sends escaped bilin
   assert.equal((await quota()).day_attempts, 1);
 });
 
+test('immediate delivery claims only its own job and shares the scheduled drain lease', async () => {
+  const backlog = await seed('a-backlog');
+  const fresh = await seed('z-fresh');
+  const keys = [];
+  const provider = async (_url, request) => {
+    keys.push(request.headers['Idempotency-Key']);
+    return reply({id: 'fixture-provider-id'});
+  };
+  const immediate = jobId => drainOutbox(env, {now: () => now, fetchImpl: provider, jobId});
+  await Promise.all([immediate(fresh.id), immediate(fresh.id)]);
+  assert.equal((await job(backlog.id)).status, 'queued');
+  assert.equal((await job(fresh.id)).status, 'sent');
+  await run(provider);
+  const concurrent = await seed('concurrent');
+  await Promise.all([run(provider), immediate(concurrent.id)]);
+  assert.deepEqual(keys, [fresh, backlog, concurrent].map(({id}) => `dishcrave-waitlist/${id}`));
+});
+
 test('does not follow a provider redirect or mark it accepted', async () => {
   const { id } = await seed('redirect');
   const summary = await run(async (_url, request) => {

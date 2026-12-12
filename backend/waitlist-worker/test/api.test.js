@@ -151,9 +151,57 @@ test('valid signup creates subscriber, consent, hashed tokens and outbox atomica
   assert.ok(secrets.every(value => !JSON.stringify({tokens, job}).includes(value)));
 });
 
+test('signup starts background delivery before the cron and duplicate submissions do not schedule it', {timeout: 5000}, async (t) => {
+  const providerReply = Promise.withResolvers();
+  const background = [];
+  const deliveries = [];
+  const env = {
+    ...config, DB: db, REQUEST_LIMITER: {limit: async () => ({success: true})},
+    WAITLIST_EMAIL_FROM: 'Dishcrave <hello@dishcrave.example>', RESEND_API_KEY: 'fixture-only',
+  };
+  t.mock.method(globalThis, 'fetch', async (url, request) => {
+    if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      return Response.json({
+        success: true, action: 'waitlist_consumer', hostname: 'dishcrave.example',
+        challenge_ts: new Date().toISOString(),
+      });
+    }
+    assert.equal(url, 'https://api.resend.com/emails');
+    deliveries.push(JSON.parse(request.body).to);
+    return providerReply.promise;
+  });
+  const submit = data => worker.fetch(new Request(at('consumer'), {
+    method: 'POST',
+    headers: {Origin: origin, 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.10'},
+    body: JSON.stringify({...data, turnstileToken: 'fixture'}),
+  }), env, {waitUntil: promise => background.push(promise)});
+
+  try {
+    const response = await submit(consumer);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.emailStatus, 'queued');
+    assert.equal('queuedJobId' in body, false);
+    assert.equal(background.length, 1);
+  } finally {
+    providerReply.resolve(Response.json({id: 'fixture-immediate-delivery'}));
+    await Promise.all(background);
+  }
+  assert.deepEqual(deliveries, [[email]]);
+  const [job] = await rows('waitlist_email_outbox');
+  assert.equal(job.status, 'sent');
+  assert.equal(job.provider_id, 'fixture-immediate-delivery');
+
+  assert.equal((await submit(consumer)).status, 200);
+  assert.equal((await submit({...consumer, email: 'bot@example.test', honeypot: 'filled'})).status, 200);
+  assert.equal(background.length, 1);
+  assert.equal((await rows('waitlist_email_outbox')).length, 1);
+});
+
 test('different consumer and restaurant signups preserve contact fields, aliases and scope', async () => {
   assert.equal((await enroll()).status, 200);
-  const accepted = await enroll('business', {...business, restaurantName: "'; DROP TABLE waitlist_subscribers; --"});
+  const accepted = await enroll('business', {...business, email: 'restaurant@example.test',
+    restaurantName: "'; DROP TABLE waitlist_subscribers; --"});
   assert.deepEqual(await accepted.json(), {accepted: true, confirmationRequired: true, emailStatus: 'delayed'});
   assert.equal((await rows('waitlist_subscribers')).length, 2);
   const row = await subscriber('business');
@@ -172,18 +220,39 @@ test('different consumer and restaurant signups preserve contact fields, aliases
   assert.equal((await subscriber('business')).marketing_consent, 1);
 });
 
-test('duplicate, concurrent and bot-triggered requests all preserve the same public shape', async () => {
-  const results = await Promise.all([enroll(), enroll(), enroll()]);
+test('concurrent signup across both forms creates one record and reports duplicate emails', async () => {
+  const results = await Promise.all([enroll(), enroll(), enroll('business')]);
   assert.ok(results.every(result => result.status === 200));
   const accepted = await Promise.all(results.map(result => result.json()));
+  const duplicates = accepted.filter(item => item.alreadyJoined);
+  assert.equal(duplicates.length, 2);
+  for (const item of duplicates) assert.deepEqual(item, {
+    accepted: true, confirmationRequired: true, alreadyJoined: true,
+  });
   const bot = await (await enroll('consumer', {...consumer, email: 'discard@example.test', honeypot: 'filled'})).json();
-  assert.deepEqual(Object.keys(bot).sort(), Object.keys(accepted[0]).sort());
-  assert.ok([...accepted, bot].every(item => item.confirmationRequired &&
-    item.accepted && /^[a-f0-9]{64}$/.test(item.followUpToken)));
-  assert.equal(new Set(accepted.map(item => item.followUpToken)).size, 3);
+  assert.equal(bot.alreadyJoined, undefined);
+  assert.match(bot.followUpToken, /^[a-f0-9]{64}$/);
   assert.equal((await rows('waitlist_subscribers')).length, 1);
   assert.equal((await rows('waitlist_email_outbox')).length, 1);
-  assert.equal((await rows('waitlist_tokens')).length, 3);
+});
+
+test('duplicate signup never requeues mail after cooldown, but resend works from either form', async () => {
+  await enroll('business');
+  const original = await subscriber('business');
+  await db.batch([
+    db.prepare("UPDATE waitlist_email_outbox SET status = 'sent' WHERE id = ?").bind(original.confirmation_job_id),
+    db.prepare('UPDATE waitlist_subscribers SET confirmation_queued_at = ?').bind(Date.now() - 16 * 60_000),
+  ]);
+  assert.equal((await (await enroll()).json()).alreadyJoined, true);
+  assert.equal((await (await enroll('business')).json()).alreadyJoined, true);
+  assert.equal((await rows('waitlist_email_outbox')).length, 1);
+
+  const response = await resend();
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).alreadyJoined, undefined);
+  const jobs = await rows('waitlist_email_outbox');
+  assert.equal(jobs.length, 2);
+  assert.equal(jobs.find(job => job.status === 'queued').subscriber_id, original.id);
 });
 
 test('malformed, oversized, non-JSON and disallowed requests never touch subscribers', async () => {
@@ -264,7 +333,7 @@ test('confirmation tokens cannot be reassigned to another subscriber', async () 
 
 test('follow-up tokens are short-lived, isolated, indistinguishable and one-time', async () => {
   const {followUpToken} = await (await enroll()).json();
-  const {followUpToken: dummy} = await (await enroll()).json();
+  const {followUpToken: dummy} = await (await enroll('consumer', {...consumer, honeypot: 'filled'})).json();
   const update = (token, city) => post('consumer/profile', {followUpToken: token, city});
   assert.deepEqual(await (await update(dummy, 'Ignored')).json(), {updated: true});
   assert.deepEqual(await (await update(followUpToken, 'Alexandria')).json(), {updated: true});

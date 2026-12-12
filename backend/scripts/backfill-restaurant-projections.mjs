@@ -1,25 +1,41 @@
-import { deleteApp, initializeApp } from 'firebase-admin/app';
+import 'dotenv/config';
+import { deleteApp, getApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { firebaseServices } from '../src/media/firebase.js';
 import { backfillRestaurantProjections } from '../src/media/restaurant_projection.js';
 
 const [projectId, option, extra] = process.argv.slice(2);
 const localEmulator = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
-if (!/^demo-dishcrave(?:-[a-z0-9]+)*$/.test(projectId ?? '') ||
-    !localEmulator.test(process.env.FIRESTORE_EMULATOR_HOST ?? '') ||
-    (option !== undefined && option !== '--apply') || extra !== undefined) {
-  throw new Error('Use a loopback Firestore emulator and pass its demo-dishcrave project ID, followed by optional --apply.');
+const emulator = /^demo-dishcrave(?:-[a-z0-9]+)*$/.test(projectId ?? '') &&
+  localEmulator.test(process.env.FIRESTORE_EMULATOR_HOST ?? '');
+const live = projectId === 'dishcrave-app' && process.env.FIREBASE_PROJECT_ID === projectId &&
+  !process.env.FIRESTORE_EMULATOR_HOST && !process.env.FIREBASE_AUTH_EMULATOR_HOST;
+if ((!emulator && !live) || (option !== undefined && option !== '--apply') || extra !== undefined) {
+  throw new Error('Pass the loopback emulator project ID, or dishcrave-app with matching live Firebase credentials. Add --apply only for an authorized repair.');
 }
 
 const apply = option === '--apply';
-const app = initializeApp({ projectId });
+let app;
 try {
-  const db = getFirestore(app);
-  let after;
-  do {
-    const page = await backfillRestaurantProjections(db, { apply, after });
-    process.stdout.write(`${JSON.stringify({ projectId, mode: apply ? 'apply' : 'dry-run', ...page })}\n`);
-    after = page.next;
-  } while (after !== null);
+  let db;
+  if (emulator) {
+    app = initializeApp({ projectId });
+    db = getFirestore(app);
+  } else {
+    db = (await firebaseServices()).social.db;
+    app = getApp('local-media');
+  }
+  for (const orphansOnly of [false, true]) {
+    let after;
+    do {
+      const page = await backfillRestaurantProjections(db, { apply, after, orphansOnly });
+      process.stdout.write(`${JSON.stringify({
+        projectId, scope: orphansOnly ? 'orphans' : 'canonical',
+        mode: apply ? 'apply' : 'dry-run', ...page,
+      })}\n`);
+      after = page.next;
+    } while (after !== null);
+  }
 } finally {
-  await deleteApp(app);
+  if (app) await deleteApp(app);
 }

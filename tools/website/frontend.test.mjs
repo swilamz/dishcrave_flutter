@@ -121,7 +121,9 @@ test('confirmation and unsubscribe links never mutate just by rendering',async()
     let scrubbed;
     const listeners = {};
     const window = {location:{href}, addEventListener(type, handler) { listeners[type] = handler; }};
-    const document={documentElement:{},getElementById:element};
+    const hints = [];
+    const document={documentElement:{},getElementById:element,createElement:()=>({}),
+      head:{append(hint){hints.push(hint)}}};
     const ctx=vm.createContext({
       URLSearchParams,AbortController,setTimeout,clearTimeout,URL,navigator:{language:'en'},
       localStorage:{getItem:()=>null,setItem(){}},
@@ -137,6 +139,9 @@ test('confirmation and unsubscribe links never mutate just by rendering',async()
     });
     vm.runInContext(tokenPage+'\n'+source,ctx);
     assert.equal(calls.length,0,`${page} must require a human action`);
+    assert.deepEqual(hints, page === 'confirm' ? [
+      {rel:'preconnect', href:'http://127.0.0.1:8787', crossOrigin:'anonymous'},
+    ] : []);
     assert.equal(scrubbed,`http://localhost/${page}/?lang=${locale}`);
     assert.equal(document.documentElement.dir,locale==='ar'?'rtl':'ltr');
     const consent = element('token-consent');

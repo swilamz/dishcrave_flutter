@@ -8,6 +8,77 @@ import 'package:http/testing.dart';
 import 'package:dishcrave_flutter/local_media_client.dart';
 
 void main() {
+  test('customer rating requests return validated totals for a restaurant and menu item', () async {
+    final requests = <http.Request>[];
+    final client = LocalMediaClient(
+      baseUrl: 'https://media.example.test',
+      userId: () => 'alice',
+      token: () async => 'fixture-token',
+      client: MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          requests.length == 1
+              ? '{"count":121,"average":4}'
+              : '{"count":0,"average":null}',
+          200,
+        );
+      }),
+    );
+    expect(await client.customerReviewSummary('cafe', expectedUid: 'alice'), (
+      count: 121,
+      average: 4.0,
+    ));
+    expect(
+      await client.customerReviewSummary(
+        'cafe',
+        itemId: 'coffee',
+        expectedUid: 'alice',
+      ),
+      (count: 0, average: null),
+    );
+    expect(requests.map((r) => r.url.path), [
+      '/v1/business/restaurants/cafe/review-summary',
+      '/v1/business/restaurants/cafe/items/coffee/review-summary',
+    ]);
+    for (final request in requests) {
+      expect(request.method, 'GET');
+      expect(request.body, isEmpty);
+      expect(request.headers['Authorization'], 'Bearer fixture-token');
+      expect(request.followRedirects, isFalse);
+    }
+  });
+
+  test('customer ratings reject malformed totals and responses from a previous account', () async {
+    var uid = 'alice';
+    final started = Completer<void>();
+    final delayed = Completer<http.Response>();
+    var requests = 0;
+    final client = LocalMediaClient(
+      baseUrl: 'https://media.example.test',
+      userId: () => uid,
+      token: () async => 'fixture-token',
+      client: MockClient((_) async {
+        if (++requests == 1) {
+          return http.Response('{"count":1,"average":6}', 200);
+        }
+        started.complete();
+        return delayed.future;
+      }),
+    );
+    await expectLater(
+      client.customerReviewSummary('cafe', expectedUid: uid),
+      throwsA(isA<MediaFailure>()),
+    );
+    final pending = expectLater(
+      client.customerReviewSummary('cafe', expectedUid: uid),
+      throwsA(isA<MediaFailure>()),
+    );
+    await started.future;
+    uid = 'bob';
+    delayed.complete(http.Response('{"count":1,"average":4}', 200));
+    await pending;
+  });
+
   test('duplicate image consumers share one cancellable request', () async {
     final httpClient = _HeldImageClient();
     final client = LocalMediaClient(

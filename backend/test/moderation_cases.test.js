@@ -183,7 +183,9 @@ test('restaurant corrections are private, idempotent and decided by an independe
     services.moderationCases.decide(independent, id, decision),
     services.moderationCases.decide(independent, id, input('reject_correction', 'correction-rejection')),
   ]);
-  assert.equal(outcomes.filter(option => option.status === 'fulfilled').length, 1);
+  const failures = outcomes.filter(option => option.status === 'rejected');
+  assert.equal(outcomes.filter(option => option.status === 'fulfilled').length, 1,
+    failures.map(({ reason }) => reason.message).join(' | '));
   assert.equal(outcomes.find(option => option.status === 'rejected').reason.status, 409);
   const result = await services.moderationCases.detail(independent, id);
   const approved = result.status === 'resolved';

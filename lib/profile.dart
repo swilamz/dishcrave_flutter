@@ -803,6 +803,46 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 class DishcraveSettings extends StatelessWidget {
   const DishcraveSettings({super.key});
 
+  String _modeLabel(ThemeMode mode, AppLocalizations l) => switch (mode) {
+    ThemeMode.light => l.light,
+    ThemeMode.dark => l.dark,
+    ThemeMode.system => l.system,
+  };
+
+  void _pick<T>(
+    BuildContext context,
+    Map<T, String> options,
+    T current,
+    ValueChanged<T> onSelect,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final option in options.entries)
+              ListTile(
+                title: Text(option.value),
+                trailing: current == option.key
+                    ? Icon(
+                        Icons.check,
+                        color: Theme.of(sheet).colorScheme.onSurface,
+                      )
+                    : null,
+                onTap: () {
+                  onSelect(option.key);
+                  Navigator.pop(sheet);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = SocialScope.of(context);
@@ -810,71 +850,31 @@ class DishcraveSettings extends StatelessWidget {
     final closure = AccountClosureAccess.maybeOf(context);
     final l = AppLocalizations.of(context);
     final uid = store.profileUserId;
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).settings)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+    final colors = Theme.of(context).colorScheme;
+    final remote = store.remotePosts;
+    final iconColor = colors.brightness == Brightness.dark
+        ? Color.lerp(colors.primary, colors.onPrimary, .64)!
+        : colors.primary;
+    final preferences = AppPreferences.instance;
+    final modes = {
+      for (final mode in ThemeMode.values) mode: _modeLabel(mode, l),
+    };
+    const languages = {'en': 'English', 'ar': 'العربية'};
+
+    final sections = <Widget>[
+      _SettingsSection(
+        title: l.account,
         children: [
-          FutureBuilder<IdTokenResult>(
-            future: store.cloudSocial == null
-                ? null
-                : FirebaseAuth.instance.currentUser?.getIdTokenResult(true),
-            builder: (context, snapshot) {
-              final claims = snapshot.data?.claims;
-              final l = AppLocalizations.of(context);
-              final remote = store.remotePosts;
-              final uid = store.profileUserId;
-              return Column(
-                children: [
-                  if (claims?['admin'] == true)
-                    ListTile(
-                      leading: const BrandIcon(Icons.verified_user_outlined),
-                      title: Text(l.bizAdmin),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const BusinessAdminScreen(),
-                        ),
-                      ),
-                    ),
-                  if (remote != null &&
-                      uid != null &&
-                      snapshot.data?.token != null &&
-                      (claims?['moderator'] == true ||
-                          claims?['admin'] == true))
-                    ListTile(
-                      leading: const BrandIcon(Icons.flag_outlined),
-                      title: Text(l.modQueue),
-                      onTap: () => Navigator.push<void>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ModerationConsole(
-                            media: remote.media,
-                            viewerUid: uid,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          if (store.profileUserId case final uid?
-              when store.cloudSocial != null)
-            ListTile(
-              leading: const BrandIcon(Icons.block_outlined),
-              title: Text(AppLocalizations.of(context).safetyBlockedAccounts),
-              onTap: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => BlockedAccountsScreen(viewerUid: uid),
-                ),
-              ),
-            ),
-          if (!business)
-            ListTile(
-              leading: const BrandIcon(Icons.person_outline),
-              title: Text(AppLocalizations.of(context).editProfile),
+          if (business)
+            _SettingsRow(
+              icon: Icons.business_center_outlined,
+              title: l.ownerAccountHint,
+            )
+          else
+            _SettingsRow(
+              icon: Icons.person_outline,
+              title: l.editProfile,
+              detail: l.accountInfo,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(
@@ -882,93 +882,33 @@ class DishcraveSettings extends StatelessWidget {
                 ),
               ),
             ),
-
-          Text(
-            AppLocalizations.of(context).preferences,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          ListTile(
-            leading: const BrandIcon(Icons.language),
-            title: Text(AppLocalizations.of(context).language),
-            subtitle: Text(
-              Localizations.localeOf(context).languageCode == 'ar'
-                  ? 'العربية'
-                  : 'English',
-            ),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              builder: (c) => SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final lang in ['en', 'ar'])
-                      ListTile(
-                        title: Text(lang == 'en' ? 'English' : 'العربية'),
-                        trailing:
-                            AppPreferences.instance.locale.languageCode == lang
-                            ? const BrandIcon(Icons.check)
-                            : null,
-                        onTap: () {
-                          AppPreferences.instance.setLocale(lang);
-                          Navigator.pop(c);
-                        },
-                      ),
-                  ],
-                ),
-              ),
+        ],
+      ),
+      _SettingsSection(
+        title: l.preferences,
+        children: [
+          _SettingsRow(
+            icon: Icons.language,
+            title: l.language,
+            detail: languages[Localizations.localeOf(context).languageCode],
+            onTap: () => _pick(
+              context,
+              languages,
+              preferences.locale.languageCode,
+              preferences.setLocale,
             ),
           ),
-          ListTile(
-            leading: const BrandIcon(Icons.contrast),
-            title: Text(AppLocalizations.of(context).appearance),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              builder: (c) => SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final mode in ThemeMode.values)
-                      ListTile(
-                        title: Text(switch (mode) {
-                          ThemeMode.light => AppLocalizations.of(c).light,
-                          ThemeMode.dark => AppLocalizations.of(c).dark,
-                          ThemeMode.system => AppLocalizations.of(c).system,
-                        }),
-                        trailing: AppPreferences.instance.mode == mode
-                            ? const BrandIcon(Icons.check)
-                            : null,
-                        onTap: () {
-                          AppPreferences.instance.setMode(mode);
-                          Navigator.pop(c);
-                        },
-                      ),
-                  ],
-                ),
-              ),
-            ),
+          _SettingsRow(
+            icon: Icons.contrast,
+            title: l.appearance,
+            detail: modes[preferences.mode],
+            onTap: () =>
+                _pick(context, modes, preferences.mode, preferences.setMode),
           ),
-
-          Text(
-            business
-                ? AppLocalizations.of(context).ownerAccountHint
-                : AppLocalizations.of(context).accountInfo,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ListTile(
-            leading: BrandIcon(
-              Icons.notifications_none,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            title: Text(AppLocalizations.of(context).notifications),
-            subtitle: Text(AppLocalizations.of(context).ui31),
+          _SettingsRow(
+            icon: Icons.notifications_none,
+            title: l.notifications,
+            detail: l.ui31,
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute<void>(
@@ -976,13 +916,27 @@ class DishcraveSettings extends StatelessWidget {
               ),
             ),
           ),
-          ListTile(
-            leading: BrandIcon(
-              Icons.privacy_tip_outlined,
-              color: Theme.of(context).colorScheme.primary,
+        ],
+      ),
+      _SettingsSection(
+        title: l.privacy,
+        children: [
+          _SettingsRow(icon: Icons.lock_outline, title: l.privacyInfo),
+          if (uid != null && store.cloudSocial != null)
+            _SettingsRow(
+              icon: Icons.block_outlined,
+              title: l.safetyBlockedAccounts,
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BlockedAccountsScreen(viewerUid: uid),
+                ),
+              ),
             ),
-            title: Text(AppLocalizations.of(context).permissions),
-            subtitle: Text(AppLocalizations.of(context).ui9),
+          _SettingsRow(
+            icon: Icons.privacy_tip_outlined,
+            title: l.permissions,
+            detail: l.ui9,
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute<void>(
@@ -990,30 +944,187 @@ class DishcraveSettings extends StatelessWidget {
               ),
             ),
           ),
-          ListTile(
-            leading: BrandIcon(
-              Icons.lock_outline,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            title: Text(AppLocalizations.of(context).privacy),
-            subtitle: Text(AppLocalizations.of(context).privacyInfo),
-            isThreeLine: true,
-          ),
           const TelemetrySettingsLink(),
-          if (closure != null && uid != null && !store.previewSession) ...[
-            const SizedBox(height: 8),
-            const Divider(),
-            ListTile(
-              leading: Icon(
-                Icons.delete_outline,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              title: Text(l.closureDeleteAccount),
-              onTap: () => closure.open(context, uid),
-            ),
-          ],
         ],
       ),
+      if (store.cloudSocial != null && uid != null)
+        FutureBuilder<IdTokenResult>(
+          key: ValueKey(uid),
+          future: FirebaseAuth.instance.currentUser?.getIdTokenResult(true),
+          builder: (context, snapshot) {
+            final claims = snapshot.data?.claims;
+            final admin = claims?['admin'] == true;
+            final moderate =
+                snapshot.data?.token != null &&
+                (admin || claims?['moderator'] == true);
+            if (!admin && (!moderate || remote == null)) {
+              return const SizedBox.shrink();
+            }
+            return _SettingsSection(
+              title: l.settingsAdminTools,
+              children: [
+                if (admin)
+                  _SettingsRow(
+                    icon: Icons.verified_user_outlined,
+                    title: l.bizAdmin,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const BusinessAdminScreen(),
+                      ),
+                    ),
+                  ),
+                if (moderate && remote != null)
+                  _SettingsRow(
+                    icon: Icons.flag_outlined,
+                    title: l.modQueue,
+                    onTap: () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ModerationConsole(
+                          media: remote.media,
+                          viewerUid: uid,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      if (closure != null && uid != null && !store.previewSession)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: _SettingsRow(
+            icon: Icons.delete_outline,
+            title: l.closureDeleteAccount,
+            color: colors.error,
+            onTap: () => closure.open(context, uid),
+          ),
+        ),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: BackButton(color: iconColor),
+        title: Text(l.settings),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListTileTheme.merge(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              minVerticalPadding: 12,
+              minTileHeight: 56,
+              titleAlignment: ListTileTitleAlignment.center,
+              horizontalTitleGap: 12,
+              minLeadingWidth: 24,
+              iconColor: iconColor,
+              titleTextStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: colors.onSurface,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0,
+                height: 1.3,
+              ),
+              subtitleTextStyle: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(
+                    fontSize: 13,
+                    height: 1.4,
+                    letterSpacing: 0,
+                    color: colors.onSurfaceVariant,
+                  ),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                children: sections,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsSection extends StatelessWidget {
+  const _SettingsSection({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: ListTileTheme.of(context).iconColor,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .1,
+                ),
+              ),
+            ),
+          ),
+          Divider(height: 1, color: colors.outlineVariant),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    required this.icon,
+    required this.title,
+    this.detail,
+    this.onTap,
+    this.color,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? detail;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ListTileTheme.of(context);
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: Icon(icon, size: 22, color: color ?? theme.iconColor),
+      title: Text(
+        title,
+        style: onTap == null
+            ? theme.subtitleTextStyle
+            : theme.titleTextStyle?.copyWith(color: color ?? colors.onSurface),
+      ),
+      subtitle: detail == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(detail!),
+            ),
+      trailing: onTap == null
+          ? null
+          : Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: color ?? colors.onSurfaceVariant,
+            ),
+      onTap: onTap,
     );
   }
 }

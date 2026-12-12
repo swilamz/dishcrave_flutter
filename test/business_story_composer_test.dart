@@ -215,9 +215,17 @@ class _MenuDocument extends Fake
 }
 
 // ignore: subtype_of_sealed_class
+class _ServerMetadata extends Fake implements SnapshotMetadata {
+  @override
+  bool get isFromCache => false;
+}
+
+// ignore: subtype_of_sealed_class
 class _MenuSnapshot extends Fake
     implements DocumentSnapshot<Map<String, dynamic>> {
   _MenuSnapshot(this.path);
+  @override
+  SnapshotMetadata get metadata => _ServerMetadata();
   final String path;
   @override
   String get id => path.split('/').last;
@@ -372,6 +380,58 @@ void main() {
     }
   });
 
+  for (final language in ['en', 'ar']) {
+    testWidgets('post tag keeps names beside a spaced dot in $language', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 800);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final store = _Store(
+        business: false,
+        remotePosts: FirestorePosts(firestore: _MenuFirestore()),
+      );
+      addTearDown(store.dispose);
+      Future<void> showPost(String? item) async {
+        final post = FoodPost(
+          id: 'tagged',
+          author: 'owner',
+          businessRestaurantId: visited.id,
+          businessMenuItemId: item,
+          caption: 'Coffee',
+          category: 'Coffee',
+          attachments: [photo],
+        );
+        await tester.pumpWidget(
+          _app(
+            store,
+            Scaffold(
+              body: ListView(
+                children: [PostCard(post, engagementActive: false)],
+              ),
+            ),
+            language: language,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await showPost('coffee');
+      final name = tester.getRect(find.text(visited.name));
+      final food = tester.getRect(find.text('Espresso'));
+      final dot = tester.getRect(find.text('·'));
+      expect(name.center.dy, closeTo(food.center.dy, 1));
+      expect(dot.center.dy, closeTo(food.center.dy, 1));
+      expect(dot.left - (language == 'en' ? name : food).right, closeTo(6, 1));
+      expect((language == 'en' ? food : name).left - dot.right, closeTo(6, 1));
+      await showPost(null);
+      expect(find.text(visited.name), findsOneWidget);
+      expect(find.text('·'), findsNothing);
+      expect(find.text('Espresso'), findsNothing);
+    });
+  }
+
   testWidgets(
     'a business story’s product and author open their separate destinations',
     (tester) async {
@@ -403,7 +463,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(visited.name));
+      expect(find.text(visited.name), findsNWidgets(2));
+      await tester.tap(find.text(visited.name).first);
       await tester.pumpAndSettle();
       expect(
         tester
@@ -425,6 +486,36 @@ void main() {
       expect(details.itemId, 'coffee');
     },
   );
+
+  for (final brightness in Brightness.values) {
+    testWidgets('Create shows a bare orange plus in $brightness', (
+      tester,
+    ) async {
+      final store = _Store()..change(business: false);
+      addTearDown(store.dispose);
+      await tester.pumpWidget(
+        _app(
+          store,
+          SocialShell(onSignOut: () async {}),
+          brightness: brightness,
+        ),
+      );
+      final tab = find.byKey(const ValueKey('nav-Create'));
+      final plus = find.descendant(of: tab, matching: find.byIcon(Icons.add));
+      expect(
+        tester.widget<Icon>(plus).color,
+        dishcraveTheme(brightness).colorScheme.tertiary,
+      );
+      expect(
+        find.descendant(of: tab, matching: find.byType(DecoratedBox)),
+        findsNothing,
+      );
+      expect(tester.getSize(tab).shortestSide, greaterThanOrEqualTo(44));
+      await tester.tap(plus);
+      await tester.pumpAndSettle();
+      expect(find.text('Write restaurant review'), findsOneWidget);
+    });
+  }
 
   testWidgets(
     'central Create asks managers to choose from authorized businesses when none is selected',

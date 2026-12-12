@@ -1,12 +1,15 @@
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { canManageRestaurant, isDiscoverableRestaurant } from './business_identity.js';
-import { isAccountClosing } from './account_closure.js';
+import { closureJob, isAccountClosing } from './account_closure.js';
 import { MediaError } from './config.js';
 import { updateItemRating } from './item_reviews.js';
 import { isRestaurantCorrection, moderationEvidence, reportTargetReferences, restaurantCorrectionReasons } from './moderation_reports.js';
 import { deletedContentMarker, moderationArchive } from './moderation_state.js';
 import { readEngagement, updateEngagement } from './post_engagement.js';
+import { authenticatedRestaurant } from './public_discovery.js';
+import { checkedBranchCoordinates, publicSourceUrl } from './restaurant_location_evidence.js';
 
 const caseId = z.string().regex(/^[a-f0-9]{64}$/);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
@@ -26,13 +29,30 @@ const caseQuery = z.strictObject({
   through: day.optional(),
   after: caseId.optional(),
 }).refine(({ from, through }) => !from || !through || from <= through);
+const reviewedBranch = {
+  restaurantId: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+  address: z.string().trim().min(1).max(400),
+  verified: z.literal(true),
+  sourceUrl: z.string().trim().max(1000).refine(value => publicSourceUrl(value) !== null).transform(publicSourceUrl),
+  checkedAt: day,
+  sourceType: z.enum(['official_locator', 'owner_details', 'licensed_map', 'field_check']),
+  confidence: z.enum(['high', 'medium']),
+};
+const correctionSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ ...reviewedBranch, kind: z.literal('pin'), latitude: z.number(), longitude: z.number() }),
+  z.strictObject({ ...reviewedBranch, kind: z.literal('availability'), availability: z.enum(['operating', 'temporarily_closed', 'permanently_closed']) }),
+  z.strictObject({ ...reviewedBranch, kind: z.literal('hours'), hours: z.string().trim().min(1).max(400) }),
+]);
+const correctionKind = { correction_pin: 'pin', correction_closed: 'availability', correction_hours: 'hours' };
 const decisionSchema = z.strictObject({
   action: z.enum(['dismiss', 'resolve', 'hide', 'restore', 'approve_correction', 'reject_correction']),
   reason: z.string().trim().min(3).max(600),
   requestId: z.string().regex(/^[A-Za-z0-9_-]{16,80}$/),
   revision: z.number().int().min(0),
   subjectVersion: z.string().regex(/^[0-9]+:[0-9]+$/).optional(),
-}).refine(data => (['hide', 'approve_correction'].includes(data.action)) === (data.subjectVersion != null));
+  correction: correctionSchema.optional(),
+}).refine(data => (['hide', 'approve_correction'].includes(data.action)) === (data.subjectVersion != null) &&
+  (!data.correction || data.action === 'approve_correction'));
 const pageSize = 25;
 const version = snapshot => snapshot.exists
   ? `${snapshot.updateTime.seconds}:${snapshot.updateTime.nanoseconds}` : null;
@@ -61,6 +81,60 @@ function summary(doc) {
 
 function conflict(message = 'This case changed. Reload it before deciding.') {
   return new MediaError(409, message, 'moderation_stale');
+}
+
+function hasRestaurantInterest(data, uid) {
+  return data?.ownerUid === uid || (Array.isArray(data?.managerUids) && data.managerUids.includes(uid));
+}
+
+// Only structured values explicitly attested by independent staff may be
+// applied. Never parse or otherwise use the reporter's explanation as a patch.
+function reviewedCorrection(report, current, input) {
+  const change = input.correction;
+  const data = current.data();
+  const address = [data.address, data.location].find(value => typeof value === 'string' && value.trim())?.trim();
+  if (report.target.type !== 'restaurant' || report.target.id !== change.restaurantId ||
+      correctionKind[report.reason] !== change.kind || address !== change.address) {
+    throw conflict('The correction must match the reported branch and correction type.');
+  }
+  if (change.checkedAt > new Date().toISOString().slice(0, 10)) {
+    throw new MediaError(400, 'Correction evidence cannot be dated in the future.', 'moderation_invalid_correction');
+  }
+  const evidence = {
+    precision: 'branch', address, sourceUrl: change.sourceUrl, checkedAt: change.checkedAt,
+    sourceType: change.sourceType, confidence: change.confidence,
+    method: 'Branch evidence reviewed by independent administrator', reviewer: 'Independent administrator',
+  };
+  const previous = {};
+  let patch, after;
+  if (change.kind === 'pin') {
+    const { latitude, longitude } = change;
+    patch = { latitude, longitude, locationEvidence: { ...evidence, latitude, longitude } };
+    if (!checkedBranchCoordinates({ ...data, ...patch })) {
+      throw new MediaError(400, 'Invalid branch coordinates or evidence.', 'moderation_invalid_correction');
+    }
+    previous.latitude = Number.isFinite(data.latitude) ? data.latitude : null;
+    previous.longitude = Number.isFinite(data.longitude) ? data.longitude : null;
+    after = { latitude, longitude };
+  } else if (change.kind === 'availability') {
+    const { availability } = change;
+    patch = { restaurantAvailability: availability, availabilityEvidence: { ...evidence, availability } };
+    previous.restaurantAvailability = ['operating', 'temporarily_closed', 'permanently_closed'].includes(data.restaurantAvailability)
+      ? data.restaurantAvailability : null;
+    after = { restaurantAvailability: availability };
+  } else {
+    const { hours } = change;
+    // A previously verified schedule must not silently override corrected hours.
+    patch = { hours, hoursEvidence: { ...evidence, hours }, openingSchedule: FieldValue.delete() };
+    previous.hours = typeof data.hours === 'string' ? data.hours.slice(0, 1000) : null;
+    previous.hadOpeningSchedule = data.openingSchedule != null;
+    after = { hours, hadOpeningSchedule: false };
+  }
+  const next = { ...data, ...patch };
+  if (change.kind === 'hours') delete next.openingSchedule;
+  const projection = authenticatedRestaurant(change.restaurantId, next);
+  if (!projection) throw conflict('This listing is unavailable for a public correction.');
+  return { patch, projection, audit: { input: change, before: previous, after } };
 }
 
 async function assertIndependent(db, tx, actor, report, content) {
@@ -171,23 +245,29 @@ export function moderationCases(db) {
       const live = active.exists && (!parent || (data.target.type === 'comment'
         ? container[0].exists : isDiscoverableRestaurant(container[0].data())));
       const correction = isRestaurantCorrection(data.reason);
+      const currentEvidence = live ? moderationEvidence(data.target.type, active.data()) : null;
+      const canReviewCorrection = correction && data.status === 'pending' && actor.admin === true &&
+        actor.uid !== data.reporterUid && !hasRestaurantInterest(active.data(), actor.uid);
+      const canApproveCorrection = canReviewCorrection && live && isDiscoverableRestaurant(active.data());
       return {
         ...summary(doc),
         explanation: data.explanation, evidence: data.evidence,
-        currentEvidence: live ? moderationEvidence(data.target.type, active.data()) : null,
+        currentEvidence,
         subjectVersion: live ? version(active) : null,
         contentState: archived.exists ? 'hidden' : live ? 'active' : 'unavailable',
         actions: correction
-          ? data.status === 'pending' && actor.admin === true && actor.uid !== data.reporterUid
-            && !canManageRestaurant(active.data(), actor.uid)
-            ? [...(live && isDiscoverableRestaurant(active.data()) ? ['approve_correction'] : []), 'reject_correction'] : []
+          ? canReviewCorrection
+            ? [...(canApproveCorrection ? ['approve_correction'] : []), 'reject_correction'] : []
           : data.status === 'pending'
           ? ['dismiss', 'resolve', ...(hideable.has(data.target.type) && live && !archived.exists ? ['hide'] : [])]
           : archived.data()?.caseId === id ? ['restore'] : [],
+        ...(canApproveCorrection && currentEvidence?.address
+          ? { applicableCorrectionKind: correctionKind[data.reason] ?? null } : {}),
         history: history.docs.map(item => ({
           id: item.id, action: item.get('action'), reason: item.get('reason'),
           createdAt: timestamp(item.get('createdAt')), actorUid: item.get('actorUid'),
           previous: item.get('previous'), next: item.get('next'), visibility: item.get('visibility') ?? null,
+          ...(item.get('correction') ? { correction: item.get('correction') } : {}),
         })),
       };
     },
@@ -204,12 +284,14 @@ export function moderationCases(db) {
       const ref = cases.doc(parse(caseId, id));
       const input = parse(decisionSchema, body);
       const receipt = ref.collection('decisions').doc(input.requestId);
+      const correctionAction = ['approve_correction', 'reject_correction'].includes(input.action);
       return db.runTransaction(async tx => {
-        const [report, prior] = await tx.getAll(ref, receipt);
+        const [report, prior, closing] = await tx.getAll(
+          ref, receipt, ...(correctionAction ? [closureJob(db, actor.uid)] : []),
+        );
         if (!report.exists) throw new MediaError(404, 'This case is unavailable.');
         const record = report.data();
         const correction = isRestaurantCorrection(record.reason);
-        const correctionAction = ['approve_correction', 'reject_correction'].includes(input.action);
         if (correction && actor.admin !== true) {
           throw new MediaError(403, 'Administrator access required.', 'moderation_access_denied');
         }
@@ -218,7 +300,8 @@ export function moderationCases(db) {
           const data = prior.data();
           if (data.actorUid !== actor.uid || data.action !== input.action ||
               data.reason !== input.reason || data.previous.revision !== input.revision ||
-              (data.subjectVersion ?? null) !== (input.subjectVersion ?? null)) throw conflict();
+              (data.subjectVersion ?? null) !== (input.subjectVersion ?? null) ||
+              !isDeepStrictEqual(data.correction?.input ?? null, input.correction ?? null)) throw conflict();
           return data.next;
         }
         const restoring = input.action === 'restore';
@@ -226,6 +309,7 @@ export function moderationCases(db) {
             (restoring ? record.status !== 'resolved' || record.action !== 'hide' : record.status !== 'pending')) {
           throw conflict();
         }
+        let correctionAudit;
         if (input.action === 'hide' || restoring) {
           await changeVisibility(db, tx, ref, record, input, actor);
         } else {
@@ -236,6 +320,15 @@ export function moderationCases(db) {
             throw conflict('The listing changed. Review it again before approving the correction.');
           }
           await assertIndependent(db, tx, actor, record, current.data());
+          if (correction && (hasRestaurantInterest(current.data(), actor.uid) || closing?.exists)) {
+            throw new MediaError(403, 'An independent active administrator must decide this case.');
+          }
+          if (input.correction) {
+            const { patch, projection, audit } = reviewedCorrection(record, current, input);
+            tx.update(subject, patch);
+            tx.set(db.doc(`publicRestaurants/${record.target.id}`), projection);
+            correctionAudit = audit;
+          }
         }
         const previous = { status: record.status, revision: record.revision };
         const next = { status: ['dismiss', 'reject_correction'].includes(input.action) ? 'dismissed' : 'resolved',
@@ -244,7 +337,8 @@ export function moderationCases(db) {
           restoring ? { before: 'hidden', after: 'active' } : null;
         tx.create(receipt, { actorUid: actor.uid, action: input.action, reason: input.reason,
           target: record.target, caseId: ref.id, subjectVersion: input.subjectVersion ?? null,
-          previous, next, visibility, createdAt: FieldValue.serverTimestamp() });
+          previous, next, visibility, ...(correctionAudit ? { correction: correctionAudit } : {}),
+          createdAt: FieldValue.serverTimestamp() });
         tx.update(ref, {
           ...next, action: input.action, reviewedAt: FieldValue.serverTimestamp(),
           ...(!record.evidencePrunedAt ? { evidenceRetentionAnchor: FieldValue.serverTimestamp() } : {}),

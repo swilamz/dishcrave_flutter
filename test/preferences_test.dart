@@ -45,6 +45,98 @@ void main() {
     await AppPreferences.instance.setLocale('en');
     await AppPreferences.instance.setMode(ThemeMode.system);
   });
+  for (final language in ['en', 'ar']) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Settings group spacing and pickers $language $brightness', (
+        tester,
+      ) async {
+        SharedPreferences.setMockInitialValues({});
+        addTearDown(() => AppPreferences.instance.setLocale('en'));
+        final store = SocialStore();
+        addTearDown(store.dispose);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 700);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          SocialScope(
+            store: store,
+            child: MaterialApp(
+              locale: Locale(language),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: dishcraveTheme(brightness),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(1.3)),
+                child: child!,
+              ),
+              home: const DishcraveSettings(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final l = AppLocalizations.of(
+          tester.element(find.byType(DishcraveSettings)),
+        );
+        Finder row(String title) => find.ancestor(
+          of: find.text(title),
+          matching: find.byType(ListTile),
+        );
+        final account = tester.getRect(row(l.editProfile));
+        final prefs = tester.getRect(find.text(l.preferences));
+        expect(prefs.top - account.bottom, greaterThanOrEqualTo(16));
+        expect(
+          tester.getRect(row(l.language)).height,
+          greaterThanOrEqualTo(48),
+        );
+        expect(
+          tester.getCenter(find.byIcon(Icons.language)).dx,
+          tester.getCenter(find.byIcon(Icons.contrast)).dx,
+        );
+        expect(find.text(l.settingsAdminTools), findsNothing);
+        await tester.ensureVisible(row(l.language));
+        await tester.tap(find.text(l.language));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+        expect(
+          find.text(language == 'ar' ? 'English' : 'العربية'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(language == 'ar' ? 'العربية' : 'English'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
+        await tester.ensureVisible(row(l.appearance));
+        await tester.tap(find.text(l.appearance));
+        await tester.pumpAndSettle();
+        expect(find.text(l.light), findsOneWidget);
+        expect(find.text(l.dark), findsOneWidget);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(l.system),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
+        await tester.scrollUntilVisible(find.text(l.permissions), 150);
+        expect(
+          tester.getRect(find.text(l.privacy)).top -
+              tester.getRect(row(l.notifications)).bottom,
+          greaterThanOrEqualTo(16),
+        );
+        expect(tester.widget<ListTile>(row(l.privacyInfo)).trailing, isNull);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  }
+
   testWidgets('Arabic settings remain usable at compact width', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final store = SocialStore();

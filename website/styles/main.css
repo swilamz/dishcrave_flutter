@@ -860,7 +860,13 @@ textarea:focus {
 }
 
 .policy-updated { color: var(--muted); }
-.subpage-actions { margin-block: 24px 0; }
+.subpage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block: 24px 0;
+}
 
 /* Branded discovery preview and refinements */
 .hero-copy { min-width: 0; }

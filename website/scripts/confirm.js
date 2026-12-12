@@ -1,4 +1,5 @@
 import { setupTokenPage } from './token-page.js?v=cf4';
+import { getWaitlistTarget } from './config.js?v=cf1';
 
 const copy = {
   "en": {
@@ -52,5 +53,14 @@ const copy = {
     "home": "العودة إلى Dishcrave"
   }
 };
+
+const target = getWaitlistTarget();
+if (target) {
+  const connection = document.createElement('link');
+  connection.rel = 'preconnect';
+  connection.href = target.apiOrigin;
+  connection.crossOrigin = 'anonymous';
+  document.head.append(connection);
+}
 
 setupTokenPage({ endpoint: '/api/waitlist/confirm', successKey: 'confirmed', copy });

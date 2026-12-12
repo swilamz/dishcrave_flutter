@@ -42,9 +42,12 @@ test('Explore reads the backfilled public map and excludes suspended and private
       suspended: i === 2,
     })));
   });
-  assert.deepEqual(await backfillRestaurantProjections(admin), { scanned: 3, eligible: 2, updated: 0, invalid: 0, next: null });
+  assert.deepEqual(await backfillRestaurantProjections(admin), {
+    scanned: 3, eligible: 2, updated: 0, invalid: 0, create: 2, replace: 0,
+    remove: 0, unchanged: 0, absent: 1, skip: 0, next: null,
+  });
   assert.equal((await admin.collection('publicRestaurants').get()).size, 0);
-  assert.equal((await backfillRestaurantProjections(admin, { apply: true })).updated, 3);
+  assert.equal((await backfillRestaurantProjections(admin, { apply: true })).updated, 2);
 
   const cafe = environment.authenticatedContext('map-test-viewer').firestore();
   const catalog = (db) => query(collection(db, 'publicRestaurants'), orderBy(documentId()), limit(32));
@@ -59,7 +62,32 @@ test('Explore reads the backfilled public map and excludes suspended and private
   await assertFails(setDoc(doc(cafe, 'restaurants', ids[0]), { latitude: 31.24 }, { merge: true }));
   await assertFails(setDoc(doc(cafe, 'publicRestaurants', ids[0]), { latitude: 31.24 }, { merge: true }));
   await assertFails(getDocs(collection(cafe, 'businessApplications')));
+
+  const stale = admin.doc(`publicRestaurants/${ids[1]}`);
+  const orphan = admin.doc('publicRestaurants/map-test-fixture-orphan');
+  await stale.update({ obsoletePrivateField: 'remove on replacement' });
+  await orphan.set({ name: 'Missing source' });
   await admin.doc(`restaurants/${ids[0]}`).update({ suspended: true });
-  await syncRestaurantProjection(admin, ids[0]);
+  const audit = await backfillRestaurantProjections(admin);
+  const orphans = await backfillRestaurantProjections(admin, { orphansOnly: true });
+  assert.equal(audit.replace, 1);
+  assert.equal(audit.remove, 1);
+  assert.equal(audit.updated, 0);
+  assert.equal(orphans.remove, 1);
+  assert.equal(orphans.skip, 2);
+  assert.equal((await stale.get()).get('obsoletePrivateField'), 'remove on replacement');
+  assert.equal((await orphan.get()).exists, true);
+
+  assert.equal((await backfillRestaurantProjections(admin, { apply: true })).updated, 2);
+  assert.equal((await backfillRestaurantProjections(admin, { apply: true, orphansOnly: true })).updated, 1);
+  assert.equal((await stale.get()).get('obsoletePrivateField'), undefined);
+  assert.equal((await orphan.get()).exists, false);
   assert.equal((await assertSucceeds(getDoc(doc(cafe, 'publicRestaurants', ids[0])))).exists(), false);
+  assert.equal((await admin.doc(`restaurants/${ids[0]}`).get()).get('suspended'), true);
+  assert.equal((await admin.doc(`restaurants/${ids[1]}`).get()).get('evidence'), 'private document');
+
+  const updateTime = (await stale.get()).updateTime;
+  assert.equal((await backfillRestaurantProjections(admin, { apply: true })).updated, 0);
+  assert.equal(await syncRestaurantProjection(admin, ids[1]), true);
+  assert.ok((await stale.get()).updateTime.isEqual(updateTime));
 });

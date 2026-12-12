@@ -14,7 +14,8 @@ import 'social_models.dart';
 import 'social_store.dart';
 
 class ThreadedComments extends StatefulWidget {
-  const ThreadedComments(this.post, {super.key});
+  const ThreadedComments(this.post, {super.key, this.scroll});
+  final ScrollController? scroll;
   final FoodPost post;
   @override
   State<ThreadedComments> createState() => _ThreadedCommentsState();
@@ -27,7 +28,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
   bool sending = false;
   String? pendingText, pendingParent, pendingRestaurant;
   final likeStreams = <String, Stream<QuerySnapshot<Map<String, dynamic>>>>{};
-  int limit = 100;
+  static const limit = 100;
   bool localLoaded = false;
   bool get local =>
       widget.post.demo || SocialScope.of(context).remotePosts == null;
@@ -71,7 +72,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
           .doc(widget.post.id)
           .collection('comments')
           .orderBy('createdAt')
-          .limit(100)
+          .limit(limit)
           .snapshots();
     }
   }
@@ -155,6 +156,17 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
     }
   }
 
+  Duration get motion => MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 160);
+
+  Color get accent {
+    final colors = Theme.of(context).colorScheme;
+    return colors.brightness == Brightness.dark
+        ? colors.tertiary
+        : colors.primary;
+  }
+
   Widget tile(Map<String, dynamic> row, bool reply) {
     final id = row['id'] as String;
     final s = SocialScope.of(context);
@@ -169,12 +181,17 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
               ? AppLocalizations.of(context).unlikeComment
               : AppLocalizations.of(context).likeComment,
           onPressed: action,
-          icon: BrandIcon(
-            selected ? Icons.favorite : Icons.favorite_border,
-            size: 19,
-            color: selected
-                ? Theme.of(context).colorScheme.tertiary
-                : Theme.of(context).colorScheme.primary,
+          icon: AnimatedScale(
+            scale: selected ? 1.12 : 1,
+            duration: motion,
+            curve: Curves.easeOutCubic,
+            child: BrandIcon(
+              selected ? Icons.favorite : Icons.favorite_border,
+              size: 19,
+              color: selected
+                  ? Theme.of(context).colorScheme.tertiary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
         if (count > 0) Text('$count', style: const TextStyle(fontSize: 11)),
@@ -187,34 +204,51 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
           AppLocalizations.of(context).profileUnavailable,
       restaurantId: authorRestaurantId,
       builder: (context, actor) => Padding(
-        padding: EdgeInsetsDirectional.only(start: reply ? 34 : 0),
+        padding: EdgeInsetsDirectional.only(start: reply ? 10 : 0),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            actor.avatar(context, local: local, size: 30),
-            const SizedBox(width: 10),
+            actor.avatar(context, local: local, size: reply ? 30 : 38),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => actor.open(context),
-                    child: Text(
-                      actor.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => actor.open(context),
+                        child: Text(
+                          actor.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (row['date'] is DateTime) RelativeTime(row['date']),
+                    ],
                   ),
-                  Text(row['text'] as String),
+                  const SizedBox(height: 3),
+                  Text(
+                    row['text'] as String,
+                    style: const TextStyle(fontSize: 14, height: 1.4),
+                  ),
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 8,
                     children: [
-                      if (row['date'] is DateTime) RelativeTime(row['date']),
                       TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          alignment: AlignmentDirectional.centerStart,
+                          foregroundColor: accent,
+                          minimumSize: const Size(48, 44),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
                         onPressed: sending || (!reply && row['parent'] != null)
                             ? null
                             : () {
@@ -335,212 +369,328 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
         roots.add(row);
       }
     }
-    return ListView.builder(
+    final l = AppLocalizations.of(context);
+    if (rows.isEmpty) {
+      return message(EmptyState(l.startConversation, l.completion6));
+    }
+    return ListView.separated(
+      controller: widget.scroll,
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: ClampingScrollPhysics(),
+      ),
+      separatorBuilder: (_, _) => Divider(
+        height: 16,
+        color: Theme.of(context).colorScheme.outlineVariant,
+      ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.fromLTRB(16, 16, 12, 8),
       itemCount: roots.length,
       itemBuilder: (_, i) => Column(
         children: [
           tile(roots[i], false),
           for (final reply in replies[roots[i]['id']] ?? const [])
-            tile(reply, true),
+            Container(
+              margin: const EdgeInsetsDirectional.only(start: 20),
+              decoration: BoxDecoration(
+                border: BorderDirectional(
+                  start: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    width: 2,
+                  ),
+                ),
+              ),
+              child: tile(reply, true),
+            ),
         ],
       ),
     );
   }
 
+  Widget message(Widget body) => ListView(
+    controller: widget.scroll,
+    physics: const AlwaysScrollableScrollPhysics(
+      parent: ClampingScrollPhysics(),
+    ),
+    padding: EdgeInsets.zero,
+    children: [body],
+  );
+
   @override
   Widget build(BuildContext context) {
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final store = SocialScope.of(context);
+    final l = AppLocalizations.of(context);
+    if (local) return panel(list(demoRows), demoRows.length);
+    if (stream == null) return panel(message(EmptyState(l.ui19, l.ui73)), null);
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: stream,
+      builder: (_, snapshot) {
+        if (snapshot.hasError) {
+          return panel(message(EmptyState(l.ui21, l.ui17)), null);
+        }
+        if (!snapshot.hasData) {
+          return panel(
+            message(
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(28),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+            ),
+            null,
+          );
+        }
+        final rows = snapshot.data!.docs
+            .where((doc) {
+              final data = doc.data();
+              return store.showsActor(
+                data['uid'] as String?,
+                data['authorRestaurantId'] as String?,
+              );
+            })
+            .map((d) {
+              final j = d.data();
+              return <String, dynamic>{
+                'id': d.id,
+                'uid': j['uid'],
+                'name': j['name'],
+                'authorRestaurantId': j['authorRestaurantId'],
+                'text': j['text'],
+                'parent': j['parentId'],
+                'date': (j['createdAt'] as Timestamp?)?.toDate(),
+              };
+            })
+            .toList();
+        return panel(
+          list(rows),
+          rows.length,
+          capped: snapshot.data!.docs.length == limit,
+        );
+      },
+    );
+  }
+
+  Widget panel(Widget body, int? count, {bool capped = false}) {
+    final colors = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.only(bottom: keyboard),
+      padding: EdgeInsets.only(bottom: widget.scroll == null ? keyboard : 0),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 600,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        AppLocalizations.of(context).comments,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final compact = bounds.maxHeight < 300;
+            final tiny = bounds.maxHeight < 205;
+            return Column(
+              children: [
+                if (!tiny) ...[
+                  if (widget.scroll != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Container(
+                        key: const ValueKey('comments-handle'),
+                        height: 4,
+                        width: 44,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          color: colors.onSurfaceVariant.withValues(alpha: .55),
                         ),
                       ),
                     ),
-                    if (widget.post.demo)
-                      Text(
-                        AppLocalizations.of(context).completion19,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: local
-                    ? list(demoRows)
-                    : stream == null
-                    ? EmptyState(
-                        AppLocalizations.of(context).ui19,
-                        AppLocalizations.of(context).ui73,
-                      )
-                    : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                        stream: stream,
-                        builder: (_, snapshot) {
-                          if (snapshot.hasError) {
-                            return EmptyState(
-                              AppLocalizations.of(context).ui21,
-                              AppLocalizations.of(context).ui17,
-                            );
-                          }
-                          if (!snapshot.hasData) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          }
-                          final rows = snapshot.data!.docs
-                              .where((doc) {
-                                final data = doc.data();
-                                return store.showsActor(
-                                  data['uid'] as String?,
-                                  data['authorRestaurantId'] as String?,
-                                );
-                              })
-                              .map((d) {
-                                final j = d.data();
-                                return <String, dynamic>{
-                                  'id': d.id,
-                                  'uid': j['uid'],
-                                  'name': j['name'],
-                                  'authorRestaurantId': j['authorRestaurantId'],
-                                  'text': j['text'],
-                                  'parent': j['parentId'],
-                                  'date': (j['createdAt'] as Timestamp?)
-                                      ?.toDate(),
-                                };
-                              })
-                              .toList();
-                          return rows.isEmpty
-                              ? EmptyState(
-                                  AppLocalizations.of(context)
-                                      .startConversation,
-                                  AppLocalizations.of(context).completion6,
-                                )
-                              : list(rows);
-                        },
-                      ),
-              ),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(
-                    error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.tertiary,
-                    ),
-                  ),
-                ),
-              if (replyingTo != null)
-                Row(
-                  children: [
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: Text(
-                        AppLocalizations.of(context).replyingTo(replyingTo!),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: AppLocalizations.of(context).ui10,
-                      onPressed: sending ? null : () => setState(clearReply),
-                      icon: const BrandIcon(Icons.close, size: 18),
-                    ),
-                  ],
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 12, 12),
-                child: TextFieldTapRegion(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  Row(
                     children: [
+                      const SizedBox(width: 48),
                       Expanded(
-                        child: TextField(
-                          controller: input,
-                          focusNode: focus,
-                          readOnly: sending,
-                          onTapOutside: (_) => focus.unfocus(),
-                          minLines: 1,
-                          maxLines: 4,
-                          maxLength: 1000,
-                          textInputAction: TextInputAction.newline,
-                          decoration: InputDecoration(
-                            hintText: parent == null
-                                ? AppLocalizations.of(context).addComment
-                                : AppLocalizations.of(context).writeReply,
-                            counterText: '',
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            [
+                              l.comments,
+                              if (count != null && count > 0)
+                                '(${MaterialLocalizations.of(context).formatDecimal(count)}${capped ? '+' : ''})',
+                              if (widget.post.demo) l.completion19,
+                            ].join(' '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: input,
-                        builder: (context, value, _) => IconButton.filled(
-                          key: const ValueKey('send-comment'),
-                          tooltip: AppLocalizations.of(context).sendComment,
-                          onPressed: sending || value.text.trim().isEmpty
-                              ? null
-                              : send,
-                          style: IconButton.styleFrom(
-                            fixedSize: const Size(48, 48),
-                            padding: const EdgeInsets.all(12),
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .primary,
-                            foregroundColor: Theme.of(context)
-                                .colorScheme
-                                .onPrimary,
-                            disabledBackgroundColor: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            disabledForegroundColor: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: .38),
-                          ),
-                          icon: sending
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary,
-                                  ),
-                                )
-                              : const BrandIcon.foreground(Icons.arrow_upward),
+                      IconButton(
+                        key: const ValueKey('close-comments'),
+                        tooltip: MaterialLocalizations.of(context)
+                            .closeButtonTooltip,
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: BrandIcon(
+                          Icons.close_rounded,
+                          size: 22,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
+                  Divider(height: 1, color: colors.outlineVariant),
+                ],
+                Expanded(child: body),
+                Divider(height: 1, color: colors.outlineVariant),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(error!, style: TextStyle(color: colors.error)),
+                  ),
+                AnimatedSize(
+                  duration: motion,
+                  alignment: Alignment.bottomCenter,
+                  curve: Curves.easeOutCubic,
+                  child: replyingTo == null || tiny
+                      ? const SizedBox.shrink()
+                      : ColoredBox(
+                          color: colors.tertiary.withValues(alpha: .08),
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 20),
+                              Expanded(
+                                child: Text(
+                                  l.replyingTo(replyingTo!),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: accent,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: AppLocalizations.of(context).ui10,
+                                onPressed: sending
+                                    ? null
+                                    : () => setState(clearReply),
+                                icon: BrandIcon(
+                                  Icons.close,
+                                  size: 18,
+                                  color: accent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                 ),
-              ),
-            ],
-          ),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: compact ? 4 : 12,
+                  ),
+                  child: TextFieldTapRegion(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: input,
+                            focusNode: focus,
+                            readOnly: sending,
+                            onTapOutside: (_) => focus.unfocus(),
+                            minLines: 1,
+                            maxLines: compact
+                                ? 1
+                                : (bounds.maxHeight < 400 ? 2 : 4),
+                            maxLength: 1000,
+                            textInputAction: TextInputAction.newline,
+                            decoration: InputDecoration(
+                              suffixIcon: tiny && replyingTo != null
+                                  ? IconButton(
+                                      tooltip: l.ui10,
+                                      onPressed: sending
+                                          ? null
+                                          : () => setState(clearReply),
+                                      icon: Icon(
+                                        Icons.close,
+                                        color: accent,
+                                        size: 18,
+                                      ),
+                                    )
+                                  : null,
+                              hintText: parent == null
+                                  ? AppLocalizations.of(context).addComment
+                                  : AppLocalizations.of(context).writeReply,
+                              counterText: '',
+                              isDense: true,
+                              filled: true,
+                              fillColor: colors.surfaceContainer,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: BorderSide(
+                                  color: colors.outlineVariant,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: BorderSide(
+                                  color: accent,
+                                  width: 1.5,
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: input,
+                          builder: (context, value, _) => IconButton.filled(
+                            key: const ValueKey('send-comment'),
+                            tooltip: AppLocalizations.of(context).sendComment,
+                            onPressed: sending || value.text.trim().isEmpty
+                                ? null
+                                : send,
+                            style: IconButton.styleFrom(
+                              fixedSize: const Size(48, 48),
+                              padding: const EdgeInsets.all(12),
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .primary,
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimary,
+                              disabledBackgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                              disabledForegroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: .38),
+                            ),
+                            icon: sending
+                                ? SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimary,
+                                    ),
+                                  )
+                                : const BrandIcon.foreground(
+                                    Icons.arrow_upward,
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -638,11 +788,22 @@ class _CommentPreviewState extends State<CommentPreview> {
                   uid: latest['uid'] as String? ?? '',
                   name: latest['name'] as String? ?? l.profileUnavailable,
                   restaurantId: latest['authorRestaurantId'] as String?,
-                  builder: (_, actor) => Text(
-                    '${actor.name}: ${latest['text']}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13),
+                  builder: (_, actor) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${actor.name}  ',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          TextSpan(text: latest['text'] as String? ?? ''),
+                        ],
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, height: 1.4),
+                    ),
                   ),
                 ),
               Text(

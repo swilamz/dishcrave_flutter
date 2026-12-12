@@ -12,6 +12,8 @@ import 'package:intl/intl.dart' show NumberFormat;
 
 import 'restaurant_directions.dart';
 
+import 'feed_timeline.dart';
+import 'firestore_posts.dart';
 import 'l10n/app_localizations.dart';
 import 'post_engagement.dart';
 import 'post_widgets.dart';
@@ -78,13 +80,11 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
   late Stream<RestaurantProfileData?> profile;
   Stream<bool>? saved;
   late Stream<List<RestaurantFeedback>> reviews;
-  late Stream<List<FoodPost>> mentions;
-  Stream<List<FoodPost>>? authoredPosts;
   Future<RestaurantReviewSummary?>? reviewSummary;
   String? uid;
   final viewed = <String>{};
   final tracked = <String>{};
-  int tab = 0, reviewLimit = 5, mentionLimit = 5;
+  int tab = 0, reviewLimit = 5;
   bool saving = false, following = false, navigating = false;
   bool intentHandled = false;
   @override
@@ -96,8 +96,6 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
   void connect() {
     profile = repo.restaurant(widget.id);
     reviews = repo.feedback(widget.id, reviewLimit);
-    mentions = repo.mentions(widget.id, mentionLimit);
-    authoredPosts = null;
     reviewSummary = null;
   }
 
@@ -105,7 +103,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
   void didUpdateWidget(RestaurantProfileScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
-      reviewLimit = mentionLimit = 5;
+      reviewLimit = 5;
       tab = 0;
       intentHandled = false;
       viewed.clear();
@@ -706,6 +704,19 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
 
   List<Widget> _community(RestaurantProfileData r, bool owner) {
     final l = AppLocalizations.of(context);
+    final store = SocialScope.of(context);
+    Widget stories({required bool authored}) => _RestaurantStories(
+      key: ValueKey((
+        r.id,
+        store.profileUserId,
+        store.accountSessionVersion,
+        authored,
+      )),
+      restaurantId: r.id,
+      repository: repo,
+      authored: authored,
+      mentionBuilder: _mention,
+    );
     return [
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -713,32 +724,6 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (r.verified)
-                StreamBuilder<List<FoodPost>>(
-                  stream: authoredPosts ??= repo.authoredPosts(r.id, 50),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return _Status(
-                        icon: Icons.cloud_off_outlined,
-                        title: l.bizLoadError,
-                        action: l.retry,
-                        onAction: () => setState(
-                          () => authoredPosts = repo.authoredPosts(r.id, 50),
-                        ),
-                      );
-                    }
-                    final posts = snapshot.data ?? const [];
-                    if (posts.isEmpty) return const SizedBox.shrink();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _Heading(l.restaurantOwnStories),
-                        PhotoGrid(posts),
-                        const SizedBox(height: 24),
-                      ],
-                    );
-                  },
-                ),
               _Heading(
                 l.bizFeedback,
                 action: canReview(r) ? l.rpWriteReview : null,
@@ -755,11 +740,14 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                       );
                     }
                     final result = snapshot.data;
-                    if (result == null) return const SizedBox.shrink();
+                    final average = result?.average;
+                    if (result == null || average == null) {
+                      return const SizedBox.shrink();
+                    }
                     final score = NumberFormat(
                       '0.0',
                       l.localeName,
-                    ).format(result.average);
+                    ).format(average);
                     return _Detail(
                       icon: Icons.star_rounded,
                       text: l.restaurantReviewAverage(score, result.count),
@@ -808,69 +796,12 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 },
               ),
               const SizedBox(height: 24),
-              _Heading(l.bizMentions),
             ],
           ),
         ),
       ),
-      StreamBuilder<List<FoodPost>>(
-        stream: mentions,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return SliverToBoxAdapter(
-              child: _Status(
-                icon: Icons.cloud_off_outlined,
-                title: l.rpMentionsError,
-                action: l.retry,
-                onAction: () => setState(
-                  () => mentions = repo.mentions(r.id, mentionLimit),
-                ),
-              ),
-            );
-          }
-          if (!snapshot.hasData) {
-            return const SliverToBoxAdapter(child: _Loading());
-          }
-          if (snapshot.data!.isEmpty) {
-            return SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _Status(
-                  icon: Icons.alternate_email,
-                  title: l.rpNoMentions,
-                  subtitle: l.rpNoMentionsBody,
-                ),
-              ),
-            );
-          }
-          final posts = snapshot.data!
-              .where(SocialScope.of(context).showsPost)
-              .toList();
-          return SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList.builder(
-              itemCount:
-                  posts.length +
-                  (snapshot.data!.length >= mentionLimit && mentionLimit < 100
-                      ? 1
-                      : 0),
-              itemBuilder: (context, index) {
-                if (index == posts.length) {
-                  return TextButton(
-                    style: _textButtonStyle(context),
-                    child: Text(l.rpMorePosts),
-                    onPressed: () => setState(() {
-                      mentionLimit = (mentionLimit + 10).clamp(1, 100);
-                      mentions = repo.mentions(r.id, mentionLimit);
-                    }),
-                  );
-                }
-                return _mention(posts[index]);
-              },
-            ),
-          );
-        },
-      ),
+      stories(authored: false),
+      if (r.verified) stories(authored: true),
     ];
   }
 
@@ -984,15 +915,15 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
     );
   }
 
-  void openMention(FoodPost post) {
+  void openMention(FoodPost post, ValueChanged<FoodPost?> onChanged) {
     if (widget.onPost != null) {
       widget.onPost!(post);
     } else {
-      openPost(context, post);
+      openPost(context, post, onUpdated: onChanged);
     }
   }
 
-  Widget _mention(FoodPost post) => Padding(
+  Widget _mention(FoodPost post, ValueChanged<FoodPost?> onChanged) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1033,7 +964,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
         const SizedBox(height: 8),
         InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => openMention(post),
+          onTap: () => openMention(post, onChanged),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: AspectRatio(
@@ -1074,7 +1005,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
             PostEngagementLine(id: post.id),
         TextButton(
           style: _textButtonStyle(context),
-          onPressed: () => openMention(post),
+          onPressed: () => openMention(post, onChanged),
           child: Text(AppLocalizations.of(context).rpViewPost),
         ),
       ],
@@ -1129,23 +1060,6 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(l.dirBrandMenuHint),
-                ),
-              if (menu && (r.values['itemReviewCount'] as num? ?? 0) > 0)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.star,
-                        size: 18,
-                        color: Theme.of(context).colorScheme.tertiary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${NumberFormat('0.0', l.localeName).format(r.values['itemRatingAverage'])} · ${NumberFormat.decimalPattern(l.localeName).format(r.values['itemReviewCount'])} ${l.itemReviewCount}',
-                      ),
-                    ],
-                  ),
                 ),
               if (menu && ids.isNotEmpty)
                 Padding(
@@ -1442,6 +1356,276 @@ class _Heading extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _RestaurantStories extends StatefulWidget {
+  const _RestaurantStories({
+    required super.key,
+    required this.restaurantId,
+    required this.repository,
+    required this.authored,
+    required this.mentionBuilder,
+  });
+
+  final String restaurantId;
+  final RestaurantProfileRepository repository;
+  final bool authored;
+  final Widget Function(FoodPost, ValueChanged<FoodPost?>) mentionBuilder;
+
+  @override
+  State<_RestaurantStories> createState() => _RestaurantStoriesState();
+}
+
+class _RestaurantStoriesState extends State<_RestaurantStories> {
+  final _headingKey = GlobalKey();
+  StreamSubscription<List<FoodPost>>? _updates;
+  StreamSubscription<(String?, int?)>? _head;
+  PostGridPage? _page;
+  int _pageVersion = 0;
+  bool _loading = false, _failed = false, _headChanged = false;
+  bool _moreNewer = false, _moreOlder = false;
+  FeedDirection _direction = FeedDirection.older;
+  FeedCursor? _boundary;
+
+  @override
+  void initState() {
+    super.initState();
+    final repo = widget.repository, id = widget.restaurantId;
+    final stream = widget.authored
+        ? repo.authoredPosts(id, 1)
+        : repo.mentions(id, 1);
+    _head = stream
+        .map((posts) => (posts.firstOrNull?.id, posts.firstOrNull?.revision))
+        .distinct()
+        .skip(1)
+        .listen((_) {
+          if (_moreNewer || (_loading && _boundary != null)) return;
+          if (_loading) {
+            _headChanged = true;
+          } else {
+            unawaited(_load());
+          }
+        }, onError: (Object _) {});
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_head?.cancel());
+    unawaited(_updates?.cancel());
+    super.dispose();
+  }
+
+  Future<void> _load({
+    FeedDirection direction = FeedDirection.older,
+    FeedCursor? boundary,
+  }) async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+      _direction = direction;
+      _boundary = boundary;
+    });
+    try {
+      final page = await widget.repository.storyPage(
+        widget.restaurantId,
+        authored: widget.authored,
+        direction: direction,
+        boundary: boundary,
+      );
+      if (!mounted) return;
+      final exhausted = page.first == null && boundary != null;
+      setState(() {
+        _loading = false;
+        if (exhausted) {
+          if (direction == FeedDirection.older) {
+            _moreOlder = false;
+          } else {
+            _moreNewer = false;
+          }
+          return;
+        }
+        _page = page;
+        _moreOlder = direction == FeedDirection.newer || page.hasMore;
+        _moreNewer = direction == FeedDirection.newer
+            ? page.hasMore
+            : boundary != null;
+      });
+      if (!exhausted) {
+        _watchPage(page.posts);
+        if (boundary != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final heading = _headingKey.currentContext;
+            if (heading != null) {
+              unawaited(
+                Scrollable.ensureVisible(
+                  heading,
+                  alignment: .14,
+                  duration: MediaQuery.disableAnimationsOf(heading)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                ),
+              );
+            }
+          });
+        }
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+      });
+    }
+    if (_headChanged) {
+      _headChanged = false;
+      if (!_moreNewer && !_failed) unawaited(_load());
+    }
+  }
+
+  void _watchPage(List<FoodPost> posts) {
+    final version = ++_pageVersion;
+    unawaited(_updates?.cancel());
+    _updates = null;
+    if (posts.isEmpty) return;
+    _updates = widget.repository
+        .watchStories(
+          widget.restaurantId,
+          posts.map((post) => post.id).toList(),
+          authored: widget.authored,
+        )
+        .listen((updates) {
+          if (!mounted || version != _pageVersion) return;
+          final previous = _page!.posts;
+          final byId = {for (final update in updates) update.id: update};
+          final next = [
+            for (final post in previous)
+              if (byId[post.id] case final row?)
+                row.revision >= post.revision ? row : post,
+          ];
+          if (next.length == previous.length &&
+              Iterable<int>.generate(next.length)
+                  .every((i) => next[i].revision == previous[i].revision)) {
+            return;
+          }
+          _replace(next);
+        }, onError: (Object _) {});
+  }
+
+  void _replace(List<FoodPost> posts) {
+    final page = _page!;
+    setState(() {
+      _page = (
+        posts: posts,
+        first: page.first,
+        last: page.last,
+        hasMore: page.hasMore,
+      );
+    });
+  }
+
+  void _postChanged(String id, FoodPost? updated) {
+    final previous = _page?.posts;
+    if (!mounted || previous == null) return;
+    _replace([
+      for (final post in previous)
+        if (post.id != id) post else ?updated,
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final page = _page;
+    final store = SocialScope.of(context);
+    final posts =
+        page?.posts.where(store.showsPost).toList() ?? const <FoodPost>[];
+    if (widget.authored &&
+        posts.isEmpty &&
+        !_loading &&
+        !_failed &&
+        !_moreNewer &&
+        !_moreOlder) {
+      return const SliverToBoxAdapter();
+    }
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            key: _headingKey,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _Heading(
+              widget.authored ? l.restaurantOwnStories : l.bizMentions,
+            ),
+          ),
+        ),
+        if (posts.isNotEmpty)
+          if (widget.authored)
+            SliverToBoxAdapter(
+              child: PhotoGrid(posts, onPostChanged: _postChanged),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverList.builder(
+                itemCount: posts.length,
+                itemBuilder: (_, i) {
+                  final post = posts[i];
+                  return KeyedSubtree(
+                    key: ValueKey(post.id),
+                    child: widget.mentionBuilder(
+                      post,
+                      (updated) => _postChanged(post.id, updated),
+                    ),
+                  );
+                },
+              ),
+            ),
+        SliverToBoxAdapter(
+          child: _loading
+              ? const _Loading()
+              : _failed
+              ? _Status(
+                  icon: Icons.cloud_off_outlined,
+                  title: widget.authored ? l.bizLoadError : l.rpMentionsError,
+                  action: l.retry,
+                  onAction: () =>
+                      _load(direction: _direction, boundary: _boundary),
+                )
+              : _moreNewer || _moreOlder
+              ? Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    if (_moreNewer)
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .previousPageTooltip,
+                        onPressed: () => _load(
+                          direction: FeedDirection.newer,
+                          boundary: page!.first,
+                        ),
+                        icon: const BackButtonIcon(),
+                      ),
+                    if (_moreOlder)
+                      TextButton(
+                        style: _textButtonStyle(context),
+                        onPressed: () => _load(boundary: page!.last),
+                        child: Text(l.rpMorePosts),
+                      ),
+                  ],
+                )
+              : posts.isEmpty
+              ? _Status(
+                  icon: Icons.alternate_email,
+                  title: l.rpNoMentions,
+                  subtitle: l.rpNoMentionsBody,
+                )
+              : null,
+        ),
+      ],
+    );
+  }
 }
 
 class _Status extends StatelessWidget {

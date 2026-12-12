@@ -1,43 +1,55 @@
+import { isDeepStrictEqual } from 'node:util';
 import { FieldPath } from 'firebase-admin/firestore';
 import { restaurantIdSchema } from './business_identity.js';
 import { authenticatedRestaurant } from './public_discovery.js';
 
-/** Refresh from current canonical state inside a transaction. Trigger event
- * snapshots can arrive out of order; never use them as projection input. */
+async function compareProjection(db, rid, { apply, orphansOnly = false }) {
+  const source = db.doc(`restaurants/${rid}`);
+  const target = db.doc(`publicRestaurants/${rid}`);
+  const compare = async (tx) => {
+    const [canonical, current] = await tx.getAll(source, target);
+    if (orphansOnly && canonical.exists) return 'skip';
+    const expected = canonical.exists ? authenticatedRestaurant(rid, canonical.data()) : null;
+    if (expected === null) {
+      if (!current.exists) return 'absent';
+      if (apply) tx.delete(target);
+      return 'remove';
+    }
+    if (current.exists && isDeepStrictEqual(expected, current.data())) return 'unchanged';
+    if (apply) tx.set(target, expected);
+    return current.exists ? 'replace' : 'create';
+  };
+  return apply ? db.runTransaction(compare) : db.runTransaction(compare, { readOnly: true });
+}
+
+/** Compare both records at the same snapshot and replace the whole allowlist.
+ * The transaction re-reads canonical state even for delayed trigger events. */
 export async function syncRestaurantProjection(db, rid) {
   restaurantIdSchema.parse(rid);
-  const canonical = db.doc(`restaurants/${rid}`);
-  const target = db.doc(`publicRestaurants/${rid}`);
-  return db.runTransaction(async tx => {
-    const snapshot = await tx.get(canonical);
-    const projection = snapshot.exists ? authenticatedRestaurant(rid, snapshot.data()) : null;
-    if (projection === null) {
-      tx.delete(target);
-      return false;
-    }
-    // Replace rather than merge: fields removed from canonical state or from
-    // the allowlist must disappear from previously published projections.
-    tx.set(target, projection);
-    return true;
-  });
+  const result = await compareProjection(db, rid, { apply: true });
+  return result !== 'remove' && result !== 'absent';
 }
-export async function backfillRestaurantProjections(db, { apply = false, after } = {}) {
-  const source = db.collection('restaurants').orderBy(FieldPath.documentId());
+
+export async function backfillRestaurantProjections(db, {
+  apply = false, after, orphansOnly = false,
+} = {}) {
+  const collection = orphansOnly ? 'publicRestaurants' : 'restaurants';
+  const source = db.collection(collection).orderBy(FieldPath.documentId()).select();
   const query = after ? source.startAfter(after) : source;
   const page = await query.limit(81).get();
   const docs = page.docs.slice(0, 80);
-  let eligible = 0, updated = 0, invalid = 0;
+  const counts = { create: 0, replace: 0, remove: 0, unchanged: 0, absent: 0, skip: 0 };
+  let invalid = 0;
   for (const doc of docs) {
     if (!restaurantIdSchema.safeParse(doc.id).success) {
       invalid++;
       continue;
     }
-    if (authenticatedRestaurant(doc.id, doc.data()) !== null) eligible++;
-    if (apply) {
-      await syncRestaurantProjection(db, doc.id);
-      updated++;
-    }
+    counts[await compareProjection(db, doc.id, { apply, orphansOnly })]++;
   }
-  return { scanned: docs.length, eligible, updated, invalid,
-    next: page.size > 80 ? docs.at(-1).id : null };
+  return {
+    scanned: docs.length, eligible: counts.create + counts.replace + counts.unchanged,
+    updated: apply ? counts.create + counts.replace + counts.remove : 0,
+    invalid, ...counts, next: page.size > 80 ? docs.at(-1).id : null,
+  };
 }

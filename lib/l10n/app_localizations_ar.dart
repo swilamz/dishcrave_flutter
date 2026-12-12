@@ -157,6 +157,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewSummaryRetry => 'أعد محاولة تحميل ملخص التقييمات';
 
   @override
+  String get reviewSummaryUnavailable => 'ملخص تقييمات العملاء غير متاح.';
+
+  @override
+  String get itemNoCustomerReviews => 'لا توجد تقييمات من العملاء حتى الآن.';
+
+  @override
   String get restaurantOwnStories => 'من المطعم';
 
   @override
@@ -376,6 +382,88 @@ class AppLocalizationsAr extends AppLocalizations {
   String get correctionApprove => 'قبول الاقتراح';
 
   @override
+  String get correctionApplyVerified => 'تطبيق التصحيح الموثّق';
+
+  @override
+  String get correctionVerifiedApplied => 'تم تطبيق التصحيح الموثّق';
+
+  @override
+  String get correctionEditChange => 'تعديل التصحيح الموثّق';
+
+  @override
+  String get correctionCurrentListing => 'بيانات الفرع الحالية';
+
+  @override
+  String get correctionLatitude => 'خط العرض';
+
+  @override
+  String get correctionLongitude => 'خط الطول';
+
+  @override
+  String get correctionUpdatedHours => 'ساعات العمل المحدّثة';
+
+  @override
+  String get correctionOperatingStatus => 'حالة العمل';
+
+  @override
+  String get correctionOperating => 'يعمل';
+
+  @override
+  String get correctionTemporarilyClosed => 'مغلق مؤقتًا';
+
+  @override
+  String get correctionPermanentlyClosed => 'مغلق نهائيًا';
+
+  @override
+  String get correctionEvidenceUrl => 'رابط المصدر العام';
+
+  @override
+  String get correctionSourceType => 'نوع المصدر';
+
+  @override
+  String get correctionSourceOfficial => 'دليل الفروع الرسمي';
+
+  @override
+  String get correctionSourceOwner => 'معلومات من صاحب النشاط';
+
+  @override
+  String get correctionSourceMap => 'مصدر خرائط مرخّص';
+
+  @override
+  String get correctionSourceField => 'تحقّق ميداني';
+
+  @override
+  String get correctionConfidence => 'درجة الثقة بالمصدر';
+
+  @override
+  String get correctionConfidenceHigh => 'مرتفعة';
+
+  @override
+  String get correctionConfidenceMedium => 'متوسطة';
+
+  @override
+  String get correctionDateChecked => 'تاريخ التحقّق';
+
+  @override
+  String get correctionAttestation => 'تحقّقت من المصدر لهذا الفرع تحديدًا.';
+
+  @override
+  String get correctionRequired => 'أكمل هذا الحقل.';
+
+  @override
+  String get correctionReasonRequired => 'أدخل سبب القرار.';
+
+  @override
+  String get correctionInvalidCoordinates => 'أدخل إحداثيات صالحة للفرع.';
+
+  @override
+  String get correctionInvalidUrl => 'أدخل رابط HTTPS عامًا.';
+
+  @override
+  String get correctionEvidenceInvalid =>
+      'تأكّد من مطابقة المصدر والقيم لهذا الفرع.';
+
+  @override
   String get correctionReject => 'رفض الاقتراح';
 
   @override
@@ -419,6 +507,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get system => 'حسب النظام';
+
+  @override
+  String get settingsAdminTools => 'أدوات الإدارة';
 
   @override
   String get preferences => 'التفضيلات';
@@ -3047,6 +3138,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mapNoPins => 'ستظهر علامات المطاعم بعد التحقق من مواقعها.';
+
+  @override
+  String mapMatchesWithoutPins(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مطعمًا مطابقًا بلا علامات موثّقة.',
+      few: '$count مطاعم مطابقة بلا علامات موثّقة.',
+      two: 'مطعمان مطابقان بلا علامات موثّقة.',
+      one: 'مطعم واحد مطابق بلا علامة موثّقة.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get mapLoadingRestaurants => 'جارٍ تحميل المطاعم';

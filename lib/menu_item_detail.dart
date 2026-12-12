@@ -28,20 +28,20 @@ class MenuItemDetail extends StatefulWidget {
 }
 
 class _MenuItemDetailState extends State<MenuItemDetail> {
-  late final root =
+  late final db =
       (SocialScope.maybeOf(context)?.remotePosts?.db ??
-              FirebaseFirestore.instance)
-          .collection('restaurants')
-          .doc(widget.restaurantId);
-  late final restaurant =
-      (SocialScope.maybeOf(context)?.remotePosts?.db ??
-              FirebaseFirestore.instance)
-          .doc('publicRestaurants/${widget.restaurantId}')
-          .snapshots();
+      FirebaseFirestore.instance);
+  late final root = db.doc('restaurants/${widget.restaurantId}');
+  late final restaurant = db
+      .doc('publicRestaurants/${widget.restaurantId}')
+      .snapshots();
   late final stats = root
       .collection('menuItemStats')
       .doc(widget.itemId)
       .snapshots();
+  late final repository = FirestoreRestaurantProfileRepository(db: db);
+  Future<RestaurantReviewSummary?>? customerSummary;
+  (Object?, Object?, String?, int?)? summaryVersion;
   int limit = 10;
   late var reviews = queryReviews();
   Stream<QuerySnapshot<Map<String, dynamic>>> queryReviews() => root
@@ -93,6 +93,64 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
     }
   }
 
+  Widget _ratingSummary(AppLocalizations l, ColorScheme scheme) =>
+      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: stats,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
+            return const LinearProgressIndicator();
+          }
+          final statsData = snapshot.data?.data();
+          final store = SocialScope.maybeOf(context);
+          final version = (
+            statsData?['updatedAt'],
+            statsData?['count'],
+            store?.profileUserId,
+            store?.accountSessionVersion,
+          );
+          if (customerSummary == null || summaryVersion != version) {
+            summaryVersion = version;
+            customerSummary = repository.reviewSummary(
+              widget.restaurantId,
+              itemId: widget.itemId,
+            );
+          }
+          return FutureBuilder<RestaurantReviewSummary?>(
+            key: ValueKey((version.$3, version.$4)),
+            future: customerSummary,
+            builder: (context, summary) {
+              if (summary.connectionState == ConnectionState.waiting) {
+                return const LinearProgressIndicator();
+              }
+              if (summary.hasError) {
+                return TextButton(
+                  onPressed: () => setState(() => customerSummary = null),
+                  child: Text(l.reviewSummaryRetry),
+                );
+              }
+              final result = summary.data;
+              if (result == null) return Text(l.reviewSummaryUnavailable);
+              final average = result.average;
+              if (average == null) return Text(l.itemNoCustomerReviews);
+              final score = NumberFormat('0.0', l.localeName).format(average);
+              return Row(
+                children: [
+                  Icon(Icons.star, color: scheme.tertiary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l.restaurantReviewAverage(score, result.count),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context),
@@ -138,27 +196,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
                 ),
-              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                stream: stats,
-                builder: (context, s) {
-                  final data = s.data?.data(),
-                      count = (data?['count'] as num?)?.toInt() ?? 0;
-                  if (s.hasError) return Text(l.bizLoadError);
-                  if (!s.hasData) return const LinearProgressIndicator();
-                  return Row(
-                    children: [
-                      Icon(Icons.star, color: scheme.tertiary),
-                      const SizedBox(width: 8),
-                      Text(
-                        count == 0
-                            ? l.itemNoReviews
-                            : '${NumberFormat('0.0', l.localeName).format(data!['average'])} · ${NumberFormat.decimalPattern(l.localeName).format(count)} ${l.itemReviewCount}',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ].map((w) => w is Text ? Expanded(child: w) : w).toList(),
-                  );
-                },
-              ),
+              _ratingSummary(l, scheme),
               if (reviewer(r) != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
@@ -213,9 +251,8 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
     final timestamp = d['createdAt'];
     final theme = Theme.of(context);
     final store = SocialScope.maybeOf(context);
-    final numberFormat = NumberFormat.decimalPattern(
-      AppLocalizations.of(context).localeName,
-    );
+    final l = AppLocalizations.of(context);
+    final numberFormat = NumberFormat.decimalPattern(l.localeName);
     return SocialActor(
       uid: uid,
       name: name,
@@ -278,6 +315,11 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                       ],
                     ),
                   ),
+                  if (authorRestaurantId != null)
+                    Text(
+                      l.reviewFromBusiness,
+                      style: theme.textTheme.bodySmall,
+                    ),
                   if (comment.trim().isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),

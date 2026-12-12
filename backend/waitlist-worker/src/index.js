@@ -86,7 +86,7 @@ function confirmationPage(url, env, headers) {
   return new Response(null, {status: 303, headers});
 }
 
-async function handle(request, env) {
+async function handle(request, env, context) {
   const url = new URL(request.url);
   const route = routes.get(url.pathname);
   const requestId = crypto.randomUUID();
@@ -134,9 +134,14 @@ async function handle(request, env) {
       await verifyTurnstile(request, env, origin, data.turnstileToken, route.action, ip, now);
       await enforceAdmissionLimit(env, ip, now);
       const resend = route.name === 'resend';
-      const result = await signup(env.DB, env, resend ? data.type : route.name, data, {now, resend});
+      const {queuedJobId, ...result} = await signup(
+        env.DB, env, resend ? data.type : route.name, data, {now, resend},
+      );
+      if (result.alreadyJoined) return Response.json(result, {headers});
+      const emailStatus = await emailDeliveryState(env, now);
+      if (queuedJobId) context.waitUntil(runEmailDelivery(env, queuedJobId));
       console.info({event: 'waitlist_accepted', requestId, route: route.name});
-      return Response.json({...result, emailStatus: await emailDeliveryState(env, now)}, {headers});
+      return Response.json({...result, emailStatus}, {headers});
     }
 
     let result;
@@ -155,17 +160,21 @@ async function handle(request, env) {
   }
 }
 
+async function runEmailDelivery(env, jobId = null) {
+  const trigger = jobId === null ? 'scheduled' : 'signup';
+  try {
+    const result = await drainOutbox(env, {jobId});
+    const metrics = Object.fromEntries(Object.entries(result)
+      .filter(([, value]) => typeof value === 'number' || typeof value === 'boolean'));
+    console.info({event: 'waitlist_email_run', trigger, ...metrics});
+  } catch {
+    console.warn({event: 'waitlist_email_run_failed', trigger});
+  }
+}
+
 async function scheduled(_controller, env, context) {
   context.waitUntil((async () => {
-    try {
-      const result = await drainOutbox(env);
-      const metrics = Object.fromEntries(Object.entries(result ?? {})
-        .filter(([, value]) => typeof value === 'number' || typeof value === 'boolean'));
-      console.info({event: 'waitlist_email_run', ...metrics});
-    } catch {
-      console.warn({event: 'waitlist_email_run_failed'});
-    }
-
+    await runEmailDelivery(env);
     try {
       await cleanTemporaryRecords(env.DB, Date.now());
     } catch {

@@ -97,6 +97,26 @@ test('Following sources retain independent author and restaurant boundaries', as
   assert.ok(results[0].some(id => results[2].includes(id)));
 });
 
+test('restaurant story equality queries page in both directions across tied dates', async () => {
+  const db = client();
+  for (const [field, restaurantId] of [
+    ['authorRestaurantId', 'writer-cafe'],
+    ['businessRestaurantId', 'tagged-cafe'],
+  ]) {
+    const filter = where(field, '==', restaurantId);
+    const older = source(db, filter);
+    const first = await getDocs(query(older, limit(6)));
+    const second = await getDocs(query(older, startAfter(...cursor(first.docs.at(-1))), limit(6)));
+    assert.ok(second.size > 0);
+    assert.equal(new Set([...ids(first), ...ids(second)]).size, first.size + second.size);
+    const newer = query(collection(db, 'posts'), filter, orderBy('createdAt'), orderBy(documentId()));
+    const back = await getDocs(query(newer, startAfter(...cursor(second.docs[0])), limit(6)));
+    assert.deepEqual(ids(back).reverse(), ids(first));
+    const watched = await getDocs(query(collection(db, 'posts'), where(documentId(), 'in', ids(second))));
+    assert.deepEqual(ids(watched).sort(), ids(second).sort());
+  }
+});
+
 test('composite configurations cover the Following cursor directions', async () => {
   const { indexes } = JSON.parse(await readFile(new URL('../../firestore.indexes.json', import.meta.url), 'utf8'));
   for (const field of ['authorUid', 'authorRestaurantId', 'businessRestaurantId']) {

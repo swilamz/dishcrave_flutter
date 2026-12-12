@@ -13,9 +13,13 @@ function prepareContact(db, data, type, id, job, expires, now, consentVersion) {
       restaurant_name, contact_name, phone, business_role, branch_count, website_or_social,
       source, campaign, marketing_consent, consent_at, consent_version, created_at, updated_at,
       confirmation_job_id, confirmation_expires_at, confirmation_queued_at
-    ) VALUES (?1, ?2, ?3, ?3, 'pending_confirmation', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
-      ?13, ?14, ?15, 0, ?16, ?17, ?16, ?16, ?18, ?19, ?16)
-    ON CONFLICT (type, normalized_email) DO NOTHING
+    )
+    SELECT ?1, ?2, ?3, ?3, 'pending_confirmation', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
+      ?13, ?14, ?15, 0, ?16, ?17, ?16, ?16, ?18, ?19, ?16
+    WHERE NOT EXISTS (
+      SELECT 1 FROM waitlist_subscribers
+      WHERE type IN ('consumer', 'business') AND normalized_email = ?3
+    )
   `).bind(
     id, type, data.email, data.locale, data.firstName ?? '', data.city ?? '', data.platform ?? '',
     data.restaurantName ?? '', data.contactName ?? '', data.phone ?? '', data.role ?? '',
@@ -47,8 +51,8 @@ export async function signup(db, env, type, data, { now, resend = false }) {
     batch.push(prepareContact(db, data, type, subscriberId, job, expires, now, env.WAITLIST_CONSENT_VERSION));
   }
   batch.push(
-    // The update claims this job only if pending mail has finished or expired.
-    // Imported confirmation links remain current until an intentional resend.
+    // A fresh signup can reopen an opt-out on its original list. Only an
+    // explicit resend can refresh a pending application.
     db.prepare(`
       UPDATE waitlist_subscribers AS subscriber
       SET confirmation_job_id = ?1, confirmation_expires_at = ?2, confirmation_queued_at = ?3,
@@ -56,16 +60,17 @@ export async function signup(db, env, type, data, { now, resend = false }) {
           consent_at = CASE WHEN status = 'unsubscribed' THEN MAX(created_at, ?3) ELSE consent_at END,
           consent_version = CASE WHEN status = 'unsubscribed' THEN ?8 ELSE consent_version END,
           marketing_consent = CASE WHEN status = 'unsubscribed' THEN 0 ELSE marketing_consent END
-      WHERE type = ?4 AND normalized_email = ?5
+      WHERE subscriber.id = (
+        SELECT id FROM waitlist_subscribers
+        WHERE type IN ('consumer', 'business') AND normalized_email = ?5
+          AND ((?7 = 0 AND type = ?4) OR (?7 = 1 AND status = 'pending_confirmation'))
+        ORDER BY type = ?4 DESC
+        LIMIT 1
+      )
       AND COALESCE(confirmation_queued_at, 0) <= ?6
       AND (
         (status = 'unsubscribed' AND ?7 = 0) OR
-        (status = 'pending_confirmation' AND
-          (confirmation_job_id IS NOT NULL OR ?7 = 1 OR NOT EXISTS (
-            SELECT 1 FROM waitlist_tokens AS legacy
-            WHERE legacy.subscriber_id = subscriber.id AND legacy.purpose = 'confirm'
-              AND legacy.job_id IS NULL AND legacy.used_at IS NULL AND legacy.expires_at > ?3
-          )) AND (
+        (status = 'pending_confirmation' AND ?7 = 1 AND (
             confirmation_expires_at IS NULL OR confirmation_expires_at <= ?3 OR NOT EXISTS (
               SELECT 1 FROM waitlist_email_outbox
               WHERE id = subscriber.confirmation_job_id AND status IN ('queued','retry','sending')
@@ -80,26 +85,27 @@ export async function signup(db, env, type, data, { now, resend = false }) {
       SET status = 'cancelled', recipient_email = '', recipient_name = '', restaurant_name = '',
           lease_id = NULL, lease_until = NULL
       WHERE subscriber_id = (SELECT id FROM waitlist_subscribers
-        WHERE type = ?1 AND normalized_email = ?2 AND confirmation_job_id = ?3)
-        AND id <> ?3 AND status IN ('queued','retry','sending')
-    `).bind(type, data.email, job),
+        WHERE type IN ('consumer', 'business') AND normalized_email = ?1 AND confirmation_job_id = ?2)
+        AND id <> ?2 AND status IN ('queued','retry','sending')
+    `).bind(data.email, job),
     db.prepare(`
       INSERT INTO waitlist_tokens (hash, subscriber_id, purpose, job_id, created_at, expires_at)
       SELECT ?1, id, 'confirm', ?3, ?4, ?5 FROM waitlist_subscribers
-      WHERE type = ?6 AND normalized_email = ?7 AND confirmation_job_id = ?3
+      WHERE type IN ('consumer', 'business') AND normalized_email = ?6 AND confirmation_job_id = ?3
       UNION ALL
       SELECT ?2, id, 'unsubscribe', ?3, ?4, NULL FROM waitlist_subscribers
-      WHERE type = ?6 AND normalized_email = ?7 AND confirmation_job_id = ?3
-    `).bind(confirmHash, unsubscribeHash, job, now, expires, type, data.email),
+      WHERE type IN ('consumer', 'business') AND normalized_email = ?6 AND confirmation_job_id = ?3
+    `).bind(confirmHash, unsubscribeHash, job, now, expires, data.email),
     db.prepare(`
       INSERT INTO waitlist_email_outbox (
         id, subscriber_id, status, created_at, next_attempt_at,
         recipient_email, locale, recipient_name, restaurant_name, type
       )
       SELECT ?1, id, 'queued', ?2, ?2, email, locale, '', '', type FROM waitlist_subscribers
-      WHERE type = ?3 AND normalized_email = ?4 AND confirmation_job_id = ?1
-    `).bind(job, now, type, data.email),
+      WHERE type IN ('consumer', 'business') AND normalized_email = ?3 AND confirmation_job_id = ?1
+    `).bind(job, now, data.email),
   );
+  const outboxIndex = batch.length - 1;
   if (followUpHash) {
     batch.push(db.prepare(`
       INSERT INTO waitlist_tokens (hash, subscriber_id, purpose, job_id, created_at, expires_at)
@@ -107,8 +113,14 @@ export async function signup(db, env, type, data, { now, resend = false }) {
     `).bind(followUpHash, job, now, now + cooldown, subscriberId));
   }
 
-  await db.batch(batch);
-  return accepted;
+  const results = await db.batch(batch);
+  if (results[outboxIndex].meta.changes === 1) {
+    if (!resend && results[0].meta.changes === 0) {
+      return {accepted: true, confirmationRequired: true, queuedJobId: job};
+    }
+    return {...accepted, queuedJobId: job};
+  }
+  return resend ? accepted : {accepted: true, confirmationRequired: true, alreadyJoined: true};
 }
 
 // Resending must not invalidate a live link from the current enrollment.

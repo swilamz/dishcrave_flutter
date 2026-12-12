@@ -226,7 +226,7 @@ function customerMenuOptions(value) {
   })) : [];
 }
 
-function customerMenuItems(record) {
+export function customerMenuItems(record) {
   if (!Array.isArray(record.menuItems)) return [];
   const seen = new Set();
   return record.menuItems.filter(item => {

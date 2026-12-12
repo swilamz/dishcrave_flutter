@@ -18,28 +18,47 @@ List<BusinessMenuItem> restaurantItems(RestaurantProfileData r) =>
 
 String normalizeRestaurantSearch(String value) => value
     .toLowerCase()
-    .replaceAll(RegExp(r'[\u064b-\u065f\u0670\u0640]'), '')
+    .replaceAll(RegExp(r'[\p{M}\p{Cf}\u0640]', unicode: true), '')
     .replaceAll(RegExp('[أإآٱ]'), 'ا')
-    .replaceAll('ى', 'ي')
+    .replaceAll(RegExp('[ىیئ]'), 'ي')
+    .replaceAll('ؤ', 'و')
+    .replaceAll('ک', 'ك')
     .replaceAll('ة', 'ه')
+    .replaceAllMapped(RegExp('[٠-٩۰-۹]'), (match) {
+      final digit = match[0]!.codeUnitAt(0);
+      return (digit - (digit >= 0x06f0 ? 0x06f0 : 0x0660)).toString();
+    })
+    .replaceAll(RegExp("['’‘ʼ]"), '')
     .replaceAll(RegExp('[éèêë]'), 'e')
     .replaceAll(RegExp('[áàâä]'), 'a')
     .replaceAll(RegExp('[íìîï]'), 'i')
     .replaceAll(RegExp('[óòôö]'), 'o')
     .replaceAll(RegExp('[úùûü]'), 'u')
+    .replaceAll('ç', 'c')
+    .replaceAll('ñ', 'n')
     .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
     .trim();
 
-final _searchFields = Expando<List<(String, int)>>();
+typedef _SearchField = (String, int, List<String>);
+final _searchFields = Expando<List<_SearchField>>();
 
-List<(String, int)> _indexedFields(RestaurantProfileData r) =>
+_SearchField _indexField(String value, int weight) {
+  final normalized = normalizeRestaurantSearch(value);
+  return (normalized, weight, normalized.split(' '));
+}
+
+List<_SearchField> _indexedFields(RestaurantProfileData r) =>
     _searchFields[r] ??= [
       for (final entry in [
-        (r.name, 100),
-        (r.arabicName, 100),
-        (r.postTagName, 98),
-        (r.brand, 94),
-        (r.branch, 76),
+        (r.name, 120),
+        (r.arabicName, 120),
+        (r.postTagName, 105),
+        (r.brand, 104),
+        (r.branch, 110),
+        if (r.branch.isNotEmpty) ...[
+          ('${r.postTagName} ${r.branch}', 115),
+          if (r.brand.isNotEmpty) ('${r.brand} ${r.branch}', 115),
+        ],
         (r.neighborhood, 65),
         (r.cuisine, 62),
         (r.category, 60),
@@ -53,8 +72,7 @@ List<(String, int)> _indexedFields(RestaurantProfileData r) =>
           (item.category, 30),
         ],
       ])
-        if (entry.$1.isNotEmpty)
-          (normalizeRestaurantSearch(entry.$1), entry.$2),
+        if (entry.$1.isNotEmpty) _indexField(entry.$1, entry.$2),
     ];
 
 /// The catalog ranks controlled metadata and excludes social popularity.
@@ -71,23 +89,45 @@ int? restaurantSearchScore(RestaurantProfileData r, String query) {
       .where((entry) => entry.$1 == normalized)
       .map((entry) => entry.$2)
       .fold(0, (a, b) => a > b ? a : b);
-  if (exact > 0) return 1000 + exact + quality;
-  var score = quality;
-  for (final word in normalized.split(' ')) {
+  var score = quality + (exact > 0 ? 1000 + exact * 10 : 0);
+  for (final word in normalized.split(' ').toSet()) {
     var best = 0;
-    for (final (field, weight) in fields) {
-      final match = field.contains(word)
-          ? weight
-          : word.length >= 5 &&
-                field.split(' ').any((token) => _oneEditAway(word, token))
-          ? 10
-          : 0;
-      if (match > best) best = match;
+    for (final (_, weight, tokens) in fields) {
+      for (final token in tokens) {
+        final match = token == word
+            ? weight * 4
+            : token.startsWith(word)
+            ? weight * 3
+            : word.length >= 3 && token.contains(word)
+            ? weight * 2
+            : word.length >= 5 && _oneEditAway(word, token)
+            ? 10
+            : 0;
+        if (match > best) best = match;
+      }
     }
     if (best == 0) return null;
     score += best;
   }
   return score;
+}
+
+String _pickerSubtitle(RestaurantProfileData row, bool arabic) {
+  final localizedAddress = arabic ? row.text('addressAr') : '';
+  final address = localizedAddress.isNotEmpty ? localizedAddress : row.location;
+  final branch = row.branch;
+  if (branch.isEmpty) return address.isNotEmpty ? address : row.city;
+  if (address.isEmpty) {
+    return [branch, row.city].where((part) => part.isNotEmpty).join(' · ');
+  }
+  final title = arabic && row.arabicName.isNotEmpty ? row.arabicName : row.name;
+  final normalizedBranch = normalizeRestaurantSearch(branch);
+  if (normalizedBranch.isEmpty ||
+      normalizeRestaurantSearch(title).contains(normalizedBranch) ||
+      normalizeRestaurantSearch(address).contains(normalizedBranch)) {
+    return address;
+  }
+  return '$branch · $address';
 }
 
 bool restaurantMatches(RestaurantProfileData r, String query) =>
@@ -229,7 +269,6 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
           );
         }
         final row = ranked[index].$1;
-        final address = arabic ? row.text('addressAr') : '';
         return ListTile(
           key: ValueKey(row.id),
           leading: RestaurantLogo(row, size: 44, radius: 12, decodeWidth: 100),
@@ -237,7 +276,7 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
             arabic && row.arabicName.isNotEmpty ? row.arabicName : row.name,
           ),
           subtitle: Text(
-            address.isNotEmpty ? address : row.location,
+            _pickerSubtitle(row, arabic),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -267,9 +306,16 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
                 controller: search,
                 onChanged: (value) {
                   debounce?.cancel();
+                  // Filter loaded rows immediately so a stale result cannot
+                  // be selected while the network look-ahead is debounced.
+                  setState(() => query = value);
+                  if (normalizeRestaurantSearch(value).isEmpty) {
+                    catalog?.setSearching(false);
+                    return;
+                  }
                   debounce = Timer(
                     const Duration(milliseconds: 220),
-                    () => applySearch(value),
+                    () => catalog?.setSearching(true),
                   );
                 },
                 onSubmitted: applySearch,
@@ -301,7 +347,7 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
                           ? null
                           : retry
                           ? active.refresh
-                          : active.loadMore,
+                          : () => active.loadMore(batches: 3),
                       actionLabel: retry ? l.retry : l.placesMore,
                     );
                   },

@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'feed_timeline.dart';
+import 'firestore_posts.dart';
 import 'local_media_client.dart';
 import 'product_telemetry.dart';
 import 'restaurant_coordinates.dart';
@@ -410,7 +412,7 @@ class RestaurantFeedback {
   };
 }
 
-typedef RestaurantReviewSummary = ({int count, double average});
+typedef RestaurantReviewSummary = ({int count, double? average});
 
 abstract class RestaurantProfileRepository {
   Stream<RestaurantProfileData?> restaurant(String id);
@@ -418,6 +420,17 @@ abstract class RestaurantProfileRepository {
   Stream<List<RestaurantFeedback>> feedback(String restaurantId, int limit);
   Stream<List<FoodPost>> mentions(String restaurantId, int limit);
   Stream<List<FoodPost>> authoredPosts(String restaurantId, int limit);
+  Future<PostGridPage> storyPage(
+    String restaurantId, {
+    required bool authored,
+    required FeedDirection direction,
+    FeedCursor? boundary,
+  });
+  Stream<List<FoodPost>> watchStories(
+    String restaurantId,
+    List<String> ids, {
+    required bool authored,
+  });
   Future<void> save(String restaurantId, String uid, bool selected);
   Future<void> metric(String restaurantId, String uid, String kind);
 }
@@ -431,6 +444,7 @@ class FirestoreRestaurantProfileRepository
        media = media ?? LocalMediaClient.shared;
   final FirebaseFirestore db;
   final LocalMediaClient media;
+  late final _storyPosts = FirestorePosts(firestore: db, media: media);
   @override
   Stream<RestaurantProfileData?> restaurant(String id) => db
       .doc('publicRestaurants/$id')
@@ -457,36 +471,60 @@ class FirestoreRestaurantProfileRepository
                 s.docs.map((d) => RestaurantFeedback(d.id, d.data())).toList(),
           );
 
-  Future<RestaurantReviewSummary?> reviewSummary(String id) async {
-    // Firestore's `== null` query omits legacy personal reviews where the
-    // authorRestaurantId field was never written. Read a bounded window and
-    // classify locally so legacy customer reviews remain included. If the
-    // window is full, suppress the summary rather than publish a partial score.
-    final snapshot = await db
-        .collection('restaurants/$id/reviews')
-        .limit(101)
-        .get();
-    if (snapshot.docs.length > 100) return null;
-    final personal = snapshot.docs
-        .map((row) => row.data())
-        .where((review) {
-          final rating = review['rating'];
-          return review['authorRestaurantId'] == null &&
-              rating is num &&
-              rating >= 1 &&
-              rating <= 5;
-        })
-        .toList(growable: false);
-    if (personal.isEmpty) {
-      return null;
+  Future<RestaurantReviewSummary?> reviewSummary(
+    String id, {
+    String? itemId,
+  }) async {
+    final uid = media.userId;
+    final session = media.mediaSessionVersion;
+    void checkSession() {
+      if (media.userId != uid || media.mediaSessionVersion != session) {
+        throw const MediaFailure('Account changed.');
+      }
     }
-    final total = personal.fold<double>(
-      0,
-      (totalSoFar, review) => totalSoFar + (review['rating'] as num).toDouble(),
+
+    if (uid != null) {
+      try {
+        final result = await media.customerReviewSummary(
+          id,
+          itemId: itemId,
+          expectedUid: uid,
+        );
+        checkSession();
+        return result;
+      } on MediaFailure catch (error) {
+        if (error.code == 'review_summary_unavailable') rethrow;
+      } on Exception {
+        // Older development backends may lack the summary endpoint or indexes.
+      }
+    }
+    checkSession();
+    final collection = db.collection(
+      'restaurants/$id/${itemId == null ? 'reviews' : 'menuItemReviews'}',
     );
-    final score = total / personal.length;
-    if (!score.isFinite) return null;
-    return (count: personal.length, average: score);
+    final query = itemId == null
+        ? collection
+        : collection.where('itemId', isEqualTo: itemId);
+    // A bounded compatibility read can only publish a complete server result.
+    final snapshot = await query
+        .limit(101)
+        .get(const GetOptions(source: Source.server));
+    checkSession();
+    if (snapshot.docs.length > 100) return null;
+    var count = 0;
+    var total = 0.0;
+    for (final row in snapshot.docs) {
+      final data = row.data();
+      final rating = data['rating'];
+      if (data['authorRestaurantId'] == null &&
+          rating is num &&
+          rating >= 1 &&
+          rating <= 5) {
+        count++;
+        total += rating;
+      }
+    }
+    return (count: count, average: count == 0 ? null : total / count);
   }
 
   @override
@@ -495,6 +533,27 @@ class FirestoreRestaurantProfileRepository
   @override
   Stream<List<FoodPost>> authoredPosts(String restaurantId, int limit) =>
       _posts('authorRestaurantId', restaurantId, limit);
+
+  @override
+  Future<PostGridPage> storyPage(
+    String restaurantId, {
+    required bool authored,
+    required FeedDirection direction,
+    FeedCursor? boundary,
+  }) => _storyPosts.restaurantStoryPage(
+    restaurantId,
+    authored: authored,
+    direction: direction,
+    boundary: boundary,
+  );
+
+  @override
+  Stream<List<FoodPost>> watchStories(
+    String restaurantId,
+    List<String> ids, {
+    required bool authored,
+  }) =>
+      _storyPosts.watchRestaurantStories(restaurantId, ids, authored: authored);
 
   Stream<List<FoodPost>> _posts(String field, String restaurantId, int limit) =>
       db

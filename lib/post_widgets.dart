@@ -4,6 +4,7 @@ import 'restaurant_profile_repository.dart';
 import 'restaurant_picker.dart' show restaurantItems;
 
 import 'brand_icons.dart';
+import 'dish_plate_icon.dart';
 import 'blocking_ui.dart';
 import 'cloud_social.dart';
 import 'remote_media_image.dart';
@@ -370,31 +371,53 @@ class _PostCardState extends State<PostCard> {
                 ),
                 if (!p.video && p.attachments.length == 1)
                   Positioned(
-                    left: 18,
-                    bottom: 18,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface
-                            .withValues(alpha: .94),
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: Text(
-                        p.category,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11,
+                    left: 16,
+                    right: 16,
+                    bottom: 16,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface
+                              .withValues(alpha: .94),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            DishPlateIcon(
+                              size: 15,
+                              color: Theme.of(context).colorScheme.tertiary,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                p.category,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 IgnorePointer(
                   child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 150),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 150),
                     opacity: heart ? 1 : 0,
                     child: const Center(
                       child: BrandIcon(Icons.favorite, size: 90),
@@ -424,7 +447,9 @@ class _PostCardState extends State<PostCard> {
                     onPressed: liked == null ? null : () => like(s),
                     icon: AnimatedScale(
                       scale: liked == true ? 1.12 : 1,
-                      duration: const Duration(milliseconds: 180),
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
                       child: BrandIcon(
                         liked == true ? Icons.favorite : Icons.favorite_border,
                         color: liked == true
@@ -637,9 +662,34 @@ void showComments(BuildContext context, FoodPost post) =>
           ? AnimationStyle.noAnimation
           : null,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (_) => ThreadedComments(post),
+      builder: (context) {
+        final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+        return Padding(
+          padding: EdgeInsets.only(bottom: keyboard),
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              // Keep the composer usable on short displays and above the IME.
+              final height = bounds.maxHeight;
+              if (height <= 0) return const SizedBox.shrink();
+              final preferred = ((height + keyboard) * .55).clamp(340.0, 560.0);
+              final initial = (preferred / height).clamp(0.0, 1.0);
+              return DraggableScrollableSheet(
+                expand: false,
+                initialChildSize: initial,
+                minChildSize: initial * .62,
+                snap: true,
+                snapAnimationDuration: MediaQuery.disableAnimationsOf(context)
+                    ? const Duration(milliseconds: 1)
+                    : const Duration(milliseconds: 180),
+                snapSizes: [initial],
+                builder: (_, scroll) => ThreadedComments(post, scroll: scroll),
+              );
+            },
+          ),
+        );
+      },
     );
 
 class CommentsSheet extends ThreadedComments {
@@ -822,45 +872,55 @@ class _RestaurantTagState extends State<_RestaurantTag> {
       final product = restaurantItems(data)
           .where((item) => item.id == widget.itemId)
           .firstOrNull;
-      if (widget.businessStory) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (data.storyLocation.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  data.storyLocation,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            if (product != null)
-              link(
-                context,
-                product.name,
-                Icons.restaurant_outlined,
-                product.id,
-              ),
-          ],
-        );
-      }
+      final hasItem = product != null && product.name.trim().isNotEmpty;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          link(context, data.postTagName, Icons.storefront_outlined, null),
-          if (product != null)
-            link(context, product.name, Icons.restaurant_outlined, product.id),
+          if (widget.businessStory && data.storyLocation.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                data.storyLocation,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          if (!widget.businessStory || hasItem)
+            LayoutBuilder(
+              builder: (context, constraints) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * (hasItem ? 0.5 : 1),
+                    ),
+                    child: link(context, data.postTagName, null),
+                  ),
+                  if (hasItem) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: ExcludeSemantics(
+                        child: Text(
+                          '·',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Flexible(
+                      child: link(context, product.name.trim(), product.id),
+                    ),
+                  ],
+                ],
+              ),
+            ),
         ],
       );
     },
   );
 
-  Widget link(
-    BuildContext context,
-    String label,
-    IconData icon,
-    String? itemId,
-  ) => TextButton.icon(
+  Widget link(BuildContext context, String label, String? itemId) => TextButton(
     style: TextButton.styleFrom(
       padding: EdgeInsets.zero,
       minimumSize: const Size(44, 44),
@@ -875,7 +935,22 @@ class _RestaurantTagState extends State<_RestaurantTag> {
             : MenuItemDetail(restaurantId: widget.id, itemId: itemId),
       ),
     ),
-    icon: BrandIcon(icon, size: 16),
-    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (itemId == null) ...[
+          const BrandIcon(Icons.storefront_outlined, size: 16),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, letterSpacing: 0),
+          ),
+        ),
+      ],
+    ),
   );
 }

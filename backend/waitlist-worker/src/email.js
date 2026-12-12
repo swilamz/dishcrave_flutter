@@ -129,18 +129,22 @@ async function reserveAttempt(db, cfg, now) {
   `).bind(period.day, period.month, now, cfg.daily, cfg.monthly).first();
 }
 
-async function claimJob(db, now) {
+async function claimJob(db, now, jobId) {
   const lease = crypto.randomUUID();
+  const scope = jobId === null ? '' : 'AND id = ?';
+  const parameters = [lease, now + LEASE_MS, now + LEASE_MS, now];
+  if (jobId !== null) parameters.push(jobId);
   return db.prepare(`
     UPDATE waitlist_email_outbox
     SET status = 'sending', lease_id = ?, lease_until = ?, next_attempt_at = ?
     WHERE id = (
       SELECT id FROM waitlist_email_outbox
       WHERE status IN ('queued', 'retry', 'sending') AND next_attempt_at <= ?
+      ${scope}
       ORDER BY next_attempt_at, id LIMIT 1
     )
     RETURNING *
-  `).bind(lease, now + LEASE_MS, now + LEASE_MS, now).first();
+  `).bind(...parameters).first();
 }
 
 const eligibleSql = `
@@ -250,7 +254,7 @@ function nextAttempt(result, now, attempts) {
   return { error: status === 409 ? 'provider_idempotency_conflict' : 'provider_rejected', retryAt: null };
 }
 
-export async function drainOutbox(env, { now = Date.now, fetchImpl = fetch } = {}) {
+export async function drainOutbox(env, { now = Date.now, fetchImpl = fetch, jobId = null } = {}) {
   const cfg = emailConfiguration(env);
   const summary = { accepted: 0, retried: 0, failed: 0, cancelled: 0, state: 'ready' };
   if (!cfg) return { ...summary, state: 'unconfigured' };
@@ -259,8 +263,9 @@ export async function drainOutbox(env, { now = Date.now, fetchImpl = fetch } = {
   const initialTime = now();
   if (await quotaWaitUntil(db, cfg, initialTime) > initialTime) return { ...summary, state: 'quota_paused' };
 
-  for (let index = 0; index < MAX_JOBS; index++) {
-    const job = await claimJob(db, now());
+  const limit = jobId === null ? MAX_JOBS : 1;
+  for (let index = 0; index < limit; index++) {
+    const job = await claimJob(db, now(), jobId);
     if (!job) break;
     const record = async (outcome, options) => {
       if (await finishJob(db, job, outcome, { now: now(), ...options })) {

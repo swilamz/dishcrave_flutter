@@ -146,14 +146,32 @@ class _RestaurantMapState extends State<RestaurantMap>
       final rows =
           catalog?.rows ?? data?.restaurants ?? const <RestaurantProfileData>[];
       final now = DateTime.now();
-      final filters = (widget.query, widget.category, widget.filters,
-        widget.filters.openNow ? now.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute : 0);
+      final filters = (
+        widget.query,
+        widget.category,
+        widget.filters,
+        widget.filters.openNow
+            ? now.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute
+            : 0,
+      );
       if (!identical(_lastRows, rows) || _lastFilters != filters) {
         _lastRows = rows;
         _lastFilters = filters;
-        _results = filterRestaurantMap(rows, widget.query, widget.category, filters: widget.filters, now: now);
+        _results = filterRestaurantMap(
+          rows,
+          widget.query,
+          widget.category,
+          filters: widget.filters,
+          now: now,
+        );
       }
       final results = _results;
+      final pinnedCount = results.pins.fold(
+        0,
+        (count, pin) => count + pin.restaurants.length,
+      );
+      final unpinnedCount = results.matches - pinnedCount;
+      final mixedCoverage = pinnedCount > 0 && unpinnedCount > 0;
       final selectedPin = results.pins
           .where((pin) => pin.contains(_selected))
           .firstOrNull;
@@ -176,7 +194,9 @@ class _RestaurantMapState extends State<RestaurantMap>
           : data == null && catalog == null
           ? null
           : results.matches == 0
-          ? (widget.filters == noRestaurantFilters ? l.mapNoResults : l.discoveryFiltersEmpty)
+          ? (widget.filters == noRestaurantFilters
+                ? l.mapNoResults
+                : l.discoveryFiltersEmpty)
           : results.pins.isEmpty
           ? l.mapNoPins
           : null;
@@ -213,14 +233,15 @@ class _RestaurantMapState extends State<RestaurantMap>
                 },
               ),
             ),
-          if (status != null)
+          if (status != null || mixedCoverage)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Wrap(
                 spacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(status, style: Theme.of(context).textTheme.bodySmall),
+                  if (status != null)
+                    Text(status, style: Theme.of(context).textTheme.bodySmall),
                   if (failed || cached || (partial && !loading))
                     TextButton(
                       onPressed: catalog == null
@@ -229,7 +250,12 @@ class _RestaurantMapState extends State<RestaurantMap>
                           : () => catalog.loadMore(batches: 3),
                       child: Text(failed || cached ? l.retry : l.placesMore),
                     ),
-                  if (results.pins.isEmpty)
+                  if (mixedCoverage)
+                    Text(
+                      l.mapMatchesWithoutPins(unpinnedCount),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  if (results.pins.isEmpty || mixedCoverage)
                     TextButton(
                       onPressed: widget.onBrowse,
                       child: Text(l.mapBrowseRestaurants),

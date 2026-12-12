@@ -132,6 +132,34 @@ class LocalMediaClient {
     return _decode(response);
   }
 
+  Future<({int count, double? average})> customerReviewSummary(
+    String restaurantId, {
+    String? itemId,
+    required String expectedUid,
+  }) async {
+    final restaurant = Uri.encodeComponent(restaurantId);
+    final item = itemId == null ? '' : '/items/${Uri.encodeComponent(itemId)}';
+    final data = await socialRequest(
+      '/v1/business/restaurants/$restaurant$item/review-summary',
+      const {},
+      method: 'GET',
+      expectedUid: expectedUid,
+      timeout: const Duration(seconds: 5),
+    );
+    final count = data['count'], average = data['average'];
+    if (count is int &&
+        count >= 0 &&
+        (count == 0
+            ? average == null
+            : average is num &&
+                  average.isFinite &&
+                  average >= 1 &&
+                  average <= 5)) {
+      return (count: count, average: (average as num?)?.toDouble());
+    }
+    throw const MediaFailure('The rating summary is unavailable.');
+  }
+
   Future<Map<String, dynamic>> accountClosureStatus(String receipt) async {
     final request =
         http.Request('POST', uri('/v1/safety/account-closure/status'))

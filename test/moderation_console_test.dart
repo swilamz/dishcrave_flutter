@@ -46,6 +46,137 @@ http.Response _json(Object value, [int status = 200]) => http.Response(
 );
 
 void main() {
+  testWidgets('Arabic staff can apply a verified map pin from a small screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final listing = {
+      ...row,
+      'target': {'type': 'restaurant', 'id': 'real-branch'},
+      'reason': 'correction_pin',
+    };
+    const evidence = {'name': 'Example', 'address': 'Alexandria'};
+    final requests = <Map<String, dynamic>>[];
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/query')) {
+        return _json({
+          'cases': [listing],
+          'next': null,
+        });
+      }
+      if (request.url.path.endsWith('/decision')) {
+        requests.add(jsonDecode(request.body) as Map<String, dynamic>);
+        if (requests.length == 1) {
+          return _json({
+            'errorCode': 'moderation_invalid_correction',
+            'error': 'Check the coordinates.',
+          }, 400);
+        }
+        return _json({'status': 'resolved', 'revision': 1});
+      }
+      return _json({
+        ...listing,
+        'subjectVersion': '123:456',
+        'evidence': evidence,
+        'currentEvidence': evidence,
+        'contentState': 'active',
+        if (requests.length < 2) ...{
+          'applicableCorrectionKind': 'pin',
+          'actions': ['approve_correction', 'reject_correction'],
+          'history': [],
+        } else ...{
+          'status': 'resolved',
+          'actions': [],
+          'history': [
+            {
+              'action': 'approve_correction',
+              'reason': requests.last['reason'],
+              'actorUid': 'staff',
+              'correction': {
+                'before': {'latitude': 31.0, 'longitude': 29.8},
+                'after': {'latitude': 31.2, 'longitude': 29.9},
+              },
+            },
+          ],
+        },
+      });
+    });
+    await tester.pumpWidget(_app(client, language: 'ar'));
+    await tester.pumpAndSettle();
+    final l = AppLocalizations.of(
+      tester.element(find.byType(ModerationConsole)),
+    );
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Finder button(String label) => find.widgetWithText(FilledButton, label);
+    Finder field(String label) => find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.decoration?.labelText == label,
+    );
+    Future<void> enter(String label, String value) async {
+      final input = field(label);
+      await tester.ensureVisible(input);
+      await tester.enterText(input, value);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text(l.bizProfile));
+    await tap(button(l.correctionApplyVerified));
+    final submit = button(l.correctionApplyVerified);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    await enter(l.correctionLatitude, '٣١٫٢');
+    await enter(l.correctionLongitude, '٢٩٫٩');
+    await enter(l.correctionEvidenceUrl, 'https://example.org/listing');
+    await tap(find.text(l.correctionSourceType));
+    await tap(find.text(l.correctionSourceField).last);
+    await tap(find.text(l.correctionConfidence));
+    await tap(find.text(l.correctionConfidenceHigh).last);
+    await tap(find.text(l.correctionDateChecked));
+    final picker = find.byType(CalendarDatePicker);
+    final date = DateTime.now().toUtc().subtract(const Duration(days: 1));
+    final calendar = tester.widget<CalendarDatePicker>(picker);
+    calendar.onDateChanged(DateTime(date.year, date.month, date.day));
+    await tester.pumpAndSettle();
+    final material = MaterialLocalizations.of(tester.element(picker));
+    await tap(find.text(material.okButtonLabel));
+    await enter(l.modDecisionReason, 'راجعت بيانات الفرع');
+    await tap(find.byType(CheckboxListTile));
+    expect(requests, isEmpty);
+    await tap(submit);
+    expect(requests.single['action'], 'approve_correction');
+    expect(requests.single['subjectVersion'], '123:456');
+    expect(requests.single['correction'], {
+      'kind': 'pin',
+      'restaurantId': 'real-branch',
+      'address': 'Alexandria',
+      'sourceType': 'field_check',
+      'confidence': 'high',
+      'verified': true,
+      'sourceUrl': 'https://example.org/listing',
+      'checkedAt': date.toIso8601String().substring(0, 10),
+      'latitude': 31.2,
+      'longitude': 29.9,
+    });
+    await tap(button(l.correctionEditChange));
+    expect(
+      tester.widget<TextField>(field(l.correctionEvidenceUrl)).controller!.text,
+      'https://example.org/listing',
+    );
+    await tap(find.byType(CheckboxListTile));
+    await tap(submit);
+    expect(requests, hasLength(2));
+    expect(requests.last['correction'], requests.first['correction']);
+    expect(requests.last['requestId'], isNot(requests.first['requestId']));
+    expect(find.text(l.correctionVerifiedApplied), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'moderator inspects immutable evidence and can retry the exact decision',
     (tester) async {
