@@ -354,36 +354,33 @@ class _OwnerContentState extends State<_OwnerContent> {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 12),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final d in [7, 30, 90]) ...[
-                            if (d != 7) const SizedBox(width: 8),
-                            ChoiceChip(
-                              key: ValueKey('dashboard-period-$d'),
-                              label: Text(l.bdPeriod(d)),
-                              selected: d == days,
-                              showCheckmark: false,
-                              labelStyle: TextStyle(
-                                color: d == days
-                                    ? scheme.onPrimary
-                                    : scheme.onSurface,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              selectedColor: scheme.primary,
-                              onSelected: (_) {
-                                if (d != days) {
-                                  setState(() {
-                                    days = d;
-                                    period();
-                                  });
-                                }
-                              },
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final d in [7, 30, 90])
+                          ChoiceChip(
+                            key: ValueKey('dashboard-period-$d'),
+                            label: Text(l.bdPeriod(d)),
+                            selected: d == days,
+                            showCheckmark: false,
+                            labelStyle: TextStyle(
+                              color: d == days
+                                  ? scheme.onPrimary
+                                  : scheme.onSurface,
+                              fontWeight: FontWeight.w600,
                             ),
-                          ],
-                        ],
-                      ),
+                            selectedColor: scheme.primary,
+                            onSelected: (_) {
+                              if (d != days) {
+                                setState(() {
+                                  days = d;
+                                  period();
+                                });
+                              }
+                            },
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -619,12 +616,20 @@ class _OwnerContentState extends State<_OwnerContent> {
           ];
           return LayoutBuilder(
             builder: (context, c) {
-              final scale = MediaQuery.textScalerOf(context).scale(1);
-              final columns = c.maxWidth < 300 && scale > 1.5
-                  ? 1
-                  : c.maxWidth >= 650 && scale < 1.4
+              // Keep padding fixed and scale the space available for labels.
+              final labelSize = Theme.of(context)
+                  .textTheme
+                  .bodySmall!
+                  .fontSize!;
+              final scale =
+                  MediaQuery.textScalerOf(context).scale(labelSize) / labelSize;
+              final minCardWidth = 32 + 100 * scale;
+              final columns =
+                  c.maxWidth >= 4 * minCardWidth + 36 && c.maxWidth >= 650
                   ? 4
-                  : 2;
+                  : c.maxWidth >= 2 * minCardWidth + 12
+                  ? 2
+                  : 1;
               final width = (c.maxWidth - (columns - 1) * 12) / columns;
               // Intrinsic sizing is bounded to four cards; each row shares its tallest
               // label height, preserving the grid at Arabic and accessibility scales.

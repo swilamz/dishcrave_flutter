@@ -5,6 +5,7 @@ import 'brand_icons.dart';
 import 'business.dart';
 import 'l10n/app_localizations.dart';
 import 'product_telemetry.dart';
+import 'restaurant_actions.dart';
 import 'restaurant_directions.dart';
 import 'restaurant_catalog.dart';
 import 'restaurant_discovery_filters.dart';
@@ -367,19 +368,18 @@ class _RestaurantMapPreview extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Wrap(
-              spacing: 8,
-              runSpacing: 2,
+            RestaurantActions(
               children: [
-                FilledButton(
+                RestaurantAction(
+                  primary: true,
                   onPressed: onOpen,
-                  child: Text(l.mapViewRestaurant),
+                  label: l.mapViewRestaurant,
                 ),
                 if (restaurant.directionsUri != null)
-                  OutlinedButton.icon(
+                  RestaurantAction(
                     onPressed: onDirections,
-                    icon: const BrandIcon(Icons.directions_outlined),
-                    label: Text(l.rpDirections),
+                    icon: Icons.directions_outlined,
+                    label: l.rpDirections,
                   ),
               ],
             ),

@@ -213,6 +213,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get discoveryClearFilters => 'Clear filters';
+
+  @override
   String get discoveryFilters => 'Filters';
 
   @override
@@ -1349,7 +1352,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completion28 =>
-      'Likes, comments, follows and mentions will arrive here when the community is connected. Your local publishing updates appear under All.';
+      'Likes, comments, new followers and mentions will appear here.';
 
   @override
   String get completion29 => 'Menu items · Prices in EGP';
@@ -3084,6 +3087,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemEditReview => 'Edit your review';
+
+  @override
+  String get deleteItemReview => 'Delete review';
+
+  @override
+  String get itemReviewDeleted => 'Your review was deleted.';
+
+  @override
+  String get writeRestaurantReview => 'Write a review';
+
+  @override
+  String get restaurantReviewPrompt =>
+      'Share what you tried and how it tasted.';
+
+  @override
+  String get activityLikes => 'Likes';
+
+  @override
+  String get activityComments => 'Comments';
+
+  @override
+  String get activityMentions => 'Mentions';
+
+  @override
+  String get connectionPeople => 'People';
+
+  @override
+  String get connectionRestaurants => 'Restaurants';
+
+  @override
+  String get connectionNoFollowers => 'No followers yet.';
+
+  @override
+  String get connectionNoPeople => 'No followed accounts to show.';
+
+  @override
+  String get connectionNoRestaurants =>
+      'Restaurants you follow will appear here.';
+
+  @override
+  String get menuSearchEmpty => 'No menu items match your search.';
+
+  @override
+  String get reviewTextLabel => 'Your review';
+
+  @override
+  String get showAllActivity => 'Show all activity';
+
+  @override
+  String get activityFilterEmpty => 'No activity matches this filter.';
 
   @override
   String get itemDeleteReview => 'Delete your review?';

@@ -101,6 +101,11 @@ void main() {
           ),
         ),
       );
+      final preview = find.text('Preview post');
+      await tester.ensureVisible(preview);
+      await tester.tap(preview);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose media').hitTestable(), findsOneWidget);
       await tester.tap(find.text('Choose media'));
       await tester.pumpAndSettle();
       expect(find.text('6/6 · Media selected'), findsOneWidget);
@@ -152,7 +157,13 @@ void main() {
       );
       await tester.tap(find.text('Choose media'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.widgetWithText(TextField, 'Your story'));
+      await tester.ensureVisible(find.text('Preview post'));
+      await tester.tap(find.text('Preview post'));
+      await tester.pumpAndSettle();
+      final caption = find.widgetWithText(TextField, 'Your story');
+      expect(tester.widget<TextField>(caption).focusNode!.hasFocus, isTrue);
+      expect(caption.hitTestable(), findsOneWidget);
+      await tester.ensureVisible(caption);
       await tester.enterText(
         find.widgetWithText(TextField, 'Your story'),
         'Six moments from our table',

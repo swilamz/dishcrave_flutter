@@ -3,7 +3,10 @@ import 'dart:convert';
 
 import 'package:dishcrave_flutter/app_preferences.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
+import 'package:dishcrave_flutter/restaurant_catalog.dart';
 import 'package:dishcrave_flutter/restaurant_coordinates.dart';
+import 'package:dishcrave_flutter/restaurant_discovery_filters.dart';
+import 'package:dishcrave_flutter/restaurant_filters_sheet.dart';
 import 'package:dishcrave_flutter/restaurant_map.dart';
 import 'package:dishcrave_flutter/restaurant_map_data.dart';
 import 'package:dishcrave_flutter/restaurant_map_surface.dart';
@@ -229,6 +232,90 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets('Explore responds immediately to category labels and clear', (
+    tester,
+  ) async {
+    final store = SocialStore();
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      SocialScope(store: store, child: _app(const ExploreScreen())),
+    );
+    await tester.tap(find.text('Burgers').first);
+    await tester.pump();
+    expect(
+      tester
+          .getSemantics(find.text('Burgers').first)
+          .flagsCollection
+          .isSelected
+          .name,
+      'isTrue',
+    );
+    final field = find.byType(TextField).first;
+    await tester.enterText(field, 'pizza');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(find.byTooltip('Clear search'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final language in ['en', 'ar']) {
+    testWidgets('Filters stay actionable on short screens in $language', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final catalog = RestaurantCatalog(
+        (_, _) async => (rows: [pizza], cached: false, next: null),
+      );
+      addTearDown(catalog.dispose);
+      await catalog.refresh();
+      RestaurantFilters filters = (
+        city: 'Alexandria',
+        cuisine: 'Pizza',
+        neighborhood: null,
+        availability: null,
+        dietary: null,
+        dining: null,
+        openNow: true,
+        itemBudget: 10000,
+      );
+      await tester.pumpWidget(
+        _app(
+          StatefulBuilder(
+            builder: (context, update) => RestaurantFilterButton(
+              catalog: catalog,
+              filters: filters,
+              onChanged: (value) => update(() => filters = value),
+            ),
+          ),
+          language: language,
+          brightness: language == 'ar' ? Brightness.dark : Brightness.light,
+        ),
+      );
+      final context = tester.element(find.byType(RestaurantFilterButton));
+      final l = AppLocalizations.of(context);
+      final count = MaterialLocalizations.of(context).formatDecimal(4);
+      await tester.tap(find.text('${l.discoveryFilters} ($count)'));
+      await tester.pumpAndSettle();
+      final apply = find.text(l.discoveryApplyFilters);
+      final position = tester.getCenter(apply);
+      await tester.drag(find.byType(ListView), const Offset(0, -240));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(apply), position);
+      await tester.tap(apply);
+      await tester.pumpAndSettle();
+      expect(filters.city, 'Alexandria');
+      await tester.tap(find.text(l.discoveryClearFilters));
+      await tester.pumpAndSettle();
+      expect(filters, noRestaurantFilters);
+      expect(find.text(l.discoveryFilters), findsOneWidget);
+    });
+  }
 
   testWidgets(
     'Explore Map mounts a real viewport lazily and reuses its stream and camera after Places',

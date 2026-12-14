@@ -17,33 +17,62 @@ class RestaurantFilterButton extends StatelessWidget {
   final RestaurantFilters filters;
   final ValueChanged<RestaurantFilters> onChanged;
 
+  int get activeCount => [
+    filters.cuisine,
+    filters.neighborhood,
+    filters.city,
+    filters.availability,
+    filters.dining,
+    filters.dietary,
+    filters.itemBudget,
+    if (filters.openNow) true,
+  ].whereType<Object>().length;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: catalog,
     builder: (context, _) => Align(
       alignment: AlignmentDirectional.centerStart,
-      child: TextButton.icon(
-        onPressed:
-            catalog.rows?.isNotEmpty == true || filters != noRestaurantFilters
-            ? () async {
-                final next = await showModalBottomSheet<RestaurantFilters>(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (_) => _FiltersSheet(
-                    initial: filters,
-                    rows: catalog.rows ?? const [],
-                  ),
-                );
-                if (next != null && context.mounted) onChanged(next);
-              }
-            : null,
-        icon: Icon(
-          filters == noRestaurantFilters
-              ? Icons.tune
-              : Icons.filter_alt_outlined,
-        ),
-        label: Text(AppLocalizations.of(context).discoveryFilters),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          TextButton.icon(
+            onPressed:
+                catalog.rows?.isNotEmpty == true ||
+                    filters != noRestaurantFilters
+                ? () async {
+                    final next = await showModalBottomSheet<RestaurantFilters>(
+                      context: context,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      builder: (_) => _FiltersSheet(
+                        initial: filters,
+                        rows: catalog.rows ?? const [],
+                      ),
+                    );
+                    if (next != null && context.mounted) onChanged(next);
+                  }
+                : null,
+            icon: Icon(
+              filters == noRestaurantFilters
+                  ? Icons.tune
+                  : Icons.filter_alt_outlined,
+            ),
+            label: Text(
+              [
+                AppLocalizations.of(context).discoveryFilters,
+                if (activeCount > 0)
+                  '(${MaterialLocalizations.of(context).formatDecimal(activeCount)})',
+              ].join(' '),
+            ),
+          ),
+          if (filters != noRestaurantFilters)
+            TextButton(
+              onPressed: () => onChanged(noRestaurantFilters),
+              child: Text(AppLocalizations.of(context).discoveryClearFilters),
+            ),
+        ],
       ),
     ),
   );
@@ -130,94 +159,121 @@ class _FiltersSheetState extends State<_FiltersSheet> {
         rows.any((row) => lowestPublishedEgpPrice(row) != null);
     return SafeArea(
       top: false,
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          Text(
-            l.discoveryFilters,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 16),
-          select(
-            l.discoveryCuisine,
-            cuisine,
-            textOptions(rows.expand(restaurantCuisines)),
-            (value) => cuisine = value,
-          ),
-          select(
-            l.discoveryCity,
-            city,
-            textOptions(rows.map((row) => row.city)),
-            (value) => city = value,
-          ),
-          select(
-            l.discoveryNeighborhood,
-            neighborhood,
-            textOptions(rows.map((row) => row.neighborhood)),
-            (value) => neighborhood = value,
-          ),
-          select(l.discoveryAvailability, availability, {
-            for (final key in availabilityValues)
-              if (key == availability ||
-                  rows.any((row) => row.verifiedAvailability == key))
-                key: availabilityOptions[key]!,
-          }, (value) => availability = value),
-          select(l.discoveryDining, dining, {
-            for (final key in diningValues)
-              if (key == dining ||
-                  rows.any(
-                    (row) =>
-                        row.verifiedOptions('diningEvidence').contains(key),
-                  ))
-                key: diningOptions[key]!,
-          }, (value) => dining = value),
-          select(l.discoveryDietary, dietary, {
-            for (final key in dietaryValues)
-              if (key == dietary ||
-                  rows.any(
-                    (row) =>
-                        row.verifiedOptions('dietaryEvidence').contains(key),
-                  ))
-                key: dietaryOptions[key]!,
-          }, (value) => dietary = value),
-          if (hasBudget) ...[
-            select(l.discoveryMenuBudget, budget?.toString(), {
-              for (final limit in budgetLimits)
-                '$limit': l.discoveryBudgetLimit(menuPrice(context, limit)),
-            }, (value) => budget = value == null ? null : int.tryParse(value)),
-            Text(
-              l.discoveryBudgetExplanation,
-              style: Theme.of(context).textTheme.bodySmall,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.discoveryFilters,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                const CloseButton(),
+              ],
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                children: [
+                  select(
+                    l.discoveryCuisine,
+                    cuisine,
+                    textOptions(rows.expand(restaurantCuisines)),
+                    (value) => cuisine = value,
+                  ),
+                  select(
+                    l.discoveryCity,
+                    city,
+                    textOptions(rows.map((row) => row.city)),
+                    (value) => city = value,
+                  ),
+                  select(
+                    l.discoveryNeighborhood,
+                    neighborhood,
+                    textOptions(rows.map((row) => row.neighborhood)),
+                    (value) => neighborhood = value,
+                  ),
+                  select(l.discoveryAvailability, availability, {
+                    for (final key in availabilityValues)
+                      if (key == availability ||
+                          rows.any((row) => row.verifiedAvailability == key))
+                        key: availabilityOptions[key]!,
+                  }, (value) => availability = value),
+                  select(l.discoveryDining, dining, {
+                    for (final key in diningValues)
+                      if (key == dining ||
+                          rows.any(
+                            (row) => row
+                                .verifiedOptions('diningEvidence')
+                                .contains(key),
+                          ))
+                        key: diningOptions[key]!,
+                  }, (value) => dining = value),
+                  select(l.discoveryDietary, dietary, {
+                    for (final key in dietaryValues)
+                      if (key == dietary ||
+                          rows.any(
+                            (row) => row
+                                .verifiedOptions('dietaryEvidence')
+                                .contains(key),
+                          ))
+                        key: dietaryOptions[key]!,
+                  }, (value) => dietary = value),
+                  if (hasBudget) ...[
+                    select(
+                      l.discoveryMenuBudget,
+                      budget?.toString(),
+                      {
+                        for (final limit in budgetLimits)
+                          '$limit': l.discoveryBudgetLimit(
+                            menuPrice(context, limit),
+                          ),
+                      },
+                      (value) =>
+                          budget = value == null ? null : int.tryParse(value),
+                    ),
+                    Text(
+                      l.discoveryBudgetExplanation,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  if (openNow || rows.any((row) => row.openingSchedule != null))
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.discoveryOpenNow),
+                      subtitle: Text(l.discoveryHoursEvidence),
+                      value: openNow,
+                      onChanged: (value) => setState(() => openNow = value),
+                    ),
+                ],
+              ),
+            ),
+            const Divider(height: 16),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, (
+                cuisine: cuisine,
+                neighborhood: neighborhood,
+                city: city,
+                availability: availability,
+                dining: dining,
+                dietary: dietary,
+                itemBudget: budget,
+                openNow: openNow,
+              )),
+              child: Text(l.discoveryApplyFilters),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, noRestaurantFilters),
+              child: Text(l.discoveryClearFilters),
             ),
           ],
-          if (openNow || rows.any((row) => row.openingSchedule != null))
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.discoveryOpenNow),
-              subtitle: Text(l.discoveryHoursEvidence),
-              value: openNow,
-              onChanged: (value) => setState(() => openNow = value),
-            ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, (
-              cuisine: cuisine,
-              neighborhood: neighborhood,
-              city: city,
-              availability: availability,
-              dining: dining,
-              dietary: dietary,
-              itemBudget: budget,
-              openNow: openNow,
-            )),
-            child: Text(l.discoveryApplyFilters),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, noRestaurantFilters),
-            child: Text(l.placesClearFilters),
-          ),
-        ],
+        ),
       ),
     );
   }

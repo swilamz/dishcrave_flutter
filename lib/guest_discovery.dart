@@ -10,6 +10,7 @@ import 'l10n/app_localizations.dart';
 import 'product_telemetry.dart';
 import 'public_discovery_client.dart';
 import 'restaurant_catalog.dart';
+import 'restaurant_actions.dart';
 import 'restaurant_directions.dart';
 import 'restaurant_discovery_filters.dart';
 import 'restaurant_filters_sheet.dart';
@@ -345,25 +346,23 @@ class _GuestRestaurantState extends State<_GuestRestaurant> {
                   style: style.bodySmall,
                 ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              RestaurantActions(
                 children: [
                   if (r.directionsUri case final uri?)
-                    OutlinedButton.icon(
+                    RestaurantAction(
                       onPressed: () => directions(uri),
-                      icon: const Icon(Icons.directions_outlined),
-                      label: Text(l.rpDirections),
+                      icon: Icons.directions_outlined,
+                      label: l.rpDirections,
                     ),
-                  OutlinedButton.icon(
+                  RestaurantAction(
                     onPressed: () => signIn(RestaurantProfileIntent.save),
-                    icon: const Icon(Icons.bookmark_outline),
-                    label: Text(l.bizSave),
+                    icon: Icons.bookmark_outline,
+                    label: l.bizSave,
                   ),
-                  OutlinedButton.icon(
+                  RestaurantAction(
                     onPressed: () => signIn(RestaurantProfileIntent.review),
-                    icon: const Icon(Icons.rate_review_outlined),
-                    label: Text(l.rpWriteReview),
+                    icon: Icons.rate_review_outlined,
+                    label: l.rpWriteReview,
                   ),
                 ],
               ),

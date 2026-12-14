@@ -243,6 +243,7 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
     });
 
     return ListView.builder(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       itemCount: ranked.length + 1,
       itemBuilder: (context, index) {
         if (index == ranked.length) {
@@ -322,6 +323,16 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: l.dirSearch,
+                  suffixIcon: query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.ui15,
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            search.clear();
+                            applySearch('');
+                          },
+                        ),
                   prefixIcon: const Icon(Icons.search),
                 ),
               ),
@@ -400,12 +411,18 @@ class _MenuItemPickerState extends State<MenuItemPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context),
-        rows = restaurantItems(widget.restaurant).where(
-          (i) => '${i.name} ${i.originalName ?? ''} ${i.category}'
-              .toLowerCase()
-              .contains(query.trim().toLowerCase()),
-        );
+    final l = AppLocalizations.of(context);
+    final items = restaurantItems(widget.restaurant);
+    final term = normalizeRestaurantSearch(query);
+    final rows = term.isEmpty
+        ? items
+        : items
+              .where(
+                (item) => normalizeRestaurantSearch(
+                  '${item.name} ${item.originalName ?? ''} ${item.category}',
+                ).contains(term),
+              )
+              .toList();
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SizedBox(
@@ -423,23 +440,39 @@ class _MenuItemPickerState extends State<MenuItemPicker> {
               padding: const EdgeInsets.all(20),
               child: TextField(
                 controller: search,
+                textInputAction: TextInputAction.search,
                 onChanged: (v) => setState(() => query = v),
                 decoration: InputDecoration(
                   hintText: l.dirChooseItem,
+                  suffixIcon: query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.ui15,
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            search.clear();
+                            setState(() => query = '');
+                          },
+                        ),
                   prefixIcon: const Icon(Icons.search),
                 ),
               ),
             ),
             Expanded(
               child: ListView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
                   if (rows.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(20),
-                      child: Text(l.dirNoItems),
+                      child: Text(
+                        items.isEmpty ? l.dirNoItems : l.menuSearchEmpty,
+                      ),
                     ),
                   for (final item in rows)
                     ListTile(
+                      selected: item.id == widget.selectedId,
                       title: Text(item.name),
                       subtitle: Text(item.category),
                       trailing: item.id == widget.selectedId

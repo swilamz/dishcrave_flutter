@@ -66,7 +66,16 @@ void main() {
           final field = find.byType(TextField);
           final l = AppLocalizations.of(tester.element(field));
           expect(tester.widget<IconButton>(send).onPressed, isNull);
+          await tester.enterText(field, 'a' * 999);
+          await tester.pump();
+          final local = MaterialLocalizations.of(tester.element(field));
+          final counter = find.text(
+            '${local.formatDecimal(999)} / ${local.formatDecimal(1000)}',
+          );
+          expect(counter, findsOneWidget);
           await tester.enterText(field, '   ');
+          await tester.pump();
+          expect(counter, findsNothing);
           await tester.pump();
           expect(tester.widget<IconButton>(send).onPressed, isNull);
           await tester.enterText(field, 'اختبار comment');

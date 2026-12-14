@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart'
     show SliverGridLayout, SliverConstraints;
 import 'package:intl/intl.dart' show NumberFormat;
 
+import 'restaurant_actions.dart';
 import 'restaurant_directions.dart';
 
 import 'feed_timeline.dart';
@@ -536,31 +537,27 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                               child: Text(l.rpFollowers(r.followers)),
                             ),
                             if (owner) ...[
-                              LayoutBuilder(
-                                builder: (context, constraints) => Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    _Action(
-                                      label: l.addStory,
-                                      icon: Icons.add_photo_alternate_outlined,
-                                      primary: true,
-                                      onPressed: () =>
-                                          openBusinessStory(context, r.id),
-                                    ),
-                                    _Action(
-                                      label: l.editProfile,
-                                      icon: Icons.edit_outlined,
-                                      onPressed: () => widget.onEdit(managed),
-                                    ),
-                                    _Action(
-                                      label: l.bizDashboard,
-                                      icon: Icons.storefront_outlined,
-                                      onPressed: () =>
-                                          widget.onDashboard(managed),
-                                    ),
-                                  ],
-                                ),
+                              RestaurantActions(
+                                children: [
+                                  RestaurantAction(
+                                    label: l.addStory,
+                                    icon: Icons.add_photo_alternate_outlined,
+                                    primary: true,
+                                    onPressed: () =>
+                                        openBusinessStory(context, r.id),
+                                  ),
+                                  RestaurantAction(
+                                    label: l.editProfile,
+                                    icon: Icons.edit_outlined,
+                                    onPressed: () => widget.onEdit(managed),
+                                  ),
+                                  RestaurantAction(
+                                    label: l.bizDashboard,
+                                    icon: Icons.storefront_outlined,
+                                    onPressed: () =>
+                                        widget.onDashboard(managed),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 8),
                             ],
@@ -631,63 +628,48 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final buttons = <Widget>[
-                  if (!owner)
-                    _Action(
-                      key: const ValueKey('restaurant-follow'),
-                      label: isFollowing ? l.following : l.bizFollow,
-                      icon: isFollowing
-                          ? Icons.person_remove_outlined
-                          : Icons.person_add_outlined,
-                      primary: !isFollowing,
-                      busy: following,
-                      onPressed:
-                          uid == null || store.cloudSocial == null || following
-                          ? null
-                          : follow,
-                    ),
-                  _Action(
-                    key: const ValueKey('restaurant-save'),
-                    label: isSaved ? l.saved : l.bizSave,
-                    icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
-                    busy:
-                        saving ||
-                        (saved != null &&
-                            snapshot.connectionState ==
-                                ConnectionState.waiting),
+            RestaurantActions(
+              children: [
+                if (!owner)
+                  RestaurantAction(
+                    key: const ValueKey('restaurant-follow'),
+                    label: isFollowing ? l.following : l.bizFollow,
+                    alternateLabel: isFollowing ? l.bizFollow : l.following,
+                    icon: isFollowing
+                        ? Icons.person_remove_outlined
+                        : Icons.person_add_outlined,
+                    primary: !isFollowing,
+                    busy: following,
                     onPressed:
-                        uid == null ||
-                            !snapshot.hasData ||
-                            snapshot.hasError ||
-                            saving
+                        uid == null || store.cloudSocial == null || following
                         ? null
-                        : () => save(!isSaved),
+                        : follow,
                   ),
-                  _Action(
-                    key: const ValueKey('restaurant-directions'),
-                    label: l.rpDirections,
-                    icon: Icons.directions_outlined,
-                    busy: navigating,
-                    onPressed: navigating ? null : () => directions(r),
-                  ),
-                ];
-                // At large text sizes or narrow widths actions wrap, never compress labels.
-                final textScale = MediaQuery.textScalerOf(context).scale(1);
-                final columns = textScale > 1.4 || constraints.maxWidth < 330
-                    ? (constraints.maxWidth < 280 || textScale > 2 ? 1 : 2)
-                    : buttons.length;
-                final width =
-                    (constraints.maxWidth - (columns - 1) * 8) / columns;
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: buttons
-                      .map((b) => SizedBox(width: width, child: b))
-                      .toList(),
-                );
-              },
+                RestaurantAction(
+                  key: const ValueKey('restaurant-save'),
+                  label: isSaved ? l.saved : l.bizSave,
+                  alternateLabel: isSaved ? l.bizSave : l.saved,
+                  icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
+                  busy:
+                      saving ||
+                      (saved != null &&
+                          snapshot.connectionState == ConnectionState.waiting),
+                  onPressed:
+                      uid == null ||
+                          !snapshot.hasData ||
+                          snapshot.hasError ||
+                          saving
+                      ? null
+                      : () => save(!isSaved),
+                ),
+                RestaurantAction(
+                  key: const ValueKey('restaurant-directions'),
+                  label: l.rpDirections,
+                  icon: Icons.directions_outlined,
+                  busy: navigating,
+                  onPressed: navigating ? null : () => directions(r),
+                ),
+              ],
             ),
             if (snapshot.hasError)
               TextButton.icon(
@@ -1175,71 +1157,6 @@ class _VideoThumbnail extends StatelessWidget {
     480,
     thumbnail: true,
   );
-}
-
-class _Action extends StatelessWidget {
-  const _Action({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    this.primary = false,
-    this.busy = false,
-  });
-  final String label;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final bool primary, busy;
-  @override
-  Widget build(BuildContext context) {
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (busy)
-            SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: primary
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            )
-          else
-            Icon(icon, size: 18),
-          const SizedBox(width: 6),
-          Flexible(child: Text(label, textAlign: TextAlign.center)),
-        ],
-      ),
-    );
-    final buttonStyle =
-        (primary ? FilledButton.styleFrom : OutlinedButton.styleFrom)(
-          minimumSize: const Size(44, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          foregroundColor: primary
-              ? Theme.of(context).colorScheme.onPrimary
-              : Theme.of(context).brightness == Brightness.dark
-              ? Theme.of(context).colorScheme.onSurface
-              : Theme.of(context).colorScheme.primary,
-          side: primary
-              ? null
-              : BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        );
-    return primary
-        ? FilledButton(style: buttonStyle, onPressed: onPressed, child: content)
-        : OutlinedButton(
-            style: buttonStyle,
-            onPressed: onPressed,
-            child: content,
-          );
-  }
 }
 
 class _Detail extends StatelessWidget {

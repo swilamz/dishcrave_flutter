@@ -600,6 +600,32 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                                 ? 1
                                 : (bounds.maxHeight < 400 ? 2 : 4),
                             maxLength: 1000,
+                            buildCounter:
+                                (
+                                  context, {
+                                  required currentLength,
+                                  required isFocused,
+                                  required maxLength,
+                                }) {
+                                  if (compact ||
+                                      maxLength == null ||
+                                      maxLength - currentLength > 100) {
+                                    return null;
+                                  }
+                                  final local = MaterialLocalizations.of(
+                                    context,
+                                  );
+                                  return Text(
+                                    '${local.formatDecimal(currentLength)} / ${local.formatDecimal(maxLength)}',
+                                    textDirection: TextDirection.ltr,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: currentLength == maxLength
+                                              ? colors.error
+                                              : colors.onSurfaceVariant,
+                                        ),
+                                  );
+                                },
                             textInputAction: TextInputAction.newline,
                             decoration: InputDecoration(
                               suffixIcon: tiny && replyingTo != null
@@ -618,7 +644,6 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                               hintText: parent == null
                                   ? AppLocalizations.of(context).addComment
                                   : AppLocalizations.of(context).writeReply,
-                              counterText: '',
                               isDense: true,
                               filled: true,
                               fillColor: colors.surfaceContainer,

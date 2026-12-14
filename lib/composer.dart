@@ -87,6 +87,9 @@ class _CreateScreenState extends State<CreateScreen>
       location = TextEditingController(),
       tags = TextEditingController();
   final media = <PostMedia>[];
+  final mediaButtonKey = GlobalKey();
+  final captionFocus = FocusNode();
+  bool captionMissing = false;
   bool busy = false, previewing = false;
   String? publishError;
   String? draftPostId;
@@ -135,6 +138,7 @@ class _CreateScreenState extends State<CreateScreen>
       restoringDraft = true;
       draftTimer?.cancel();
       draftEpoch++;
+      captionMissing = false;
       caption.clear();
       tags.clear();
       location.clear();
@@ -361,6 +365,7 @@ class _CreateScreenState extends State<CreateScreen>
     caption.removeListener(saveDraft);
     tags.removeListener(saveDraft);
     location.removeListener(saveDraft);
+    captionFocus.dispose();
     caption.dispose();
     location.dispose();
     tags.dispose();
@@ -485,11 +490,26 @@ class _CreateScreenState extends State<CreateScreen>
     final owner = draftOwner;
     final key = draftKey;
     if (media.isEmpty) {
-      notice(context, AppLocalizations.of(context).completion11);
+      FocusScope.of(context).unfocus();
+      final button = mediaButtonKey.currentContext;
+      if (button != null) {
+        unawaited(
+          Scrollable.ensureVisible(
+            button,
+            alignment: .45,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+          ),
+        );
+      }
+      notice(context, l.completion11);
       return;
     }
     if (caption.text.trim().isEmpty) {
-      notice(context, AppLocalizations.of(context).completion3);
+      setState(() => captionMissing = true);
+      captionFocus.requestFocus();
       return;
     }
     if (!checkBusinessProduct(author)) return;
@@ -657,6 +677,7 @@ class _CreateScreenState extends State<CreateScreen>
     setState(() {
       draftPostId = null;
       media.clear();
+      captionMissing = false;
       caption.clear();
       tags.clear();
       location.clear();
@@ -718,10 +739,21 @@ class _CreateScreenState extends State<CreateScreen>
     BuildContext context,
     SocialStore store,
     RestaurantProfileData? author,
-  ) => ListView(
+  ) => SingleChildScrollView(
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
-    children: [
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: _fields(context, store, author),
+    ),
+  );
+
+  List<Widget> _fields(
+    BuildContext context,
+    SocialStore store,
+    RestaurantProfileData? author,
+  ) {
+    return [
       Text(
         author == null
             ? AppLocalizations.of(context).storyHeading
@@ -794,6 +826,7 @@ class _CreateScreenState extends State<CreateScreen>
                         ),
                         const SizedBox(height: 18),
                         OutlinedButton.icon(
+                          key: mediaButtonKey,
                           onPressed: busy ? null : pick,
                           icon: const BrandIcon(
                             Icons.collections_outlined,
@@ -921,9 +954,20 @@ class _CreateScreenState extends State<CreateScreen>
       TextField(
         enabled: !busy,
         controller: caption,
+        focusNode: captionFocus,
+        onChanged: (value) {
+          if (captionMissing && value.trim().isNotEmpty) {
+            setState(() => captionMissing = false);
+          }
+        },
         maxLines: 3,
         maxLength: 2000,
         decoration: InputDecoration(
+          errorText: captionMissing
+              ? AppLocalizations.of(context).completion3
+              : null,
+          errorMaxLines: 3,
+          alignLabelWithHint: true,
           labelText: AppLocalizations.of(context).ui99,
           hintText: author == null
               ? AppLocalizations.of(context).ui84
@@ -932,6 +976,7 @@ class _CreateScreenState extends State<CreateScreen>
       ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         initialValue: category,
         decoration: InputDecoration(
           labelText: AppLocalizations.of(context).foodCategory,
@@ -1163,6 +1208,6 @@ class _CreateScreenState extends State<CreateScreen>
               : AppLocalizations.of(context).previewPost,
         ),
       ),
-    ],
-  );
+    ];
+  }
 }

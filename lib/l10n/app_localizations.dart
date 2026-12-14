@@ -416,6 +416,12 @@ abstract class AppLocalizations {
   /// **'{rating} out of 5 stars'**
   String guestRating(int rating);
 
+  /// No description provided for @discoveryClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get discoveryClearFilters;
+
   /// No description provided for @discoveryFilters.
   ///
   /// In en, this message translates to:
@@ -2561,7 +2567,7 @@ abstract class AppLocalizations {
   /// No description provided for @completion28.
   ///
   /// In en, this message translates to:
-  /// **'Likes, comments, follows and mentions will arrive here when the community is connected. Your local publishing updates appear under All.'**
+  /// **'Likes, comments, new followers and mentions will appear here.'**
   String get completion28;
 
   /// No description provided for @completion29.
@@ -5689,6 +5695,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit your review'**
   String get itemEditReview;
+
+  /// No description provided for @deleteItemReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete review'**
+  String get deleteItemReview;
+
+  /// No description provided for @itemReviewDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review was deleted.'**
+  String get itemReviewDeleted;
+
+  /// No description provided for @writeRestaurantReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a review'**
+  String get writeRestaurantReview;
+
+  /// No description provided for @restaurantReviewPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Share what you tried and how it tasted.'**
+  String get restaurantReviewPrompt;
+
+  /// No description provided for @activityLikes.
+  ///
+  /// In en, this message translates to:
+  /// **'Likes'**
+  String get activityLikes;
+
+  /// No description provided for @activityComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get activityComments;
+
+  /// No description provided for @activityMentions.
+  ///
+  /// In en, this message translates to:
+  /// **'Mentions'**
+  String get activityMentions;
+
+  /// No description provided for @connectionPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get connectionPeople;
+
+  /// No description provided for @connectionRestaurants.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurants'**
+  String get connectionRestaurants;
+
+  /// No description provided for @connectionNoFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'No followers yet.'**
+  String get connectionNoFollowers;
+
+  /// No description provided for @connectionNoPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'No followed accounts to show.'**
+  String get connectionNoPeople;
+
+  /// No description provided for @connectionNoRestaurants.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurants you follow will appear here.'**
+  String get connectionNoRestaurants;
+
+  /// No description provided for @menuSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No menu items match your search.'**
+  String get menuSearchEmpty;
+
+  /// No description provided for @reviewTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review'**
+  String get reviewTextLabel;
+
+  /// No description provided for @showAllActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all activity'**
+  String get showAllActivity;
+
+  /// No description provided for @activityFilterEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity matches this filter.'**
+  String get activityFilterEmpty;
 
   /// No description provided for @itemDeleteReview.
   ///

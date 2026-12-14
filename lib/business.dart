@@ -955,32 +955,48 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
     if (identity.business ||
         SocialScope.of(context).authorContext != identity) {
       return Scaffold(
-        appBar: AppBar(title: Text(l.bizFeedback)),
+        appBar: AppBar(title: Text(l.writeRestaurantReview)),
         body: Center(child: Text(l.storyReviewPersonalOnly)),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l.bizFeedback)),
+      appBar: AppBar(title: Text(l.writeRestaurantReview)),
       body: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(20),
         children: [
+          Text(
+            rating == null ? l.itemRatingRequired : l.guestRating(rating!),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           Wrap(
             children: [
               for (var n = 1; n <= 5; n++)
                 IconButton(
                   tooltip: l.guestRating(n),
-                  isSelected: n <= (rating ?? 0),
+                  isSelected: rating == n,
                   onPressed: busy ? null : () => setState(() => rating = n),
-                  icon: const BrandIcon(Icons.star_border),
-                  selectedIcon: const BrandIcon(Icons.star),
+                  icon: Icon(
+                    n <= (rating ?? 0) ? Icons.star : Icons.star_border,
+                    color: Theme.of(context).colorScheme.tertiary,
+                  ),
                 ),
             ],
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: text,
+            enabled: !busy,
+            minLines: 3,
             maxLines: 5,
             maxLength: 2000,
-            decoration: InputDecoration(labelText: l.bizFeedback),
+            decoration: InputDecoration(
+              labelText: l.reviewTextLabel,
+              hintText: l.restaurantReviewPrompt,
+              hintMaxLines: 3,
+              alignLabelWithHint: true,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+            ),
           ),
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
@@ -1042,48 +1058,57 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
               ),
             ],
           ),
-          FilledButton(
-            onPressed: busy || rating == null
-                ? null
-                : () async {
-                    if (text.text.trim().isEmpty) return;
-                    if (SocialScope.of(context).authorContext != identity ||
-                        identity.business) {
-                      notice(context, l.storyReviewPersonalOnly);
-                      return;
-                    }
-                    setState(() => busy = true);
-                    try {
-                      await (widget.media ?? LocalMediaClient.shared)
-                          .socialRequest(
-                            '/v1/business/restaurants/${widget.id}/reviews',
-                            {
-                              'rating': rating,
-                              'text': text.text.trim(),
-                              if (scores.isNotEmpty || recommended != null)
-                                'details': {
-                                  ...scores,
-                                  if (recommended != null)
-                                    'recommended': recommended,
-                                },
-                            },
-                            expectedUid: identity.uid,
-                          );
-                      ProductTelemetry.instance.log(
-                        ProductEvent.reviewPublished,
-                      );
-                      if (context.mounted) Navigator.pop(context);
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text(l.bizSaveError)));
+          const SizedBox(height: 12),
+          ValueListenableBuilder(
+            valueListenable: text,
+            builder: (context, value, _) => FilledButton(
+              onPressed: busy || rating == null || value.text.trim().isEmpty
+                  ? null
+                  : () async {
+                      if (busy || text.text.trim().isEmpty) return;
+                      if (SocialScope.of(context).authorContext != identity ||
+                          identity.business) {
+                        notice(context, l.storyReviewPersonalOnly);
+                        return;
                       }
-                    } finally {
-                      if (mounted) setState(() => busy = false);
-                    }
-                  },
-            child: Text(l.bizSave),
+                      setState(() => busy = true);
+                      try {
+                        await (widget.media ?? LocalMediaClient.shared)
+                            .socialRequest(
+                              '/v1/business/restaurants/${widget.id}/reviews',
+                              {
+                                'rating': rating,
+                                'text': text.text.trim(),
+                                if (scores.isNotEmpty || recommended != null)
+                                  'details': {
+                                    ...scores,
+                                    if (recommended != null)
+                                      'recommended': recommended,
+                                  },
+                              },
+                              expectedUid: identity.uid,
+                            );
+                        ProductTelemetry.instance.log(
+                          ProductEvent.reviewPublished,
+                        );
+                        if (context.mounted) Navigator.pop(context);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(l.bizSaveError)),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => busy = false);
+                      }
+                    },
+              child: busy
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l.bizSave),
+            ),
           ),
         ],
       ),

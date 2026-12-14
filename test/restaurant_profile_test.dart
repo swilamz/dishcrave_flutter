@@ -11,6 +11,7 @@ import 'package:dishcrave_flutter/restaurant_profile_screen.dart';
 import 'package:dishcrave_flutter/social_models.dart';
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Cloud extends Fake implements CloudSocial {}
@@ -471,6 +472,54 @@ void main() {
         });
       }
     }
+  }
+  for (final (width, scale, language) in [
+    (320.0, 1.0, 'en'),
+    (375.0, 1.0, 'en'),
+    (393.0, 1.0, 'en'),
+    (393.0, 1.3, 'en'),
+    (430.0, 1.4, 'ar'),
+    (320.0, 2.0, 'ar'),
+    (320.0, 2.0, 'en'),
+    (768.0, 1.0, 'en'),
+  ]) {
+    testWidgets('restaurant actions fit $width at $scale in $language', (
+      tester,
+    ) async {
+      await _mount(
+        tester,
+        _Repository(),
+        _Store(),
+        width: width,
+        scale: scale,
+        locale: language,
+      );
+      final l = AppLocalizations.of(
+        tester.element(find.byType(RestaurantProfileScreen)),
+      );
+      for (final label in [l.rpDirections, l.bizSave, l.bizFollow]) {
+        final finder = find.text(label);
+        await _reach(tester, finder);
+        final paragraph = tester.renderObject<RenderParagraph>(finder);
+        final boxes = paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: label.length),
+        );
+        expect(
+          boxes.map((box) => box.top).toSet(),
+          hasLength(1),
+          reason: label,
+        );
+        expect(
+          paragraph.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(paragraph.size.width + 1),
+          reason: label,
+        );
+        final bounds = tester.getRect(finder);
+        expect(bounds.left, greaterThanOrEqualTo(0));
+        expect(bounds.right, lessThanOrEqualTo(width));
+      }
+      expect(tester.takeException(), isNull);
+    });
   }
   testWidgets('large Arabic text wraps actions and bio on small phone', (
     tester,

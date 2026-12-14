@@ -51,7 +51,7 @@ class _ConnectionsState extends State<ConnectionsScreen> {
               spacing: 8,
               children: [
                 ChoiceChip(
-                  label: Text(l.profile),
+                  label: Text(l.connectionPeople),
                   selected: !restaurants,
                   onSelected: (_) => setState(() {
                     restaurants = false;
@@ -59,7 +59,7 @@ class _ConnectionsState extends State<ConnectionsScreen> {
                   }),
                 ),
                 ChoiceChip(
-                  label: Text(l.bizDiscover),
+                  label: Text(l.connectionRestaurants),
                   selected: restaurants,
                   onSelected: (_) => setState(() {
                     restaurants = true;
@@ -92,7 +92,19 @@ class _ConnectionsState extends State<ConnectionsScreen> {
                     )
                     .toList();
                 if (rows.isEmpty && all.length < limit) {
-                  return Center(child: Text(l.bizEmptyFollowing));
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        !widget.following
+                            ? l.connectionNoFollowers
+                            : restaurants
+                            ? l.connectionNoRestaurants
+                            : l.connectionNoPeople,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
                 }
                 return ListView(
                   children: [

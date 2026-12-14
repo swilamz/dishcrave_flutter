@@ -1431,19 +1431,27 @@ class _ExploreScreenState extends State<ExploreScreen> {
               TextField(
                 controller: search,
                 onChanged: _updateSearch,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (value) {
+                  _searchDebounce?.cancel();
+                  _applySearch(value);
+                },
                 decoration: InputDecoration(
                   hintText: AppLocalizations.of(context).ui33,
                   prefixIcon: BrandIcon(
                     Icons.search,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  suffixIcon: query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: AppLocalizations.of(context).ui15,
-                          onPressed: _clearSearch,
-                          icon: const BrandIcon(Icons.close),
-                        ),
+                  suffixIcon: ValueListenableBuilder(
+                    valueListenable: search,
+                    builder: (context, value, _) => value.text.isEmpty
+                        ? const SizedBox.shrink()
+                        : IconButton(
+                            tooltip: AppLocalizations.of(context).ui15,
+                            onPressed: _clearSearch,
+                            icon: const BrandIcon(Icons.close),
+                          ),
+                  ),
                 ),
               ),
             ],
@@ -1677,6 +1685,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
   @override
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
+    final l = AppLocalizations.of(context);
     final list = s.activity
         .where(s.showsNotification)
         .where((a) => filter == 'All' || a['type'] == filter.toLowerCase())
@@ -1719,11 +1728,10 @@ class _ActivityScreenState extends State<ActivityScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 22),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: Row(
             children: ['All', 'Likes', 'Comments', 'Followers', 'Mentions']
                 .map(
                   (v) => Padding(
@@ -1745,11 +1753,21 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 .toList(),
           ),
         ),
-        if (list.isEmpty)
-          EmptyState(
-            AppLocalizations.of(context).ui101,
-            AppLocalizations.of(context).completion28,
-            icon: Icons.favorite_border,
+        if (list.isEmpty && filter == 'All')
+          EmptyState(l.ui101, l.completion28, icon: Icons.favorite_border)
+        else if (list.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
+            child: Column(
+              children: [
+                Text(l.activityFilterEmpty, textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => setState(() => filter = 'All'),
+                  child: Text(l.showAllActivity),
+                ),
+              ],
+            ),
           ),
         ...list.map(
           (a) => SocialActor(

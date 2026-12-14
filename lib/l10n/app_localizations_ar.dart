@@ -218,6 +218,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get discoveryClearFilters => 'مسح عوامل التصفية';
+
+  @override
   String get discoveryFilters => 'عوامل التصفية';
 
   @override
@@ -1371,7 +1374,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get completion28 =>
-      'ستظهر هنا تفاعلات المجتمع. تجد تحديثات النشر المحلية ضمن الكل.';
+      'ستظهر هنا الإعجابات والتعليقات والمتابعون الجدد والإشارات.';
 
   @override
   String get completion29 => 'أصناف القائمة · الأسعار بالجنيه المصري';
@@ -3085,6 +3088,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get itemEditReview => 'تعديل تقييمك';
+
+  @override
+  String get deleteItemReview => 'حذف التقييم';
+
+  @override
+  String get itemReviewDeleted => 'تم حذف تقييمك.';
+
+  @override
+  String get writeRestaurantReview => 'اكتب تقييمًا';
+
+  @override
+  String get restaurantReviewPrompt => 'ماذا جرّبت؟ وكيف كان المذاق؟';
+
+  @override
+  String get activityLikes => 'الإعجابات';
+
+  @override
+  String get activityComments => 'التعليقات';
+
+  @override
+  String get activityMentions => 'الإشارات';
+
+  @override
+  String get connectionPeople => 'الأشخاص';
+
+  @override
+  String get connectionRestaurants => 'المطاعم';
+
+  @override
+  String get connectionNoFollowers => 'لا يوجد متابعون حتى الآن.';
+
+  @override
+  String get connectionNoPeople => 'لا توجد حسابات متابَعة لعرضها.';
+
+  @override
+  String get connectionNoRestaurants => 'ستظهر هنا المطاعم التي تتابعها.';
+
+  @override
+  String get menuSearchEmpty => 'لا توجد أصناف تطابق بحثك.';
+
+  @override
+  String get reviewTextLabel => 'تقييمك';
+
+  @override
+  String get showAllActivity => 'عرض كل الأنشطة';
+
+  @override
+  String get activityFilterEmpty => 'لا توجد أنشطة تطابق هذا الفلتر.';
 
   @override
   String get itemDeleteReview => 'هل تريد حذف تقييمك؟';

@@ -192,6 +192,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final l = AppLocalizations.of(context);
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       useSafeArea: true,
       sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
           ? AnimationStyle.noAnimation
@@ -200,7 +201,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       showDragHandle: true,
       builder: (sheetContext) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -537,31 +538,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Text(AppLocalizations.of(context).editProfile),
                 ),
               ),
-              const SizedBox(height: 10),
-              const SizedBox(height: 20),
-              Row(
-                children: ['Posts', 'Saved', 'Places']
-                    .map(
-                      (v) => Expanded(
-                        child: TextButton(
-                          onPressed: () => setState(() => section = v),
-                          child: Text(
-                            discoveryLabel(context, v),
-                            style: TextStyle(
-                              color: section == v
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                              fontWeight: section == v
-                                  ? FontWeight.w700
-                                  : FontWeight.w400,
+              const SizedBox(height: 16),
+              LayoutBuilder(
+                builder: (context, bounds) {
+                  final colors = Theme.of(context).colorScheme;
+                  const sections = ['Posts', 'Saved', 'Places'];
+                  return OverflowBar(
+                    alignment: MainAxisAlignment.spaceEvenly,
+                    overflowAlignment: OverflowBarAlignment.center,
+                    children: [
+                      for (final value in sections)
+                        Semantics(
+                          selected: section == value,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 8,
+                              ),
+                              minimumSize: Size(
+                                (bounds.maxWidth / sections.length)
+                                    .floorToDouble(),
+                                48,
+                              ),
+                              foregroundColor: section == value
+                                  ? colors.primary
+                                  : colors.onSurfaceVariant,
+                            ),
+                            onPressed: () => setState(() => section = value),
+                            child: Text(
+                              discoveryLabel(context, value),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    )
-                    .toList(),
+                    ],
+                  );
+                },
               ),
               const Divider(height: 12),
             ],
@@ -811,6 +826,7 @@ class DishcraveSettings extends StatelessWidget {
 
   void _pick<T>(
     BuildContext context,
+    String title,
     Map<T, String> options,
     T current,
     ValueChanged<T> onSelect,
@@ -818,18 +834,27 @@ class DishcraveSettings extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
+      showDragHandle: true,
       builder: (sheet) => SafeArea(
         top: false,
         child: ListView(
           shrinkWrap: true,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Semantics(
+                header: true,
+                child: Text(title, style: Theme.of(sheet).textTheme.titleLarge),
+              ),
+            ),
             for (final option in options.entries)
               ListTile(
+                selected: current == option.key,
                 title: Text(option.value),
                 trailing: current == option.key
                     ? Icon(
                         Icons.check,
-                        color: Theme.of(sheet).colorScheme.onSurface,
+                        color: Theme.of(sheet).colorScheme.primary,
                       )
                     : null,
                 onTap: () {
@@ -893,6 +918,7 @@ class DishcraveSettings extends StatelessWidget {
             detail: languages[Localizations.localeOf(context).languageCode],
             onTap: () => _pick(
               context,
+              l.language,
               languages,
               preferences.locale.languageCode,
               preferences.setLocale,
@@ -902,8 +928,13 @@ class DishcraveSettings extends StatelessWidget {
             icon: Icons.contrast,
             title: l.appearance,
             detail: modes[preferences.mode],
-            onTap: () =>
-                _pick(context, modes, preferences.mode, preferences.setMode),
+            onTap: () => _pick(
+              context,
+              l.appearance,
+              modes,
+              preferences.mode,
+              preferences.setMode,
+            ),
           ),
           _SettingsRow(
             icon: Icons.notifications_none,

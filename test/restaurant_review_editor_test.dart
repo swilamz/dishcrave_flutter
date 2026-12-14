@@ -58,6 +58,12 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Good coffee.');
       expect(tester.widget<FilledButton>(save).onPressed, isNull);
       await tester.tap(find.byTooltip(l.guestRating(4)));
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.pump();
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      await tester.enterText(find.byType(TextField), 'Good coffee.');
+      await tester.pump();
+      expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
       await tester.tap(find.text(l.reviewOptionalDetails));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButtonFormField<int>).first);

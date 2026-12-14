@@ -77,6 +77,41 @@ void main() {
     expect(branch.name, 'Pizza Minouche · San Stefano');
     expect(independent.postTagName, independent.name);
   });
+  testWidgets('review removal names the review throughout confirmation', (
+    tester,
+  ) async {
+    bool removed = false;
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => ItemReviewEditor(
+                restaurantId: 'test',
+                itemId: 'coffee',
+                initial: const {'rating': 4, 'text': 'Great', 'revision': 1},
+                send: (_, remove) async {
+                  removed = remove;
+                },
+              ),
+            ),
+            child: const Text('Open editor'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete review'));
+    await tester.pumpAndSettle();
+    expect(removed, isFalse);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete review'));
+    await tester.pumpAndSettle();
+    expect(removed, isTrue);
+    expect(find.text('Your review was deleted.'), findsOneWidget);
+  });
   for (final locale in ['en', 'ar']) {
     for (final brightness in Brightness.values) {
       for (final width in [320.0, 430.0]) {
@@ -139,7 +174,15 @@ void main() {
               brightness: brightness,
             ),
           );
+          final l = AppLocalizations.of(
+            tester.element(find.byType(ItemReviewEditor)),
+          );
+          await tester.tap(find.byType(FilledButton));
+          await tester.pump();
+          expect(find.text(l.itemRatingRequired), findsOneWidget);
           await tester.tap(find.byTooltip('4/5'));
+          await tester.pump();
+          expect(find.text(l.itemRatingRequired), findsNothing);
           await tester.enterText(
             find.byType(TextField),
             'قهوة ممتازة / Great coffee',
@@ -212,6 +255,22 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Flat White');
       await tester.pump();
       expect(find.text('Real cafe'), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+      await tester.pumpWidget(host(MenuItemPicker(restaurant: r)));
+      await tester.enterText(find.byType(TextField), 'unavailable');
+      await tester.pump();
+      expect(find.text('No menu items match your search.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pump();
+      expect(find.text('Flat White'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'flát white');
+      await tester.pump();
+      expect(find.text('Flat White'), findsOneWidget);
     },
   );
 }

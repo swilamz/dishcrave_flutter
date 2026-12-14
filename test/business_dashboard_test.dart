@@ -244,6 +244,30 @@ void main() {
       }
     }
   }
+  testWidgets(
+    'large type keeps period choices visible and metric words intact',
+    (tester) async {
+      await _mount(tester, _Repository(), width: 390, scale: 2);
+      final lastPeriod = find.byKey(const ValueKey('dashboard-period-90'));
+      await _reach(tester, find.byKey(const ValueKey('dashboard-period-7')));
+      expect(tester.getRect(lastPeriod).right, lessThanOrEqualTo(390));
+      await tester.tap(lastPeriod);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(lastPeriod).selected, isTrue);
+      final directions = find.byKey(
+        const ValueKey('dashboard-metric-directions'),
+      );
+      await _reach(tester, directions);
+      final label = tester.renderObject<RenderBox>(
+        find.text('Directions taps'),
+      );
+      expect(
+        label.size.width,
+        greaterThanOrEqualTo(label.getMinIntrinsicWidth(double.infinity)),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('large Arabic text stays inside cards and management rows', (
     tester,
   ) async {

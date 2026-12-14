@@ -400,7 +400,7 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: Text(l.deletePost),
+              child: Text(l.deleteItemReview),
             ),
           ],
         ),
@@ -413,7 +413,10 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
       setState(() => error = l.storyReviewPersonalOnly);
       return;
     }
-    setState(() => busy = true);
+    setState(() {
+      busy = true;
+      error = null;
+    });
     requestId ??=
         'review-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
     final body = <String, dynamic>{
@@ -438,7 +441,7 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
       }
       if (mounted) {
         Navigator.pop(context);
-        notice(context, l.itemReviewSaved);
+        notice(context, remove ? l.itemReviewDeleted : l.itemReviewSaved);
       }
     } catch (_) {
       if (mounted) {
@@ -482,10 +485,12 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
                 5,
                 (i) => IconButton(
                   tooltip: '${i + 1}/5',
+                  isSelected: rating == i + 1,
                   onPressed: busy
                       ? null
                       : () => setState(() {
                           rating = i + 1;
+                          error = null;
                           requestId = null;
                         }),
                   icon: Icon(
@@ -501,11 +506,17 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
               maxLength: 2000,
               minLines: 2,
               maxLines: 5,
-              onChanged: (_) => requestId = null,
+              onChanged: (_) {
+                requestId = null;
+                if (error != null && rating > 0) setState(() => error = null);
+              },
               decoration: InputDecoration(hintText: l.itemReviewHint),
             ),
             if (error != null)
-              Text(error!, style: TextStyle(color: scheme.error)),
+              Semantics(
+                liveRegion: true,
+                child: Text(error!, style: TextStyle(color: scheme.error)),
+              ),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
@@ -528,7 +539,7 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
                     ? null
                     : () => submit(remove: true),
                 child: Text(
-                  l.deletePost,
+                  l.deleteItemReview,
                   style: TextStyle(color: scheme.error),
                 ),
               ),

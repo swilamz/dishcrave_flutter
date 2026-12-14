@@ -236,46 +236,51 @@ class CategoryStrip extends StatelessWidget {
         itemBuilder: (context, i) {
           final c = foodCategories[i];
           final active = selected == c.name;
-          return Column(
-            children: [
-              Semantics(
-                label: categoryLabel(context, c.name),
-                selected: active,
-                button: true,
-                child: Material(
-                  color: active
-                      ? scheme.tertiary
-                      : scheme.surfaceContainerHighest,
-                  shape: const CircleBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onSelect(c.name),
-                    customBorder: const CircleBorder(),
-                    child: SizedBox(
+          final label = categoryLabel(context, c.name);
+          return Semantics(
+            selected: active,
+            button: true,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () => onSelect(c.name),
+                borderRadius: BorderRadius.circular(16),
+                child: Column(
+                  children: [
+                    Ink(
                       width: 50,
                       height: 50,
-                      child: BrandIcon(
-                        c.icon,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
                         color: active
-                            ? scheme.onTertiary
-                            : dark
-                            ? scheme.onSurfaceVariant
-                            : scheme.primary,
-                        size: 23,
+                            ? scheme.tertiary
+                            : scheme.surfaceContainerHighest,
+                      ),
+                      child: Center(
+                        child: BrandIcon(
+                          c.icon,
+                          color: active
+                              ? scheme.onTertiary
+                              : dark
+                              ? scheme.onSurfaceVariant
+                              : scheme.primary,
+                          size: 23,
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 7),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: dark ? scheme.onSurface : scheme.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 7),
-              Text(
-                categoryLabel(context, c.name),
-                style: TextStyle(
-                  color: dark ? scheme.onSurface : scheme.primary,
-                  fontSize: 12,
-                ),
-              ),
-            ],
+            ),
           );
         },
       ),
