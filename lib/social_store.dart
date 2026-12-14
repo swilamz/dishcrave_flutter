@@ -568,6 +568,7 @@ class SocialStore extends ChangeNotifier {
       interests = <String>{};
   final savedRestaurants = <int>{};
   final ownPosts = <FoodPost>[];
+  final commentTimes = <String, List<int>>{};
   final comments = <String, List<String>>{};
   final reviews = <String, List<Map<String, dynamic>>>{};
   final activity = <Map<String, dynamic>>[];
@@ -665,6 +666,7 @@ class SocialStore extends ChangeNotifier {
     liked.clear();
     savedPosts.clear();
     following.clear();
+    commentTimes.clear();
     comments.clear();
     reviews.clear();
     activity.clear();
@@ -711,6 +713,9 @@ class SocialStore extends ChangeNotifier {
     ownPosts
       ..clear()
       ..addAll(fresh.ownPosts);
+    commentTimes
+      ..clear()
+      ..addAll(fresh.commentTimes);
     comments
       ..clear()
       ..addAll(fresh.comments);
@@ -766,6 +771,9 @@ class SocialStore extends ChangeNotifier {
             (p) => FoodPost.fromJson(Map<String, dynamic>.from(p)),
           ),
         );
+        (j['commentTimes'] as Map? ?? {}).forEach(
+          (k, v) => commentTimes[k] = List<int>.from(v),
+        );
         (j['comments'] as Map? ?? {}).forEach(
           (k, v) => comments[k] = List<String>.from(v),
         );
@@ -810,6 +818,7 @@ class SocialStore extends ChangeNotifier {
           ? ownPosts.map((p) => p.toJson()).toList()
           : const [],
       'comments': comments,
+      'commentTimes': commentTimes,
       'reviews': reviews,
       'activity': remotePosts == null ? activity : <Map<String, dynamic>>[],
     });
@@ -903,9 +912,33 @@ class SocialStore extends ChangeNotifier {
     persist();
   }
 
+  void changeLocalComment(
+    String postId,
+    int index,
+    String original,
+    String? replacement,
+  ) {
+    final entries = comments[postId]!;
+    if (entries[index] != original) throw StateError('Comment changed');
+    if (replacement == null) {
+      entries.removeAt(index);
+      commentTimes[postId]?.removeAt(index);
+    } else {
+      entries[index] = replacement;
+    }
+    notifyListeners();
+    persist();
+  }
+
   void comment(FoodPost post, String text) {
     if (text.trim().isEmpty) return;
-    comments.putIfAbsent(post.id, () => []).add(text.trim());
+    final entries = comments.putIfAbsent(post.id, () => []);
+    final times = commentTimes.putIfAbsent(
+      post.id,
+      () => List.filled(entries.length, 0, growable: true),
+    );
+    times.add(DateTime.now().millisecondsSinceEpoch);
+    entries.add(text.trim());
     notifyListeners();
     persist();
   }

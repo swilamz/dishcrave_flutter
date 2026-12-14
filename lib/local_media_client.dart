@@ -129,6 +129,7 @@ class LocalMediaClient {
       await _client.send(request).timeout(timeout),
     ).timeout(timeout);
     _checkUser(owner);
+    if (response.statusCode == 204 && method == "DELETE") return {};
     return _decode(response);
   }
 

@@ -544,6 +544,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get delete => 'Delete';
 
   @override
+  String get commentOptions => 'Comment options';
+
+  @override
+  String get editComment => 'Edit comment';
+
+  @override
+  String get deleteComment => 'Delete comment';
+
+  @override
+  String get deleteCommentTitle => 'Delete this comment?';
+
+  @override
+  String get deleteCommentWarning => 'This cannot be undone.';
+
+  @override
+  String get commentWait =>
+      'You can edit or delete five minutes after posting.';
+
+  @override
+  String get commentChangeFailed =>
+      'Couldn’t update this comment. Please try again.';
+
+  @override
+  String get commentEdited => 'Edited';
+
+  @override
   String get saveChanges => 'Save changes';
 
   @override

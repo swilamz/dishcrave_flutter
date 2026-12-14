@@ -545,6 +545,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get delete => 'حذف';
 
   @override
+  String get commentOptions => 'خيارات التعليق';
+
+  @override
+  String get editComment => 'تعديل التعليق';
+
+  @override
+  String get deleteComment => 'حذف التعليق';
+
+  @override
+  String get deleteCommentTitle => 'حذف هذا التعليق؟';
+
+  @override
+  String get deleteCommentWarning => 'لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get commentWait => 'يمكنك التعديل أو الحذف بعد خمس دقائق من النشر.';
+
+  @override
+  String get commentChangeFailed => 'تعذّر تحديث التعليق. حاول مرة أخرى.';
+
+  @override
+  String get commentEdited => 'تم التعديل';
+
+  @override
   String get saveChanges => 'حفظ التغييرات';
 
   @override

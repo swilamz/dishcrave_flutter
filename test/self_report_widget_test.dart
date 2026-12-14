@@ -264,6 +264,13 @@ class _Fixture {
                 200,
               );
             }
+            if (request.url.path == '/v1/posts/my-post/comments/own-comment') {
+              changes.add(request);
+              if (failChange) return http.Response('{}', 503);
+              return request.method == 'DELETE'
+                  ? http.Response('', 204)
+                  : http.Response('{}', 200);
+            }
             if (request.url.path == '/v1/safety/reports') {
               submittedReports.add(request);
               return http.Response('{"received":true}', 200);
@@ -282,6 +289,8 @@ class _Fixture {
   }
 
   final db = _Firestore();
+  final changes = <http.Request>[];
+  bool failChange = false;
   final submittedReports = <http.Request>[];
   late final SocialStore store;
 
@@ -593,6 +602,77 @@ void main() {
       'Report restaurant',
     );
   });
+
+  testWidgets(
+    'only the author unlocks edit and confirmed delete after five minutes',
+    (tester) async {
+      final fixture = _Fixture();
+      fixture.db.records['posts/my-post/comments/own-comment'] = {
+        ..._comment(_viewer, 'Original'),
+        'createdAt': Timestamp.now(),
+      };
+      fixture.db.records['posts/my-post/comments/customer-reply'] = _comment(
+        _customer,
+        'Other',
+        parent: 'own-comment',
+      );
+      await fixture.mount(
+        tester,
+        Scaffold(body: ThreadedComments(_post('my-post', _viewer))),
+      );
+      final menu = find.byTooltip('Comment options');
+      expect(menu, findsNothing);
+      await tester.pump(const Duration(minutes: 4, seconds: 55));
+      expect(menu, findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+      expect(menu, findsOneWidget);
+      Future<void> select(String label) async {
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await select('Edit comment');
+      final field = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      expect(tester.widget<TextField>(field).controller!.text, 'Original');
+      await tester.enterText(field, '  ');
+      await tester.pump();
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Save changes'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(field, 'Changed');
+      await tester.pump();
+      fixture.failChange = true;
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, 'Changed');
+      fixture.failChange = false;
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(fixture.changes.last.method, 'PATCH');
+      expect(jsonDecode(fixture.changes.last.body), {'text': 'Changed'});
+      await select('Delete comment');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(fixture.changes.length, 2);
+      await select('Delete comment');
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(fixture.changes.length, 3);
+      expect(fixture.changes.last.method, 'DELETE');
+      expect(find.byType(AlertDialog), findsNothing);
+    },
+  );
 
   testWidgets(
     'post owner can report a customer reply but their own comment is excluded',

@@ -1052,6 +1052,54 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get delete;
 
+  /// No description provided for @commentOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment options'**
+  String get commentOptions;
+
+  /// No description provided for @editComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit comment'**
+  String get editComment;
+
+  /// No description provided for @deleteComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete comment'**
+  String get deleteComment;
+
+  /// No description provided for @deleteCommentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this comment?'**
+  String get deleteCommentTitle;
+
+  /// No description provided for @deleteCommentWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get deleteCommentWarning;
+
+  /// No description provided for @commentWait.
+  ///
+  /// In en, this message translates to:
+  /// **'You can edit or delete five minutes after posting.'**
+  String get commentWait;
+
+  /// No description provided for @commentChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update this comment. Please try again.'**
+  String get commentChangeFailed;
+
+  /// No description provided for @commentEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get commentEdited;
+
   /// No description provided for @saveChanges.
   ///
   /// In en, this message translates to:

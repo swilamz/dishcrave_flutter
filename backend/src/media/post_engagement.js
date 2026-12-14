@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { canManageRestaurant, optionalBusinessActor, resolveBusinessActor } from './business_identity.js';
 import { MediaError, validId } from './config.js';
 import { assertPersonalInteraction } from './blocks.js';
-import { assertContentWritable } from './moderation_state.js';
+import { assertContentWritable, deletedContentMarker } from './moderation_state.js';
 
 const commentIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
 const commentSchema = z.object({
@@ -46,6 +46,21 @@ export function updateEngagement(tx, summary, state, key, delta) {
  * a truncated feed window or miss a concurrent mutation.
  */
 export function postEngagementServices(db) {
+  async function authorizeChange(tx, snapshot, uid) {
+    const comment = snapshot.data();
+    if (comment.authorRestaurantId) {
+      const restaurant = await tx.get(db.doc(`restaurants/${comment.authorRestaurantId}`));
+      if (!canManageRestaurant(restaurant.data(), uid)) {
+        throw new MediaError(403, 'Approved restaurant manager access required.');
+      }
+    } else if (comment.uid !== uid) {
+      throw new MediaError(403, 'Only the author can change this comment.');
+    }
+    const created = comment.createdAt?.toMillis?.() ?? snapshot.createTime.toMillis();
+    if (snapshot.readTime.toMillis() - created < 5 * 60_000) {
+      throw new MediaError(409, 'Wait five minutes after posting.', 'comment_too_recent');
+    }
+  }
   function refs(id) {
     if(!validId(id))throw new MediaError(400,'Invalid post ID.');
     const post = db.doc(`posts/${id}`);
@@ -127,6 +142,21 @@ export function postEngagementServices(db) {
         return updateEngagement(tx,summary,state,'comments',1);
       });
     },
+    async editComment(uid, id, commentId, body) {
+      const {text} = z.object({text:commentSchema.shape.text}).strict().parse(body);
+      const {post, comments} = refs(id);
+      const ref = comments.doc(commentIdSchema.parse(commentId));
+      return db.runTransaction(async tx => {
+        const [available, existing] = await tx.getAll(post, ref);
+        ensurePost(available);
+        if (!existing.exists) throw new MediaError(404, 'Comment unavailable.');
+        await authorizeChange(tx, existing, uid);
+        await assertContentWritable(db, tx, ref);
+        if (existing.data().text !== text) {
+          tx.update(ref, {text, editedAt:FieldValue.serverTimestamp()});
+        }
+      });
+    },
     async deleteComment(uid, id, commentId) {
       const {post,comments,summary}=refs(id);
       const ref=comments.doc(commentIdSchema.parse(commentId));
@@ -134,14 +164,10 @@ export function postEngagementServices(db) {
         const [available,existing,current]=await tx.getAll(post,ref,summary);
         ensurePost(available);
         if(!existing.exists)return;
-        const comment=existing.data();
-        if(comment.authorRestaurantId){
-          const restaurant=await tx.get(db.doc(`restaurants/${comment.authorRestaurantId}`));
-          if(!canManageRestaurant(restaurant.data(),uid))throw new MediaError(403,'Approved restaurant manager access required.');
-        }else if(comment.uid!==uid){
-          throw new MediaError(403,'Only the author can delete this comment.');
-        }
+        await authorizeChange(tx, existing, uid);
+        await assertContentWritable(db,tx,ref);
         const state=await readEngagement(db,tx,post,current);
+        tx.set(deletedContentMarker(db,ref), {deletedAt:FieldValue.serverTimestamp()});
         tx.delete(ref);
         updateEngagement(tx,summary,state,'comments',-1);
       });

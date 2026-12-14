@@ -70,6 +70,10 @@ test('simultaneous first mutations on legacy posts share one consistent summary'
   assert.deepEqual((await summary(id).get()).data(),{likes:1,comments:2,revision:3});
   await assert.rejects(engagement.comment('writer',id,'deep',{text:'Nested',parentId:'reply'}),{status:400});
   await assert.rejects(engagement.deleteComment('other',id,'reply'),{status:403});
+  const reply = post(id).collection('comments').doc('reply');
+  await reply.update({createdAt:new Date(Date.now()-301000)});
+  await engagement.editComment('writer',id,'reply',{text:'Updated reply'});
+  assert.equal((await reply.get()).data().parentId,'root');
   await engagement.deleteComment('writer',id,'reply');
   await engagement.deleteComment('writer',id,'reply');
   assert.deepEqual((await summary(id).get()).data(),{likes:1,comments:1,revision:4});
@@ -95,6 +99,9 @@ test('account principal owns reaction; business context requires verified member
   assert.equal((await edge('cafe',id).get()).exists,false);
   await restaurant.update({managerUids:['successor']});
   await assert.rejects(engagement.deleteComment('account',id,'c1'),{status:403});
+  await post(id).collection('comments').doc('c1').update({createdAt:new Date(0)});
+  await assert.rejects(engagement.editComment('account',id,'c1',{text:'x'}),{status:403});
+  await engagement.editComment('successor',id,'c1',{text:'Updated'});
   await engagement.deleteComment('successor',id,'c1');
   assert.deepEqual((await summary(id).get()).data(),{likes:1,comments:0,revision:3});
 });
@@ -123,8 +130,8 @@ test('like and comment endpoints require verified bearer and ignore no spoofed a
     storage.db.close();
   });
   const url=`http://127.0.0.1:${server.address().port}/v1/posts/${id}`;
-  const request=(path,payload,token)=>fetch(url+path,{
-    method:'PUT',
+  const request=(path,payload,token,method='PUT')=>fetch(url+path,{
+    method,
     headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},
     body:JSON.stringify(payload),
   });
@@ -137,4 +144,26 @@ test('like and comment endpoints require verified bearer and ignore no spoofed a
   assert.equal((await request('/comments/c1',{text:'No spoof',uid:'someone'},'token')).status,400);
   assert.equal((await request('/comments/c1',{text:'Safe'},'token')).status,200);
   assert.equal((await post(id).collection('comments').doc('c1').get()).data().uid,'signed-account');
+
+  const path='/comments/c1', ref=post(id).collection('comments').doc('c1');
+  const edit=(text,token='token')=>request(path,{text},token,'PATCH');
+  assert.equal((await edit('Update',null)).status,401);
+  assert.equal((await edit('Early')).status,409);
+  assert.equal((await request(path,{},'token','DELETE')).status,409);
+  const createdAt=new Date(Date.now()-301000);
+  await ref.update({createdAt});
+  await assert.rejects(engagement.editComment('other',id,'c1',{text:'spoof'}),{status:403});
+  await assert.rejects(engagement.deleteComment('other',id,'c1'),{status:403});
+  assert.equal((await edit('   ')).status,400);
+  assert.equal((await request(path,{text:'test',uid:'other'},'token','PATCH')).status,400);
+  assert.equal((await edit(' Updated ')).status,200);
+  const updated=(await ref.get()).data();
+  assert.equal(updated.text,'Updated');
+  assert.equal(updated.createdAt.toMillis(),createdAt.getTime());
+  assert.ok(updated.editedAt);
+  assert.equal((await summary(id).get()).data().comments,1);
+  assert.equal((await request(path,{},'token','DELETE')).status,204);
+  assert.equal((await ref.get()).exists,false);
+  assert.equal((await summary(id).get()).data().comments,0);
+  assert.equal((await request(path,{text:'Safe'},'token')).status,409);
 });

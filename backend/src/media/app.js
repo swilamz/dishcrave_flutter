@@ -290,6 +290,10 @@ export function createMediaApp({ config, storage, services, processor = processM
   app.put('/v1/posts/:id/comments/:commentId',route(async(req,res)=>{
     res.json(await services.engagement.comment(req.user.uid,req.params.id,req.params.commentId,req.body));
   }));
+  app.patch('/v1/posts/:id/comments/:commentId',route(async(req,res)=>{
+    await services.engagement.editComment(req.user.uid,req.params.id,req.params.commentId,req.body);
+    res.json({ok:true});
+  }));
   app.delete('/v1/posts/:id/comments/:commentId',route(async(req,res)=>{
     await services.engagement.deleteComment(req.user.uid,req.params.id,req.params.commentId);
     res.sendStatus(204);

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'local_media_client.dart';
 import 'brand_icons.dart';
 import 'blocking_ui.dart';
 import 'cloud_social.dart';
@@ -61,6 +64,9 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
             'uid': 'me',
             'name': store.handle,
             'text': e.value,
+            if (store.commentTimes[widget.post.id] case final times?
+                when times.length > e.key && times[e.key] > 0)
+              'date': DateTime.fromMillisecondsSinceEpoch(times[e.key]),
             'parent': null,
           },
         ),
@@ -230,6 +236,11 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                         ),
                       ),
                       if (row['date'] is DateTime) RelativeTime(row['date']),
+                      if (row['edited'] == true)
+                        Text(
+                          AppLocalizations.of(context).commentEdited,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
                     ],
                   ),
                   const SizedBox(height: 3),
@@ -265,7 +276,61 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                               },
                         child: Text(AppLocalizations.of(context).reply),
                       ),
-                      if ((s.remotePosts, uid)
+                      if (local
+                          ? authorUid == 'me'
+                          : uid != null &&
+                                (authorRestaurantId == null
+                                    ? uid == authorUid
+                                    : s.managedBusiness(authorRestaurantId) !=
+                                          null))
+                        _CommentActions(
+                          key: ValueKey(id),
+                          posted: row['date'] as DateTime?,
+                          text: row['text'] as String,
+                          change: (replacement) async {
+                            if (!mounted || s.profileUserId != uid) {
+                              throw StateError('Session changed');
+                            }
+                            if (local) {
+                              final index = demoRows.indexOf(row);
+                              if (index < 0) {
+                                throw StateError('Comment missing');
+                              }
+                              if (!widget.post.demo) {
+                                s.changeLocalComment(
+                                  widget.post.id,
+                                  index,
+                                  row['text'],
+                                  replacement,
+                                );
+                              }
+                              setState(() {
+                                if (replacement == null) {
+                                  demoRows.removeAt(index);
+                                  demoLikes.remove(id);
+                                } else {
+                                  row['text'] = replacement;
+                                  row['edited'] = true;
+                                }
+                              });
+                            } else {
+                              await s.remotePosts!.media.socialRequest(
+                                '/v1/posts/${widget.post.id}/comments/$id',
+                                {'text': ?replacement},
+                                method: replacement == null
+                                    ? 'DELETE'
+                                    : 'PATCH',
+                                expectedUid: uid,
+                              );
+                            }
+                            if (mounted &&
+                                replacement == null &&
+                                (parent == id || replyToId == id)) {
+                              setState(clearReply);
+                            }
+                          },
+                        )
+                      else if ((s.remotePosts, uid)
                           case (final remote?, final viewer?) when !local)
                         SafetyReportMenu(
                           target: ReportTarget.comment(id, widget.post.id),
@@ -456,6 +521,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                 'name': j['name'],
                 'authorRestaurantId': j['authorRestaurantId'],
                 'text': j['text'],
+                'edited': j['editedAt'] != null,
                 'parent': j['parentId'],
                 'date': (j['createdAt'] as Timestamp?)?.toDate(),
               };
@@ -846,4 +912,202 @@ class _CommentPreviewState extends State<CommentPreview> {
       );
     },
   );
+}
+
+typedef _ChangeComment = Future<void> Function(String? replacement);
+
+class _CommentActions extends StatefulWidget {
+  const _CommentActions({
+    super.key,
+    required this.posted,
+    required this.text,
+    required this.change,
+  });
+  final DateTime? posted;
+  final String text;
+  final _ChangeComment change;
+  @override
+  State<_CommentActions> createState() => _CommentActionsState();
+}
+
+class _CommentActionsState extends State<_CommentActions> {
+  Timer? _unlock;
+  void schedule() {
+    _unlock?.cancel();
+    _unlock = null;
+    final delay = widget.posted
+        ?.add(const Duration(minutes: 5))
+        .difference(DateTime.now());
+    if (delay != null && delay > Duration.zero) {
+      _unlock = Timer(delay, () => setState(() => _unlock = null));
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    schedule();
+  }
+
+  @override
+  void didUpdateWidget(_CommentActions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.posted != oldWidget.posted) schedule();
+  }
+
+  @override
+  void dispose() {
+    _unlock?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    if (_unlock != null) {
+      return Tooltip(
+        message: l.commentWait,
+        triggerMode: TooltipTriggerMode.tap,
+        child: const SizedBox.square(
+          dimension: 44,
+          child: Icon(Icons.schedule_outlined, size: 18),
+        ),
+      );
+    }
+    return PopupMenuButton<bool>(
+      tooltip: l.commentOptions,
+      icon: const Icon(Icons.more_horiz, size: 20),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: false, child: Text(l.editComment)),
+        PopupMenuItem(
+          value: true,
+          child: Text(
+            l.deleteComment,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+      ],
+      onSelected: (deleting) {
+        final current = widget;
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => _ChangeDialog(
+            original: current.text,
+            deleting: deleting,
+            change: current.change,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ChangeDialog extends StatefulWidget {
+  const _ChangeDialog({
+    required this.original,
+    required this.deleting,
+    required this.change,
+  });
+  final String original;
+  final bool deleting;
+  final _ChangeComment change;
+  @override
+  State<_ChangeDialog> createState() => _ChangeDialogState();
+}
+
+class _ChangeDialogState extends State<_ChangeDialog> {
+  late final input = TextEditingController(text: widget.original);
+  bool busy = false;
+  String? error;
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await widget.change(widget.deleting ? null : input.text.trim());
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      final l = AppLocalizations.of(context);
+      setState(() {
+        busy = false;
+        error = e is MediaFailure && e.code == 'comment_too_recent'
+            ? l.commentWait
+            : l.commentChangeFailed;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final deleting = widget.deleting;
+    final valid =
+        deleting ||
+        (input.text.trim().isNotEmpty &&
+            input.text.trim() != widget.original &&
+            input.text.trim().length <= 1000);
+    return PopScope(
+      canPop: !busy,
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(deleting ? l.deleteCommentTitle : l.editComment),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (deleting)
+              Text(l.deleteCommentWarning)
+            else
+              TextField(
+                controller: input,
+                autofocus: true,
+                readOnly: busy,
+                minLines: 2,
+                maxLines: 5,
+                maxLength: 1000,
+                onChanged: (_) => setState(() {}),
+              ),
+            if (error != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: busy ? null : () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            style: deleting
+                ? FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
+                  )
+                : null,
+            onPressed: busy || !valid ? null : submit,
+            child: busy
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(deleting ? l.delete : l.saveChanges),
+          ),
+        ],
+      ),
+    );
+  }
 }
