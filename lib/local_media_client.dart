@@ -1,3 +1,5 @@
+import 'customer_rating.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
@@ -138,6 +140,19 @@ class LocalMediaClient {
     String? itemId,
     required String expectedUid,
   }) async {
+    final result = await detailedReviewSummary(
+      restaurantId,
+      itemId: itemId,
+      expectedUid: expectedUid,
+    );
+    return (count: result.count, average: result.average);
+  }
+
+  Future<RestaurantReviewSummary> detailedReviewSummary(
+    String restaurantId, {
+    String? itemId,
+    required String expectedUid,
+  }) async {
     final restaurant = Uri.encodeComponent(restaurantId);
     final item = itemId == null ? '' : '/items/${Uri.encodeComponent(itemId)}';
     final data = await socialRequest(
@@ -147,17 +162,8 @@ class LocalMediaClient {
       expectedUid: expectedUid,
       timeout: const Duration(seconds: 5),
     );
-    final count = data['count'], average = data['average'];
-    if (count is int &&
-        count >= 0 &&
-        (count == 0
-            ? average == null
-            : average is num &&
-                  average.isFinite &&
-                  average >= 1 &&
-                  average <= 5)) {
-      return (count: count, average: (average as num?)?.toDouble());
-    }
+    final summary = RestaurantReviewSummary.parse(data);
+    if (summary != null) return summary;
     throw const MediaFailure('The rating summary is unavailable.');
   }
 

@@ -1,3 +1,4 @@
+import 'restaurant_rating.dart';
 import 'menu_item_detail.dart';
 import 'business_menu.dart';
 import 'business_menu_widgets.dart';
@@ -8,7 +9,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart'
     show SliverGridLayout, SliverConstraints;
-import 'package:intl/intl.dart' show NumberFormat;
+import 'package:intl/intl.dart' show Bidi, NumberFormat;
 
 import 'restaurant_actions.dart';
 import 'restaurant_directions.dart';
@@ -120,6 +121,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
     final next = SocialScope.of(context).profileUserId;
     if (next != uid) {
       uid = next;
+      reviewSummary = null;
       saved = next == null ? null : repo.saved(widget.id, next);
       saving = following = false;
     }
@@ -231,8 +233,48 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
     });
   }
 
+  Widget _rating(RestaurantProfileData r, {bool breakdown = false}) {
+    Widget display(RestaurantReviewSummary? summary) =>
+        RestaurantRating(summary, prominent: !breakdown, breakdown: breakdown);
+    final projected = r.customerRating;
+    if (projected != null) return display(projected);
+    final source = repo;
+    if (source is! FirestoreRestaurantProfileRepository) {
+      return const SizedBox.shrink();
+    }
+    // During the rollout only a profile needs the legacy summary request.
+    return FutureBuilder<RestaurantReviewSummary?>(
+      key: ValueKey((uid, r.id, breakdown)),
+      future: reviewSummary ??= source.reviewSummary(r.id),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const SizedBox.shrink();
+        }
+        if (snapshot.hasData) return display(snapshot.data);
+        final l = AppLocalizations.of(context);
+        return breakdown
+            ? TextButton(
+                onPressed: () => setState(() => reviewSummary = null),
+                child: Text(l.reviewSummaryRetry),
+              )
+            : Text(
+                l.reviewSummaryUnavailable,
+                style: Theme.of(context).textTheme.bodySmall,
+              );
+      },
+    );
+  }
+
+  bool openingReview = false;
+
   Future<void> writeReview(RestaurantProfileData r) async {
-    await widget.onReview(r);
+    if (openingReview) return;
+    openingReview = true;
+    try {
+      await widget.onReview(r);
+    } finally {
+      openingReview = false;
+    }
     if (mounted && widget.id == r.id) setState(() => reviewSummary = null);
   }
 
@@ -331,6 +373,10 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
             recordView(r);
             final managed = SocialScope.of(context).managedBusiness(r.id);
             final owner = managed != null && r.verified && r.active;
+            final arabic = l.localeName.startsWith('ar');
+            final displayName = arabic && r.arabicName.isNotEmpty
+                ? r.arabicName
+                : r.name;
             final listingPhoto = r.cover.isEmpty && widget.imageBuilder == null
                 ? restaurantListingPhotos[r.id]
                 : null;
@@ -351,15 +397,21 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                               borderRadius: BorderRadius.circular(20),
                               child: AspectRatio(
                                 aspectRatio: 2.15,
-                                child: listingPhoto == null
+                                child:
+                                    r.cover.isEmpty &&
+                                        listingPhoto == null &&
+                                        widget.imageBuilder == null
+                                    ? RestaurantCoverPlaceholder(
+                                        name: displayName,
+                                        category: r.category,
+                                      )
+                                    : listingPhoto == null
                                     ? image(r.cover, BoxFit.cover, 1200)
                                     : RestaurantListingCover(
                                         photo: listingPhoto,
                                       ),
                               ),
                             ),
-                            if (listingPhoto != null)
-                              RestaurantPhotoCredit(photo: listingPhoto),
                             const SizedBox(height: 16),
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,7 +447,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                     children: [
                                       Text.rich(
                                         TextSpan(
-                                          text: r.name,
+                                          text: displayName,
                                           children: [
                                             if (r.verified)
                                               WidgetSpan(
@@ -432,13 +484,18 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                               fontWeight: FontWeight.w700,
                                             ),
                                       ),
-                                      if (r.category.isNotEmpty)
+                                      _rating(r),
+                                      if (r.category.isNotEmpty ||
+                                          r.cuisine.isNotEmpty)
                                         Padding(
                                           padding: const EdgeInsets.only(
                                             top: 4,
                                           ),
                                           child: Text(
-                                            r.category,
+                                            [r.cuisine, r.category]
+                                                .where((s) => s.isNotEmpty)
+                                                .toSet()
+                                                .join(" · "),
                                             style: Theme.of(context)
                                                 .textTheme
                                                 .bodyMedium
@@ -503,7 +560,14 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                                     ? r.hours
                                     : l.listingHoursUnconfirmedValue(r.hours),
                               ),
-                            if (r.hours.isEmpty)
+                            if (r.openingSchedule case final schedule?)
+                              _Detail(
+                                icon: Icons.access_time,
+                                text: schedule.isOpenAt(DateTime.now())
+                                    ? l.listingOpenNow
+                                    : l.listingClosedNow,
+                              ),
+                            if (r.hours.isEmpty && r.openingSchedule == null)
                               _Detail(
                                 icon: Icons.schedule_outlined,
                                 text: l.listingHoursUnconfirmed,
@@ -711,31 +775,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 action: canReview(r) ? l.rpWriteReview : null,
                 onAction: () => writeReview(r),
               ),
-              if (repo case final FirestoreRestaurantProfileRepository source)
-                FutureBuilder<RestaurantReviewSummary?>(
-                  future: reviewSummary ??= source.reviewSummary(r.id),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return TextButton(
-                        onPressed: () => setState(() => reviewSummary = null),
-                        child: Text(l.reviewSummaryRetry),
-                      );
-                    }
-                    final result = snapshot.data;
-                    final average = result?.average;
-                    if (result == null || average == null) {
-                      return const SizedBox.shrink();
-                    }
-                    final score = NumberFormat(
-                      '0.0',
-                      l.localeName,
-                    ).format(average);
-                    return _Detail(
-                      icon: Icons.star_rounded,
-                      text: l.restaurantReviewAverage(score, result.count),
-                    );
-                  },
-                ),
+              _rating(r, breakdown: true),
               StreamBuilder<List<RestaurantFeedback>>(
                 stream: reviews,
                 builder: (context, snapshot) {
@@ -1159,6 +1199,20 @@ class _VideoThumbnail extends StatelessWidget {
   );
 }
 
+// Keep embedded contact numbers and foreign-language content in reading order.
+TextDirection _readingOrder(BuildContext context, String value) {
+  if (value.startsWith('+') || Bidi.startsWithLtr(value)) {
+    return TextDirection.ltr;
+  }
+  if (Bidi.startsWithRtl(value)) return TextDirection.rtl;
+  return Directionality.of(context);
+}
+
+TextAlign _leading(BuildContext context) =>
+    Directionality.of(context) == TextDirection.rtl
+    ? TextAlign.right
+    : TextAlign.left;
+
 class _Detail extends StatelessWidget {
   const _Detail({required this.icon, required this.text});
   final IconData icon;
@@ -1178,6 +1232,8 @@ class _Detail extends StatelessWidget {
         Expanded(
           child: Text(
             text,
+            textDirection: _readingOrder(context, text),
+            textAlign: _leading(context),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -1204,7 +1260,7 @@ class _BioState extends State<_Bio> {
       final measure = TextPainter(
         text: TextSpan(text: widget.text, style: style),
         maxLines: 3,
-        textDirection: Directionality.of(context),
+        textDirection: _readingOrder(context, widget.text),
         textScaler: MediaQuery.textScalerOf(context),
       )..layout(maxWidth: constraints.maxWidth);
       final overflows = measure.didExceedMaxLines;
@@ -1219,6 +1275,8 @@ class _BioState extends State<_Bio> {
             alignment: AlignmentDirectional.topStart,
             child: Text(
               widget.text,
+              textDirection: _readingOrder(context, widget.text),
+              textAlign: _leading(context),
               maxLines: expanded ? null : 3,
               overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
               style: style,

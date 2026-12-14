@@ -247,6 +247,60 @@ Future<void> _reach(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  for (final locale in ['en', 'ar']) {
+    for (final tone in Brightness.values) {
+      testWidgets(
+        'customer distribution, unrated and live replacement $locale $tone',
+        (tester) async {
+          final repo = _Repository();
+          await _mount(
+            tester,
+            repo,
+            _Store(),
+            locale: locale,
+            brightness: tone,
+            width: 320,
+            scale: 1.25,
+            fields: {
+              ...data(),
+              'customerRating': {
+                'count': 0,
+                'average': null,
+                'distribution': [0, 0, 0, 0, 0],
+              },
+            },
+          );
+          final l = AppLocalizations.of(
+            tester.element(find.byType(RestaurantProfileScreen)),
+          );
+          expect(find.text(l.restaurantUnrated), findsWidgets);
+          repo.rows.add(
+            RestaurantProfileData.public('restaurant', {
+              ...data(),
+              'customerRating': {
+                'count': 10,
+                'average': 4.2,
+                'distribution': [0, 1, 1, 3, 5],
+              },
+            }),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(l.restaurantRatingCount(10)), findsWidgets);
+          await _reach(tester, find.text(l.rpNoFeedback));
+          expect(
+            tester
+                .widgetList<LinearProgressIndicator>(
+                  find.byType(LinearProgressIndicator),
+                )
+                .map((w) => w.value),
+            [.5, .3, .1, .1, 0],
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
   test('public projection cannot confer manager privileges and uses reviewed Place ID evidence', () {
     final projected = <String, dynamic>{
       ...data(owner: true),

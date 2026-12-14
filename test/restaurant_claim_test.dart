@@ -131,35 +131,39 @@ void main() {
     },
   );
 
-  testWidgets('illustrative cover shows only the photo and keeps its credit', (
-    tester,
-  ) async {
-    final photo = restaurantListingPhotos[_available.id]!;
-    await tester.pumpWidget(
-      _app(
-        Scaffold(
-          body: Column(
-            children: [
-              SizedBox(
+  testWidgets(
+    'all restaurant covers are image-only with separate bundled licenses',
+    (tester) async {
+      final notices = await tester.runAsync(
+        () => restaurantImageLicenses().toList(),
+      );
+      expect(notices, hasLength(restaurantListingPhotos.length));
+      for (final photo in restaurantListingPhotos.values) {
+        await tester.pumpWidget(
+          _app(
+            Scaffold(
+              body: SizedBox(
                 height: 160,
                 child: RestaurantListingCover(photo: photo),
               ),
-              RestaurantPhotoCredit(photo: photo),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
-    final l = AppLocalizations.of(
-      tester.element(find.byType(RestaurantListingCover)),
-    );
-    expect(find.byType(Image), findsOneWidget);
-    expect(find.text(l.restaurantIllustrativePhoto), findsNothing);
-    await tester.tap(find.text(l.restaurantPhotoCredits));
-    await tester.pumpAndSettle();
-    expect(find.text(l.restaurantIllustrativePhoto), findsOneWidget);
-    expect(find.text(photo.title), findsOneWidget);
-  });
+        );
+        expect(find.byType(Image), findsOneWidget);
+        expect(find.byType(Text), findsNothing);
+        expect(find.byType(TextButton), findsNothing);
+        expect(
+          notices!.any((notice) {
+            final text = notice.paragraphs.map((p) => p.text).join(' ');
+            return text.contains(photo.author) &&
+                text.contains(photo.source.toString()) &&
+                text.contains(photo.licenseUrl.toString());
+          }),
+          isTrue,
+        );
+      }
+    },
+  );
 
   testWidgets(
     'Arabic claim form validates and keeps evidence after a failed request',

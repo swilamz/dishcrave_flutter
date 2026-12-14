@@ -1,0 +1,160 @@
+{
+  "mode": "dry-run",
+  "project": "dishcrave-app",
+  "manifestHash": "d9fbde2e1178ce231766e90ca1122a2034aad0a5d2b9dca13acec64fb3034b86",
+  "planHash": "aa350f9a8808c2be50971d32defec146fb9bfbf4ceed651c3c23c659bca64c58",
+  "existingRestaurants": 11,
+  "plan": [
+    {
+      "id": "alex-delices-raml",
+      "action": "enrich",
+      "fields": [
+        "publicPhone",
+        "hours",
+        "hoursEvidence",
+        "openingSchedule"
+      ]
+    },
+    {
+      "id": "alex-bruxies-fouad",
+      "action": "enrich",
+      "added": [
+        "hot-matcha-latte",
+        "vanilla-shake",
+        "blt-chicken",
+        "sunny-side-up"
+      ],
+      "priced": [
+        "espresso",
+        "cappuccino",
+        "iced-latte",
+        "classic-burger",
+        "pesto-parmesan-pasta"
+      ],
+      "fields": [
+        "menuItemEvidence",
+        "menuItems",
+        "menuVersion"
+      ]
+    },
+    {
+      "id": "alex-trianon-le-salon",
+      "action": "enrich",
+      "added": [
+        "mille-feuille-with-jam",
+        "sugar-millefeuille"
+      ],
+      "priced": [
+        "chocolate-eclair",
+        "croissant",
+        "club-sandwich",
+        "alfredo-chicken-pasta"
+      ],
+      "fields": [
+        "menuItemEvidence",
+        "menuItems",
+        "menuVersion"
+      ]
+    },
+    {
+      "id": "alex-cilantro-alex-library",
+      "action": "enrich",
+      "added": [
+        "spanish-latte",
+        "latte-frappe",
+        "roast-turkey-royal"
+      ],
+      "priced": [
+        "iced-latte"
+      ],
+      "fields": [
+        "menuItemEvidence",
+        "menuItems",
+        "menuVersion"
+      ]
+    },
+    {
+      "id": "alex-costa-san-stefano",
+      "action": "enrich",
+      "added": [],
+      "priced": [
+        "flat-white",
+        "latte",
+        "cappuccino"
+      ],
+      "fields": [
+        "menuItemEvidence",
+        "menuItems",
+        "menuVersion"
+      ]
+    },
+    {
+      "id": "alex-mohamed-ahmed-raml",
+      "action": "review",
+      "conflicts": [
+        "menu:scope"
+      ]
+    },
+    {
+      "id": "alex-sea-gull-el-max",
+      "action": "enrich",
+      "added": [
+        "shrimp-soup",
+        "shrimp-cocktail",
+        "green-salad",
+        "seagull-rice",
+        "salmon-pasta",
+        "grilled-octopus",
+        "shrimp-molokhia",
+        "fried-squid"
+      ],
+      "priced": [],
+      "fields": [
+        "menuItemEvidence",
+        "menuItems",
+        "menuVersion"
+      ]
+    },
+    {
+      "id": "alex-holmes-city-centre",
+      "action": "enrich",
+      "added": [
+        "original-chips",
+        "mozzarella-sticks",
+        "too-basic-single-combo"
+      ],
+      "priced": [
+        "cheese-burger-single",
+        "chick-n-chick-single",
+        "onion-rings"
+      ],
+      "fields": [
+        "officialWebsite",
+        "menuItemEvidence",
+        "menuItems",
+        "menuVersion"
+      ]
+    },
+    {
+      "id": "alex-minouche-san-stefano",
+      "action": "enrich",
+      "added": [
+        "negresco",
+        "spaghetti-with-minced-meat"
+      ],
+      "priced": [],
+      "fields": [
+        "menuItemEvidence",
+        "menuItems",
+        "menuVersion"
+      ]
+    },
+    {
+      "id": "alex-balbaa-sidi-beshr",
+      "action": "review",
+      "conflicts": [
+        "menu:scope"
+      ]
+    }
+  ]
+}

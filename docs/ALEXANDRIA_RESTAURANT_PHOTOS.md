@@ -1,6 +1,6 @@
 # Alexandria listing image credits
 
-The app bundles cropped and resized covers for the ten directory listings. Délices and Trianon show archival photos of the venues. The eight food and drink photos are illustrative. Each listing with a bundled cover exposes its credit and original source. An uploaded restaurant cover takes precedence.
+The app bundles cropped and resized covers for the ten directory listings. Délices and Trianon show archival photos of the venues. The eight food and drink photos are illustrative. The app registers the source, author, license, and changes in Flutter’s license registry. An uploaded restaurant cover takes precedence.
 
 The cropped and resized JPEGs retain the license shown for each source, including the ShareAlike terms where applicable.
 

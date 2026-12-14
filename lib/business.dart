@@ -544,11 +544,37 @@ class RestaurantBusinessProfile extends StatelessWidget {
         builder: (_) => BusinessMediaEditor(id: r.id, data: r.values),
       ),
     ),
-    onReview: (r) {
+    onReview: (r) async {
+      final store = SocialScope.read(context);
+      final identity = store.authorContext;
+      final uid = identity.uid;
+      if (uid == null ||
+          identity.business ||
+          store.managedBusiness(r.id) != null) {
+        return;
+      }
       ProductTelemetry.instance.log(ProductEvent.reviewOpened);
-      return Navigator.push<void>(
+      final db = store.remotePosts?.db;
+      RestaurantFeedback? initial;
+      if (db != null) {
+        try {
+          final doc = await db
+              .doc('restaurants/${r.id}/reviews/$uid')
+              .get(const GetOptions(source: Source.server));
+          if (doc.exists) initial = RestaurantFeedback(uid, doc.data()!);
+        } catch (_) {
+          if (context.mounted) {
+            notice(context, AppLocalizations.of(context).bizLoadError);
+          }
+          return;
+        }
+      }
+      if (!context.mounted || identity != store.authorContext) return;
+      await Navigator.push<void>(
         context,
-        MaterialPageRoute(builder: (_) => BusinessReviewEditor(id: r.id)),
+        MaterialPageRoute(
+          builder: (_) => BusinessReviewEditor(id: r.id, initial: initial),
+        ),
       );
     },
     onFollowers: (r) => Navigator.push<void>(
@@ -927,7 +953,13 @@ class BusinessAdminScreen extends StatelessWidget {
 }
 
 class BusinessReviewEditor extends StatefulWidget {
-  const BusinessReviewEditor({super.key, required this.id, this.media});
+  const BusinessReviewEditor({
+    super.key,
+    required this.id,
+    this.media,
+    this.initial,
+  });
+  final RestaurantFeedback? initial;
   final String id;
   final LocalMediaClient? media;
   @override
@@ -942,6 +974,20 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
   bool busy = false;
   late final principal = SocialScope.of(context).authorContext;
   @override
+  void initState() {
+    super.initState();
+    final existing = widget.initial;
+    if (existing == null) return;
+    text.text = existing.text;
+    final value = existing.rating;
+    if (value != null && value >= 1 && value <= 5 && value == value.toInt()) {
+      rating = value.toInt();
+    }
+    scores.addAll(existing.aspectRatings);
+    recommended = existing.recommended;
+  }
+
+  @override
   void dispose() {
     text.dispose();
     super.dispose();
@@ -952,7 +998,9 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
     final l = AppLocalizations.of(context);
     final number = NumberFormat.decimalPattern(l.localeName);
     final identity = principal;
-    if (identity.business ||
+    if (identity.uid == null ||
+        (widget.initial != null && widget.initial!.uid != identity.uid) ||
+        identity.business ||
         SocialScope.of(context).authorContext != identity) {
       return Scaffold(
         appBar: AppBar(title: Text(l.writeRestaurantReview)),
@@ -960,7 +1008,13 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l.writeRestaurantReview)),
+      appBar: AppBar(
+        title: Text(
+          widget.initial == null
+              ? l.writeRestaurantReview
+              : l.editRestaurantReview,
+        ),
+      ),
       body: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(20),
@@ -1079,7 +1133,9 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
                               {
                                 'rating': rating,
                                 'text': text.text.trim(),
-                                if (scores.isNotEmpty || recommended != null)
+                                if (widget.initial != null ||
+                                    scores.isNotEmpty ||
+                                    recommended != null)
                                   'details': {
                                     ...scores,
                                     if (recommended != null)

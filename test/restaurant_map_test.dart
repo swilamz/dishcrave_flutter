@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:dishcrave_flutter/restaurant_picker.dart' show restaurantItems;
 
 import 'package:dishcrave_flutter/app_preferences.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
@@ -53,7 +56,15 @@ final coffee = listing(
   'Synthetic café',
   31.21,
   29.94,
-  extra: {'nameAr': 'المقهى التجريبي', 'branch': 'East Branch'},
+  extra: {
+    'customerRating': {
+      'count': 2,
+      'average': 4,
+      'distribution': [0, 0, 1, 0, 1],
+    },
+    'nameAr': 'المقهى التجريبي',
+    'branch': 'East Branch',
+  },
 );
 final pizza = listing(
   'pizza',
@@ -120,6 +131,65 @@ MapController _camera(WidgetTester tester) =>
     tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!;
 
 void main() {
+  test('Alexandria expansion keeps partial menus and only evidence-backed pins and schedules', () {
+    final manifest = jsonDecode(
+      File('data/alexandria_expansion.json').readAsStringSync(),
+    ) as Map;
+    final listings = <RestaurantProfileData>[];
+    for (final row
+        in (manifest['restaurants'] as List).cast<Map<String, dynamic>>()) {
+      final evidence = row['locationEvidence'] as Map?;
+      final listing = RestaurantProfileData.public(row['id'], {
+        ...row,
+        'location': row['address'],
+        'verificationStatus': 'unclaimed',
+        if (evidence != null) ...{
+          'locationEvidence': Map.of(evidence)
+            ..remove('reviewer')
+            ..remove('method'),
+          'locationEvidenceVerified': true,
+        },
+      });
+      listings.add(listing);
+      expect(
+        restaurantItems(listing).map((item) => item.id),
+        (row['menuItems'] as List).map((item) => item['id']),
+        reason: listing.id,
+      );
+      expect(
+        listing.openingSchedule != null,
+        row['openingSchedule'] != null,
+        reason: listing.id,
+      );
+      expect(listing.coordinates != null, evidence != null, reason: listing.id);
+      if (evidence != null) {
+        expect(
+          listing.directionsUri.toString(),
+          contains(row['latitude'].toString()),
+        );
+        expect(
+          listing.directionsUri.toString(),
+          contains(row['longitude'].toString()),
+        );
+      }
+    }
+    final map = filterRestaurantMap(listings, '', 'All');
+    expect(map.matches, listings.length);
+    expect(
+      map.pins.expand((pin) => pin.restaurants).map((r) => r.id),
+      unorderedEquals(
+        listings.where((r) => r.coordinates != null).map((r) => r.id),
+      ),
+    );
+    expect(
+      filterRestaurantMap(
+        listings,
+        'مشمش',
+        'All',
+      ).pins.single.restaurants.single.id,
+      'alex-mshmsh-shads',
+    );
+  });
   test('coordinate validation rejects absent, malformed, placeholder, swapped and approximate pairs', () {
     expect(RestaurantCoordinates.parse('31.2', 29.9), isNull);
     expect(RestaurantCoordinates.parse(double.nan, 29.9), isNull);
@@ -241,7 +311,15 @@ void main() {
     await tester.pumpWidget(
       SocialScope(store: store, child: _app(const ExploreScreen())),
     );
-    await tester.tap(find.text('Burgers').first);
+    final burger = find.text('Burgers').first;
+    final theme = Theme.of(tester.element(burger));
+    expect(theme.highlightColor, Colors.transparent);
+    expect(theme.splashColor, Colors.transparent);
+    final places = tester.widget<ChoiceChip>(
+      find.widgetWithText(ChoiceChip, 'Places'),
+    );
+    expect(places.backgroundColor, Colors.transparent);
+    await tester.tap(burger);
     await tester.pump();
     expect(
       tester
@@ -423,6 +501,7 @@ void main() {
       await tester.tap(_pin('coffee'));
       await tester.pumpAndSettle();
       expect(find.text(coffee.name), findsOneWidget);
+      expect(find.text('2 customer ratings'), findsOneWidget);
       await tester.tap(_pin('pizza'));
       await tester.pumpAndSettle();
       expect(find.text(coffee.name), findsNothing);

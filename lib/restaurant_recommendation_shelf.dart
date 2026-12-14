@@ -1,3 +1,5 @@
+import 'restaurant_rating.dart';
+
 import 'package:flutter/material.dart';
 
 import 'business.dart' show RestaurantBusinessProfile;
@@ -72,20 +74,28 @@ class RestaurantRecommendationShelf extends StatelessWidget {
                     ? row.restaurant.arabicName
                     : row.restaurant.name,
               ),
-              subtitle: Text(switch (row.reason) {
-                RestaurantRecommendationReason.matchesTaste =>
-                  l.recommendationsTaste,
-                RestaurantRecommendationReason.followed =>
-                  l.recommendationsFollowed,
-                RestaurantRecommendationReason.saved => l.recommendationsSaved,
-                RestaurantRecommendationReason.nearbyChoice =>
-                  l.recommendationsLocal,
-                RestaurantRecommendationReason.similar =>
-                  l.recommendationsSimilar,
-                RestaurantRecommendationReason.checked =>
-                  l.recommendationsChecked,
-                null => row.restaurant.category,
-              }),
+              subtitle: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  RestaurantRating(row.restaurant.customerRating),
+                  Text(switch (row.reason) {
+                    RestaurantRecommendationReason.matchesTaste =>
+                      l.recommendationsTaste,
+                    RestaurantRecommendationReason.followed =>
+                      l.recommendationsFollowed,
+                    RestaurantRecommendationReason.saved =>
+                      l.recommendationsSaved,
+                    RestaurantRecommendationReason.nearbyChoice =>
+                      l.recommendationsLocal,
+                    RestaurantRecommendationReason.similar =>
+                      l.recommendationsSimilar,
+                    RestaurantRecommendationReason.checked =>
+                      l.recommendationsChecked,
+                    null => row.restaurant.category,
+                  }),
+                ],
+              ),
               onTap: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
                   builder: (_) =>

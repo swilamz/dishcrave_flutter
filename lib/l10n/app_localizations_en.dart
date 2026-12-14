@@ -155,6 +155,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewSummaryRetry => 'Retry the rating summary';
 
   @override
+  String get editRestaurantReview => 'Edit your review';
+
+  @override
+  String get restaurantUnrated => 'Not yet rated';
+
+  @override
+  String restaurantRatingCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString customer ratings',
+      one: '1 customer rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restaurantRatingBucket(int stars, int count) {
+    final intl.NumberFormat starsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String starsString = starsNumberFormat.format(stars);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString ratings',
+      one: '1 rating',
+    );
+    return '$starsString out of 5, $_temp0';
+  }
+
+  @override
   String get reviewSummaryUnavailable =>
       'Customer rating summary is unavailable.';
 
@@ -290,9 +329,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoveryFiltersEmpty => 'No restaurants match these filters.';
-
-  @override
-  String get discoveryRefresh => 'Refresh directory';
 
   @override
   String get listingOpenNow => 'Open now';
@@ -3276,29 +3312,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dirBrandMenuHint =>
       'These items are documented for the brand. Confirm availability with this branch.';
-
-  @override
-  String get restaurantIllustrativePhoto => 'Illustrative photo';
-
-  @override
-  String restaurantVenuePhotoYear(DateTime year) {
-    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
-    final String yearString = yearDateFormat.format(year);
-
-    return 'Photo from $yearString';
-  }
-
-  @override
-  String get restaurantPhotoCredits => 'Photo credits';
-
-  @override
-  String get restaurantPhotoSource => 'View original photo';
-
-  @override
-  String get restaurantPhotoLicense => 'View license';
-
-  @override
-  String get restaurantPhotoChanges => 'Cropped and resized for the cover.';
 
   @override
   String get bizClaimExisting => 'Claim an existing restaurant';

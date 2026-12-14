@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, kIsWeb, TargetPlatform;
+    show defaultTargetPlatform, kIsWeb, LicenseRegistry, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +20,7 @@ import 'profile_remote.dart';
 import 'profile_setup.dart';
 import 'product_telemetry.dart';
 import 'public_discovery_client.dart';
+import 'restaurant_listing_photo.dart';
 import 'social_store.dart';
 import 'social_screens.dart';
 import 'firestore_posts.dart';
@@ -29,6 +30,7 @@ import 'local_media_client.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(restaurantImageLicenses);
   await AppPreferences.instance.load();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   if (!kIsWeb &&

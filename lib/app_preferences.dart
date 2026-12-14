@@ -82,6 +82,10 @@ ThemeData dishcraveTheme(Brightness brightness) {
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
+    // Avoid rectangular ink on bare navigation labels, categories and photos.
+    splashColor: Colors.transparent,
+    highlightColor: Colors.transparent,
+    hoverColor: scheme.primary.withValues(alpha: .06),
     textTheme: (dark ? ThemeData.dark() : ThemeData.light()).textTheme.apply(
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,

@@ -195,6 +195,8 @@ test('removes private reviews, retains restaurant reviews under opaque keys and 
   const rating = (await get(`restaurants/${rid}/menuItemStats/${item}`)).data();
   assert.deepEqual([rating.count, rating.sum, rating.average], [1, 3, 3]);
   assert.equal((await get(`restaurants/${rid}/reviews/${uid}`)).exists, false);
+  assert.deepEqual(listing.customerRating, { count: 0, average: null, distribution: [0, 0, 0, 0, 0] });
+  assert.deepEqual((await get(`publicRestaurants/${rid}`)).get('customerRating'), listing.customerRating);
   assert.equal((await get(`restaurants/${rid}/menuItemReviews/${own}`)).exists, false);
   assert.equal((await get(`restaurants/${rid}/menuItemReviews/${branded}`)).exists, false);
   const businessReview = (await db.collection(`restaurants/${rid}/menuItemReviews`)

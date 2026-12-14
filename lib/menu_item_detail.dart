@@ -172,12 +172,13 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
               .where((m) => m.id == widget.itemId)
               .firstOrNull;
           if (item == null) return Center(child: Text(l.itemUnavailable));
+          final provenance = r.menuProvenanceFor(widget.itemId);
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
               Text(r.name, style: Theme.of(context).textTheme.titleMedium),
               BusinessMenuRow(item),
-              RestaurantMenuProvenance(r),
+              RestaurantMenuProvenance(provenance),
               if (r.menuCoverage == 'partial')
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -188,7 +189,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                 ),
               const SizedBox(height: 16),
               if (r.menuCoverage == 'partial' &&
-                  r.text('menuScope') != 'branch')
+                  provenance.menuScope != 'branch')
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(

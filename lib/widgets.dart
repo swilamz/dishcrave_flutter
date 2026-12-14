@@ -252,9 +252,7 @@ class CategoryStrip extends StatelessWidget {
                       height: 50,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: active
-                            ? scheme.tertiary
-                            : scheme.surfaceContainerHighest,
+                        color: active ? scheme.tertiary : Colors.transparent,
                       ),
                       child: Center(
                         child: BrandIcon(

@@ -299,6 +299,13 @@ test('discovery queries and public restaurant subcollections remain available to
   await assertFails(setDoc(doc(diner, 'publicRestaurants/forged'), { name: 'Forged' }));
   await assertFails(updateDoc(doc(diner, publicRestaurantPath), { name: 'Forged' }));
   await assertFails(deleteDoc(doc(admin, publicRestaurantPath)));
+  for (const actor of [diner, admin, client('owner'), anonymous]) {
+    for (const path of [publicRestaurantPath, restaurantPath, `${restaurantPath}/reviews/customer`]) {
+      await assertFails(updateDoc(doc(actor, path), { customerRating: { count: 100, average: 5 } }));
+      await assertFails(deleteDoc(doc(actor, path)));
+    }
+    await assertFails(setDoc(doc(actor, `${restaurantPath}/reviews/spoof`), { rating: 5 }));
+  }
 });
 
 test('personal restaurant collections are API-only and only their owner can watch the revision', async () => {

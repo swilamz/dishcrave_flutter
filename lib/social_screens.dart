@@ -1407,8 +1407,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
             }.values
             .where((c) => '${c.name} ${c.handle}'.toLowerCase().contains(q))
             .toList();
-    return ListView(
+    return IosRefreshView(
       key: const PageStorageKey('explore'),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      onRefresh: () => _catalog?.pullToRefresh() ?? s.refreshFeed(),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
@@ -1494,13 +1496,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         selectedColor: Theme.of(context).colorScheme.primary,
                         labelStyle: TextStyle(
                           color: section == v
-                              ? Theme.of(context).colorScheme.surface
+                              ? Theme.of(context).colorScheme.onPrimary
+                              : Theme.of(context).brightness == Brightness.dark
+                              ? Theme.of(context).colorScheme.onSurface
                               : Theme.of(context).colorScheme.primary,
                         ),
                         side: BorderSide.none,
-                        backgroundColor: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
+                        backgroundColor: Colors.transparent,
                       ),
                     ),
                   )
@@ -1739,13 +1741,14 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     child: ChoiceChip(
                       showCheckmark: false,
                       label: Text(discoveryLabel(context, v)),
+                      backgroundColor: Colors.transparent,
                       selected: filter == v,
                       onSelected: (_) => setState(() => filter = v),
                       selectedColor: Theme.of(context).colorScheme.primary,
                       labelStyle: TextStyle(
                         color: filter == v
-                            ? Theme.of(context).colorScheme.surface
-                            : Theme.of(context).colorScheme.primary,
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),

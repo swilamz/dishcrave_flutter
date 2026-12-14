@@ -1,3 +1,6 @@
+import 'customer_rating.dart';
+export 'customer_rating.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'feed_timeline.dart';
@@ -56,6 +59,7 @@ class RestaurantProfileData {
       'verificationStatus',
       'claimable',
       'followerCount',
+      'customerRating',
       'itemReviewCount',
       'itemRatingAverage',
       'restaurantAvailability',
@@ -83,6 +87,9 @@ class RestaurantProfileData {
   final bool _publicProjection;
   String text(String key) =>
       values[key] is String ? (values[key] as String).trim() : '';
+  late final customerRating = RestaurantReviewSummary.parse(
+    values['customerRating'],
+  );
   String get name => text('name');
   String get arabicName => text('nameAr');
   String get brand => text('brand');
@@ -133,6 +140,25 @@ class RestaurantProfileData {
   String get cover => text('coverId');
   bool get verified => text('verificationStatus') == 'approved';
   DateTime? get menuUpdatedAt => _checkedDate(values['menuUpdatedAt']);
+
+  /// Mixed directory menus can have a different source for each item.
+  RestaurantProfileData menuProvenanceFor(String itemId) {
+    final items = values['menuItems'];
+    if (items is List) {
+      for (final item in items.whereType<Map>()) {
+        if (item['id'] == itemId && item.containsKey('menuSourceUrl')) {
+          return RestaurantProfileData.public(id, {
+            'menuSourceUrl': item['menuSourceUrl'],
+            'menuVerifiedAt': item['menuVerifiedAt'],
+            'menuScope': item['menuScope'] ?? menuScope,
+            'menuUpdatedAt': values['menuUpdatedAt'],
+          });
+        }
+      }
+    }
+    return this;
+  }
+
   Uri? get menuSource {
     final lastUpdate = _dateValue(values['menuUpdatedAt']);
     final checked = _checkedDate(values['menuVerifiedAt']);
@@ -412,8 +438,6 @@ class RestaurantFeedback {
   };
 }
 
-typedef RestaurantReviewSummary = ({int count, double? average});
-
 abstract class RestaurantProfileRepository {
   Stream<RestaurantProfileData?> restaurant(String id);
   Stream<bool> saved(String restaurantId, String uid);
@@ -485,7 +509,7 @@ class FirestoreRestaurantProfileRepository
 
     if (uid != null) {
       try {
-        final result = await media.customerReviewSummary(
+        final result = await media.detailedReviewSummary(
           id,
           itemId: itemId,
           expectedUid: uid,
@@ -513,18 +537,25 @@ class FirestoreRestaurantProfileRepository
     if (snapshot.docs.length > 100) return null;
     var count = 0;
     var total = 0.0;
+    final buckets = List.filled(5, 0);
     for (final row in snapshot.docs) {
       final data = row.data();
       final rating = data['rating'];
       if (data['authorRestaurantId'] == null &&
           rating is num &&
           rating >= 1 &&
-          rating <= 5) {
+          rating <= 5 &&
+          rating == rating.toInt()) {
+        buckets[rating.toInt() - 1]++;
         count++;
         total += rating;
       }
     }
-    return (count: count, average: count == 0 ? null : total / count);
+    return RestaurantReviewSummary.parse({
+      'count': count,
+      'average': count == 0 ? null : total / count,
+      if (itemId == null) 'distribution': buckets,
+    });
   }
 
   @override

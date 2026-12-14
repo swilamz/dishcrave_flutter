@@ -58,6 +58,8 @@ class RestaurantCatalog extends ChangeNotifier {
 
   List<RestaurantProfileData>? get rows => _rows;
   bool get loading => _loading;
+  bool _pulling = false;
+  bool get refreshing => _loading && _pulling;
   bool get cached => _cached;
   bool get complete => _complete;
   bool get failed => _failed;
@@ -78,6 +80,17 @@ class RestaurantCatalog extends ChangeNotifier {
     _openingClock = watch
         ? Timer.periodic(const Duration(minutes: 1), (_) => notifyListeners())
         : null;
+  }
+
+  // The scroll view owns the spinner for the entire paged refresh.
+  Future<void> pullToRefresh() async {
+    if (_disposed || _loading || _pulling) return;
+    _pulling = true;
+    try {
+      await refresh();
+    } finally {
+      _pulling = false;
+    }
   }
 
   Future<void> refresh() async {

@@ -34,11 +34,14 @@ class IosRefreshView extends StatelessWidget {
     super.key,
     required this.onRefresh,
     required this.children,
+    this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
   });
   final Future<void> Function() onRefresh;
   final List<Widget> children;
+  final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
   @override
   Widget build(BuildContext context) => CustomScrollView(
+    keyboardDismissBehavior: keyboardDismissBehavior,
     physics: const BouncingScrollPhysics(
       parent: AlwaysScrollableScrollPhysics(),
     ),

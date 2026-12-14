@@ -1,3 +1,4 @@
+import { planRatingChange } from './review_summary.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
@@ -368,23 +369,29 @@ export function socialServices(db, accountExists = null, options = {}) {
         const review=doc(`restaurants/${rid}/reviews/${uid}`);
         const [r,user,previous]=await Promise.all([tx.get(doc(`restaurants/${rid}`)),tx.get(doc(`users/${uid}`)),tx.get(review)]);
         if(!isDiscoverableRestaurant(r.data())||!user.exists)fail(404,'Restaurant unavailable.');
+        await assertAccountActive(db, uid, tx);
         await assertContentWritable(db, tx, review);
         if((r.data().managerUids||[]).includes(uid)||r.data().ownerUid===uid)fail(403,'You cannot review your own restaurant.');
+        if (previous.exists && (previous.get('uid') ?? uid) !== uid) fail(403,'Only the original author may edit a review.');
         const formerActor=previous.data()?.authorRestaurantId;
         if (formerActor && data.authorRestaurantId!=null && formerActor!==data.authorRestaurantId) fail(409,'The review author cannot change.');
         const authorRestaurantId=await resolveBusinessActor(db,tx,uid,user.data(),formerActor??data.authorRestaurantId);
+        if (previous.exists && (formerActor ?? null) !== authorRestaurantId) fail(409,'The review author cannot change.');
         const managers=!previous.exists && isApprovedRestaurant(r.data()) ? await eligibleNotificationRecipients(
           db, tx, uid, r.data().managerUids || [], 'reviews',
         ) : [];
         const notices=await Promise.all(managers.map(manager=>tx.get(doc(`users/${manager}/notifications/review_${rid}_${uid}`))));
-        tx.set(review,{
+        const nextReview = {
           rating:data.rating,text:data.text,uid,
           ...(authorRestaurantId ? {authorRestaurantId} : {name:user.data().displayName||'Food lover'}),
           createdAt:previous.get('createdAt') ?? FieldValue.serverTimestamp(),
           ...(previous.exists ? { updatedAt: FieldValue.serverTimestamp() } : {}),
           ...(data.details !== undefined || previous.get('details') !== undefined
             ? { details: data.details ?? previous.get('details') } : {}),
-        });
+        };
+        const saveRating = await planRatingChange(db, tx, r, [previous.data()], [nextReview]);
+        saveRating();
+        tx.set(review, nextReview);
         for(const [index,manager] of managers.entries()){
           if(!notices[index].exists||notices[index].data().read===true)tx.set(doc(`users/${manager}/socialCounters/notifications`),{unread:FieldValue.increment(1)},{merge:true});
           tx.set(doc(`users/${manager}/notifications/review_${rid}_${uid}`),{
@@ -393,6 +400,23 @@ export function socialServices(db, accountExists = null, options = {}) {
             recipientUid:manager,targetType:'restaurant',targetId:rid,targetRestaurantId:rid,read:false,createdAt:FieldValue.serverTimestamp(),
           });
         }
+      });
+    },
+    async deleteReview(uid, rid) {
+      id.parse(rid);
+      await db.runTransaction(async tx => {
+        const restaurant = doc(`restaurants/${rid}`);
+        const ref = restaurant.collection('reviews').doc(uid);
+        const [listing, current] = await tx.getAll(restaurant, ref);
+        if (!current.exists) return;
+        if ((current.get('uid') ?? uid) !== uid) fail(403, 'Only the original author may delete a review.');
+        await assertAccountActive(db, uid, tx);
+        await assertContentWritable(db, tx, ref);
+        const actor = current.get('authorRestaurantId');
+        if (actor != null) await resolveBusinessActor(db, tx, uid, null, actor);
+        const saveRating = await planRatingChange(db, tx, listing, [current.data()]);
+        saveRating();
+        tx.delete(ref);
       });
     },
     async metric(uid,rid,kind) {

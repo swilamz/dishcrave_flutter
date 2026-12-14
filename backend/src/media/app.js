@@ -246,6 +246,10 @@ export function createMediaApp({ config, storage, services, processor = processM
   app.post('/v1/business/restaurants/:id/reviews',route(async(req,res)=>{
     await services.social.review(req.user.uid,req.params.id,req.body);res.json({saved:true});
   }));
+  app.delete('/v1/business/restaurants/:id/reviews', route(async (req, res) => {
+    await services.social.deleteReview(req.user.uid, req.params.id);
+    res.json({ deleted: true });
+  }));
   app.get('/v1/business/restaurants/:id/review-summary', route(async (req, res) => {
     res.json(await services.reviewSummary(req.params.id));
   }));

@@ -1,0 +1,18 @@
+{
+  "score": 4,
+  "summary": "Scoped review of restaurant ratings, authorization and discovery projections on 2026-12-14. Firestore rejects direct mutations of restaurant reviews, canonical restaurants and public projections. The authenticated service derives authorship from the verified Firebase UID and current membership. Guests only receive opt-in listings through an allowlist. No security rule changes required.",
+  "findings": [
+    {
+      "check": "Business logic and visibility",
+      "severity": "minor",
+      "issue": "The pre-existing signed-in reviews read rule allows any signed-in reader to read active review rows even if the parent listing later leaves discovery. Hidden reviews are moved out of that collection. Public discovery has separate opt-in gates.",
+      "recommendation": "Decide whether delisting should restrict historical in-app review reads before changing this policy. Verify legacy clients, manager access and moderation workflows if tightening it."
+    },
+    {
+      "check": "Operational consistency",
+      "severity": "minor",
+      "issue": "Firestore Admin imports and old service instances can bypass application transactions. No projection trigger is currently deployed. The live rating index is missing.",
+      "recommendation": "Provision and verify approved indexes before release. Upgrade all writers in one maintenance window and reconcile after any external migration. Keep privileged imports restricted."
+    }
+  ]
+}

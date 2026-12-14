@@ -1,0 +1,79 @@
+{
+  "mode": "dry-run",
+  "project": "dishcrave-app",
+  "manifestHash": "d43ba9c68e223245b1a1ce3cba139f92ec3ba32c6dc9470e1ea5290cb5edca1b",
+  "planHash": "0ced497e3bc73a93eae37d9b90be8a2153818a637f45d741c29b74387fffea9a",
+  "existingRestaurants": 11,
+  "plan": [
+    {
+      "id": "alex-mshmsh-shads",
+      "name": "Mshmsh Grills · Shads",
+      "action": "create",
+      "existingId": null,
+      "items": 5
+    },
+    {
+      "id": "alex-branzino-shatby",
+      "name": "Branzino · Shatby",
+      "action": "create",
+      "existingId": null,
+      "items": 11
+    },
+    {
+      "id": "alex-cravella-smouha",
+      "name": "Cravella Patisserie · Smouha",
+      "action": "create",
+      "existingId": null,
+      "items": 10
+    },
+    {
+      "id": "alex-eleven-eleven-zizinia",
+      "name": "Eleven:Eleven · Zizinia",
+      "action": "create",
+      "existingId": null,
+      "items": 9
+    },
+    {
+      "id": "alex-la-petite-boulange-fouad",
+      "name": "La Petite Boulange · Fouad Street",
+      "action": "create",
+      "existingId": null,
+      "items": 10
+    },
+    {
+      "id": "alex-maestro-raml",
+      "name": "Maestro Burger · Raml Station",
+      "action": "create",
+      "existingId": null,
+      "items": 8
+    },
+    {
+      "id": "alex-dominos-smouha",
+      "name": "Domino’s Pizza · Smouha",
+      "action": "create",
+      "existingId": null,
+      "items": 8
+    },
+    {
+      "id": "alex-hola-sidi-beshr",
+      "name": "Hola Cafe & More · Sidi Beshr",
+      "action": "create",
+      "existingId": null,
+      "items": 10
+    },
+    {
+      "id": "alex-byblos-san-stefano",
+      "name": "Byblos Restaurant · San Stefano",
+      "action": "create",
+      "existingId": null,
+      "items": 12
+    },
+    {
+      "id": "alex-fresca-san-stefano",
+      "name": "Fresca Mediterranean Bistro and Lounge · San Stefano",
+      "action": "create",
+      "existingId": null,
+      "items": 10
+    }
+  ]
+}

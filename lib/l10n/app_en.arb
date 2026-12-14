@@ -43,6 +43,12 @@
   "reviewWouldNotRecommend": "Would not recommend",
   "reviewFromBusiness": "Review by a business account",
   "reviewSummaryRetry": "Retry the rating summary",
+  "editRestaurantReview": "Edit your review",
+  "restaurantUnrated": "Not yet rated",
+  "restaurantRatingCount": "{count, plural, =1 {1 customer rating} other {{count} customer ratings}}",
+  "restaurantRatingBucket": "{stars} out of 5, {count, plural, =1 {1 rating} other {{count} ratings}}",
+  "@restaurantRatingCount": {"placeholders":{"count":{"type":"int","format":"decimalPattern"}}},
+  "@restaurantRatingBucket": {"placeholders":{"stars":{"type":"int","format":"decimalPattern"},"count":{"type":"int","format":"decimalPattern"}}},
   "reviewSummaryUnavailable": "Customer rating summary is unavailable.",
   "itemNoCustomerReviews": "No customer reviews yet.",
   "restaurantOwnStories": "From the restaurant",
@@ -83,7 +89,6 @@
   "discoveryHoursEvidence": "Only listings with reviewed local opening schedules can match.",
   "discoveryApplyFilters": "Apply filters",
   "discoveryFiltersEmpty": "No restaurants match these filters.",
-  "discoveryRefresh": "Refresh directory",
   "listingOpenNow": "Open now",
   "listingClosedNow": "Closed now",
   "dirCompleteMenu": "Menu marked complete by the restaurant",
@@ -1164,12 +1169,6 @@
   "itemDeleteBody": "Your rating and review will be removed from this item.",
   "dirMediaSelected": "Media selected",
   "dirBrandMenuHint": "These items are documented for the brand. Confirm availability with this branch.",
-  "restaurantIllustrativePhoto": "Illustrative photo",
-  "restaurantVenuePhotoYear": "Photo from {year}",
-  "restaurantPhotoCredits": "Photo credits",
-  "restaurantPhotoSource": "View original photo",
-  "restaurantPhotoLicense": "View license",
-  "restaurantPhotoChanges": "Cropped and resized for the cover.",
   "bizClaimExisting": "Claim an existing restaurant",
   "bizClaimHelp": "If your restaurant is already listed, request management access. We’ll review your evidence before you can manage the listing.",
   "bizClaimEmpty": "No available restaurants match your search.",
@@ -1178,14 +1177,6 @@
   "bizClaimEvidence": "Add at least 20 characters of verifiable ownership information.",
   "bizClaimApplicant": "Enter the owner or manager’s name.",
   "bizClaimReview": "Request to manage an existing listing",
-  "@restaurantVenuePhotoYear": {
-    "placeholders": {
-      "year": {
-        "type": "DateTime",
-        "format": "y"
-      }
-    }
-  },
   "ownerAccountTitle": "Set up your account",
   "ownerAccountHint": "Your sign-in details and manager name stay private.",
   "ownerSwitchProfile": "Switch profile",

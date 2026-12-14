@@ -1,3 +1,5 @@
+import 'restaurant_rating.dart';
+
 import 'package:flutter/material.dart';
 
 import 'business.dart';
@@ -136,11 +138,18 @@ class _BusinessPlacesListState extends State<BusinessPlacesList> {
                       ? row.arabicName
                       : row.name,
                 ),
-                subtitle: switch (arabic ? row.text('addressAr') : '') {
-                  final address when address.isNotEmpty => Text(address),
-                  _ when row.location.isNotEmpty => Text(row.location),
-                  _ => null,
-                },
+                subtitle: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RestaurantRating(row.customerRating),
+                    switch (arabic ? row.text('addressAr') : '') {
+                      final address when address.isNotEmpty => Text(address),
+                      _ when row.location.isNotEmpty => Text(row.location),
+                      _ => const SizedBox.shrink(),
+                    },
+                  ],
+                ),
                 onTap: () {
                   if (widget.onOpen case final open?) {
                     open(row.id);
@@ -160,7 +169,7 @@ class _BusinessPlacesListState extends State<BusinessPlacesList> {
                 padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
                 child: BusinessPlaceCard(row),
               ),
-          if (catalog.loading)
+          if (catalog.loading && !catalog.refreshing)
             const Padding(
               padding: EdgeInsets.all(20),
               child: LinearProgressIndicator(),
@@ -195,14 +204,6 @@ class _BusinessPlacesListState extends State<BusinessPlacesList> {
             TextButton(
               onPressed: widget.onClear,
               child: Text(l.placesClearFilters),
-            ),
-          if (catalog.complete &&
-              !catalog.loading &&
-              !canShowMore &&
-              !widget.compact)
-            TextButton(
-              onPressed: catalog.refresh,
-              child: Text(l.discoveryRefresh),
             ),
           if (canShowMore || (!catalog.complete && !catalog.loading))
             TextButton(
@@ -393,7 +394,12 @@ class _BusinessPlaceCardState extends State<BusinessPlaceCard> {
                   Expanded(
                     child: Text.rich(
                       TextSpan(
-                        text: r.name,
+                        text:
+                            Localizations.localeOf(context).languageCode ==
+                                    'ar' &&
+                                r.arabicName.isNotEmpty
+                            ? r.arabicName
+                            : r.name,
                         children: [
                           if (r.verified)
                             WidgetSpan(
@@ -420,6 +426,7 @@ class _BusinessPlaceCardState extends State<BusinessPlaceCard> {
                   ),
                 ],
               ),
+              RestaurantRating(r.customerRating),
               if (r.category.isNotEmpty)
                 Text(
                   r.category,

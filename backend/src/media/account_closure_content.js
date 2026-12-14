@@ -1,3 +1,4 @@
+import { planRatingChange } from './review_summary.js';
 import { createHash } from 'node:crypto';
 import { AggregateField, FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { updateItemRating } from './item_reviews.js';
@@ -221,6 +222,10 @@ export function accountClosureContentSteps(db) {
         markTarget(tx, uid, ref, target, { ...target, id: replacement.id });
       } else {
         if (type === 'item_review') await removeItemRating(tx, ref.parent.parent, review);
+        if (type === 'restaurant_review') {
+          const saveRating = await planRatingChange(db, tx, await tx.get(ref.parent.parent), [review]);
+          saveRating();
+        }
         markDeleted(tx, uid, ref, target);
       }
       tx.delete(ref);

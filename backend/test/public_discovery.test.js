@@ -139,7 +139,7 @@ test('the public projection copies selected public fields only and requires revi
   assert.equal(checkedBranchCoordinates({ ...approved, latitude: 31.2, longitude: 29.9,
     locationEvidence: { ...locationEvidence, sourceType: undefined } }), null);
   assert.equal(checkedBranchCoordinates({ ...approved, latitude: 31.2, longitude: 29.9,
-    locationEvidence: { ...locationEvidence, checkedAt: '2026-12-04' } }), null);
+    locationEvidence: { ...locationEvidence, checkedAt: '2026-12-04' } }, { today: '2026-12-03' }), null);
   assert.equal(publicRestaurant('cafe', { ...approved, locationEvidence, longitude: 30.1 }).latitude, undefined);
   assert.equal(publicRestaurant('cafe', { ...approved, locationEvidence, address: 'New branch' }).latitude, undefined);
   assert.equal(publicRestaurant('cafe', { ...approved, verificationStatus: 'draft' }), null);

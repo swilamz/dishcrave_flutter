@@ -1,4 +1,5 @@
 import { FieldPath } from 'firebase-admin/firestore';
+import { checkedCustomerRating } from './customer_rating.js';
 import { z } from 'zod';
 import { isDiscoverableRestaurant } from './business_identity.js';
 import { MediaError } from './config.js';
@@ -80,7 +81,7 @@ function publicScheduleWindows(value) {
   return windows;
 }
 
-function publicSchedule(record) {
+export function publicSchedule(record) {
   const schedule = record.openingSchedule;
   const address = text(record.address, 400) || text(record.location, 400);
   const sourceUrl = publicSourceUrl(schedule?.sourceUrl);
@@ -140,12 +141,35 @@ function selectedFields(record, fields) {
   return result;
 }
 
+// An enrichment can cite a different menu for a subset of dishes. The
+// original source belongs only to untouched items. A later manager revision
+// replaces the menu and invalidates every previous per-dish citation.
+function menuEvidence(record) {
+  if (record.menuUpdatedBy || !Array.isArray(record.menuItemEvidence) ||
+      !record.menuItemEvidence.length) return null;
+  return new Map(record.menuItemEvidence.slice(0, 100).map(entry => [entry?.id, entry]));
+}
+
+function itemSource(record, evidence, item) {
+  if (!evidence) return {};
+  const source = evidence.get(item.id) ?? record;
+  const menuSourceUrl = publicSourceUrl(source.menuSourceUrl);
+  const menuVerifiedAt = publicDate(source.menuVerifiedAt);
+  if (!menuSourceUrl || !menuVerifiedAt) return {};
+  return {
+    menuSourceUrl, menuVerifiedAt,
+    ...(['branch', 'brand'].includes(source.menuScope) ? { menuScope: source.menuScope } : {}),
+  };
+}
+
 function menuItems(record, includeDetails) {
+  const evidence = includeDetails ? menuEvidence(record) : null;
   if (!Array.isArray(record.menuItems)) return [];
   return record.menuItems.filter(item => item && id.safeParse(item.id).success &&
     text(item.name, 120) && (item.reviewStatus == null || item.reviewStatus === 'approved'))
     .slice(0, maximumMenuItems).map(item => ({
       id: item.id,
+      ...itemSource(record, evidence, item),
       ...selectedFields(item, { name: 120, originalName: 120, category: 80 }),
       priceCents: includeDetails && Number.isSafeInteger(item.priceCents) &&
         item.priceCents >= 0 && item.priceCents <= 100_000_000 ? item.priceCents : null,
@@ -159,8 +183,9 @@ function menuItems(record, includeDetails) {
 function discoveryFields(record, { hoursLimit = 400 } = {}) {
   const location = text(record.address, 400) || text(record.location, 400);
   const coordinates = record.locationEvidence?.address === location ? checkedBranchCoordinates(record) : null;
-  const menuSourceUrl = publicSourceUrl(record.menuSourceUrl);
-  const menuVerifiedAt = publicDate(record.menuVerifiedAt);
+  const splitSources = menuEvidence(record) !== null;
+  const menuSourceUrl = splitSources ? null : publicSourceUrl(record.menuSourceUrl);
+  const menuVerifiedAt = splitSources ? null : publicDate(record.menuVerifiedAt);
   const menuUpdatedAt = publicDate(record.menuUpdatedAt);
   const availability = text(record.restaurantAvailability, 32);
   const availabilityEvidence = publicEvidence(record, 'availabilityEvidence', 'availability', availability);
@@ -169,8 +194,10 @@ function discoveryFields(record, { hoursLimit = 400 } = {}) {
   const diningEvidence = publicOptionsEvidence(record, 'diningEvidence', location, diningOptions);
   const dietaryEvidence = publicOptionsEvidence(record, 'dietaryEvidence', location, dietaryOptions);
   const research = publicResearch(record);
+  const customerRating = checkedCustomerRating(record.customerRating);
   return {
     ...selectedFields(record, restaurantTextFields),
+    ...(customerRating ? { customerRating } : {}),
     ...(coordinates ? {
       ...coordinates,
       locationEvidenceVerified: true,
@@ -227,6 +254,7 @@ function customerMenuOptions(value) {
 }
 
 export function customerMenuItems(record) {
+  const evidence = menuEvidence(record);
   if (!Array.isArray(record.menuItems)) return [];
   const seen = new Set();
   return record.menuItems.filter(item => {
@@ -238,6 +266,7 @@ export function customerMenuItems(record) {
     return true;
   }).slice(0, 100).map(item => ({
     id: item.id,
+    ...itemSource(record, evidence, item),
     ...selectedFields(item, { name: 120, originalName: 120, category: 80, description: 1000 }),
     priceCents: safePrice(item.priceCents),
     currency: currencies.has(item.currency) ? item.currency : null,

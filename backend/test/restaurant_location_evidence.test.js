@@ -63,3 +63,21 @@ test('Place ID planning refuses stale, low-confidence, mismatched and malformed 
     placeIdEvidence: { ...placeReview, placeId: placeReview.placeId, restaurantId: undefined },
   }), placeReview.placeId);
 });
+
+test('Alexandria expansion pins bind to their own address and only to reviewed coordinates', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { restaurants } = JSON.parse(await readFile(new URL('../../data/alexandria_expansion.json', import.meta.url)));
+  const evidence = restaurants.filter(row => row.locationEvidence)
+    .map(row => ({restaurantId:row.id,...row.locationEvidence}));
+  const plan = planRestaurantLocations(restaurants,evidence);
+  assert.ok(plan.length>0);
+  for (const row of restaurants) {
+    const pin=plan.find(p=>p.restaurantId===row.id);
+    assert.equal(Boolean(pin),Boolean(checkedBranchCoordinates(row)));
+    if (!pin) continue;
+    assert.equal(pin.after.latitude,row.latitude);
+    assert.equal(pin.after.longitude,row.longitude);
+    assert.equal(pin.after.locationEvidence.address,row.address);
+    assert.equal(checkedBranchCoordinates({...row,address:'Different branch'}),null);
+  }
+});

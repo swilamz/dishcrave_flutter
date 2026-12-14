@@ -1,3 +1,5 @@
+import 'restaurant_rating.dart';
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -276,10 +278,17 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
           title: Text(
             arabic && row.arabicName.isNotEmpty ? row.arabicName : row.name,
           ),
-          subtitle: Text(
-            _pickerSubtitle(row, arabic),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          subtitle: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              RestaurantRating(row.customerRating),
+              Text(
+                _pickerSubtitle(row, arabic),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
           trailing: row.id == widget.selectedId
               ? const Icon(Icons.check)

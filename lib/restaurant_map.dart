@@ -1,3 +1,5 @@
+import 'restaurant_rating.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' show TileProvider;
 
@@ -213,7 +215,7 @@ class _RestaurantMapState extends State<RestaurantMap>
             },
             tileProvider: widget.tileProvider,
           ),
-          if (loading)
+          if (loading && catalog?.refreshing != true)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: LinearProgressIndicator(
@@ -345,6 +347,7 @@ class _RestaurantMapPreview extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
+                      RestaurantRating(restaurant.customerRating),
                       if (restaurant.category.isNotEmpty)
                         Text(
                           restaurant.category,

@@ -1,3 +1,5 @@
+import 'restaurant_rating.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'auth.dart';
 import 'business_menu_widgets.dart';
 import 'business_place_card.dart';
 import 'interface_labels.dart';
+import 'ios_refresh.dart';
 import 'l10n/app_localizations.dart';
 import 'product_telemetry.dart';
 import 'public_discovery_client.dart';
@@ -90,7 +93,8 @@ class _GuestDiscoveryState extends State<GuestDiscovery> {
     return Scaffold(
       appBar: AppBar(title: Text(l.dirPlaces)),
       body: SafeArea(
-        child: ListView(
+        child: IosRefreshView(
+          onRefresh: catalog.pullToRefresh,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             Padding(
@@ -121,11 +125,13 @@ class _GuestDiscoveryState extends State<GuestDiscovery> {
                 spacing: 8,
                 children: [
                   ChoiceChip(
+                    backgroundColor: Colors.transparent,
                     label: Text(l.dirPlaces),
                     selected: !showMap,
                     onSelected: (_) => changeSection(false),
                   ),
                   ChoiceChip(
+                    backgroundColor: Colors.transparent,
                     label: Text(discoveryLabel(context, 'Map')),
                     selected: showMap,
                     onSelected: (_) => changeSection(true),
@@ -302,6 +308,11 @@ class _GuestRestaurantState extends State<_GuestRestaurant> {
                       child: const Icon(Icons.verified_outlined),
                     ),
                 ],
+              ),
+              RestaurantRating(
+                r.customerRating,
+                prominent: true,
+                breakdown: true,
               ),
               const SizedBox(height: 16),
               for (final line in [

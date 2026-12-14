@@ -157,6 +157,41 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewSummaryRetry => 'أعد محاولة تحميل ملخص التقييمات';
 
   @override
+  String get editRestaurantReview => 'تعديل تقييمك';
+
+  @override
+  String get restaurantUnrated => 'لا توجد تقييمات بعد';
+
+  @override
+  String restaurantRatingCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString تقييمًا',
+      few: '$countString تقييمات',
+      two: 'تقييمان',
+      one: 'تقييم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restaurantRatingBucket(int stars, int count) {
+    final intl.NumberFormat starsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String starsString = starsNumberFormat.format(stars);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$starsString من ٥، $countString تقييمات';
+  }
+
+  @override
   String get reviewSummaryUnavailable => 'ملخص تقييمات العملاء غير متاح.';
 
   @override
@@ -295,9 +330,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get discoveryFiltersEmpty => 'لا توجد مطاعم تطابق عوامل التصفية.';
-
-  @override
-  String get discoveryRefresh => 'تحديث دليل المطاعم';
 
   @override
   String get listingOpenNow => 'مفتوح الآن';
@@ -3275,30 +3307,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get dirBrandMenuHint =>
       'هذه الأصناف موثقة للعلامة التجارية. تأكد من توافرها في هذا الفرع.';
-
-  @override
-  String get restaurantIllustrativePhoto => 'صورة توضيحية';
-
-  @override
-  String restaurantVenuePhotoYear(DateTime year) {
-    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
-    final String yearString = yearDateFormat.format(year);
-
-    return 'صورة من عام $yearString';
-  }
-
-  @override
-  String get restaurantPhotoCredits => 'حقوق الصورة';
-
-  @override
-  String get restaurantPhotoSource => 'عرض الصورة الأصلية';
-
-  @override
-  String get restaurantPhotoLicense => 'عرض الترخيص';
-
-  @override
-  String get restaurantPhotoChanges =>
-      'قُصّت الصورة وغُيّر حجمها لتناسب الغلاف.';
 
   @override
   String get bizClaimExisting => 'طلب إدارة مطعم مُدرج';

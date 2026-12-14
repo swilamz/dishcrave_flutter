@@ -6,6 +6,7 @@ import 'package:dishcrave_flutter/guest_discovery.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/public_discovery_client.dart';
 import 'package:dishcrave_flutter/restaurant_profile_repository.dart';
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -136,6 +137,40 @@ void main() {
       ),
     ]);
   });
+
+  testWidgets(
+    'pulling the directory refreshes the current search with the Home spinner',
+    (tester) async {
+      final requests = <Uri>[];
+      final client = _client(requests: requests);
+      addTearDown(client.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: dishcraveTheme(Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: GuestDiscovery(client: client, auth: _Auth()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Harbor');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(requests, hasLength(2));
+      expect(find.text('Refresh directory'), findsNothing);
+      final pull = await tester.startGesture(const Offset(140, 310));
+      await pull.moveBy(const Offset(0, 30));
+      await tester.pump(const Duration(milliseconds: 16));
+      await pull.moveBy(const Offset(0, 230));
+      await tester.pump();
+      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+      await pull.up();
+      await tester.pumpAndSettle();
+      expect(requests.skip(2), orderedEquals(requests.take(2)));
+      expect(find.text('Harbor'), findsOneWidget);
+      expect(find.text('Harbor Café'), findsOneWidget);
+      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+    },
+  );
 
   testWidgets(
     'Arabic dark guest discovery browses menus and preserves search on cancelling sign-in',

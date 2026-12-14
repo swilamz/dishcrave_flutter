@@ -1,7 +1,5 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
-
-import 'l10n/app_localizations.dart';
 
 class RestaurantListingPhoto {
   const RestaurantListingPhoto(
@@ -22,10 +20,6 @@ class RestaurantListingPhoto {
     '/wiki/File:${title.replaceAll(' ', '_')}',
   );
   Uri get licenseUrl => Uri.https('creativecommons.org', licensePath);
-
-  String label(AppLocalizations l) => captureYear == null
-      ? l.restaurantIllustrativePhoto
-      : l.restaurantVenuePhotoYear(DateTime(captureYear!));
 }
 
 const _listingPhotos = [
@@ -112,101 +106,21 @@ class RestaurantListingCover extends StatelessWidget {
   final RestaurantListingPhoto photo;
 
   @override
-  Widget build(BuildContext context) {
-    final cover = Image.asset(
-      photo.asset,
-      fit: BoxFit.cover,
-      cacheWidth: 1000,
-      excludeFromSemantics: true,
-    );
-    if (photo.captureYear == null) return cover;
-
-    final l = AppLocalizations.of(context);
-    final reduceTransparency = MediaQuery.highContrastOf(context);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        cover,
-        PositionedDirectional(
-          start: 10,
-          bottom: 10,
-          end: 10,
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: reduceTransparency
-                    ? Colors.black
-                    : Colors.black.withValues(alpha: .78),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                child: Text(
-                  photo.label(l),
-                  style: Theme.of(context).textTheme.labelSmall
-                      ?.copyWith(color: Colors.white),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Image.asset(
+    photo.asset,
+    fit: BoxFit.cover,
+    cacheWidth: 1000,
+    excludeFromSemantics: true,
+  );
 }
 
-class RestaurantPhotoCredit extends StatelessWidget {
-  const RestaurantPhotoCredit({super.key, required this.photo});
-  final RestaurantListingPhoto photo;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: TextButton(
-        onPressed: () => showDialog<void>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l.restaurantPhotoCredits),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(photo.title),
-                  Text('${photo.author} · ${photo.license}'),
-                  if (photo.captureYear == null) Text(photo.label(l)),
-                  const SizedBox(height: 8),
-                  Text(l.restaurantPhotoChanges),
-                  TextButton(
-                    onPressed: () => launchUrl(
-                      photo.source,
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    child: Text(l.restaurantPhotoSource),
-                  ),
-                  TextButton(
-                    onPressed: () => launchUrl(
-                      photo.licenseUrl,
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    child: Text(l.restaurantPhotoLicense),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(MaterialLocalizations.of(context).closeButtonLabel),
-              ),
-            ],
-          ),
-        ),
-        child: Text(l.restaurantPhotoCredits),
-      ),
+Stream<LicenseEntry> restaurantImageLicenses() async* {
+  for (final photo in _listingPhotos) {
+    yield LicenseEntryWithLineBreaks(
+      const ['Restaurant cover images'],
+      '${photo.title} — ${photo.author}\n${photo.source}\n'
+      '${photo.license} · ${photo.licenseUrl}\n'
+      'Cropped and resized for Dishcrave.',
     );
   }
 }

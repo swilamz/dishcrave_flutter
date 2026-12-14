@@ -247,6 +247,9 @@ test('comment and review holds reconcile public totals and cannot be overwritten
   const itemReview = await report('item_review', reviewId, { restaurantId: restaurant, itemId: item });
   await hide(comment, 'hidden-comment');
   await hide(restaurantReview, 'hidden-review');
+  assert.deepEqual((await get(`publicRestaurants/${restaurant}`)).get('customerRating'), {
+    count: 0, average: null, distribution: [0, 0, 0, 0, 0],
+  });
   await hide(itemReview, 'hidden-item');
   await assert.rejects(services.engagement.comment(writer, post, 'reported', { text: 'Replacement' }), held);
   await assert.rejects(services.social.review(writer, restaurant, { rating: 4, text: 'Replacement' }), held);
@@ -269,6 +272,9 @@ test('comment and review holds reconcile public totals and cannot be overwritten
   assert.equal((await get(`posts/${post}/engagement/summary`)).get('comments'), 2);
   assert.equal((await get(`restaurants/${restaurant}/menuItemStats/${item}`)).get('count'), 1);
   assert.equal((await get(`restaurants/${restaurant}`)).get('itemRatingAverage'), 4);
+  assert.deepEqual((await get(`publicRestaurants/${restaurant}`)).get('customerRating'), {
+    count: 1, average: 4, distribution: [0, 0, 0, 1, 0],
+  });
 });
 
 test('restaurant managers can report customer reviews but cannot decide cases about their own listing', async () => {

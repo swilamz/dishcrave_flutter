@@ -32,6 +32,65 @@ RestaurantCatalog catalogFixture(List<String?> reads) => RestaurantCatalog((
 });
 
 void main() {
+  test(
+    'catalog accepts only coherent customer summaries independent of dishes',
+    () {
+      RestaurantProfileData row(Object? summary) =>
+          RestaurantProfileData.public('place', {
+            'itemRatingAverage': 5,
+            'customerRating': summary,
+          });
+      expect(row(null).customerRating, isNull);
+      expect(
+        row({
+          'count': 0,
+          'average': null,
+          'distribution': [0, 0, 0, 0, 0],
+        }).customerRating?.count,
+        0,
+      );
+      for (final invalid in [
+        [1, 2],
+        [1, 0, 0, 0, 0],
+        [0, 0, 2, 0, 0],
+        [0, 0, -1, 4, -1],
+      ]) {
+        expect(
+          row({'count': 2, 'average': 4, 'distribution': invalid})
+              .customerRating,
+          isNull,
+        );
+      }
+      expect(
+        row({
+          'count': 2,
+          'average': 4,
+          'distribution': [0, 0, 1, 0, 1],
+        }).customerRating?.average,
+        4,
+      );
+    },
+  );
+
+  test('a pull keeps one refresh active across pages and leaves paging independent', () async {
+    final reads = <String?>[];
+    final catalog = catalogFixture(reads);
+    addTearDown(catalog.dispose);
+    await catalog.loadMore();
+    reads.clear();
+    final states = <bool>[];
+    catalog.addListener(() {
+      if (catalog.loading) states.add(catalog.refreshing);
+    });
+    await Future.wait([catalog.pullToRefresh(), catalog.pullToRefresh()]);
+    expect(reads, [null, '032', '064']);
+    expect(states, everyElement(isTrue));
+    expect(catalog.refreshing, isFalse);
+    await catalog.loadMore();
+    expect(states.last, isFalse);
+    expect(reads.last, '096');
+  });
+
   test('search advances past the first page on one bounded cursor', () async {
     final reads = <String?>[];
     final catalog = catalogFixture(reads);

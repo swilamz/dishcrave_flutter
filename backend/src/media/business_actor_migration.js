@@ -1,3 +1,4 @@
+import { planRatingChange } from './review_summary.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { restaurantIdSchema } from './business_identity.js';
@@ -62,15 +63,28 @@ export async function migrateBusinessActors(db,input,{backup}={}) {
   }
   if(backup&&planned.length) {
     await backup(planned.map(({entry,restaurantField,prior})=>({...entry,restaurantField,prior})));
-    const writes=db.batch();
-    for(const {entry,ref,snapshot,labels,restaurantField} of planned) {
-      const fields={
-        [restaurantField]:entry.restaurantId,
-        ...Object.fromEntries(labels.map(label=>[label,FieldValue.delete()])),
-      };
-      writes.update(ref,fields,{lastUpdateTime:snapshot.updateTime});
+    const groups = new Map();
+    for (const {ref, snapshot} of planned) {
+      if (ref.parent.id !== 'reviews') continue;
+      const restaurant = ref.parent.parent;
+      if (!groups.has(restaurant.id)) groups.set(restaurant.id, { restaurant, reviews: [] });
+      groups.get(restaurant.id).reviews.push(snapshot.data());
     }
-    await writes.commit();
+    await db.runTransaction(async writes => {
+      const saveRatings = [];
+      for (const { restaurant, reviews } of groups.values()) {
+        const listing = await writes.get(restaurant);
+        saveRatings.push(await planRatingChange(db, writes, listing, reviews));
+      }
+      for (const saveRating of saveRatings) saveRating();
+      for(const {entry,ref,snapshot,labels,restaurantField} of planned) {
+        const fields={
+          [restaurantField]:entry.restaurantId,
+          ...Object.fromEntries(labels.map(label=>[label,FieldValue.delete()])),
+        };
+        writes.update(ref,fields,{lastUpdateTime:snapshot.updateTime});
+      }
+    });
   }
   return {planned:planned.length,unchanged,applied:backup?planned.length:0};
 }

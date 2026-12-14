@@ -1,0 +1,2036 @@
+{
+  "schemaVersion": 2,
+  "project": "dishcrave-app",
+  "researchedAt": "2026-12-14",
+  "restaurants": [
+    {
+      "id": "alex-mshmsh-shads",
+      "name": "Mshmsh Grills · Shads",
+      "nameAr": "مشمش مشويات بلدي · شدس",
+      "sourceBusinessName": "Mshmsh Grills",
+      "branch": "Shads",
+      "category": "Grills · Sandwiches",
+      "cuisine": "Egyptian",
+      "address": "27 Shads Tram Station Street, Shads, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": 31.2397849,
+      "longitude": 29.9710097,
+      "description": "Egyptian grilled meats and sandwiches by Shads tram station. Try the kofta sandwich with baked rice.",
+      "officialWebsite": "https://www.mshmsh.net/ar/branches/shads",
+      "contactUrl": "https://www.mshmsh.net/ar/branches/shads",
+      "sources": [
+        {
+          "url": "https://www.mshmsh.net/ar/branches/shads",
+          "purpose": "Operator branch details and contact",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.mshmsh.net/en/menu",
+          "purpose": "Published EGP prices and menu selection",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.mshmsh.net/ar/contact",
+          "purpose": "Shads contact and official branch map link",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://maps.app.goo.gl/hz8k7Aum2G9aw7jp6",
+          "purpose": "Shads map target",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://nearbygpt.app/%D8%B4%D8%AF%D8%B3/meshmesh-barbecue",
+          "purpose": "Secondary pin corroboration only. Street number and phone differ.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://www.mshmsh.net/en/menu",
+      "menuScope": "brand",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "Brand takeaway and delivery menu. Ask the Shads branch about dine-in pricing.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "sausage-sandwich",
+          "schemaVersion": 2,
+          "name": "Sausage sandwich",
+          "category": "Sandwiches",
+          "priceCents": 10000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Grilled sausage in bread.",
+          "originalName": "سندوتش سدق"
+        },
+        {
+          "id": "tarb-sandwich",
+          "schemaVersion": 2,
+          "name": "Tarb sandwich",
+          "category": "Sandwiches",
+          "priceCents": 16000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Kofta wrapped in lamb fat.",
+          "originalName": "سندوتش طرب"
+        },
+        {
+          "id": "fillet-sandwich",
+          "schemaVersion": 2,
+          "name": "Fillet sandwich",
+          "category": "Sandwiches",
+          "priceCents": 17000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Fillet in bread.",
+          "originalName": "سندوتش فلتو"
+        },
+        {
+          "id": "kofta-sandwich",
+          "schemaVersion": 2,
+          "name": "Kofta sandwich",
+          "category": "Sandwiches",
+          "priceCents": 12000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Grilled minced meat in bread.",
+          "originalName": "سندوتش كفته"
+        },
+        {
+          "id": "baked-rice-pot",
+          "schemaVersion": 2,
+          "name": "Baked rice pot",
+          "category": "Sides",
+          "priceCents": 7000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Egyptian roz meammar.",
+          "originalName": "برام رز معمر"
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "publicPhone": "+201003014102",
+      "openingSchedule": {
+        "address": "27 Shads Tram Station Street, Shads, Alexandria, Egypt",
+        "sourceUrl": "https://www.mshmsh.net/ar/branches/shads",
+        "checkedAt": "2026-12-14",
+        "timezone": "Africa/Cairo",
+        "week": {
+          "mon": [
+            {
+              "start": "14:00",
+              "end": "03:00"
+            }
+          ],
+          "tue": [
+            {
+              "start": "14:00",
+              "end": "03:00"
+            }
+          ],
+          "wed": [
+            {
+              "start": "14:00",
+              "end": "03:00"
+            }
+          ],
+          "thu": [
+            {
+              "start": "14:00",
+              "end": "03:00"
+            }
+          ],
+          "fri": [
+            {
+              "start": "14:00",
+              "end": "03:00"
+            }
+          ],
+          "sat": [
+            {
+              "start": "14:00",
+              "end": "03:00"
+            }
+          ],
+          "sun": [
+            {
+              "start": "14:00",
+              "end": "03:00"
+            }
+          ]
+        },
+        "exceptions": {}
+      },
+      "hours": "Daily 14:00–03:00",
+      "hoursEvidence": {
+        "address": "27 Shads Tram Station Street, Shads, Alexandria, Egypt",
+        "sourceUrl": "https://www.mshmsh.net/ar/branches/shads",
+        "checkedAt": "2026-12-14",
+        "hours": "Daily 14:00–03:00"
+      },
+      "locationEvidence": {
+        "address": "27 Shads Tram Station Street, Shads, Alexandria, Egypt",
+        "sourceUrl": "https://www.mshmsh.net/ar/branches/shads",
+        "checkedAt": "2026-12-14",
+        "latitude": 31.2397849,
+        "longitude": 29.9710097,
+        "precision": "branch",
+        "sourceType": "official_locator",
+        "confidence": "medium",
+        "method": "Shads footer link to Meshmesh barbecue. Matched explicit place coordinates with the independent Shads listing.",
+        "reviewer": "Codex public-source review"
+      }
+    },
+    {
+      "id": "alex-branzino-shatby",
+      "name": "Branzino · Shatby",
+      "nameAr": "برانزينو · الشاطبي",
+      "sourceBusinessName": "Branzino",
+      "branch": "Shatby",
+      "category": "Seafood · Pasta",
+      "cuisine": "Mediterranean",
+      "address": "Casino Elshatby, Corniche Road, Shatby, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Corniche seafood restaurant serving shrimp soup, fish, pasta and sayadiyah rice.",
+      "officialWebsite": "https://branzino-eg.com/en/alexandria",
+      "contactUrl": "https://branzino-eg.com/en/alexandria",
+      "sources": [
+        {
+          "url": "https://branzino-eg.com/en/alexandria",
+          "purpose": "Operator branch details and contact",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://branzino-eg.com/en/alex-menu",
+          "purpose": "Published EGP prices and menu selection",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://branzino-eg.com/ar",
+          "purpose": "Arabic name and address",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://branzino-eg.com/en/contact-us",
+          "purpose": "Branch map embed and contact details",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://branzino-eg.com/en/alex-menu",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "The Alexandria menu excludes 14% VAT.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "shrimp-bisque",
+          "schemaVersion": 2,
+          "name": "Shrimp Bisque",
+          "category": "Soups",
+          "priceCents": 21000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "seafood-soup",
+          "schemaVersion": 2,
+          "name": "Seafood Soup",
+          "category": "Soups",
+          "priceCents": 29900,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "branzino-soup",
+          "schemaVersion": 2,
+          "name": "Branzino Soup",
+          "category": "Soups",
+          "priceCents": 32500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "molokhia-with-shrimp",
+          "schemaVersion": 2,
+          "name": "Molokhia with shrimp",
+          "category": "Sides",
+          "priceCents": 20000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "shrimp-kofta",
+          "schemaVersion": 2,
+          "name": "Shrimp kofta",
+          "category": "Sides",
+          "priceCents": 27500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "sayadiyah-rice",
+          "schemaVersion": 2,
+          "name": "Sayadiyah rice",
+          "category": "Sides",
+          "priceCents": 5500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "shrimp-pasta",
+          "schemaVersion": 2,
+          "name": "Shrimp pasta",
+          "category": "Pasta",
+          "priceCents": 29000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "shrimp-pesto-pasta",
+          "schemaVersion": 2,
+          "name": "Shrimp pesto pasta",
+          "category": "Pasta",
+          "priceCents": 32500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "seafood-pasta",
+          "schemaVersion": 2,
+          "name": "Seafood pasta",
+          "category": "Pasta",
+          "priceCents": 39000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "salmon-pasta",
+          "schemaVersion": 2,
+          "name": "Salmon pasta",
+          "category": "Pasta",
+          "priceCents": 46500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "pistachio-kunafa",
+          "schemaVersion": 2,
+          "name": "Pistachio kunafa",
+          "category": "Desserts",
+          "priceCents": 25000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "publicPhone": "+201154773131",
+      "openingSchedule": {
+        "address": "Casino Elshatby, Corniche Road, Shatby, Alexandria, Egypt",
+        "sourceUrl": "https://branzino-eg.com/en/alexandria",
+        "checkedAt": "2026-12-14",
+        "timezone": "Africa/Cairo",
+        "week": {
+          "mon": [
+            {
+              "start": "10:00",
+              "end": "24:00"
+            }
+          ],
+          "tue": [
+            {
+              "start": "10:00",
+              "end": "24:00"
+            }
+          ],
+          "wed": [
+            {
+              "start": "10:00",
+              "end": "24:00"
+            }
+          ],
+          "thu": [
+            {
+              "start": "10:00",
+              "end": "01:00"
+            }
+          ],
+          "fri": [
+            {
+              "start": "10:00",
+              "end": "01:00"
+            }
+          ],
+          "sat": [
+            {
+              "start": "10:00",
+              "end": "24:00"
+            }
+          ],
+          "sun": [
+            {
+              "start": "10:00",
+              "end": "24:00"
+            }
+          ]
+        },
+        "exceptions": {}
+      },
+      "hours": "Sat–Wed 10:00–00:00, Thu–Fri 10:00–01:00",
+      "hoursEvidence": {
+        "address": "Casino Elshatby, Corniche Road, Shatby, Alexandria, Egypt",
+        "sourceUrl": "https://branzino-eg.com/en/alexandria",
+        "checkedAt": "2026-12-14",
+        "hours": "Sat–Wed 10:00–00:00, Thu–Fri 10:00–01:00"
+      }
+    },
+    {
+      "id": "alex-cravella-smouha",
+      "name": "Cravella Patisserie · Smouha",
+      "nameAr": "كرافيلا · سموحة",
+      "sourceBusinessName": "Cravella Patisserie",
+      "branch": "Smouha",
+      "category": "Dessert · Bakery",
+      "cuisine": "Egyptian and European pastries",
+      "address": "Al Ferdous Towers, Golden Square, Mohamed Sayed Tantawy Street, Smouha, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": 31.2092727,
+      "longitude": 29.9490998,
+      "description": "Pastry shop offering boxed éclairs, petits fours and oriental sweets for delivery or pickup.",
+      "officialWebsite": "https://cravella.net/branch/smouha",
+      "contactUrl": "https://cravella.net/branch/smouha",
+      "sources": [
+        {
+          "url": "https://cravella.net/branch/smouha",
+          "purpose": "Operator branch details and contact",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://cravella.net/",
+          "purpose": "Published EGP prices and menu selection",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://cravella.net/contact-us",
+          "purpose": "Shop contacts",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://cravella.net/",
+      "menuScope": "brand",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "Online box selection. Confirm size, lead time and Smouha pickup availability.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "classic-box",
+          "schemaVersion": 2,
+          "name": "Classic box",
+          "category": "Sweet boxes",
+          "priceCents": 16000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "cravella-fruit-box",
+          "schemaVersion": 2,
+          "name": "Cravella Fruité box",
+          "category": "Sweet boxes",
+          "priceCents": 48500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "mini-clair-box",
+          "schemaVersion": 2,
+          "name": "Mini éclair box",
+          "category": "Sweet boxes",
+          "priceCents": 30000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "mini-gateau-box",
+          "schemaVersion": 2,
+          "name": "Mini gateau box",
+          "category": "Sweet boxes",
+          "priceCents": 30000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "mix-box",
+          "schemaVersion": 2,
+          "name": "Mix box",
+          "category": "Sweet boxes",
+          "priceCents": 52000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "oriental-sweets-box-small",
+          "schemaVersion": 2,
+          "name": "Oriental sweets box (small)",
+          "category": "Sweet boxes",
+          "priceCents": 34500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "petit-fours-medium",
+          "schemaVersion": 2,
+          "name": "Petit fours (medium)",
+          "category": "Sweet boxes",
+          "priceCents": 25000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "royal-box",
+          "schemaVersion": 2,
+          "name": "Royal box",
+          "category": "Sweet boxes",
+          "priceCents": 25000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "signature-box",
+          "schemaVersion": 2,
+          "name": "Signature box",
+          "category": "Sweet boxes",
+          "priceCents": 20000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "soiree-box",
+          "schemaVersion": 2,
+          "name": "Soiree box",
+          "category": "Sweet boxes",
+          "priceCents": 38500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "publicPhone": "+201225544418",
+      "locationEvidence": {
+        "address": "Al Ferdous Towers, Golden Square, Mohamed Sayed Tantawy Street, Smouha, Alexandria, Egypt",
+        "sourceUrl": "https://cravella.net/branch/smouha",
+        "checkedAt": "2026-12-14",
+        "latitude": 31.2092727,
+        "longitude": 29.9490998,
+        "precision": "branch",
+        "sourceType": "official_locator",
+        "confidence": "high",
+        "method": "Read the named Cravella Patisserie place target on the Smouha page using marker fields, excluding the camera centre.",
+        "reviewer": "Codex public-source review"
+      }
+    },
+    {
+      "id": "alex-eleven-eleven-zizinia",
+      "name": "Eleven:Eleven · Zizinia",
+      "nameAr": "إيلفن إيلفن · زيزينيا",
+      "sourceBusinessName": "Eleven:Eleven",
+      "branch": "Zizinia",
+      "category": "Café · Pizza · Breakfast",
+      "cuisine": "International",
+      "address": "Next to the Royal Jewelry Museum, Zizinia, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": 31.2416602,
+      "longitude": 29.9645961,
+      "description": "Café beside the Royal Jewelry Museum with breakfast, coffee, pesto pizza and grilled salmon.",
+      "officialWebsite": "https://www.eleven11eg.com/en",
+      "contactUrl": "https://www.eleven11eg.com/en",
+      "sources": [
+        {
+          "url": "https://www.eleven11eg.com/en",
+          "purpose": "Official branch locator, hours, menu and offer prices",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.eleven11eg.com/en/menu",
+          "purpose": "Restaurant menu",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.eleven11eg.com/ar",
+          "purpose": "Arabic name and area",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://maps.app.goo.gl/5tj6wey8H86ytB4N9",
+          "purpose": "Official directions target",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://www.eleven11eg.com/en",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "Selected dishes from the café’s published highlights. Online orders end at midnight.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "scrambled-eggs",
+          "schemaVersion": 2,
+          "name": "Scrambled eggs",
+          "category": "Breakfast",
+          "priceCents": 24000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "london-cake",
+          "schemaVersion": 2,
+          "name": "London cake",
+          "category": "Desserts",
+          "priceCents": 22500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "flat-white",
+          "schemaVersion": 2,
+          "name": "Flat white",
+          "category": "Coffee",
+          "priceCents": 14500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "iced-latte",
+          "schemaVersion": 2,
+          "name": "Iced latte",
+          "category": "Coffee",
+          "priceCents": 15500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "mozzarella-sticks",
+          "schemaVersion": 2,
+          "name": "Mozzarella sticks",
+          "category": "Starters",
+          "priceCents": 18000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "chicken-pesto-sandwich",
+          "schemaVersion": 2,
+          "name": "Chicken pesto sandwich",
+          "category": "Sandwiches",
+          "priceCents": 26000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "chicken-pesto-pizza",
+          "schemaVersion": 2,
+          "name": "Chicken pesto pizza",
+          "category": "Pizza",
+          "priceCents": 39000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "grilled-salmon",
+          "schemaVersion": 2,
+          "name": "Grilled salmon",
+          "category": "Mains",
+          "priceCents": 67000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "hot-spanish-latte-matcha",
+          "schemaVersion": 2,
+          "name": "Hot Spanish latte matcha",
+          "category": "Matcha",
+          "priceCents": 18500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "publicPhone": "+201080908040",
+      "openingSchedule": {
+        "address": "Next to the Royal Jewelry Museum, Zizinia, Alexandria, Egypt",
+        "sourceUrl": "https://www.eleven11eg.com/en",
+        "checkedAt": "2026-12-14",
+        "timezone": "Africa/Cairo",
+        "week": {
+          "mon": [
+            {
+              "start": "09:00",
+              "end": "02:00"
+            }
+          ],
+          "tue": [
+            {
+              "start": "09:00",
+              "end": "02:00"
+            }
+          ],
+          "wed": [
+            {
+              "start": "09:00",
+              "end": "02:00"
+            }
+          ],
+          "thu": [
+            {
+              "start": "09:00",
+              "end": "02:00"
+            }
+          ],
+          "fri": [
+            {
+              "start": "09:00",
+              "end": "02:00"
+            }
+          ],
+          "sat": [
+            {
+              "start": "09:00",
+              "end": "02:00"
+            }
+          ],
+          "sun": [
+            {
+              "start": "09:00",
+              "end": "02:00"
+            }
+          ]
+        },
+        "exceptions": {}
+      },
+      "hours": "Daily 09:00–02:00",
+      "hoursEvidence": {
+        "address": "Next to the Royal Jewelry Museum, Zizinia, Alexandria, Egypt",
+        "sourceUrl": "https://www.eleven11eg.com/en",
+        "checkedAt": "2026-12-14",
+        "hours": "Daily 09:00–02:00"
+      },
+      "locationEvidence": {
+        "address": "Next to the Royal Jewelry Museum, Zizinia, Alexandria, Egypt",
+        "sourceUrl": "https://www.eleven11eg.com/en",
+        "checkedAt": "2026-12-14",
+        "latitude": 31.2416602,
+        "longitude": 29.9645961,
+        "precision": "branch",
+        "sourceType": "official_locator",
+        "confidence": "high",
+        "method": "Official Zizinia directions link resolves to the named Eleven Eleven place. Used place marker fields.",
+        "reviewer": "Codex public-source review"
+      }
+    },
+    {
+      "id": "alex-la-petite-boulange-fouad",
+      "name": "La Petite Boulange · Fouad Street",
+      "nameAr": "لا بيتيت بولانج · شارع فؤاد",
+      "sourceBusinessName": "La Petite Boulange",
+      "branch": "Fouad Street",
+      "category": "Bakery · Café",
+      "cuisine": "French",
+      "address": "48 Fouad Street, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": 31.1978334,
+      "longitude": 29.9057851,
+      "description": "French bakery on Fouad Street with croissants, filled pastries and coffee.",
+      "officialWebsite": "https://lapetiteboulange.com/contact",
+      "contactUrl": "https://lapetiteboulange.com/contact",
+      "sources": [
+        {
+          "url": "https://lapetiteboulange.com/contact",
+          "purpose": "Operator branch details and contact",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://lapetiteboulange.com/menu",
+          "purpose": "Published EGP prices and menu selection",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://maps.app.goo.gl/GtrFAkzNwLD9zXLm6",
+          "purpose": "Bakery map destination",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://nearbygpt.app/fouad-street/la-petite-boulange",
+          "purpose": "Independent matching address and marker",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://lapetiteboulange.com/menu",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "Selected pastries from the Fouad Street menu. Daily availability may vary.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "plain-pain-suisse",
+          "schemaVersion": 2,
+          "name": "Plain pain suisse",
+          "category": "Viennoiserie",
+          "priceCents": 15900,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "pain-au-chocolat",
+          "schemaVersion": 2,
+          "name": "Pain au chocolat",
+          "category": "Viennoiserie",
+          "priceCents": 14800,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "lotus-croissant",
+          "schemaVersion": 2,
+          "name": "Lotus croissant",
+          "category": "Viennoiserie",
+          "priceCents": 17700,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "almond-croissant",
+          "schemaVersion": 2,
+          "name": "Almond croissant",
+          "category": "Viennoiserie",
+          "priceCents": 20500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "pistachio-danish",
+          "schemaVersion": 2,
+          "name": "Pistachio Danish",
+          "category": "Viennoiserie",
+          "priceCents": 17000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "strawberry-danish",
+          "schemaVersion": 2,
+          "name": "Strawberry Danish",
+          "category": "Viennoiserie",
+          "priceCents": 16600,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "plain-croissant",
+          "schemaVersion": 2,
+          "name": "Plain croissant",
+          "category": "Viennoiserie",
+          "priceCents": 10200,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "white-chocolate-croissant",
+          "schemaVersion": 2,
+          "name": "White chocolate croissant",
+          "category": "Viennoiserie",
+          "priceCents": 18200,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "chocolate-pain-suisse",
+          "schemaVersion": 2,
+          "name": "Chocolate pain suisse",
+          "category": "Viennoiserie",
+          "priceCents": 15900,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "mango-danish",
+          "schemaVersion": 2,
+          "name": "Mango Danish",
+          "category": "Viennoiserie",
+          "priceCents": 15900,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "publicPhone": "+2034876373",
+      "openingSchedule": {
+        "address": "48 Fouad Street, Alexandria, Egypt",
+        "sourceUrl": "https://lapetiteboulange.com/contact",
+        "checkedAt": "2026-12-14",
+        "timezone": "Africa/Cairo",
+        "week": {
+          "mon": [
+            {
+              "start": "08:00",
+              "end": "23:00"
+            }
+          ],
+          "tue": [
+            {
+              "start": "08:00",
+              "end": "23:00"
+            }
+          ],
+          "wed": [
+            {
+              "start": "08:00",
+              "end": "23:00"
+            }
+          ],
+          "thu": [
+            {
+              "start": "08:00",
+              "end": "23:00"
+            }
+          ],
+          "fri": [
+            {
+              "start": "08:00",
+              "end": "23:00"
+            }
+          ],
+          "sat": [
+            {
+              "start": "08:00",
+              "end": "23:00"
+            }
+          ],
+          "sun": [
+            {
+              "start": "08:00",
+              "end": "23:00"
+            }
+          ]
+        },
+        "exceptions": {}
+      },
+      "hours": "Daily 08:00–23:00",
+      "hoursEvidence": {
+        "address": "48 Fouad Street, Alexandria, Egypt",
+        "sourceUrl": "https://lapetiteboulange.com/contact",
+        "checkedAt": "2026-12-14",
+        "hours": "Daily 08:00–23:00"
+      },
+      "locationEvidence": {
+        "address": "48 Fouad Street, Alexandria, Egypt",
+        "sourceUrl": "https://lapetiteboulange.com/contact",
+        "checkedAt": "2026-12-14",
+        "latitude": 31.1978334,
+        "longitude": 29.9057851,
+        "precision": "branch",
+        "sourceType": "official_locator",
+        "confidence": "medium",
+        "method": "The Fouad Street map link resolves to La Petite Boulange. Its marker matches an independent address listing.",
+        "reviewer": "Codex public-source review"
+      }
+    },
+    {
+      "id": "alex-maestro-raml",
+      "name": "Maestro Burger · Raml Station",
+      "nameAr": "مايسترو برجر · محطة الرمل",
+      "sourceBusinessName": "Maestro Burger",
+      "branch": "Raml Station",
+      "category": "Burgers · Chicken",
+      "cuisine": "American",
+      "address": "25 Sultan Hussein Street, Raml Station, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Burger shop near the museum with grilled beef sandwiches, chicken tenders and loaded fries.",
+      "officialWebsite": "https://maestro.com.eg/",
+      "contactUrl": "https://maestro.com.eg/",
+      "sources": [
+        {
+          "url": "https://maestro.com.eg/",
+          "purpose": "Operator branch details and contact",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://maestro.com.eg/ordering/",
+          "purpose": "Published EGP prices and menu selection",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://nearbygpt.app/raml-station/maestro-burger",
+          "purpose": "Second source for the branch address and hotline",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://maestro.com.eg/ordering/",
+      "menuScope": "brand",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "Shared order menu. Confirm Raml availability and prices before ordering.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "tropical-burger",
+          "schemaVersion": 2,
+          "name": "Tropical burger",
+          "category": "Burgers",
+          "priceCents": 19900,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Beef, American cheese, beef bacon and tropical sauce."
+        },
+        {
+          "id": "shock-burger",
+          "schemaVersion": 2,
+          "name": "Shock burger",
+          "category": "Burgers",
+          "priceCents": 19900,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Beef with mushrooms, pickles and caramelized onions."
+        },
+        {
+          "id": "burger-1960",
+          "schemaVersion": 2,
+          "name": "Burger 1960",
+          "category": "Burgers",
+          "priceCents": 19900,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Beef with two slices of American cheese and butter sauce."
+        },
+        {
+          "id": "overload-burger",
+          "schemaVersion": 2,
+          "name": "Overload burger",
+          "category": "Burgers",
+          "priceCents": 19900,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "A jalapeño-topped beef burger."
+        },
+        {
+          "id": "maestro-fries",
+          "schemaVersion": 2,
+          "name": "Maestro fries",
+          "category": "Sides",
+          "priceCents": 15000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Served with beef bacon and house sauce."
+        },
+        {
+          "id": "normal-fries",
+          "schemaVersion": 2,
+          "name": "Normal fries",
+          "category": "Sides",
+          "priceCents": 6000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "mega-fries",
+          "schemaVersion": 2,
+          "name": "Mega fries",
+          "category": "Sides",
+          "priceCents": 12000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "hot-honey-tender-meal",
+          "schemaVersion": 2,
+          "name": "Hot honey tender meal",
+          "category": "Chicken",
+          "priceCents": 28000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Four tenders with fries, sauce, cola and bread."
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "openingSchedule": {
+        "address": "25 Sultan Hussein Street, Raml Station, Alexandria, Egypt",
+        "sourceUrl": "https://maestro.com.eg/",
+        "checkedAt": "2026-12-14",
+        "timezone": "Africa/Cairo",
+        "week": {
+          "mon": [
+            {
+              "start": "11:00",
+              "end": "03:00"
+            }
+          ],
+          "tue": [
+            {
+              "start": "11:00",
+              "end": "03:00"
+            }
+          ],
+          "wed": [
+            {
+              "start": "11:00",
+              "end": "03:00"
+            }
+          ],
+          "thu": [
+            {
+              "start": "11:00",
+              "end": "03:00"
+            }
+          ],
+          "fri": [
+            {
+              "start": "11:00",
+              "end": "03:00"
+            }
+          ],
+          "sat": [
+            {
+              "start": "11:00",
+              "end": "03:00"
+            }
+          ],
+          "sun": [
+            {
+              "start": "11:00",
+              "end": "03:00"
+            }
+          ]
+        },
+        "exceptions": {}
+      },
+      "hours": "Daily 11:00–03:00",
+      "hoursEvidence": {
+        "address": "25 Sultan Hussein Street, Raml Station, Alexandria, Egypt",
+        "sourceUrl": "https://maestro.com.eg/",
+        "checkedAt": "2026-12-14",
+        "hours": "Daily 11:00–03:00"
+      }
+    },
+    {
+      "id": "alex-dominos-smouha",
+      "name": "Domino’s Pizza · Smouha",
+      "nameAr": "دومينوز بيتزا · سموحة",
+      "sourceBusinessName": "Domino’s Pizza",
+      "branch": "Smouha",
+      "category": "Pizza · Fast food",
+      "cuisine": "American-style pizza",
+      "address": "Shop 8/5, Hatem Mosque Street, Smouha, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": 31.212723,
+      "longitude": 29.948257,
+      "description": "Smouha pizza shop serving pepperoni, chicken ranch and vegetable pizzas. The branch publishes rotating offers for groups.",
+      "officialWebsite": "https://store.dominos.com.eg/en/alexandria/alexandria/domino-s-pizza-domynoz-bytza-500",
+      "contactUrl": "https://store.dominos.com.eg/en/alexandria/alexandria/domino-s-pizza-domynoz-bytza-500",
+      "sources": [
+        {
+          "url": "https://store.dominos.com.eg/en/alexandria/alexandria/domino-s-pizza-domynoz-bytza-500",
+          "purpose": "Official branch locator, hours, menu and offer prices",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://drivethruindex.com/restaurants/eg/alx/alexandria/dominos-45846?lang=en",
+          "purpose": "Branch-specific medium pepperoni price, checked by publisher on 2026-12-11",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://store.dominos.com.eg/en/alexandria/alexandria/domino-s-pizza-domynoz-bytza-500",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "Promotions may expire. The medium pepperoni price comes from Drive Thru Index on 11 December 2026. Confirm today’s total at checkout.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "pepperoni-medium",
+          "schemaVersion": 2,
+          "name": "Pepperoni (medium)",
+          "category": "Pizza",
+          "priceCents": 22000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Mozzarella with beef pepperoni. Price checked by Drive Thru Index on 11 December 2026."
+        },
+        {
+          "id": "margherita",
+          "schemaVersion": 2,
+          "name": "Margherita",
+          "category": "Pizza",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Mozzarella on pizza sauce."
+        },
+        {
+          "id": "veggie",
+          "schemaVersion": 2,
+          "name": "Veggie",
+          "category": "Pizza",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Green peppers, mushrooms, onions and olives."
+        },
+        {
+          "id": "legend-chicken-ranch",
+          "schemaVersion": 2,
+          "name": "Legend Chicken Ranch",
+          "category": "Pizza",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Chicken with onion, two cheeses and ranch."
+        },
+        {
+          "id": "legend-chicken-bbq",
+          "schemaVersion": 2,
+          "name": "Legend Chicken BBQ",
+          "category": "Pizza",
+          "priceCents": null,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Grilled chicken with barbecue sauce and oregano."
+        },
+        {
+          "id": "super-saver-2-medium-pizzas",
+          "schemaVersion": 2,
+          "name": "Super Saver (2 medium pizzas)",
+          "category": "Offers",
+          "priceCents": 39500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "super-saver-2-large-pizzas",
+          "schemaVersion": 2,
+          "name": "Super Saver (2 large pizzas)",
+          "category": "Offers",
+          "priceCents": 59500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "gathering-meal",
+          "schemaVersion": 2,
+          "name": "Gathering meal",
+          "category": "Offers",
+          "priceCents": 69500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Three medium pizzas with two portions of wedges and 1.5 L Pepsi."
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "openingSchedule": {
+        "address": "Shop 8/5, Hatem Mosque Street, Smouha, Alexandria, Egypt",
+        "sourceUrl": "https://store.dominos.com.eg/en/alexandria/alexandria/domino-s-pizza-domynoz-bytza-500",
+        "checkedAt": "2026-12-14",
+        "timezone": "Africa/Cairo",
+        "week": {
+          "mon": [
+            {
+              "start": "10:30",
+              "end": "01:59"
+            }
+          ],
+          "tue": [
+            {
+              "start": "10:30",
+              "end": "01:59"
+            }
+          ],
+          "wed": [
+            {
+              "start": "10:30",
+              "end": "01:59"
+            }
+          ],
+          "thu": [
+            {
+              "start": "10:30",
+              "end": "01:59"
+            }
+          ],
+          "fri": [
+            {
+              "start": "10:30",
+              "end": "01:59"
+            }
+          ],
+          "sat": [
+            {
+              "start": "10:30",
+              "end": "01:59"
+            }
+          ],
+          "sun": [
+            {
+              "start": "10:30",
+              "end": "01:59"
+            }
+          ]
+        },
+        "exceptions": {}
+      },
+      "hours": "Daily 10:30–01:59",
+      "hoursEvidence": {
+        "address": "Shop 8/5, Hatem Mosque Street, Smouha, Alexandria, Egypt",
+        "sourceUrl": "https://store.dominos.com.eg/en/alexandria/alexandria/domino-s-pizza-domynoz-bytza-500",
+        "checkedAt": "2026-12-14",
+        "hours": "Daily 10:30–01:59"
+      },
+      "locationEvidence": {
+        "address": "Shop 8/5, Hatem Mosque Street, Smouha, Alexandria, Egypt",
+        "sourceUrl": "https://store.dominos.com.eg/en/alexandria/alexandria/domino-s-pizza-domynoz-bytza-500",
+        "checkedAt": "2026-12-14",
+        "latitude": 31.212723,
+        "longitude": 29.948257,
+        "precision": "branch",
+        "sourceType": "official_locator",
+        "confidence": "high",
+        "method": "Matched the Smouha locator’s structured coordinates to its own static map marker and Hatem Mosque Street address.",
+        "reviewer": "Codex public-source review"
+      },
+      "itemSources": [
+        {
+          "id": "pepperoni-medium",
+          "url": "https://drivethruindex.com/restaurants/eg/alx/alexandria/dominos-45846?lang=en"
+        }
+      ]
+    },
+    {
+      "id": "alex-hola-sidi-beshr",
+      "name": "Hola Cafe & More · Sidi Beshr",
+      "nameAr": "هولا كافيه · سيدي بشر",
+      "sourceBusinessName": "Hola Cafe & More",
+      "branch": "Sidi Beshr",
+      "category": "Café · Coffee",
+      "cuisine": "Coffee and hot drinks",
+      "address": "17 Al Sagh Mohamed Abd El-Salam Street, off El-Esawy Street, Sidi Beshr, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Order-ahead coffee counter near Shahd Al Sham. Pick up espresso drinks, Turkish coffee and hot chocolate.",
+      "officialWebsite": "https://hola.mubarmijonline.com/en/contact",
+      "contactUrl": "https://hola.mubarmijonline.com/en/contact",
+      "sources": [
+        {
+          "url": "https://hola.mubarmijonline.com/en/contact",
+          "purpose": "Operator branch details and contact",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://hola.mubarmijonline.com/en/menu",
+          "purpose": "Published EGP prices and menu selection",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://hola.mubarmijonline.com/en",
+          "purpose": "Address and pickup information",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://hola.mubarmijonline.com/en/menu",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "Starting prices for pickup. Options may change the final price.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "espresso-from",
+          "schemaVersion": 2,
+          "name": "Espresso (from)",
+          "category": "Coffee",
+          "priceCents": 4000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "macchiato-from",
+          "schemaVersion": 2,
+          "name": "Macchiato (from)",
+          "category": "Coffee",
+          "priceCents": 4500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "classic-cortado-from",
+          "schemaVersion": 2,
+          "name": "Classic cortado (from)",
+          "category": "Coffee",
+          "priceCents": 6000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "mocha-cortado-from",
+          "schemaVersion": 2,
+          "name": "Mocha cortado (from)",
+          "category": "Coffee",
+          "priceCents": 6500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "latte-from",
+          "schemaVersion": 2,
+          "name": "Latte (from)",
+          "category": "Coffee",
+          "priceCents": 6000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "cappuccino-from",
+          "schemaVersion": 2,
+          "name": "Cappuccino (from)",
+          "category": "Coffee",
+          "priceCents": 6500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "mocha-from",
+          "schemaVersion": 2,
+          "name": "Mocha (from)",
+          "category": "Coffee",
+          "priceCents": 7500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "turkish-coffee-from",
+          "schemaVersion": 2,
+          "name": "Turkish coffee (from)",
+          "category": "Coffee",
+          "priceCents": 3000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "hot-chocolate-from",
+          "schemaVersion": 2,
+          "name": "Hot chocolate (from)",
+          "category": "Hot drinks",
+          "priceCents": 7000,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "red-tea-from",
+          "schemaVersion": 2,
+          "name": "Red tea (from)",
+          "category": "Hot drinks",
+          "priceCents": 2500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "publicPhone": "+201559562956",
+      "hours": "12:00–01:30",
+      "hoursEvidence": {
+        "address": "17 Al Sagh Mohamed Abd El-Salam Street, off El-Esawy Street, Sidi Beshr, Alexandria, Egypt",
+        "sourceUrl": "https://hola.mubarmijonline.com/en/contact",
+        "checkedAt": "2026-12-14",
+        "hours": "12:00–01:30"
+      }
+    },
+    {
+      "id": "alex-byblos-san-stefano",
+      "name": "Byblos Restaurant · San Stefano",
+      "nameAr": "بيبلوس · سان ستيفانو",
+      "sourceBusinessName": "Byblos Restaurant",
+      "branch": "San Stefano",
+      "category": "Lebanese · Grills",
+      "cuisine": "Lebanese and Syrian",
+      "address": "Four Seasons Hotel, 399 El Geish Road, San Stefano, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Lebanese restaurant at the Four Seasons serving mezze, fattah and grilled dishes overlooking the Corniche.",
+      "officialWebsite": "https://www.fourseasons.com/alexandria/dining/restaurants/byblos_restaurant/",
+      "contactUrl": "https://www.fourseasons.com/alexandria/dining/restaurants/byblos_restaurant/",
+      "sources": [
+        {
+          "url": "https://www.fourseasons.com/alexandria/dining/restaurants/byblos_restaurant/",
+          "purpose": "Operator branch details and contact",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.fourseasons.com/alexandria/dining/restaurants/byblos_restaurant/byblos-dinner/",
+          "purpose": "Published EGP prices and menu selection",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.fourseasons.com/alexandria/getting-here/",
+          "purpose": "Hotel address and San Stefano location",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.fourseasons.com/ar/alexandria/dining/",
+          "purpose": "Arabic restaurant identity",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://www.fourseasons.com/alexandria/dining/restaurants/byblos_restaurant/byblos-dinner/",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "The hotel includes service and applicable taxes in these menu prices.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "seafood-soup",
+          "schemaVersion": 2,
+          "name": "Seafood soup",
+          "category": "Soup",
+          "priceCents": 114500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Prawns, mussels and calamari in a cream soup."
+        },
+        {
+          "id": "makhlouta",
+          "schemaVersion": 2,
+          "name": "Makhlouta",
+          "category": "Soup",
+          "priceCents": 64500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Lentils with beef and rice."
+        },
+        {
+          "id": "corn-soup",
+          "schemaVersion": 2,
+          "name": "Corn soup",
+          "category": "Soup",
+          "priceCents": 64500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "chicken-shawarma-fattah",
+          "schemaVersion": 2,
+          "name": "Chicken shawarma fattah",
+          "category": "Fattah",
+          "priceCents": 124500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Chicken over rice and crisp bread with tahini and yoghurt."
+        },
+        {
+          "id": "meat-kibbeh-fattah",
+          "schemaVersion": 2,
+          "name": "Meat kibbeh fattah",
+          "category": "Fattah",
+          "priceCents": 119500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "hummus-fattah",
+          "schemaVersion": 2,
+          "name": "Hummus fattah",
+          "category": "Fattah",
+          "priceCents": 84500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "warak-enab",
+          "schemaVersion": 2,
+          "name": "Warak enab",
+          "category": "Cold mezze",
+          "priceCents": 44500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Vine leaves filled with spiced rice. The menu marks this dish plant-based."
+        },
+        {
+          "id": "mutabbal",
+          "schemaVersion": 2,
+          "name": "Mutabbal",
+          "category": "Cold mezze",
+          "priceCents": 34500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "fattoush",
+          "schemaVersion": 2,
+          "name": "Fattoush",
+          "category": "Cold mezze",
+          "priceCents": 47500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "tabouleh",
+          "schemaVersion": 2,
+          "name": "Tabouleh",
+          "category": "Cold mezze",
+          "priceCents": 34500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "hummus",
+          "schemaVersion": 2,
+          "name": "Hummus",
+          "category": "Cold mezze",
+          "priceCents": 39500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "ghazal-beirut",
+          "schemaVersion": 2,
+          "name": "Ghazal Beirut",
+          "category": "Dessert",
+          "priceCents": 49500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Cotton candy with pistachio."
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "publicPhone": "+2035818000",
+      "hours": "Daily 14:00–00:00. Ramadan 14:00–22:00.",
+      "hoursEvidence": {
+        "address": "Four Seasons Hotel, 399 El Geish Road, San Stefano, Alexandria, Egypt",
+        "sourceUrl": "https://www.fourseasons.com/alexandria/dining/restaurants/byblos_restaurant/",
+        "checkedAt": "2026-12-14",
+        "hours": "Daily 14:00–00:00. Ramadan 14:00–22:00."
+      }
+    },
+    {
+      "id": "alex-fresca-san-stefano",
+      "name": "Fresca Mediterranean Bistro and Lounge · San Stefano",
+      "nameAr": "فريسكا بيسترو ولاونج البحر المتوسط · سان ستيفانو",
+      "sourceBusinessName": "Fresca Mediterranean Bistro and Lounge",
+      "branch": "San Stefano",
+      "category": "Pizza · Pasta · Breakfast",
+      "cuisine": "Mediterranean",
+      "address": "Four Seasons Hotel, 399 El Geish Road, San Stefano, Alexandria, Egypt",
+      "city": "Alexandria",
+      "country": "EG",
+      "latitude": null,
+      "longitude": null,
+      "description": "Mediterranean bistro at the Four Seasons with a live pizza counter, sourdough bases and a breakfast service.",
+      "officialWebsite": "https://www.fourseasons.com/alexandria/dining/restaurants/fresca/",
+      "contactUrl": "https://www.fourseasons.com/alexandria/dining/restaurants/fresca/",
+      "sources": [
+        {
+          "url": "https://www.fourseasons.com/alexandria/dining/restaurants/fresca/",
+          "purpose": "Operator branch details and contact",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.fourseasons.com/alexandria/dining/restaurants/fresca/lunch-and-dinner/",
+          "purpose": "Published EGP prices and menu selection",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.fourseasons.com/alexandria/contact-us/",
+          "purpose": "Hotel address",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.fourseasons.com/ar/alexandria/dining/",
+          "purpose": "Arabic restaurant identity",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "researchedAt": "2026-12-14",
+      "operatingEvidence": "Current operator listing with a published menu. No phone or in-person check.",
+      "popularityEvidence": "No third-party ranking or rating imported.",
+      "menuSourceUrl": "https://www.fourseasons.com/alexandria/dining/restaurants/fresca/lunch-and-dinner/",
+      "menuScope": "branch",
+      "menuSourceDate": null,
+      "menuVerifiedAt": "2026-12-14",
+      "menuFreshness": "Lunch and dinner only. The hotel includes service and applicable taxes in these menu prices.",
+      "menuCoverage": "partial",
+      "menuItems": [
+        {
+          "id": "di-mare",
+          "schemaVersion": 2,
+          "name": "Di Mare",
+          "category": "Sourdough pizza",
+          "priceCents": 134500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Seafood, rocket and mozzarella."
+        },
+        {
+          "id": "alexander",
+          "schemaVersion": 2,
+          "name": "Alexander",
+          "category": "Sourdough pizza",
+          "priceCents": 89500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Shawarma, sausage and pepperoni with pastrami."
+        },
+        {
+          "id": "funghi",
+          "schemaVersion": 2,
+          "name": "Funghi",
+          "category": "Sourdough pizza",
+          "priceCents": 89500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Mushrooms, courgette and Parmesan with truffle oil."
+        },
+        {
+          "id": "quattro-formaggi",
+          "schemaVersion": 2,
+          "name": "Quattro Formaggi",
+          "category": "Sourdough pizza",
+          "priceCents": 89500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "margherita",
+          "schemaVersion": 2,
+          "name": "Margherita",
+          "category": "Sourdough pizza",
+          "priceCents": 79500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Tomato, mozzarella and fresh basil."
+        },
+        {
+          "id": "prime-beef-burger",
+          "schemaVersion": 2,
+          "name": "Prime beef burger",
+          "category": "Sandwiches",
+          "priceCents": 124500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "fresca-ciabatta",
+          "schemaVersion": 2,
+          "name": "Fresca ciabatta",
+          "category": "Sandwiches",
+          "priceCents": 119500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Smoked salmon with cream cheese and capers."
+        },
+        {
+          "id": "halloumi-panini",
+          "schemaVersion": 2,
+          "name": "Halloumi panini",
+          "category": "Sandwiches",
+          "priceCents": 84500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved",
+          "description": "Vegetarian according to the hotel menu."
+        },
+        {
+          "id": "penne-al-pomodoro",
+          "schemaVersion": 2,
+          "name": "Penne al pomodoro",
+          "category": "Pasta",
+          "priceCents": 44500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        },
+        {
+          "id": "casarecce-alle-fiorentina",
+          "schemaVersion": 2,
+          "name": "Casarecce alle Fiorentina",
+          "category": "Pasta",
+          "priceCents": 84500,
+          "currency": "EGP",
+          "variants": [],
+          "modifiers": [],
+          "reviewStatus": "approved"
+        }
+      ],
+      "assetRights": {
+        "logo": "No redistribution licence established. Use the existing logo fallback.",
+        "cover": "No authenticated, reusable branch photograph located. Use the existing fallback.",
+        "redistributed": false
+      },
+      "publicPhone": "+2035818000",
+      "hours": "Breakfast 08:00–12:00, lunch and dinner 12:00–01:00",
+      "hoursEvidence": {
+        "address": "Four Seasons Hotel, 399 El Geish Road, San Stefano, Alexandria, Egypt",
+        "sourceUrl": "https://www.fourseasons.com/alexandria/dining/restaurants/fresca/",
+        "checkedAt": "2026-12-14",
+        "hours": "Breakfast 08:00–12:00, lunch and dinner 12:00–01:00"
+      }
+    }
+  ]
+}

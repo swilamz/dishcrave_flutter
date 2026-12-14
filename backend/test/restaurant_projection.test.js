@@ -183,3 +183,15 @@ test('sync reads canonical state inside every transaction attempt, replaces, and
   assert.equal(committedWrites, 4);
   await assert.rejects(syncRestaurantProjection(db, '../cafe'));
 });
+
+test('restaurant ratings are allowlisted from complete, consistent customer buckets only', () => {
+  const valid = { count: 2, average: 3, distribution: [1, 0, 0, 0, 1] };
+  for (const project of [publicRestaurant, authenticatedRestaurant]) {
+    const render = customerRating => project('cafe', { ...canonical, publicDiscovery: true, customerRating });
+    assert.deepEqual(render({ ...valid, internal: 'hidden' }).customerRating, valid);
+    for (const incomplete of [null, undefined, { ...valid, count: 9 }, { ...valid, average: 4 },
+      { ...valid, distribution: [1, 0, 0, 0, 1, 0] }, { ...valid, distribution: [1, .5, -1, .5, 1] }]) {
+      assert.equal(Object.hasOwn(render(incomplete), 'customerRating'), false);
+    }
+  }
+});

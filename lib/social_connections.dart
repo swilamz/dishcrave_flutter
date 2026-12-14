@@ -1,3 +1,4 @@
+import 'restaurant_rating.dart';
 import 'social_actor.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -149,6 +150,9 @@ class RestaurantConnectionRow extends StatelessWidget {
     builder: (context, actor) => ListTile(
       leading: actor.avatar(context, size: 44),
       title: Text(actor.name),
+      subtitle: actor.business?.customerRating == null
+          ? null
+          : RestaurantRating(actor.business?.customerRating),
       onTap: actor.business == null ? null : () => actor.open(context),
     ),
   );

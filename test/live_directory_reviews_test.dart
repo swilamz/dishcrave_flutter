@@ -1,3 +1,6 @@
+import 'package:dishcrave_flutter/restaurant_profile_repository.dart'
+    as directory;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -27,6 +30,27 @@ Widget host(
   home: Scaffold(body: child),
 );
 void main() {
+  test('mixed menu provenance stays with the exact reviewed item', () {
+    final row = directory.RestaurantProfileData.public('branch', {
+      'menuItems': [
+        {
+          'id': 'pasta',
+          'menuSourceUrl': 'https://example.org/current',
+          'menuVerifiedAt': '2026-01-01',
+          'menuScope': 'branch',
+        },
+        {'id': 'rice', 'menuSourceUrl': 'file:///secret'},
+      ],
+    });
+    expect(row.menuSource, isNull);
+    final item = row.menuProvenanceFor('pasta');
+    expect(item.menuSource?.path, '/current');
+    expect(item.menuScope, 'branch');
+    expect(item.menuCheckedAt?.year, 2026);
+    expect(row.menuProvenanceFor('rice').menuSource, isNull);
+    expect(row.menuProvenanceFor('unknown').menuSource, isNull);
+  });
+
   test('all researched menus use the existing strict structured model', () {
     final manifest = jsonDecode(
       File('data/alexandria_restaurants.json').readAsStringSync(),

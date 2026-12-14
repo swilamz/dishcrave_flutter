@@ -350,6 +350,30 @@ abstract class AppLocalizations {
   /// **'Retry the rating summary'**
   String get reviewSummaryRetry;
 
+  /// No description provided for @editRestaurantReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your review'**
+  String get editRestaurantReview;
+
+  /// No description provided for @restaurantUnrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet rated'**
+  String get restaurantUnrated;
+
+  /// No description provided for @restaurantRatingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 customer rating} other {{count} customer ratings}}'**
+  String restaurantRatingCount(int count);
+
+  /// No description provided for @restaurantRatingBucket.
+  ///
+  /// In en, this message translates to:
+  /// **'{stars} out of 5, {count, plural, =1 {1 rating} other {{count} ratings}}'**
+  String restaurantRatingBucket(int stars, int count);
+
   /// No description provided for @reviewSummaryUnavailable.
   ///
   /// In en, this message translates to:
@@ -565,12 +589,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No restaurants match these filters.'**
   String get discoveryFiltersEmpty;
-
-  /// No description provided for @discoveryRefresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh directory'**
-  String get discoveryRefresh;
 
   /// No description provided for @listingOpenNow.
   ///
@@ -6019,42 +6037,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'These items are documented for the brand. Confirm availability with this branch.'**
   String get dirBrandMenuHint;
-
-  /// No description provided for @restaurantIllustrativePhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'Illustrative photo'**
-  String get restaurantIllustrativePhoto;
-
-  /// No description provided for @restaurantVenuePhotoYear.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo from {year}'**
-  String restaurantVenuePhotoYear(DateTime year);
-
-  /// No description provided for @restaurantPhotoCredits.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo credits'**
-  String get restaurantPhotoCredits;
-
-  /// No description provided for @restaurantPhotoSource.
-  ///
-  /// In en, this message translates to:
-  /// **'View original photo'**
-  String get restaurantPhotoSource;
-
-  /// No description provided for @restaurantPhotoLicense.
-  ///
-  /// In en, this message translates to:
-  /// **'View license'**
-  String get restaurantPhotoLicense;
-
-  /// No description provided for @restaurantPhotoChanges.
-  ///
-  /// In en, this message translates to:
-  /// **'Cropped and resized for the cover.'**
-  String get restaurantPhotoChanges;
 
   /// No description provided for @bizClaimExisting.
   ///

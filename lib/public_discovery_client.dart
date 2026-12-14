@@ -97,6 +97,7 @@ class PublicDiscoveryClient {
     // The guest client can only render public metadata and confirmed coordinates.
     const fields = {
       'name',
+      'customerRating',
       'nameAr',
       'brand',
       'branch',

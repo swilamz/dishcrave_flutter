@@ -1,3 +1,4 @@
+import { planRatingChange } from './review_summary.js';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -183,6 +184,9 @@ async function changeVisibility(db, tx, reportRef, report, input, actor) {
     const totals = parent.collection('engagement').doc('summary');
     const state = await readEngagement(db, tx, parent, await tx.get(totals));
     updateEngagement(tx, totals, state, 'comments', hiding ? -1 : 1);
+  } else if (target.type === 'restaurant_review') {
+    const saveRating = await planRatingChange(db, tx, container, hiding ? [data] : [], hiding ? [] : [data]);
+    saveRating();
   } else if (target.type === 'item_review') {
     if (data.itemId !== target.itemId ||
         !Number.isInteger(data.rating) || data.rating < 1 || data.rating > 5 ||

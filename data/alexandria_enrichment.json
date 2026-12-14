@@ -1,0 +1,813 @@
+{
+  "schemaVersion": 2,
+  "project": "dishcrave-app",
+  "researchedAt": "2026-12-14",
+  "enrichments": [
+    {
+      "id": "alex-delices-raml",
+      "branch": "Raml Station",
+      "address": "46 Saad Zaghloul Street, Raml Station, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://delices1922.com/",
+          "purpose": "Official Raml Station address, phone and daily hours.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "publicPhone": "+2034861432",
+        "hours": "Daily 08:00–01:00",
+        "hoursEvidence": {
+          "sourceUrl": "https://delices1922.com/",
+          "address": "46 Saad Zaghloul Street, Raml Station, Alexandria, Egypt",
+          "checkedAt": "2026-12-14",
+          "hours": "Daily 08:00–01:00"
+        },
+        "openingSchedule": {
+          "sourceUrl": "https://delices1922.com/",
+          "address": "46 Saad Zaghloul Street, Raml Station, Alexandria, Egypt",
+          "checkedAt": "2026-12-14",
+          "timezone": "Africa/Cairo",
+          "week": {
+            "mon": [
+              {
+                "start": "08:00",
+                "end": "01:00"
+              }
+            ],
+            "tue": [
+              {
+                "start": "08:00",
+                "end": "01:00"
+              }
+            ],
+            "wed": [
+              {
+                "start": "08:00",
+                "end": "01:00"
+              }
+            ],
+            "thu": [
+              {
+                "start": "08:00",
+                "end": "01:00"
+              }
+            ],
+            "fri": [
+              {
+                "start": "08:00",
+                "end": "01:00"
+              }
+            ],
+            "sat": [
+              {
+                "start": "08:00",
+                "end": "01:00"
+              }
+            ],
+            "sun": [
+              {
+                "start": "08:00",
+                "end": "01:00"
+              }
+            ]
+          },
+          "exceptions": {}
+        }
+      },
+      "gaps": [
+        "Menu URL did not return a current price list. Keep existing eight dated items pending confirmation."
+      ]
+    },
+    {
+      "id": "alex-bruxies-fouad",
+      "branch": "Fouad Street",
+      "address": "67 Fouad Street, beside Western Union, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://nearbygpt.app/fouad-street/bruxies-fouad-street",
+          "purpose": "Fouad Street menu added May 2026. Third-party prices may have changed.",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://bruxies.com/",
+          "purpose": "Official brand site distinguishes Alexandria and Cairo.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "menuItems": [
+          {
+            "id": "espresso",
+            "schemaVersion": 2,
+            "name": "Espresso",
+            "category": "Coffee",
+            "priceCents": 6000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "cappuccino",
+            "schemaVersion": 2,
+            "name": "Cappuccino",
+            "category": "Coffee",
+            "priceCents": 10000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "iced-latte",
+            "schemaVersion": 2,
+            "name": "Iced Latte",
+            "category": "Coffee",
+            "priceCents": 16000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "classic-burger",
+            "schemaVersion": 2,
+            "name": "Classic Burger",
+            "category": "Burgers",
+            "priceCents": 21500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "pesto-parmesan-pasta",
+            "schemaVersion": 2,
+            "name": "Pesto Parmesan Pasta",
+            "category": "Pasta",
+            "priceCents": 27500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "hot-matcha-latte",
+            "schemaVersion": 2,
+            "name": "Hot Matcha Latte",
+            "category": "Tea",
+            "priceCents": 12000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "vanilla-shake",
+            "schemaVersion": 2,
+            "name": "Vanilla Shake",
+            "category": "Shakes",
+            "priceCents": 11000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "blt-chicken",
+            "schemaVersion": 2,
+            "name": "BLT Chicken",
+            "category": "Sandwiches",
+            "priceCents": 22000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "sunny-side-up",
+            "schemaVersion": 2,
+            "name": "Sunny Side Up",
+            "category": "Breakfast",
+            "priceCents": 26500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          }
+        ],
+        "menuScope": "branch",
+        "menuSourceUrl": "https://nearbygpt.app/fouad-street/bruxies-fouad-street",
+        "menuVerifiedAt": "2026-12-14",
+        "menuFreshness": "Fouad Street menu added May 2026. Third-party prices may have changed."
+      },
+      "gaps": []
+    },
+    {
+      "id": "alex-trianon-le-salon",
+      "branch": "Le Salon, Raml Station",
+      "address": "52 Saad Zaghloul Street, Raml Station, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://www.egmenus.com/restaurant/trianon",
+          "purpose": "September 2026 Egypt menu. Confirm prices and availability with Le Salon.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "menuItems": [
+          {
+            "id": "chocolate-eclair",
+            "schemaVersion": 2,
+            "name": "Chocolate Eclair",
+            "category": "Dessert",
+            "priceCents": 6500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "croissant",
+            "schemaVersion": 2,
+            "name": "Croissant",
+            "category": "Bakery",
+            "priceCents": 6500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "club-sandwich",
+            "schemaVersion": 2,
+            "name": "Club Sandwich",
+            "category": "Sandwiches",
+            "priceCents": 18000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "alfredo-chicken-pasta",
+            "schemaVersion": 2,
+            "name": "Alfredo Chicken Pasta",
+            "category": "Pasta",
+            "priceCents": 15000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "mille-feuille-with-jam",
+            "schemaVersion": 2,
+            "name": "Mille-feuille with jam",
+            "category": "Pastries",
+            "priceCents": 6500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "sugar-millefeuille",
+            "schemaVersion": 2,
+            "name": "Sugar Millefeuille",
+            "category": "Pastries",
+            "priceCents": 6500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          }
+        ],
+        "menuScope": "brand",
+        "menuSourceUrl": "https://www.egmenus.com/restaurant/trianon",
+        "menuVerifiedAt": "2026-12-14",
+        "menuFreshness": "September 2026 Egypt menu. Confirm prices and availability with Le Salon."
+      },
+      "gaps": []
+    },
+    {
+      "id": "alex-cilantro-alex-library",
+      "branch": "Alex Library",
+      "address": "Bibliotheca Alexandrina, El Shatby, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://geteatnow.app/restaurant/cilantro",
+          "purpose": "Alexandria listing. Library branch availability and hours need confirmation.",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://cilantro.cafe/pages/store-locator-1",
+          "purpose": "Official locator unavailable during review.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "menuItems": [
+          {
+            "id": "iced-latte",
+            "schemaVersion": 2,
+            "name": "Iced Latte",
+            "category": "Coffee",
+            "priceCents": 11200,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "spanish-latte",
+            "schemaVersion": 2,
+            "name": "Spanish Latte",
+            "category": "Coffee",
+            "priceCents": 12700,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "latte-frappe",
+            "schemaVersion": 2,
+            "name": "Latte Frappe",
+            "category": "Blended drinks",
+            "priceCents": 12700,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "roast-turkey-royal",
+            "schemaVersion": 2,
+            "name": "Roast Turkey Royal",
+            "category": "Sandwiches",
+            "priceCents": 22500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          }
+        ],
+        "menuScope": "brand",
+        "menuSourceUrl": "https://geteatnow.app/restaurant/cilantro",
+        "menuVerifiedAt": "2026-12-14",
+        "menuFreshness": "Alexandria listing. Library branch availability and hours need confirmation."
+      },
+      "gaps": []
+    },
+    {
+      "id": "alex-costa-san-stefano",
+      "branch": "San Stefano Mall",
+      "address": "San Stefano Grand Plaza Mall, El Guish Road, ground-floor food court, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://www.talabat.com/egypt/restaurant/509751/costa-coffee-san-stefano?aid=7069",
+          "purpose": "Delivery menu only. Counter prices and sizes may differ.",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://costacoffee.eg/menu/drinks",
+          "purpose": "Drink identities confirmed by Costa Egypt.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "menuItems": [
+          {
+            "id": "flat-white",
+            "schemaVersion": 2,
+            "name": "Flat White",
+            "category": "Coffee",
+            "priceCents": 10000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "latte",
+            "schemaVersion": 2,
+            "name": "Latte",
+            "category": "Coffee",
+            "priceCents": 9500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "cappuccino",
+            "schemaVersion": 2,
+            "name": "Cappuccino",
+            "category": "Coffee",
+            "priceCents": 9500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          }
+        ],
+        "menuScope": "branch",
+        "menuSourceUrl": "https://www.talabat.com/egypt/restaurant/509751/costa-coffee-san-stefano?aid=7069",
+        "menuVerifiedAt": "2026-12-14",
+        "menuFreshness": "Delivery menu only. Counter prices and sizes may differ."
+      },
+      "gaps": []
+    },
+    {
+      "id": "alex-mohamed-ahmed-raml",
+      "branch": "Shakour Street",
+      "address": "17 Shakour Street, Raml Station, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://nearbygpt.app/raml-station/mohamed-ahmed-restaurant",
+          "purpose": "Raml Station menu dated October 2026. Street differs. Hold for branch review.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "menuItems": [
+          {
+            "id": "pastrami-bowl-with-cheese",
+            "schemaVersion": 2,
+            "name": "Pastrami Bowl With Cheese",
+            "category": "Breakfast",
+            "priceCents": 13500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "fried-egg-dish",
+            "schemaVersion": 2,
+            "name": "Fried Egg Dish",
+            "category": "Breakfast",
+            "priceCents": 4000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "pickle-dish",
+            "schemaVersion": 2,
+            "name": "Pickle Dish",
+            "category": "Sides",
+            "priceCents": 900,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "bread",
+            "schemaVersion": 2,
+            "name": "Bread",
+            "category": "Sides",
+            "priceCents": 800,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          }
+        ],
+        "menuScope": "brand",
+        "menuSourceUrl": "https://nearbygpt.app/raml-station/mohamed-ahmed-restaurant",
+        "menuVerifiedAt": "2026-12-14",
+        "menuFreshness": "Raml Station menu dated October 2026. Street differs. Hold for branch review."
+      },
+      "gaps": [
+        "Street discrepancy. No address, phone or coordinates change."
+      ]
+    },
+    {
+      "id": "alex-sea-gull-el-max",
+      "branch": "El Max",
+      "address": "Al Agami Road, El Max, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://nearbygpt.app/al-meks-el-max/sea-gull-restaurant",
+          "purpose": "October 2026 El Max menu. Seafood pricing may vary. No per-weight assumptions.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "menuItems": [
+          {
+            "id": "shrimp-soup",
+            "schemaVersion": 2,
+            "name": "Shrimp Soup",
+            "category": "Soups",
+            "priceCents": 28500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "shrimp-cocktail",
+            "schemaVersion": 2,
+            "name": "Shrimp Cocktail",
+            "category": "Starters",
+            "priceCents": 42500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "green-salad",
+            "schemaVersion": 2,
+            "name": "Green Salad",
+            "category": "Salads",
+            "priceCents": 7000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "seagull-rice",
+            "schemaVersion": 2,
+            "name": "Seagull Rice",
+            "category": "Rice",
+            "priceCents": 61000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "salmon-pasta",
+            "schemaVersion": 2,
+            "name": "Salmon Pasta",
+            "category": "Pasta",
+            "priceCents": 46000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "grilled-octopus",
+            "schemaVersion": 2,
+            "name": "Grilled Octopus",
+            "category": "Grills",
+            "priceCents": 66000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "shrimp-molokhia",
+            "schemaVersion": 2,
+            "name": "Shrimp Molokhia",
+            "category": "Seafood",
+            "priceCents": 25500,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "fried-squid",
+            "schemaVersion": 2,
+            "name": "Fried Squid",
+            "category": "Seafood",
+            "priceCents": 38000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          }
+        ],
+        "menuScope": "branch",
+        "menuSourceUrl": "https://nearbygpt.app/al-meks-el-max/sea-gull-restaurant",
+        "menuVerifiedAt": "2026-12-14",
+        "menuFreshness": "October 2026 El Max menu. Seafood pricing may vary. No per-weight assumptions."
+      },
+      "gaps": []
+    },
+    {
+      "id": "alex-holmes-city-centre",
+      "branch": "City Centre, Moharram Beik",
+      "address": "Carrefour, inside City Centre Mall, Moharram Beik, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://nearbygpt.app/moharram-beik/holmes",
+          "purpose": "Carrefour Mall April 2026 menu. Check recent changes before activation.",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.holmesburgers.com/",
+          "purpose": "Official brand menu supports the Too Basic product.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "officialWebsite": "https://www.holmesburgers.com/",
+        "menuItems": [
+          {
+            "id": "cheese-burger-single",
+            "schemaVersion": 2,
+            "name": "Cheese Burger Single",
+            "category": "Burgers",
+            "priceCents": 13200,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "chick-n-chick-single",
+            "schemaVersion": 2,
+            "name": "Chick N’ Chick Single",
+            "category": "Chicken",
+            "priceCents": 14000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "onion-rings",
+            "schemaVersion": 2,
+            "name": "Onion Rings",
+            "category": "Sides",
+            "priceCents": 3900,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "original-chips",
+            "schemaVersion": 2,
+            "name": "Original Chips",
+            "category": "Sides",
+            "priceCents": 4800,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "mozzarella-sticks",
+            "schemaVersion": 2,
+            "name": "Mozzarella Sticks",
+            "category": "Sides",
+            "priceCents": 6100,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "too-basic-single-combo",
+            "schemaVersion": 2,
+            "name": "Too Basic Single Combo",
+            "category": "Combos",
+            "priceCents": 16200,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          }
+        ],
+        "menuScope": "branch",
+        "menuSourceUrl": "https://nearbygpt.app/moharram-beik/holmes",
+        "menuVerifiedAt": "2026-12-14",
+        "menuFreshness": "Carrefour Mall April 2026 menu. Check recent changes before activation."
+      },
+      "gaps": []
+    },
+    {
+      "id": "alex-minouche-san-stefano",
+      "branch": "San Stefano Grand Plaza",
+      "address": "San Stefano Grand Plaza Mall, San Stefano, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://menu.picatotech.com/restaurants/pizza-minouche?lang=en",
+          "purpose": "September 2026 Kafr Abdo menu only. San Stefano stock and prices unconfirmed.",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://www.talabat.com/egypt/minouche",
+          "purpose": "Brand lists pizza. No size-specific prices confirmed.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "menuItems": [
+          {
+            "id": "negresco",
+            "schemaVersion": 2,
+            "name": "Negresco",
+            "category": "Pasta",
+            "priceCents": 21279,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "spaghetti-with-minced-meat",
+            "schemaVersion": 2,
+            "name": "Spaghetti with Minced Meat",
+            "category": "Pasta",
+            "priceCents": 12207,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          }
+        ],
+        "menuScope": "brand",
+        "menuSourceUrl": "https://menu.picatotech.com/restaurants/pizza-minouche?lang=en",
+        "menuVerifiedAt": "2026-12-14",
+        "menuFreshness": "September 2026 Kafr Abdo menu only. San Stefano stock and prices unconfirmed."
+      },
+      "gaps": []
+    },
+    {
+      "id": "alex-balbaa-sidi-beshr",
+      "branch": "Sidi Beshr",
+      "address": "154 Malak Hefny Street, Sidi Beshr Qibly, Alexandria, Egypt",
+      "sources": [
+        {
+          "url": "https://menuwy.com/en/eg/alexandria/balbaa",
+          "purpose": "Alexandria brand menu excludes 14% VAT. Hold for Sidi Beshr address review.",
+          "checkedAt": "2026-12-14"
+        },
+        {
+          "url": "https://skip.menu/at/20202-balbaa-restaurant-sidi-beshr",
+          "purpose": "Existing Sidi Beshr listing. Confirm address before change.",
+          "checkedAt": "2026-12-14"
+        }
+      ],
+      "changes": {
+        "menuItems": [
+          {
+            "id": "lamb-kebab-and-chops-375-g",
+            "schemaVersion": 2,
+            "name": "Lamb kebab and chops 375 g",
+            "category": "Grills",
+            "priceCents": 61900,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "lamb-kebab-and-chops-1-kg",
+            "schemaVersion": 2,
+            "name": "Lamb kebab and chops 1 kg",
+            "category": "Grills",
+            "priceCents": 165000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "veal-kebab-and-chops-375-g",
+            "schemaVersion": 2,
+            "name": "Veal kebab and chops 375 g",
+            "category": "Grills",
+            "priceCents": 58200,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          },
+          {
+            "id": "veal-kebab-and-chops-1-kg",
+            "schemaVersion": 2,
+            "name": "Veal kebab and chops 1 kg",
+            "category": "Grills",
+            "priceCents": 155000,
+            "currency": "EGP",
+            "variants": [],
+            "modifiers": [],
+            "reviewStatus": "approved"
+          }
+        ],
+        "menuScope": "brand",
+        "menuSourceUrl": "https://menuwy.com/en/eg/alexandria/balbaa",
+        "menuVerifiedAt": "2026-12-14",
+        "menuFreshness": "Alexandria brand menu excludes 14% VAT. Hold for Sidi Beshr address review."
+      },
+      "gaps": [
+        "Mohamed Abdel Salam St versus Malak Hefny Street. Keep on hold for correction."
+      ]
+    }
+  ]
+}
