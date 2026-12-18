@@ -1,3 +1,5 @@
+import { fingerprint } from './release-guard.mjs';
+import { validWidget, remoteOrigin } from '../../website/scripts/config.js';
 import { cp, lstat, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
@@ -12,13 +14,12 @@ const approvedWorkerOrigins = Object.freeze({
 });
 const productionOrigins = new Set([
   'https://dishcrave.online',
-  'https://www.dishcrave.online',
   'https://dishcrave-online.web.app',
   'https://dishcrave-online.firebaseapp.com',
 ]);
 const publicPages = new Set(['index.html', 'ar/index.html', 'privacy/index.html',
   'confirm/index.html', 'unsubscribe/index.html', 'robots.txt', 'sitemap.xml', 'styles/main.css']);
-const publicScripts = new Set(['app', 'config', 'confirm', 'i18n', 'locale-init',
+const publicScripts = new Set(['app', 'growth', 'config', 'confirm', 'i18n', 'locale-init',
   'privacy', 'token-page', 'turnstile', 'unsubscribe', 'waitlist-targets']);
 const publicDirectories = new Set(['ar', 'privacy', 'confirm', 'unsubscribe', 'styles',
   'scripts', 'assets', 'assets/food', 'assets/fonts']);
@@ -26,7 +27,7 @@ const publicDirectories = new Set(['ar', 'privacy', 'confirm', 'unsubscribe', 's
 export function isPublicWebsitePath(path) {
   if (path === '' || publicDirectories.has(path) || publicPages.has(path)) return true;
   if (path.startsWith('scripts/') && path.endsWith('.js')) return publicScripts.has(path.slice(8, -3));
-  if (/^assets\/(?:apple-touch-icon|favicon-32|dishcrave-logo|app-preview|explore-preview-(?:v1|hd-v4)|explore-current-v4(?:-717|-1206)?|og-image(?:-v3|-v4|-current-v4)?)\.(?:png|webp)$/.test(path)) return true;
+  if (/^assets\/(?:(?:apple-touch-icon|favicon-32|og-image-v5)\.png|dishcrave-logo\.(?:png|webp)|(?:explore|places|story)-v5\.webp)$/.test(path)) return true;
   if (/^assets\/food\/(?:burger|coffee|dessert|pasta|pizza|sushi)\.webp$/.test(path)) return true;
   return /^assets\/fonts\/(?:cairo-arabic-v31\.woff2|plus-jakarta-sans-latin-v12\.woff2|(?:cairo|plus-jakarta-sans)-OFL\.txt)$/.test(path);
 }
@@ -41,10 +42,10 @@ function httpsOrigin(value, label) {
 export function selectWaitlistTargets(mode, apiValue, siteKey, originValues) {
   if (!['staging', 'production'].includes(mode)) throw new Error('Choose staging or production.');
   const api = httpsOrigin(apiValue, 'Worker');
-  if (api.origin !== approvedWorkerOrigins[mode]) {
+  if (api.origin !== approvedWorkerOrigins[mode] || originValues.some(origin => remoteOrigin(origin) !== api.origin)) {
     throw new Error('Provide the approved Worker origin for this environment.');
   }
-  if (!/^[A-Za-z0-9_-]{20,128}$/.test(siteKey) || /^[123]x0{20}[A-Z]{2}$/.test(siteKey)) {
+  if (!validWidget(mode,siteKey)) {
     throw new Error('A real Turnstile public site key is required.');
   }
   const origins = [...new Set(originValues.map(value => httpsOrigin(value, 'website').origin))];
@@ -66,7 +67,7 @@ export async function copyPublicWebsite(websiteSource, destination) {
       const relative = source.slice(websiteSource.length).split(sep).filter(Boolean).join('/');
       if (!isPublicWebsitePath(relative)) return false;
       const entry = await lstat(source);
-      if (entry.isSymbolicLink() || (!entry.isFile() && !entry.isDirectory())) {
+      if (entry.isSymbolicLink() || (relative === '' || publicDirectories.has(relative) ? !entry.isDirectory() : !entry.isFile() || entry.nlink !== 1)) {
         throw new Error('Public website paths must be regular files or directories.');
       }
       return true;
@@ -81,11 +82,10 @@ export function workerHostingConfig(original, apiOrigin) {
     ...hosting.ignore,
     'admin/**',
   ])];
-  hosting.rewrites = (hosting.rewrites ?? []).filter(rule => {
-    const functionName = typeof rule.function === 'string' ? rule.function : rule.function?.functionId;
-    return rule.source !== '/api/waitlist/**' || functionName !== 'waitlistApi';
-  });
-  if (!hosting.rewrites.length) delete hosting.rewrites;
+  if (hosting.rewrites || hosting.redirects || hosting.predeploy || hosting.postdeploy ||
+      ![...Object.values(approvedWorkerOrigins),'http://127.0.0.1','http://127.0.0.1:8787'].includes(apiOrigin)) {
+    throw Error('Unexpected routing or Worker destination.');
+  }
 
   const csp = hosting.headers.find(entry => entry.source === '**')?.headers.find(
     header => header.key === 'Content-Security-Policy',
@@ -114,26 +114,19 @@ async function main() {
   const [mode, api, siteKey, ...origins] = process.argv.slice(2);
   const targets = selectWaitlistTargets(mode, api, siteKey, origins);
   const { apiOrigin } = Object.values(targets)[0];
-  const results = await Promise.all(Object.keys(targets).map(async origin => {
-    const response = await fetch(`${apiOrigin}/api/waitlist/health`, {
-      headers: { Origin: origin },
-      redirect: 'error',
-      signal: AbortSignal.timeout(10000),
-    });
-    const data = await response.json().catch(() => null);
-    if (data?.service !== 'dishcrave-waitlist' ||
-        !(response.status === 200 && data.ok === true || response.status === 503 && data.ok === false) ||
-        response.headers.get('access-control-allow-origin') !== origin) {
-      throw new Error(`Worker health and CORS did not validate for ${origin}.`);
-    }
-    return { origin, registrationReady: data.ok };
-  }));
   const root = fileURLToPath(new URL('../../', import.meta.url));
-  const original = JSON.parse(await readFile(join(root, 'firebase.json'), 'utf8'));
+  const original = JSON.parse(await readFile(join(root, 'tools/website/hosting-template.json'), 'utf8'));
   const rc = JSON.parse(await readFile(join(root, '.firebaserc'), 'utf8'));
   const sites = rc.targets?.[projectId]?.hosting?.website;
   if (sites?.length !== 1 || sites[0] !== siteId) throw new Error('Unexpected website Hosting target mapping.');
   const config = workerHostingConfig(original, apiOrigin);
+  if (mode === 'staging') config.hosting[0].headers[0].headers.push({key:'X-Robots-Tag',value:'noindex, nofollow'});
+  config.hosting[0].predeploy = ['node release-guard.mjs'];
+  const worker = JSON.parse((await readFile(join(root,'backend/waitlist-worker/wrangler.jsonc'),'utf8')).replace(/^\s*\/\/.*$/gm,'')).env[mode];
+  const allowed = worker.vars.WAITLIST_ALLOWED_ORIGINS.split(',');
+  if (worker.vars.WAITLIST_MODE !== mode || allowed.length !== origins.length ||
+      !allowed.every(value => Object.hasOwn(targets,value)) || !Object.hasOwn(targets,worker.vars.WAITLIST_SITE_URL) ||
+      !apiOrigin.startsWith('https://' + worker.name + '.')) throw Error('Hosting and Worker environment disagree.');
   const destination = await mkdtemp(join(tmpdir(), 'dishcrave-worker-hosting-'));
   const websiteSource = join(root, 'website');
   await copyPublicWebsite(websiteSource, join(destination, 'website'));
@@ -146,7 +139,14 @@ async function main() {
       targets: { [projectId]: { hosting: { website: sites } } },
     }, null, 2) + '\n'),
   ]);
-  console.log(JSON.stringify({ destination, mode, apiOrigin, results }, null, 2));
+  await cp(join(root,'tools/website/release-guard.mjs'),join(destination,'release-guard.mjs'));
+  const hashes = await fingerprint(destination);
+  for (const path of [...publicPages,...[...publicScripts].map(n=>'scripts/'+n+'.js'),
+      'assets/explore-v5.webp','assets/places-v5.webp','assets/story-v5.webp','assets/og-image-v5.png']) {
+    if (!hashes['website/'+path]) throw Error('Missing release file ' + path);
+  }
+  await writeFile(join(destination,'manifest.json'),JSON.stringify({mode,targets,hashes},null,2)+'\n');
+  console.log(JSON.stringify({destination,mode,apiOrigin,liveChecks:'required before upload'},null,2));
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

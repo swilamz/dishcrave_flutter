@@ -1,6 +1,11 @@
 // Opt-in website capture of the actual Flutter Explore screen. No Firebase,
 // authenticated session, device, synthetic widgets, or system status chrome.
 import 'dart:io';
+import 'dart:convert';
+
+import 'package:dishcrave_flutter/restaurant_profile_repository.dart';
+import 'package:dishcrave_flutter/restaurant_profile_screen.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:dishcrave_flutter/app_preferences.dart';
@@ -16,10 +21,36 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _Catalog extends Fake implements RestaurantProfileRepository {
+  @override
+  Stream<RestaurantProfileData?> restaurant(String id) {
+    final json = jsonDecode(
+      File('data/alexandria_restaurants.json').readAsStringSync(),
+    );
+    return Stream.value(
+      RestaurantProfileData.public(id, {
+        ...json['restaurants'].firstWhere((r) => r['id'] == id),
+        'verificationStatus': 'unclaimed',
+      }),
+    );
+  }
+
+  @override
+  Stream<List<RestaurantFeedback>> feedback(String id, int limit) =>
+      Stream.value([]);
+  @override
+  Stream<List<FoodPost>> mentions(String id, int limit) => Stream.value([]);
+  @override
+  Stream<List<FoodPost>> authoredPosts(String id, int limit) =>
+      Stream.value([]);
+}
+
 void main() {
-  testWidgets('capture current demo Explore app viewport', (tester) async {
-    final output = File('outputs/website-qa/v4/current-app-capture.png');
-    expect(output.existsSync(), isFalse, reason: 'Never replace a capture.');
+  testWidgets('capture current Explore, story and restaurant views', (
+    tester,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync('dishcrave-captures-');
+    debugPrint('Capture directory: ${folder.path}');
     final font = File('/System/Library/Fonts/SFNS.ttf');
     expect(font.existsSync(), isTrue, reason: 'Native system font required.');
     final bytes = ByteData.sublistView(font.readAsBytesSync());
@@ -85,18 +116,47 @@ void main() {
     expect(find.byType(ExploreScreen), findsOneWidget);
     expect(find.byKey(const ValueKey('grid-pizza')), findsOneWidget);
     expect(tester.takeException(), isNull);
-    final boundary =
-        capture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    await tester.runAsync(() async {
-      final image = await boundary.toImage(pixelRatio: 3);
-      try {
-        final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-        output.writeAsBytesSync(png.buffer.asUint8List());
-      } finally {
-        image.dispose();
-      }
-    });
-    expect(output.existsSync(), isTrue);
+    Future<void> save(String name) async {
+      final output = File('${folder.path}/$name.png');
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+      });
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final boundary =
+          capture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 3);
+        try {
+          final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+          output.writeAsBytesSync(png.buffer.asUint8List());
+        } finally {
+          image.dispose();
+        }
+      });
+      expect(output.existsSync(), isTrue);
+    }
+
+    await save('explore');
+    await tester.tap(find.byKey(const ValueKey('grid-pizza')));
+    await tester.pumpAndSettle();
+    await save('story');
+    Future<void> noop(RestaurantProfileData _) async {}
+    Navigator.of(tester.element(find.byType(Scaffold).last)).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RestaurantProfileScreen(
+          id: 'alex-delices-raml',
+          repository: _Catalog(),
+          onEdit: noop,
+          onDashboard: noop,
+          onManageMedia: noop,
+          onReview: noop,
+          onFollowers: noop,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await save('places');
     await tester.pumpWidget(const SizedBox.shrink());
     debugDefaultTargetPlatformOverride = null;
   });

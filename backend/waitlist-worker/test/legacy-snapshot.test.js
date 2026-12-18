@@ -13,7 +13,7 @@ const entry = (id, fields = {}) => ({
   createdAt: { seconds: created / 1000, nanoseconds: 0 }, updatedAt: created + 500,
   marketingConsent: true, ...fields,
 });
-const migrations = ['0001_waitlist.sql', '0002_outbox.sql'].map(name =>
+const migrations = ['0001_waitlist.sql', '0002_outbox.sql','0003_interests.sql'].map(name =>
   readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
 
 function isolated(t) {
@@ -98,4 +98,39 @@ test('repeat imports preserve newer unsubscriptions and partial application roll
   }, { db }), /destination duplicate/);
   const rows = db.prepare('SELECT id, status, unsubscribed_at FROM waitlist_subscribers').all().map(row => ({ ...row }));
   assert.deepEqual(rows, [{ id: 'stable', status: 'unsubscribed', unsubscribed_at: created + 700 }]);
+});
+
+test('migration 0003 preserves a populated v2 database, including opt-outs, active grants and mail leases', t => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec('PRAGMA foreign_keys = ON');
+  db.exec(migrations[0]);
+  db.exec(migrations[1]);
+  importLegacySnapshot({
+    entries: [
+      entry('pending',{consentAt:created,consentVersion:'legacy-v1'}),
+      entry('active',{status:'registered',confirmationStatus:'confirmed',confirmedAt:created + 50}),
+      entry('out',{status:'unsubscribed',unsubscribedAt:created + 100}),
+      entry('blocked',{status:'suppressed'}),
+    ],
+    confirmations: [{hash:hash('prior'),entryId:'pending',type:'consumer',createdAt:created,expiresAt:created+172800000}],
+    unsubscribes: [{hash:hash('stop'),entryId:'active',createdAt:created}],
+  },{db});
+  db.prepare(`
+    INSERT INTO waitlist_email_outbox(id,subscriber_id,type,locale,recipient_email,created_at,next_attempt_at,
+      status,lease_id,lease_until,attempts,payload_hash,uncertain_since)
+    VALUES('job','pending','consumer','ar','pending@example.test',?,?,'sending','lease',?,1,?,?)
+  `).run(created,created+3000,created+3000,hash('payload'),created);
+  db.exec("INSERT INTO waitlist_email_quota(id,day,month,day_attempts,month_attempts) VALUES(1,'2026-12-10','2026-12',5,50)");
+  const snapshot = () => ['subscribers','tokens','email_outbox','email_quota']
+    .map(table=>db.prepare('SELECT * FROM waitlist_'+table+' ORDER BY 1').all());
+  const [subscribers,tokens,jobs,quota] = snapshot();
+  db.exec(migrations[2]);
+  const [afterRows,afterTokens,afterJobs,afterQuota] = snapshot();
+  assert.deepEqual(afterRows,subscribers);
+  assert.deepEqual(afterQuota,quota);
+  assert.deepEqual(afterTokens.map(row=>({...row})),tokens.map(row=>({...row,preferences_hash:null,preferences_until:null})));
+  assert.deepEqual(afterJobs.map(row=>({...row})),jobs.map(row=>({...row,template_version:1})));
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  assert.equal(db.prepare('SELECT confirmed_consumers FROM waitlist_owner_overview').get().confirmed_consumers,1);
 });

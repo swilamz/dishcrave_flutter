@@ -58,6 +58,16 @@ const websiteField = optionalText(300).refine(value => {
   }
 });
 
+const campaign = z.enum(['direct','whatsapp','instagram','facebook','restaurant_community',
+  'startup_community','other']).default('direct');
+
+export const eventFields = z.strictObject({
+  event: z.enum(['landing','cta','consumer_start','business_start','language','preview',
+    'share_whatsapp','share_copy','share_native','error_validation','error_network',
+    'error_security','error_limit','error_service']),
+  locale, campaign,
+});
+
 const signupFields = {
   email: emailField,
   locale,
@@ -65,33 +75,34 @@ const signupFields = {
   marketingConsent: z.boolean().default(false),
   turnstileToken: turnstile,
   honeypot: optionalText(200),
-  source: optionalText(64),
-  // Internal release-test campaigns are reserved for trusted operator actions,
-  // never public registration or resend input.
-  campaign: optionalText(80).refine(value => !value || !/^internal_release_test_/i.test(value)),
+  source: z.enum(['website','website_hero','website_closing','website_business']).optional(),
+  campaign,
 };
 
-export const consumerFields = z.strictObject({
-  ...signupFields, firstName: optionalText(80), city: optionalText(80), platform: platform.optional(),
-});
-
-export const businessFields = z.strictObject({
-  ...signupFields,
-  restaurantName: cleanText(2, 140),
-  contactName: cleanText(2, 120),
-  city: cleanText(2, 80),
-  phone: phoneField,
-  role: z.enum(['owner','co_owner','general_manager','marketing_manager','operations_manager','authorized_rep']),
+const consumerDetails = {firstName: optionalText(80), city: optionalText(80), platform: platform.optional()};
+const businessDetails = {
+  contactName: cleanText(2, 120).optional(),
+  phone: phoneField.optional(),
+  role: z.enum(['owner','co_owner','general_manager','marketing_manager','operations_manager','authorized_rep']).optional(),
   branchCount: z.union([
     z.number().int().min(1).max(500),
     z.string().trim().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().int().min(1).max(500)),
   ]).optional().nullable(),
   websiteOrSocial: websiteField,
+};
+
+// Older public pages may still post optional fields during the staged rollout.
+export const consumerFields = z.strictObject({...signupFields, ...consumerDetails});
+export const businessFields = z.strictObject({
+  ...signupFields, ...businessDetails, restaurantName: cleanText(2, 140), city: cleanText(2, 80),
 });
 
 export const resendFields = z.strictObject({email: emailField, type: kind.default('consumer'), turnstileToken: turnstile});
 export const tokenFields = z.strictObject({token: tokenField});
 export const confirmationFields = z.strictObject({token: tokenField, marketingConsent: z.boolean().default(false)});
-export const profileFields = z.strictObject({
-  followUpToken: tokenField, firstName: optionalText(80), city: optionalText(80), platform: platform.optional(),
-});
+const hasDetails = data => Object.keys(data).some(k => k !== 'followUpToken' && data[k]);
+export const profileFields = z.strictObject({followUpToken: tokenField, ...consumerDetails}).refine(hasDetails);
+export const businessProfileFields = z.strictObject({
+  followUpToken: tokenField, ...businessDetails,
+  restaurantName: cleanText(2,140).optional(), city: cleanText(2,80).optional(),
+}).refine(hasDetails);

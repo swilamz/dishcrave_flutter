@@ -1,0 +1,36 @@
+name: Waitlist quality
+on:
+  pull_request:
+    paths: ['website/**', 'tools/website/**', 'backend/waitlist-worker/**', 'backend/src/waitlist/**', 'backend/src/media/verification_templates.js', 'firebase.json', '.firebaserc', '.github/workflows/waitlist.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  waitlist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      CHROME_BIN: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm --prefix backend/waitlist-worker ci
+      - run: npm --prefix backend/waitlist-worker audit --audit-level=high
+      - run: node tools/website/safety-check.mjs
+      - run: node tools/website/build-locales.mjs --check
+      - run: python3 tools/website/static-audit.py
+      - run: node --test tools/website/*.test.mjs
+      - run: npm --prefix backend/waitlist-worker test
+      - run: node tools/website/browser-qa.cjs
+      - run: bash tools/website/run-worker-browser-qa.sh
+      - name: Install QA tooling outside the app
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts playwright-core@1.66.0 axe-core@4.14.1
+          echo "NODE_PATH=$RUNNER_TEMP/qa/node_modules" >> "$GITHUB_ENV"
+      - run: node tools/website/accessibility-qa.cjs
+      - run: node tools/website/performance.cjs

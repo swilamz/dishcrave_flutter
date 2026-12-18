@@ -15,6 +15,12 @@ let localized = source.replace('<html lang="en" dir="ltr">','<html lang="ar" dir
   .replaceAll('href="/privacy/?lang=en"', 'href="/privacy/?lang=ar"')
   .replace(/(property="og:title"|name="twitter:title") content="[^"]*"/g,(_,key)=>`${key} content="${escape(ar.pageTitle)}"`)
   .replace(/(property="og:description"|name="twitter:description") content="[^"]*"/g,(_,key)=>`${key} content="${escape(ar.metaDesc)}"`)
+  .replace(/(property="og:image:alt"|name="twitter:image:alt") content="[^"]*"/g,(_,key)=>`${key} content="${escape(ar.socialAlt)}"`)
+  .replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/g,(_,start,raw,end)=>{
+    const schema = JSON.parse(raw);
+    if(schema['@type'] !== 'WebSite') throw Error('Review structured data localization');
+    return start + JSON.stringify({...schema,url:'https://dishcrave.online/ar/',inLanguage:'ar-EG',description:ar.metaDesc}).replaceAll('<','\\u003c') + end;
+  })
   .replace('id="lang-toggle" class="lang-btn" type="button" lang="ar"','id="lang-toggle" class="lang-btn" type="button" lang="en"');
 localized = localized.replace(/(<([a-z][\w-]*)\b[^>]*\bdata-i18n="([\w]+)"[^>]*>)([^<]*)(<\/\2>)/g,(whole,open,tag,key,body,close)=>{
   if(!(key in ar)) throw Error('Missing Arabic '+key);return open+escape(ar[key])+close;

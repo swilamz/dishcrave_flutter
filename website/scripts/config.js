@@ -1,8 +1,23 @@
-import { REMOTE_WAITLIST_TARGETS } from './waitlist-targets.js?v=cf1';
+import { REMOTE_WAITLIST_TARGETS } from './waitlist-targets.js?v=6';
 
 const loopback = new Set(['127.0.0.1', 'localhost', '[::1]']);
-const workerHost = /^[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/;
-const testSiteKey = /^[123]x0{20}[A-Z]{2}$/;
+// Public widget identifier, visible on the existing website. Rotate in lockstep with Hosting.
+export function validWidget(mode, siteKey) {
+  const production = '0x4AAAAAAGdRsKlDYmZklON7';
+  return mode === 'production' ? siteKey === production :
+    mode === 'staging' && /^0x4[A-Za-z0-9_-]{21}$/.test(siteKey) && siteKey !== production;
+}
+
+export function remoteOrigin(origin) {
+  if (['https://dishcrave.online', 'https://dishcrave-online.web.app',
+      'https://dishcrave-online.firebaseapp.com'].includes(origin)) {
+    return 'https://dishcrave-waitlist.abdoswilam79.workers.dev';
+  }
+  if (/^https:\/\/dishcrave-online--[a-z0-9-]+\.web\.app$/.test(origin)) {
+    return 'https://dishcrave-waitlist-staging.abdoswilam79.workers.dev';
+  }
+  return null;
+}
 
 // The loopback override is only used by the local preview and browser tests.
 // Remote builds may connect only to the Worker configured for that site origin.
@@ -18,7 +33,8 @@ export function resolveWaitlistTarget(location, localTarget) {
   if (local) {
     if (!loopback.has(api.hostname) || !['http:', 'https:'].includes(api.protocol)) return null;
   } else if (location.protocol !== 'https:' || api.protocol !== 'https:' || api.port ||
-    !workerHost.test(api.hostname) || testSiteKey.test(target.turnstileSiteKey)) return null;
+    api.origin !== remoteOrigin(location.origin) ||
+    !validWidget(location.hostname.includes('--') ? 'staging' : 'production', target.turnstileSiteKey)) return null;
   return { apiOrigin: api.origin, turnstileSiteKey: target.turnstileSiteKey };
 }
 

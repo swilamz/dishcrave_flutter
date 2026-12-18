@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
+import { TRANSLATIONS, EGYPT_CITIES, BUSINESS_ROLES } from '../../website/scripts/i18n.js';
 import { resolveWaitlistTarget } from '../../website/scripts/config.js';
 import { isPublicWebsitePath, workerHostingConfig, selectWaitlistTargets, copyPublicWebsite } from './prepare-worker-hosting.mjs';
 
@@ -12,7 +13,7 @@ function homepage(fetch) {
   const source = fs.readFileSync(new URL('../../website/scripts/app.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
   const context = vm.createContext({fetch, URLSearchParams, AbortController, setTimeout, clearTimeout,
     window:{location:{search:'?lang=en'}}, navigator:{language:'en'}, localStorage:{getItem:()=>null},
-    document:{addEventListener:()=>{},querySelectorAll:()=>[]}, getWaitlistTarget:()=>({apiOrigin:'http://127.0.0.1:8787'}), SITE_CONFIG:{requestTimeoutMs:50}, TRANSLATIONS:{en:{}}});
+    track:()=>{},campaign:"direct", document:{addEventListener:()=>{},querySelectorAll:()=>[]}, getWaitlistTarget:()=>({apiOrigin:'http://127.0.0.1:8787'}), SITE_CONFIG:{requestTimeoutMs:50}, TRANSLATIONS:{en:{}}});
   vm.runInContext(source+'\nthis.api={postJson,isValidEmail,checkWaitlistAvailability,getWaitlistState:()=>waitlistState};',context);
   return context.api;
 }
@@ -24,9 +25,13 @@ test('business does not acknowledge unrelated JSON', async () => {
   const api = homepage(async()=>Response.json({ok:true}));
   await assert.rejects(api.postJson('/api/waitlist/business',{}));
 });
-test('accepted registration preserves confirmation and optional follow-up contract',async()=>{
-  const api=homepage(async()=>Response.json({accepted:true,confirmationRequired:true,followUpToken:'a'.repeat(64)}));
-  assert.equal((await api.postJson('/api/waitlist/consumer',{})).accepted,true);
+test('registration and resend acknowledge only a neutral acceptance',async()=>{
+  const api=homepage(async()=>Response.json({accepted:true,confirmationRequired:true}));
+  for(const op of ['consumer','business','resend']){
+    assert.deepEqual(await api.postJson('/api/waitlist/'+op,{}),{accepted:true,confirmationRequired:true});
+  }
+  const client=fs.readFileSync(new URL('../../website/scripts/app.js',import.meta.url),'utf8');
+  assert.doesNotMatch(client,/alreadyJoined|emailStatus|followUpToken/);
 });
 test('rate limit, server failure and network failure remain errors',async()=>{
   for(const status of [429,503]) await assert.rejects(homepage(async()=>Response.json({error:'failed'},{status})).postJson('/api/waitlist/consumer',{}),e=>e.status===status);
@@ -55,9 +60,9 @@ test('requests target the configured Worker and keep sensitive credentials and r
   let sent;
   const api = homepage(async (url, options) => {
     sent = { url, options };
-    return Response.json({accepted:true,confirmationRequired:true,emailStatus:'delayed'});
+    return Response.json({accepted:true,confirmationRequired:true});
   });
-  assert.equal((await api.postJson('/api/waitlist/resend',{email:'fixture@example.test',type:'consumer'})).emailStatus,'delayed');
+  assert.equal((await api.postJson('/api/waitlist/resend',{email:'fixture@example.test',type:'consumer'})).confirmationRequired,true);
   assert.equal(sent.url,'http://127.0.0.1:8787/api/waitlist/resend');
   assert.equal(sent.options.credentials,'omit');
   assert.equal(sent.options.redirect,'error');
@@ -67,16 +72,18 @@ test('requests target the configured Worker and keep sensitive credentials and r
 test('the standalone Hosting artifact excludes private and legacy paths', () => {
   for (const path of ['', 'index.html', 'ar/index.html', 'privacy/index.html',
     'confirm/index.html', 'unsubscribe/index.html', 'assets/food/pizza.webp',
-    'assets/fonts/cairo-arabic-v31.woff2', 'scripts/turnstile.js']) {
+    'assets/fonts/cairo-arabic-v31.woff2', 'scripts/turnstile.js','scripts/growth.js','assets/explore-v5.webp','assets/places-v5.webp','assets/story-v5.webp']) {
     assert.equal(isPublicWebsitePath(path), true, path);
   }
   for (const path of ['.env.example', 'admin', 'admin/waitlist.html', 'README.md',
     'scripts/private-config.js', 'scripts/app.js.map', 'assets/subscribers.json',
-    'assets/backup/cover.png', 'assets/unapproved.png']) {
+    'assets/backup/cover.png', 'assets/unapproved.png','assets/explore-preview-v1.png','assets/og-image-v3.png']) {
     assert.equal(isPublicWebsitePath(path), false, path);
   }
-  const base = JSON.parse(fs.readFileSync(new URL('../../firebase.json', import.meta.url), 'utf8'));
-  const worker = 'https://fixture.worker.workers.dev';
+  const root = JSON.parse(fs.readFileSync(new URL('../../firebase.json', import.meta.url), 'utf8'));
+  assert(!root.hosting.some(target=>target.target==='website' || target.public==='website'));
+  const base = JSON.parse(fs.readFileSync(new URL('./hosting-template.json', import.meta.url), 'utf8'));
+  const worker = 'https://dishcrave-waitlist.abdoswilam79.workers.dev';
   const hosting = workerHostingConfig(base, worker).hosting[0];
   assert.equal(hosting.target, 'website');
   assert.ok(!hosting.rewrites?.some(rule => rule.source === '/api/waitlist/**'));
@@ -111,8 +118,8 @@ test('confirmation and unsubscribe links never mutate just by rendering',async()
     const element=id=>{
       if (id === 'token-consent' && page === 'unsubscribe') return null;
       if(!elements.has(id))elements.set(id,{
-        listeners:{}, classList:{toggle(){}}, parentElement:{}, textContent:'', hidden:false,
-        disabled:false, checked:false, addEventListener(type,callback){this.listeners[type]=callback},setAttribute(){},
+        listeners:{}, classList:{toggle(){},add(){},remove(){}},dataset:{},focus(){},reset(){},replaceChildren(){},querySelectorAll:()=>[],parentElement:{}, textContent:'', hidden:false,
+        disabled:false, checked:false, addEventListener(type,callback){this.listeners[type]=callback},setAttribute(){},removeAttribute(){},
       });
       return elements.get(id);
     };
@@ -122,19 +129,19 @@ test('confirmation and unsubscribe links never mutate just by rendering',async()
     const listeners = {};
     const window = {location:{href}, addEventListener(type, handler) { listeners[type] = handler; }};
     const hints = [];
-    const document={documentElement:{},getElementById:element,createElement:()=>({}),
+    const document={querySelectorAll:()=>[],querySelector:()=>null,documentElement:{},getElementById:element,createElement:()=>({}),
       head:{append(hint){hints.push(hint)}}};
     const ctx=vm.createContext({
       URLSearchParams,AbortController,setTimeout,clearTimeout,URL,navigator:{language:'en'},
       localStorage:{getItem:()=>null,setItem(){}},
       getWaitlistTarget:()=>({apiOrigin:'http://127.0.0.1:8787'}),
       history:{replaceState(_state,_title,url){scrubbed=String(url)}},
-      SITE_CONFIG:{requestTimeoutMs:50},window,document,
+      SITE_CONFIG:{requestTimeoutMs:50},window,document,TRANSLATIONS,EGYPT_CITIES,BUSINESS_ROLES,localizeSelect(){},initSharing(){},track(){},
       fetch:async(url,options)=>{
         calls.push({url,options});
         if (inactiveTitle) return Response.json({error:'token_unsubscribed'},{status:409});
         if (expiredTitle) return Response.json({error:'token_expired'},{status:410});
-        return Response.json({confirmed:true,unsubscribed:true});
+        return Response.json(page==='confirm'?{confirmed:true,type:'consumer',followUpToken:'c'.repeat(64)}:{unsubscribed:true});
       },
     });
     vm.runInContext(tokenPage+'\n'+source,ctx);
@@ -197,11 +204,15 @@ test('bilingual privacy notice preserves rights and links without naming infrast
 
 
 test('release generator rejects foreign and cross-environment Worker origins', () => {
-  const key = 'synthetic_public_site_key_for_test_only';
+  const key = '0x4AAAAAAGdRsKlDYmZklON7';
   const origins = ['https://dishcrave.online'];
   const production = 'https://dishcrave-waitlist.abdoswilam79.workers.dev';
   const staging = 'https://dishcrave-waitlist-staging.abdoswilam79.workers.dev';
   assert.equal(selectWaitlistTargets('production', production, key, origins)[origins[0]].apiOrigin, production);
+  for (const invalid of ['1x00000000000000000000AA', 'synthetic_public_site_key_for_test_only', key.slice(0,-1)+'8']) {
+    assert.throws(() => selectWaitlistTargets('production', production, invalid, origins));
+  }
+  assert.throws(() => selectWaitlistTargets('staging', staging, key, ['https://dishcrave-online--waitlist-staging-z8r58mi5.web.app']));
   assert.throws(() => selectWaitlistTargets('production', staging, key, origins));
   assert.throws(() => selectWaitlistTargets('production', 'https://untrusted.example.workers.dev', key, origins));
   assert.throws(() => selectWaitlistTargets('staging', production, key, ['https://dishcrave-online--test.web.app']));
@@ -223,4 +234,31 @@ test('allowlisted paths cannot smuggle private files into the Hosting artifact t
     assert.equal(fs.readFileSync(path.join(temp,'safe/index.html'),'utf8'),'safe fixture');
     assert.equal(fs.existsSync(path.join(temp,'safe/.env')),false);
   } finally {fs.rmSync(temp,{recursive:true,force:true});}
+});
+
+test('request timeout aborts the actual fetch and allows a fresh attempt', async () => {
+  let attempts = 0;
+  const client = homepage(async (_, {signal}) => {
+    attempts++;
+    if(attempts === 1) return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason)));
+    return Response.json({accepted:true,confirmationRequired:true});
+  });
+  await assert.rejects(client.postJson('/api/waitlist/consumer',{}),{name:'AbortError'});
+  assert.equal((await client.postJson('/api/waitlist/consumer',{})).accepted,true);
+  assert.equal(attempts,2);
+});
+
+test('consumer and restaurant optional details are never requested before confirmation', () => {
+  for (const filename of ['index.html', 'ar/index.html']) {
+    const source=fs.readFileSync(new URL('../../website/'+filename,import.meta.url),'utf8');
+    const form=source.match(/<form id="business-form"[^>]*>([\s\S]*?)<\/form>/)?.[1];
+    assert.ok(form);
+    assert.deepEqual([...form.matchAll(/<(?:input|select|textarea)\b[^>]*id="([^"]+)"[^>]*>/g)]
+      .map(match=>match[1]).filter(id=>id!=='biz-hp').sort(),['biz-city','biz-email','biz-name']);
+    assert.doesNotMatch(source,/id="hero-(?:first-name|city|platform|followup-form)"/);
+  }
+  const confirm=fs.readFileSync(new URL('../../website/confirm/index.html',import.meta.url),'utf8');
+  for (const id of ['hero-first-name','hero-city','hero-platform','biz-website','biz-role','biz-branches','biz-contact','biz-phone']){
+    assert(confirm.includes('id="'+id+'"'),id);
+  }
 });

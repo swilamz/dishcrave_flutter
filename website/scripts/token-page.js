@@ -1,4 +1,4 @@
-import { getWaitlistTarget, SITE_CONFIG } from './config.js?v=cf1';
+import { getWaitlistTarget, SITE_CONFIG } from './config.js?v=6';
 
 const localeKey = 'dishcrave.website.locale';
 
@@ -24,7 +24,7 @@ function readAndScrubToken(url) {
   return { token, containsToken };
 }
 
-export function setupTokenPage({ endpoint, successKey, copy }) {
+export function setupTokenPage({ endpoint, successKey, copy, afterConfirmation }) {
   const url = new URL(window.location.href);
   const requestedLocale = url.searchParams.get('lang');
   let { token } = readAndScrubToken(url);
@@ -37,6 +37,9 @@ export function setupTokenPage({ endpoint, successKey, copy }) {
       : navigator.language?.startsWith('ar') ? 'ar' : 'en';
   let state = token ? 'ready' : 'bad';
   let activeRequest;
+  let confirmation;
+  // The optional URL hint only selects recovery navigation. It never authorizes profile changes.
+  const businessLink = url.searchParams.get('type') === 'business';
   const action = document.getElementById('token-action');
   const consent = document.getElementById('token-consent');
   const language = document.getElementById('lang-btn');
@@ -52,11 +55,15 @@ export function setupTokenPage({ endpoint, successKey, copy }) {
     const canRequestAnother = successKey === 'confirmed' && ['bad', 'expired', 'inactive'].includes(state);
     home.textContent = canRequestAnother ? state === 'inactive' ? text.inactiveHome : text.requestLink : text.home;
     const homeUrl = locale === 'ar' ? '/ar/?lang=ar' : '/?lang=en';
-    home.href = canRequestAnother ? homeUrl + '#signup' : homeUrl;
+    home.href = canRequestAnother ? homeUrl + (businessLink ? '#business' : '#signup') : homeUrl;
     home.classList.toggle('btn-primary', canRequestAnother);
     home.classList.toggle('btn-secondary', !canRequestAnother);
+    document.title = text[state + 'Title'] + ' | Dishcrave';
     document.getElementById('title').textContent = text[state + 'Title'];
     document.getElementById('message').textContent = text[state + 'Msg'];
+    if (state === 'ready' && businessLink && text.businessMsg) {
+      document.getElementById('message').textContent = text.businessMsg;
+    }
     feedback?.setAttribute('data-state', state);
     action.hidden = !['ready', 'error', 'loading'].includes(state);
     action.disabled = state === 'loading';
@@ -67,6 +74,7 @@ export function setupTokenPage({ endpoint, successKey, copy }) {
       consent.disabled = action.disabled;
       document.getElementById('token-consent-copy').textContent = text.consent;
     }
+    afterConfirmation?.(confirmation, locale);
   }
 
   language.addEventListener('click', () => {
@@ -80,6 +88,7 @@ export function setupTokenPage({ endpoint, successKey, copy }) {
     if (!next.containsToken) return;
     activeRequest?.abort();
     activeRequest = null;
+    confirmation = undefined;
     token = next.token;
     if (consent) consent.checked = false;
     state = token ? 'ready' : 'bad';
@@ -112,7 +121,11 @@ export function setupTokenPage({ endpoint, successKey, copy }) {
       });
       const data = await response.json().catch(() => null);
       if (activeRequest !== controller) return;
-      if (response.ok && data?.[successKey] === true) state = 'ok';
+      if (response.ok && data?.[successKey] === true) {
+        state = 'ok';
+        token = null;
+        if (successKey === 'confirmed') confirmation = data;
+      }
       else if (response.status === 409 && data?.error === 'token_used') state = 'used';
       else if (response.status === 409 && data?.error === 'token_unsubscribed' && successKey === 'confirmed') state = 'inactive';
       else if (response.status === 410 && data?.error === 'token_expired' && successKey === 'confirmed') state = 'expired';

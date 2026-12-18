@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Dishcrave — Confirm Email</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
-  <link rel="stylesheet" href="/styles/main.css?v=5.5">
+  <link rel="stylesheet" href="/styles/main.css?v=6">
 </head>
 <body>
   <header class="site-header">
@@ -30,6 +30,77 @@
           <input id="token-consent" type="checkbox">
           <span id="token-consent-copy">Send me occasional Dishcrave launch updates.</span>
         </label>
+        <div id="post-confirm" hidden>
+          <section id="share-options" aria-labelledby="share-title" hidden>
+            <h2 id="share-title" data-i18n="shareTitle">Invite a friend to the table</h2>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="button" data-share="whatsapp" data-i18n="shareWhatsapp">Share on WhatsApp</button>
+              <button class="btn btn-secondary" type="button" data-share="copy" data-i18n="shareCopy">Copy link</button>
+              <button class="btn btn-secondary" type="button" data-share="native" data-i18n="shareNative" hidden>Share</button>
+            </div>
+            <p role="status" class="status-banner" data-share-status></p>
+          </section>
+          <details id="hero-followup" class="profile-followup" hidden>
+            <summary data-i18n="profileTitle">Add optional details</summary>
+            <p data-i18n="profileDesc">You’re already on the list. You have 15 minutes to save any details you’d like to share.</p>
+            <form id="hero-followup-form" method="post" novalidate>
+              <div class="form-stack" id="consumer-fields" hidden>
+                <div>
+                  <label class="field-label" for="hero-first-name" data-i18n="firstNameLabel">First name</label>
+                  <input id="hero-first-name" type="text" autocomplete="given-name" maxlength="80" data-i18n-placeholder="firstNamePlaceholder" placeholder="">
+                </div>
+                <div>
+                  <label class="field-label" for="hero-city" data-i18n="cityLabel">City or governorate</label>
+                  <select id="hero-city" autocomplete="address-level1"></select>
+                </div>
+                <div>
+                  <label class="field-label" for="hero-platform" data-i18n="platformLabel">Preferred platform</label>
+                  <select id="hero-platform">
+                    <option value="" data-i18n="platformSelectPlaceholder">Select platform (optional)</option>
+                    <option value="ios" data-i18n="platformIos">iOS</option>
+                    <option value="android" data-i18n="platformAndroid">Android</option>
+                    <option value="both" data-i18n="platformBoth">Both iOS &amp; Android</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-stack" id="business-fields" hidden>
+                <div>
+                  <label class="field-label" for="biz-name" data-i18n="bizNameLabel">Restaurant or business name</label>
+                  <input id="biz-name" type="text" maxlength="140" autocomplete="organization">
+                </div>
+                <div>
+                  <label class="field-label" for="biz-city" data-i18n="bizCityLabel">City or governorate</label>
+                  <input id="biz-city" type="text" maxlength="80" autocomplete="address-level1">
+                </div>
+                <div>
+                  <label class="field-label" for="biz-contact" data-i18n="bizContactLabel">Contact person name</label>
+                  <input id="biz-contact" type="text" maxlength="120" autocomplete="name" data-i18n-placeholder="bizContactPlaceholder" placeholder="">
+                </div>
+                <div>
+                  <label class="field-label" for="biz-phone" data-i18n="bizPhoneLabel">Phone number (optional, Egypt)</label>
+                  <input id="biz-phone" type="tel" dir="ltr" maxlength="32" autocomplete="tel" data-i18n-placeholder="bizPhonePlaceholder" placeholder="">
+                </div>
+                <div>
+                  <label class="field-label" for="biz-role" data-i18n="bizRoleLabel">Your role in the business</label>
+                  <select id="biz-role"></select>
+                </div>
+                <div>
+                  <label class="field-label" for="biz-branches" data-i18n="bizBranchesLabel">Number of branches (optional)</label>
+                  <input id="biz-branches" type="text" dir="ltr" maxlength="3" inputmode="numeric" placeholder="1">
+                </div>
+                <div>
+                  <label class="field-label" for="biz-website" data-i18n="bizWebsiteLabel">Website or official social link (optional)</label>
+                  <input id="biz-website" type="url" dir="ltr" autocomplete="url" maxlength="300" data-i18n-placeholder="bizWebsitePlaceholder" placeholder="">
+                </div>
+              </div>
+              <div class="form-actions">
+                <button id="hero-followup-save" class="btn btn-primary" type="submit" data-i18n="profileSave">Save details</button>
+                <button id="hero-followup-skip" class="btn btn-secondary" type="button" data-i18n="profileSkip">Skip</button>
+              </div>
+            </form>
+          </details>
+          <div role="status" id="profile-status" class="status-banner" tabindex="-1"></div>
+        </div>
         <div class="subpage-actions">
           <button id="token-action" class="btn btn-primary" type="button" hidden>Confirm email</button>
           <a id="home-link" class="btn btn-secondary" href="/">Return to Dishcrave</a>
@@ -38,6 +109,6 @@
     </div>
   </main>
 
-  <script type="module" src="/scripts/confirm.js?v=cf5"></script>
+  <script type="module" src="/scripts/confirm.js?v=6"></script>
 </body>
 </html>

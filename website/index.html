@@ -4,34 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf7ed">
-  <title>Dishcrave — Discover food worth going out for</title>
-  <meta name="description" content="Dishcrave is a food discovery and social platform to explore restaurants, discover dishes, and share real food experiences. Join the early-access waitlist.">
+  <title>Dishcrave | Where to eat and what to order in Egypt</title>
+  <meta name="description" content="Find restaurants in Egypt by the dishes people love. Read reviews of individual dishes, save places and share your experience. Join the free Dishcrave waitlist.">
   <link rel="canonical" href="https://dishcrave.online/">
   <link rel="alternate" hreflang="en" href="https://dishcrave.online/">
   <link rel="alternate" hreflang="ar-EG" href="https://dishcrave.online/ar/">
   <link rel="alternate" hreflang="x-default" href="https://dishcrave.online/">
-  <script src="/scripts/locale-init.js?v=4" defer></script>
+  <script src="/scripts/locale-init.js?v=6" defer></script>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Dishcrave">
-  <meta property="og:title" content="Dishcrave — Discover food worth going out for">
-  <meta property="og:description" content="Explore restaurants, discover standout dishes, and share real food experiences. Join the Dishcrave early-access waitlist.">
+  <meta property="og:title" content="Dishcrave | Where to eat and what to order in Egypt">
+  <meta property="og:description" content="Find restaurants in Egypt by the dishes people love. Read reviews of individual dishes, save places and share your experience. Join the free Dishcrave waitlist.">
   <meta property="og:url" content="https://dishcrave.online/">
-  <meta property="og:image" content="https://dishcrave.online/assets/og-image-current-v4.png">
+  <meta property="og:image" content="https://dishcrave.online/assets/og-image-v5.png">
+  <meta property="og:image:alt" content="Dishcrave logo and a preview of food discovery in the app">
+  <meta name="twitter:image:alt" content="Dishcrave logo and a preview of food discovery in the app">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="ar_EG">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Dishcrave — Discover food worth going out for">
-  <meta name="twitter:description" content="Explore restaurants, discover standout dishes, and share real food experiences.">
-  <meta name="twitter:image" content="https://dishcrave.online/assets/og-image-current-v4.png">
+  <meta name="twitter:title" content="Dishcrave | Where to eat and what to order in Egypt">
+  <meta name="twitter:description" content="Find restaurants in Egypt by the dishes people love. Read reviews of individual dishes, save places and share your experience. Join the free Dishcrave waitlist.">
+  <meta name="twitter:image" content="https://dishcrave.online/assets/og-image-v5.png">
 
   <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin-v12.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles/main.css?v=5.4">
+  <link rel="stylesheet" href="/styles/main.css?v=9">
 
   <script type="application/ld+json">
   {
@@ -39,10 +41,11 @@
     "@type": "WebSite",
     "name": "Dishcrave",
     "url": "https://dishcrave.online/",
-    "description": "Dishcrave is a food discovery and social platform for exploring restaurants, dishes, and real food stories."
+    "inLanguage": "en",
+    "description": "Find restaurants in Egypt by the dishes people love. Read reviews of individual dishes, save places and share your experience. Join the free Dishcrave waitlist."
   }
   </script>
-  <script type="module" src="/scripts/app.js?v=cf7"></script>
+  <script type="module" src="/scripts/app.js?v=7"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content" data-i18n="skipToContent">Skip to main content</a>
@@ -58,7 +61,7 @@
 
       <nav class="nav-links" aria-label="Primary navigation" data-i18n-label="navigationLabel">
         <a href="#how-it-works" data-i18n="navHowItWorks">How it works</a>
-        <a href="#business" data-i18n="navRestaurants">For Restaurants</a>
+        <a href="#business" data-i18n="navRestaurants">For restaurants</a>
         <a href="/privacy/?lang=en" data-privacy-link data-i18n="navPrivacy">Privacy</a>
       </nav>
 
@@ -74,31 +77,27 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <div class="hero-intro">
-            <span class="eyebrow" data-i18n="heroEyebrow">Early Access · Egypt</span>
-            <h1 id="hero-title" data-i18n="heroTitle">Discover food worth going out for.</h1>
-            <p class="hero-lead" data-i18n="heroLead">
-              Find restaurants and dishes you’ll love. Discover food stories and save places to try.
-            </p>
+            <span class="eyebrow" data-i18n="heroEyebrow">Starting in Alexandria, Egypt</span>
+            <h1 id="hero-title" data-i18n="heroTitle">Where to eat. What to order.</h1>
+            <p class="hero-lead" data-i18n="heroLead">Dishcrave is a food app where you can find local restaurants through dish reviews, save your favorites and share what you tried.</p>
           </div>
 
-          <div class="waitlist-card hero-signup" id="signup" aria-labelledby="signup-title">
+          <div class="waitlist-card hero-signup" id="signup" role="group" aria-labelledby="signup-title">
             <h2 id="signup-title" data-i18n="signupTitle">Get early access</h2>
-            <p class="signup-intro" data-i18n="signupIntro">Free to join. We’ll let you know when early access opens.</p>
+            <p class="signup-intro" data-i18n="signupIntro">Join for free. We’ll email you when early access opens.</p>
             <form id="hero-waitlist-form" data-waitlist-form method="post" novalidate>
               <label class="field-label" for="hero-email" data-i18n="emailLabel">Email address</label>
               <div class="inline-form-row">
                 <input
                   id="hero-email" aria-describedby="hero-status hero-notice"
                   name="email"
-                  type="email"
+                  type="email" dir="ltr"
                   autocomplete="email" inputmode="email" maxlength="254" autocapitalize="none" spellcheck="false"
                   required
                   placeholder="Enter your email"
                   data-i18n-placeholder="emailPlaceholder"
                 >
-                <button id="hero-submit" class="btn btn-primary" type="submit" aria-describedby="hero-notice" data-i18n="heroSubmit" disabled>
-                  Join the waitlist
-                </button>
+                <button id="hero-submit" class="btn btn-primary" type="submit" aria-describedby="hero-notice" data-i18n="heroSubmit" disabled>Join the waitlist</button>
               </div>
 
               <div id="hero-status" class="status-banner" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -109,54 +108,29 @@
 
               <div class="waitlist-challenge" data-turnstile hidden></div>
               <div class="form-help">
-                <a href="/privacy/?lang=en" data-privacy-link data-i18n="privacyLink">How we use your email</a>
-                <button type="submit" class="waitlist-resend" data-waitlist-resend data-i18n="resendConfirmation" disabled>Request a new link</button>
+                <a href="/privacy/?lang=en" data-privacy-link data-i18n="privacyLink">Email privacy</a>
+                <button type="submit" class="waitlist-resend" formnovalidate data-waitlist-resend data-i18n="resendConfirmation" disabled>Request a new link</button>
               </div>
             </form>
-            <div class="availability-panel" data-waitlist-unavailable hidden><p class="status-banner" data-waitlist-status data-i18n="waitlistUnavailable" role="status">The waitlist is taking a break. Please try again shortly.</p><button class="btn btn-secondary retry-btn" type="button" data-waitlist-retry data-i18n="retryAvailability" disabled>Check again</button></div>
+            <div class="availability-panel" data-waitlist-unavailable hidden><p class="status-banner" data-waitlist-status data-i18n="waitlistUnavailable" role="status">Signups are temporarily unavailable. Please try again shortly.</p><button class="btn btn-secondary retry-btn" type="button" data-waitlist-retry data-i18n="retryAvailability" disabled>Check again</button></div>
             <p class="form-hint" id="hero-notice" data-i18n="heroHint">Confirm by email. Unsubscribe anytime.</p>
             <noscript><p class="form-hint" data-i18n="enableJavaScript">Turn on JavaScript to join the waitlist.</p></noscript>
 
-            <div id="hero-followup" class="profile-followup" hidden>
-              <h3 data-i18n="profileTitle">Optional: help us tailor your invite</h3>
-              <p data-i18n="profileDesc">You can add these details now or skip this step.</p>
-              <form id="hero-followup-form" novalidate>
-                <div class="form-grid-2">
-                  <div>
-                    <label class="field-label" for="hero-first-name" data-i18n="firstNameLabel">First name</label>
-                    <input id="hero-first-name" type="text" autocomplete="given-name" maxlength="80" data-i18n-placeholder="firstNamePlaceholder" placeholder="e.g. Omar">
-                  </div>
-                  <div>
-                    <label class="field-label" for="hero-city" data-i18n="cityLabel">City or governorate</label>
-                    <select id="hero-city"></select>
-                  </div>
-                </div>
-                <div style="margin-top: 12px;">
-                  <label class="field-label" for="hero-platform" data-i18n="platformLabel">Preferred platform</label>
-                  <select id="hero-platform">
-                    <option value="" data-i18n="platformSelectPlaceholder">Select platform (optional)</option>
-                    <option value="ios" data-i18n="platformIos">iOS</option>
-                    <option value="android" data-i18n="platformAndroid">Android</option>
-                    <option value="both" data-i18n="platformBoth">Both iOS &amp; Android</option>
-                  </select>
-                </div>
-                <div class="form-actions">
-                  <button id="hero-followup-save" class="btn btn-primary" type="submit" data-i18n="profileSave">Save preferences</button>
-                  <button id="hero-followup-skip" class="btn btn-secondary" type="button" data-i18n="profileSkip">Skip</button>
-                </div>
-              </form>
-            </div>
           </div>
           <div class="hero-actions">
-            <a href="#how-it-works" class="btn btn-secondary"><span data-i18n="exploreCta">Explore the app</span><span class="direction-arrow" aria-hidden="true">→</span></a>
+            <a href="#how-it-works" class="btn btn-secondary"><span data-i18n="exploreCta">See how it works</span><span class="direction-arrow" aria-hidden="true">→</span></a>
           </div>
         </div>
 
         <figure class="hero-visual">
           <div class="preview-stage">
-            <div class="preview-label"><span class="preview-dot" aria-hidden="true"></span><span data-i18n="previewLabel">Inside Dishcrave</span></div>
+            <div class="preview-picker" role="group" aria-label="Choose an app screen" data-i18n-label="previewLabel">
+              <button type="button" data-preview="explore" aria-pressed="true" data-i18n="previewExplore">Explore</button>
+              <button type="button" data-preview="places" aria-pressed="false" data-i18n="previewPlaces">Places</button>
+              <button type="button" data-preview="story" aria-pressed="false" data-i18n="previewStory">Stories</button>
+            </div>
             <div class="phone-frame">
-              <svg class="phone-hardware" viewBox="0 0 71.85 150.01" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+              <svg class="phone-hardware" viewBox="-.7 -.2 73.25 150.41" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                   <linearGradient id="iphone-satin-rail" x1="0" y1="0" x2="1" y2=".08">
                     <stop offset="0" stop-color="#a7a9ad"/><stop offset=".035" stop-color="#d0d1d3"/><stop offset=".16" stop-color="#d7d8da"/><stop offset=".84" stop-color="#d7d8da"/><stop offset=".965" stop-color="#c0c2c5"/><stop offset="1" stop-color="#95989d"/>
@@ -180,10 +154,7 @@
                 <rect class="phone-control" x="71.46" y="89.85" width=".29" height="17.10" rx=".12" fill="#8d9095"/>
               </svg>
               <div class="phone-screen">
-                <picture>
-                  <source srcset="/assets/explore-current-v4-717.webp 717w, /assets/explore-current-v4-1206.webp 1206w" sizes="(max-width: 560px) 244px, 295px" type="image/webp">
-                  <img src="/assets/explore-current-v4.png" alt="Dishcrave Explore screen with search, food categories, Map tab and sample food photography" data-i18n-alt="previewAlt" width="1206" height="2622" fetchpriority="high" decoding="async">
-                </picture>
+                <img src="/assets/explore-v5.webp" alt="" data-i18n-alt="previewAlt" width="804" height="1748" decoding="async" fetchpriority="high">
                 <svg class="phone-status" viewBox="0 0 1206 2622" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
                   <text class="phone-time" x="212" y="118" font-size="54" font-weight="600" text-anchor="middle" fill="#111214">9:41</text>
                   <g class="phone-status-right" fill="#111214">
@@ -207,8 +178,11 @@
                 <span class="dynamic-island" aria-hidden="true"></span>
               </div>
             </div>
+            <p id="preview-error" class="preview-error" data-i18n="previewFailed" hidden>Couldn’t load this screen. Try again.</p>
           </div>
-          <figcaption class="visual-caption" data-i18n="previewCaption">Current app preview</figcaption>
+          <figcaption class="preview-announcement">
+            <span role="status" data-message-key="previewAlt"></span>
+          </figcaption>
         </figure>
       </div>
     </section>
@@ -216,43 +190,40 @@
     <section class="section section-soft" id="how-it-works">
       <div class="container">
         <div class="section-header" data-scroll-reveal>
-          <h2 data-i18n="featuresTitle">Your next favorite spot starts here.</h2>
-          <p data-i18n="featuresLead">
-            Ever saved a food video and forgotten where it was from? Discover dishes, find the restaurant behind them, and keep the places you want to try in one place.
-          </p>
+          <h2 data-i18n="featuresTitle">Find the dish behind the recommendation.</h2>
+          <p data-i18n="featuresLead">A restaurant rating can’t tell you which pizza to order. See what people tried, where they ate it and what they’d order again.</p>
         </div>
 
         <div class="feature-grid">
           <article class="feature-card" data-scroll-reveal>
             <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></span>
-            <h3 data-i18n="f1Title">Discover restaurants and individual dishes</h3>
-            <p data-i18n="f1Desc">Browse curated food categories, restaurant pages, and dish-level reviews to decide what to try next.</p>
+            <h3 data-i18n="f1Title">Look up a dish</h3>
+            <p data-i18n="f1Desc">Read reviews for the exact dish you’re thinking of ordering.</p>
           </article>
 
           <article class="feature-card" data-scroll-reveal>
             <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span>
-            <h3 data-i18n="f2Title">Real food stories from the community</h3>
-            <p data-i18n="f2Desc">Share photos, short videos, and honest impressions with friends and fellow food lovers across Egypt.</p>
+            <h3 data-i18n="f2Title">Share your take</h3>
+            <p data-i18n="f2Desc">Post a photo or video and tell friends what made the meal memorable.</p>
           </article>
 
           <article class="feature-card" data-scroll-reveal>
             <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg></span>
-            <h3 data-i18n="f3Title">Save inspiration for later</h3>
-            <p data-i18n="f3Desc">Bookmark dishes and places you want to visit so great recommendations are never lost.</p>
+            <h3 data-i18n="f3Title">Save your finds</h3>
+            <p data-i18n="f3Desc">Keep a list of places to try next time you go out.</p>
           </article>
 
           <article class="feature-card" data-scroll-reveal>
             <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2-6H5zM5 10v10h14V10M10 20v-6h4v6"/></svg></span>
-            <h3 data-i18n="f4Title">Official restaurant profiles</h3>
-            <p data-i18n="f4Desc">Follow verified restaurants for menu updates, signature dishes, and direct community engagement.</p>
+            <h3 data-i18n="f4Title">Follow restaurants</h3>
+            <p data-i18n="f4Desc">Check menus and see what’s new at verified restaurants.</p>
           </article>
         </div>
 
         <div class="food-intro">
-          <h3 data-i18n="foodTitle">Whatever you’re craving.</h3>
-          <p data-i18n="foodLead">Find inspiration for your next bite.</p>
+          <h3 data-i18n="foodTitle">What are you craving?</h3>
         </div>
-        <div class="food-strip" data-scroll-reveal aria-label="Food categories" data-i18n-label="foodCategoriesLabel">
+        <div class="food-strip" role="group" data-scroll-reveal aria-label="Food categories" data-i18n-label="foodCategoriesLabel">
           <div class="food-tile">
             <img src="/assets/food/pasta.webp" alt="Pasta dish" data-i18n-alt="altPasta" width="720" height="540" loading="lazy">
             <span data-i18n="catPasta">Pasta</span>
@@ -284,74 +255,38 @@
     <section class="business-section" id="business">
       <div class="container business-grid">
         <div class="business-copy">
-          <span class="eyebrow" data-i18n="bizEyebrow">Dishcrave for Restaurants</span>
-          <h2 data-scroll-reveal data-i18n="bizTitle">Bring your restaurant to the table before launch.</h2>
-          <p data-i18n="bizLead">
-            Register your interest to establish an official restaurant presence and connect with food-focused guests as Dishcrave rolls out.
-          </p>
+          <span class="eyebrow" data-i18n="bizEyebrow">Dishcrave for restaurants</span>
+          <h2 data-scroll-reveal data-i18n="bizTitle">Help diners find your signature dish.</h2>
+          <p data-i18n="bizLead">Join the restaurant waitlist to hear when you can set up your profile.</p>
 
           <ul class="benefit-list">
-            <li data-i18n="bizB1">Establish an official, verified restaurant profile.</li>
-            <li data-i18n="bizB2">Showcase your menu and individual signature dishes.</li>
-            <li data-i18n="bizB3">Connect with local diners discovering new places to eat.</li>
-            <li data-i18n="bizB4">Share restaurant stories, updates, and community highlights.</li>
+            <li data-i18n="bizB1">Show your menu and highlight your best dishes.</li>
+            <li data-i18n="bizB2">See what guests share about their visits.</li>
+            <li data-i18n="bizB3">Share your latest dishes with local diners.</li>
           </ul>
 
-          <div class="trust-note" data-i18n="bizTrustNote">
-            Submitting this form registers early interest only. It does not grant restaurant ownership, verified status, or management access. Official ownership verification takes place separately during onboarding.
-          </div>
+          <div class="trust-note" data-i18n="bizTrustNote">Joining the waitlist doesn’t create or verify a restaurant profile. Ownership checks happen separately.</div>
         </div>
 
         <div class="business-form-card">
-          <span class="form-kicker" data-i18n="businessKicker">For restaurant owners</span>
-          <h3 data-i18n="bizFormTitle">Restaurant &amp; Business Waitlist</h3>
-          <p data-i18n="bizFormDesc">Tell us about your restaurant. No ownership documents are needed right now.</p>
+          <h3 data-i18n="bizFormTitle">Restaurant waitlist</h3>
+          <p data-i18n="bizFormDesc">It’s free to join. You can add more details after confirming your email.</p>
 
-          <div class="availability-panel" data-waitlist-unavailable hidden><p class="status-banner" data-waitlist-status data-i18n="waitlistUnavailable" role="status">The waitlist is taking a break. Please try again shortly.</p><button class="btn btn-secondary retry-btn" type="button" data-waitlist-retry data-i18n="retryAvailability" disabled>Check again</button></div>
+          <div class="availability-panel" data-waitlist-unavailable hidden><p class="status-banner" data-waitlist-status data-i18n="waitlistUnavailable" role="status">Signups are temporarily unavailable. Please try again shortly.</p><button class="btn btn-secondary retry-btn" type="button" data-waitlist-retry data-i18n="retryAvailability" disabled>Check again</button></div>
           <form id="business-form" class="form-stack" data-waitlist-form method="post" novalidate>
             <div>
               <label class="field-label" for="biz-name" data-i18n="bizNameLabel">Restaurant or business name</label>
-              <input id="biz-name" type="text" required maxlength="140" data-i18n-placeholder="bizNamePlaceholder" placeholder="e.g. Bistro El Nile / مطعم النيل">
-            </div>
-
-            <div class="form-grid-2">
-              <div>
-                <label class="field-label" for="biz-contact" data-i18n="bizContactLabel">Contact person name</label>
-                <input id="biz-contact" type="text" required maxlength="120" autocomplete="name" data-i18n-placeholder="bizContactPlaceholder" placeholder="Your full name">
-              </div>
-              <div>
-                <label class="field-label" for="biz-email" data-i18n="bizEmailLabel">Business or contact email</label>
-                <input id="biz-email" type="email" required maxlength="254" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="biz-status" data-i18n-placeholder="bizEmailPlaceholder" placeholder="owner@restaurant.com">
-              </div>
-            </div>
-
-            <div class="form-grid-2">
-              <div>
-                <label class="field-label" for="biz-phone" data-i18n="bizPhoneLabel">Phone number (optional, Egypt)</label>
-                <input id="biz-phone" type="tel" maxlength="32" autocomplete="tel" data-i18n-placeholder="bizPhonePlaceholder" placeholder="+20 10 1234 5678">
-              </div>
-              <div>
-                <label class="field-label" for="biz-city" data-i18n="bizCityLabel">City / Governorate</label>
-                <select id="biz-city" required></select>
-              </div>
-            </div>
-
-            <div class="form-grid-2">
-              <div>
-                <label class="field-label" for="biz-role" data-i18n="bizRoleLabel">Your role in the business</label>
-                <select id="biz-role" required></select>
-              </div>
-              <div>
-                <label class="field-label" for="biz-branches" data-i18n="bizBranchesLabel">Number of branches (optional)</label>
-                <input id="biz-branches" type="number" min="1" max="500" inputmode="numeric" placeholder="1">
-              </div>
+              <input id="biz-name" aria-describedby="biz-status" type="text" autocomplete="organization" minlength="2" required maxlength="140" data-i18n-placeholder="bizNamePlaceholder" placeholder="e.g. Bistro El Nile / مطعم النيل">
             </div>
 
             <div>
-              <label class="field-label" for="biz-website" data-i18n="bizWebsiteLabel">Website or official social link (optional)</label>
-              <input id="biz-website" type="url" maxlength="300" data-i18n-placeholder="bizWebsitePlaceholder" placeholder="https://instagram.com/yourrestaurant">
+              <label class="field-label" for="biz-email" data-i18n="bizEmailLabel">Contact email</label>
+              <input id="biz-email" name="email" type="email" dir="ltr" required maxlength="254" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="biz-status" data-i18n-placeholder="bizEmailPlaceholder" placeholder="">
             </div>
-
+            <div>
+              <label class="field-label" for="biz-city" data-i18n="bizCityLabel">City or governorate</label>
+              <select id="biz-city" aria-describedby="biz-status" autocomplete="address-level1" required></select>
+            </div>
             <div class="hp-field" aria-hidden="true">
               <label for="biz-hp">Leave this field blank</label>
               <input id="biz-hp" name="website" type="text" tabindex="-1" autocomplete="off">
@@ -363,11 +298,9 @@
               <a href="/privacy/?lang=en" data-privacy-link data-i18n="footerPrivacy">Privacy notice</a>
             </p>
             <div class="waitlist-challenge" data-turnstile hidden></div>
-            <button id="biz-submit" class="btn btn-primary" type="submit" aria-describedby="biz-notice" data-i18n="bizSubmit" disabled>
-              Register business interest
-            </button>
+            <button id="biz-submit" class="btn btn-primary" type="submit" aria-describedby="biz-notice" data-i18n="bizSubmit" disabled>Join the restaurant waitlist</button>
             <div id="biz-status" class="status-banner" role="status" aria-live="polite" aria-atomic="true"></div>
-            <button type="submit" class="waitlist-resend" data-waitlist-resend data-i18n="resendConfirmation" disabled>Request a new link</button>
+            <button type="submit" class="waitlist-resend" formnovalidate data-waitlist-resend data-i18n="resendConfirmation" disabled>Request a new link</button>
           </form>
         </div>
       </div>
@@ -376,41 +309,36 @@
     <section class="section faq-section" id="faq" aria-labelledby="faq-title">
       <div class="container faq-grid">
         <div class="section-header" data-scroll-reveal>
-          <h2 id="faq-title" data-i18n="faqTitle">Before your first bite.</h2>
-          <p data-i18n="faqLead">A few things to know about early access.</p>
+          <h2 id="faq-title" data-i18n="faqTitle">About early access</h2>
         </div>
         <div class="faq-list">
-          <details><summary data-i18n="faq1Q">What is Dishcrave?</summary><p data-i18n="faq1A">A food discovery and social app for exploring restaurants, individual dishes and food experiences, and saving places to try later.</p></details>
-          <details><summary data-i18n="faq2Q">When and where will it launch?</summary><p data-i18n="faq2A">We are developing the app for Egypt, with Alexandria as our initial focus. A public launch date and broader availability have not been announced.</p></details>
-          <details><summary data-i18n="faq3Q">Is joining the waitlist free?</summary><p data-i18n="faq3A">Yes. Joining does not require an account, payment or commitment.</p></details>
-          <details><summary data-i18n="faq4Q">How will I hear about early access?</summary><p data-i18n="faq4A">When registration is available, join with your email and confirm it using the link we send. Early-access updates will follow when available. You can unsubscribe at any time.</p></details>
+          <details><summary data-i18n="faq1Q">What is Dishcrave?</summary><p data-i18n="faq1A">A food discovery app where people share what they ordered. You can look up reviews for a specific dish, find the restaurant and save it for later.</p></details>
+          <details><summary data-i18n="faq2Q">When and where will it launch?</summary><p data-i18n="faq2A">We’re starting in Alexandria, Egypt. We haven’t announced a launch date or other cities yet.</p></details>
+          <details><summary data-i18n="faq3Q">Is the waitlist free?</summary><p data-i18n="faq3A">Yes. You can join without paying or creating an account.</p></details>
+          <details><summary data-i18n="faq4Q">How will I hear about early access?</summary><p data-i18n="faq4A">Confirm your email to join. We’ll email you when early access opens. You can unsubscribe at any time.</p></details>
         </div>
       </div>
     </section>
     <section class="closing-cta" aria-labelledby="closing-title">
       <div class="container">
-        <h2 id="closing-title" data-scroll-reveal data-i18n="closingTitle">Be first at the table.</h2>
-        <p data-i18n="closingLead">
-          Join the Dishcrave waitlist to receive a confirmation email and early-access updates as we open in Egypt.
-        </p>
+        <h2 id="closing-title" data-scroll-reveal data-i18n="closingTitle">Ready for your next meal out?</h2>
+        <p data-i18n="closingLead">Join the free waitlist for early access to Dishcrave.</p>
 
         <div class="waitlist-card">
-          <div class="availability-panel" data-waitlist-unavailable hidden><p class="status-banner" data-waitlist-status data-i18n="waitlistUnavailable" role="status">The waitlist is taking a break. Please try again shortly.</p><button class="btn btn-secondary retry-btn" type="button" data-waitlist-retry data-i18n="retryAvailability" disabled>Check again</button></div>
+          <div class="availability-panel" data-waitlist-unavailable hidden><p class="status-banner" data-waitlist-status data-i18n="waitlistUnavailable" role="status">Signups are temporarily unavailable. Please try again shortly.</p><button class="btn btn-secondary retry-btn" type="button" data-waitlist-retry data-i18n="retryAvailability" disabled>Check again</button></div>
           <form id="closing-waitlist-form" data-waitlist-form method="post" novalidate>
             <label class="field-label" for="closing-email" data-i18n="emailLabel">Email address</label>
             <div class="inline-form-row">
               <input
                 id="closing-email" aria-describedby="closing-status"
                 name="email"
-                type="email"
+                type="email" dir="ltr"
                 autocomplete="email" inputmode="email" maxlength="254" autocapitalize="none" spellcheck="false"
                 required
                 placeholder="Enter your email"
                 data-i18n-placeholder="emailPlaceholder"
               >
-              <button id="closing-submit" class="btn btn-primary" type="submit" aria-describedby="closing-notice" data-i18n="heroSubmit" disabled>
-                Join the waitlist
-              </button>
+              <button id="closing-submit" class="btn btn-primary" type="submit" aria-describedby="closing-notice" data-i18n="heroSubmit" disabled>Join the waitlist</button>
             </div>
             <div id="closing-status" class="status-banner" role="status" aria-live="polite" aria-atomic="true"></div>
             <div class="hp-field" aria-hidden="true">
@@ -422,7 +350,7 @@
               <a href="/privacy/?lang=en" data-privacy-link data-i18n="footerPrivacy">Privacy notice</a>
             </p>
             <div class="waitlist-challenge" data-turnstile hidden></div>
-            <button type="submit" class="waitlist-resend" data-waitlist-resend data-i18n="resendConfirmation" disabled>Request a new link</button>
+            <button type="submit" class="waitlist-resend" formnovalidate data-waitlist-resend data-i18n="resendConfirmation" disabled>Request a new link</button>
           </form>
         </div>
       </div>
@@ -436,16 +364,20 @@
           <source srcset="/assets/dishcrave-logo.webp" type="image/webp">
           <img src="/assets/dishcrave-logo.png" alt="Dishcrave" width="132" height="38">
         </picture>
-        <div data-i18n="footerTagline">Food discovery &amp; community · dishcrave.online</div>
+        <div data-i18n="footerTagline">Made for food lovers in Egypt</div>
       </div>
 
       <div class="footer-links">
-        <a href="#signup" data-i18n="footerTop">Join the Waitlist</a>
-        <a href="#business" data-i18n="footerBusiness">For Restaurants</a>
+        <a href="#signup" data-i18n="footerTop">Join the waitlist</a>
+        <a href="#business" data-i18n="footerBusiness">For restaurants</a>
         <a href="/privacy/?lang=en" data-privacy-link data-i18n="footerPrivacy">Privacy notice</a>
       </div>
 
       <div data-i18n="footerCopy">© 2026 Dishcrave. All rights reserved.</div>
+    </div>
+    <div class="container footer-photo-credit">
+      <a href="https://commons.wikimedia.org/wiki/File:Interior_of_D%C3%A9lices_Patisserie_02.jpg" rel="noreferrer" target="_blank" data-i18n="photoCredit">Délices photo by Marsupium (cropped)</a>
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer" target="_blank" dir="ltr">CC BY 4.0</a>
     </div>
   </footer>
 </body>

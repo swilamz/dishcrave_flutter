@@ -7,7 +7,7 @@ const worker = 'http://127.0.0.1:8787';
 const host = '127.0.0.1';
 const port = 8788;
 const website = new URL('../../website/', import.meta.url);
-const config = JSON.parse(await readFile(new URL('../../firebase.json', import.meta.url)));
+const config = JSON.parse(await readFile(new URL('./hosting-template.json', import.meta.url)));
 const { headers: rules } = workerHostingConfig(config, worker).hosting[0];
 const headers = Object.fromEntries(rules.find(rule => rule.source === '**').headers
   .map(({ key, value }) => [key, value]));

@@ -17,7 +17,16 @@ async function seed(path,fields){const r=await fetch(docs+'/'+path,{method:'PATC
 async function post(route,body,status,expected){const r=await fetch(hosting+'/api/waitlist/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal(r.status,status,await r.clone().text());const j=await r.json();for(const [key,value] of Object.entries(expected))assert.equal(j[key],value);console.log('PASS',route,status,JSON.stringify(expected));}
 for(const c of collections)assert.equal((await read(docs+'/'+c)).documents?.length||0,0,c);
 const health=await fetch(hosting+'/api/waitlist/health');assert.equal(health.status,503,await health.clone().text());assert.deepEqual(await health.json(),{ok:false,service:'dishcrave-waitlist'});assert.match(health.headers.get('cache-control')||'',/no-store/);console.log('PASS actual Hosting rewrite health 503',mode);
-for(const lang of ['/?lang=en','/ar/?lang=ar']){const r=await fetch(hosting+lang);assert.equal(r.status,200);assert((await r.text()).includes('explore-current-v4'));console.log('PASS Hosting',lang,r.url);}
+for (const path of ['/?lang=en','/ar/?lang=ar']) {
+  const response = await fetch(hosting + path);
+  assert.equal(response.status, 200);
+  const preview = (await response.text()).match(/\/(assets\/explore-v\d+\.webp)/)?.[1];
+  assert(preview, 'The homepage includes a versioned Explore preview');
+  const image = await fetch(hosting + '/' + preview);
+  assert.equal(image.status, 200);
+  assert.match(image.headers.get('content-type') || '', /^image\/webp/);
+  console.log('PASS Hosting', path, 'and Explore image');
+}
 await post('consumer',{email:'fixture@example.test',locale:'en'},503,{error:'registration_unavailable'});
 await post('business',{email:'fixture@example.test',restaurantName:'Fixture only'},503,{error:'registration_unavailable'});
 for(const c of collections){assert.equal((await read(docs+'/'+c)).documents?.length||0,0,c);const publicRead=await fetch(docs+'/'+c);assert.equal(publicRead.status,403,c);}

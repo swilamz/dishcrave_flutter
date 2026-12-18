@@ -44,7 +44,7 @@
       "account_id": "70f8656c2ca5b6dbd3f5faeff47215bc",
       "workers_dev": true,
       "preview_urls": false,
-      "triggers": {"crons": ["*/5 * * * *"]},
+      "triggers": {"crons": ["* * * * *"]},
       "vars": {
         "WAITLIST_MODE": "staging",
         "WAITLIST_ADMISSIONS_ENABLED": "true",
@@ -55,6 +55,7 @@
         "WAITLIST_EMAIL_DAILY_LIMIT": "5",
         "WAITLIST_EMAIL_MONTHLY_LIMIT": "15",
         "WAITLIST_ADMISSION_LIMIT": "3",
+        "WAITLIST_RESEND_LIMIT": "1",
         "WAITLIST_CONSENT_VERSION": "2026-12-cloudflare-v1"
       },
       "d1_databases": [
@@ -78,7 +79,7 @@
       "account_id": "70f8656c2ca5b6dbd3f5faeff47215bc",
       "workers_dev": true,
       "preview_urls": false,
-      "triggers": {"crons": ["*/5 * * * *"]},
+      "triggers": {"crons": ["* * * * *"]},
       "vars": {
         "WAITLIST_MODE": "production",
         "WAITLIST_ADMISSIONS_ENABLED": "true",
@@ -88,6 +89,7 @@
         "WAITLIST_EMAIL_DAILY_LIMIT": "95",
         "WAITLIST_EMAIL_MONTHLY_LIMIT": "2985",
         "WAITLIST_ADMISSION_LIMIT": "70",
+        "WAITLIST_RESEND_LIMIT": "8",
         "WAITLIST_CONSENT_VERSION": "2026-12-cloudflare-v1"
       },
       "d1_databases": [

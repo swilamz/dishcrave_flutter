@@ -1,5 +1,7 @@
 # Dishcrave website and waitlist review
 
+This December 3 review documents the prior release. Use the [current operations guide](WAITLIST_CLOUDFLARE.md) for the next release.
+
 December 3, 2026 · Local release candidate
 
 [English preview](http://127.0.0.1:8788/?lang=en) · [Arabic preview](http://127.0.0.1:8788/ar/?lang=ar) · [Privacy preview](http://127.0.0.1:8788/privacy/?lang=en) · [Before-and-after gallery](http://127.0.0.1:8767/)

@@ -27,7 +27,7 @@ before(async () => {
     d1Databases: { DB: 'synthetic-email-test' },
   });
   db = await miniflare.getD1Database('DB');
-  for (const path of ['0001_waitlist.sql', '0002_outbox.sql']) {
+  for (const path of ['0001_waitlist.sql', '0002_outbox.sql','0003_interests.sql']) {
     const sql = await readFile(new URL(`../migrations/${path}`, import.meta.url), 'utf8');
     const statements = sql.split(';').map((statement) => statement.trim()).filter(Boolean);
     await db.batch(statements.map((statement) => db.prepare(statement)));
@@ -39,9 +39,12 @@ beforeEach(async () => {
   env = {
     DB: db,
     TOKEN_SIGNING_SECRET: SECRET,
-    WAITLIST_SITE_URL: 'https://dishcrave.example',
+    WAITLIST_MODE:'production',
+    WAITLIST_EMAIL_DAILY_LIMIT:'95',
+    WAITLIST_EMAIL_MONTHLY_LIMIT:'2985',
+    WAITLIST_SITE_URL: 'https://dishcrave.online',
     RESEND_API_KEY: 'fixture-only',
-    WAITLIST_EMAIL_FROM: 'Dishcrave <hello@dishcrave.example>',
+    WAITLIST_EMAIL_FROM: 'Dishcrave <hello@mail.dishcrave.online>',
   };
   await db.batch([
     db.prepare('DELETE FROM waitlist_email_outbox'),
@@ -108,7 +111,7 @@ test('provider acceptance stores only sanitized metadata and sends escaped bilin
     assert.match(data.html, /&lt;img onerror=forbidden&gt;/);
     assert.doesNotMatch(data.html, /<img onerror=forbidden>/);
     for (const [path, token] of [['confirm', confirmation], ['unsubscribe', unsubscribe]]) {
-      const link = `https://dishcrave.example/${path}/?lang=ar#token=${token}`;
+      const link = `https://dishcrave.online/${path}/?lang=ar#token=${token}`;
       assert.ok(data.html.includes(link));
       assert.ok(data.text.includes(link));
       assert.equal(new URL(link).searchParams.has('token'), false);
@@ -188,6 +191,7 @@ test('provider acceptance can be reconciled after D1 finalization fails', async 
     return reply({ id: 'same-provider-id' });
   };
   const simulatedUnavailable = {
+    batch: (...args) => db.batch(...args),
     prepare(sql) {
       if (sql.includes('SET status = ?, next_attempt_at = ?, last_error = ?')) {
         return { bind: () => ({ run: () => { throw new Error('fixture D1 outage'); } }) };
@@ -218,7 +222,16 @@ test('known HTTP quota rejections pause provider requests through the applicable
   assert.equal((await quota()).paused_until, NEXT_MONTH);
   assert.equal((await job(id)).last_error, 'monthly_quota_exceeded');
   now = NEXT_MONTH;
-  assert.equal((await run(() => assert.fail('Expired token must not send'))).cancelled, 1);
+  // The provider definitively rejected both previous attempts. On recovery,
+  // only send once the recipient has a fresh window to act on this link.
+  assert.equal((await run(async () => {
+    const row = await db.prepare("SELECT expires_at FROM waitlist_tokens WHERE purpose='confirm' AND job_id=?").bind(id).first();
+    assert.equal(row.expires_at, NEXT_MONTH + 48 * HOUR);
+    return reply({id:'accepted-after-quota'});
+  })).accepted, 1);
+  assert.equal((await job(id)).provider_id, 'accepted-after-quota');
+  assert.equal((await job(id)).attempts, 3);
+  assert.equal((await quota()).month_attempts, 1);
 });
 
 test('provider rate limit honors Retry-After and invalid recipient errors never store raw provider data', async () => {
@@ -332,7 +345,7 @@ test('outbox stops after five attempts, changed payload, or the ambiguous send w
   const changed = await seed('payload-change');
   await run(providerError);
   now += MINUTE;
-  await run(() => assert.fail('Changed payload must not be sent'), { WAITLIST_EMAIL_FROM: 'other@dishcrave.example' });
+  await run(() => assert.fail('Changed payload must not be sent'), { WAITLIST_EMAIL_LOGO_URL: 'https://dishcrave.online/other.png' });
   assert.equal((await job(changed.id)).last_error, 'delivery_payload_changed');
   const stale = await seed('idempotency-window');
   await run(providerError);
@@ -341,4 +354,51 @@ test('outbox stops after five attempts, changed payload, or the ambiguous send w
   assert.equal((await job(stale.id)).last_error, 'retry_window_closed');
   assert.equal((await job(stale.id)).attempts, 1);
   assert.ok(now < START + DAY);
+});
+
+test('unsent 48-hour jobs get a fresh window after a prolonged outage, including legacy queue entries', async () => {
+  const legacy = await seed('legacy');
+  const current = await seed('current',{type:'business',locale:'ar'});
+  await db.prepare("UPDATE waitlist_email_outbox SET template_version=2 WHERE id=?").bind(current.id).run();
+  now += 10*DAY;
+  const { cleanTemporaryRecords } = await import('../src/security.js');
+  await cleanTemporaryRecords(db,now);
+  const bodies = {};
+  const summary = await run(async (_,opts)=>{
+    const payload=JSON.parse(opts.body);
+    bodies[payload.to[0]]=payload.text;
+    return reply({id:'fixture'});
+  });
+  assert.equal(summary.accepted,2);
+  assert.ok(bodies[current.email].includes('lang=ar&type=business#token='+current.confirmation));
+  assert.ok(bodies[legacy.email].includes('lang=en#token='+legacy.confirmation));
+  for(const item of [legacy,current]){
+    const row=await db.prepare("SELECT t.expires_at,s.confirmation_expires_at FROM waitlist_tokens t JOIN waitlist_subscribers s ON s.id=t.subscriber_id WHERE t.job_id=? AND purpose='confirm'").bind(item.id).first();
+    assert.deepEqual(row,{expires_at:now+48*HOUR,confirmation_expires_at:now+48*HOUR});
+  }
+});
+
+test('ambiguous or suppressed delivery never revives a previously exposed link', async () => {
+  const stale = await seed('stale');
+  const denied = await seed('denied');
+  await db.prepare("UPDATE waitlist_email_outbox SET template_version=2").run();
+  now += 48*HOUR;
+  await db.prepare('UPDATE waitlist_email_outbox SET uncertain_since=?,attempts=1 WHERE id=?').bind(now-60_000,stale.id).run();
+  await db.prepare("UPDATE waitlist_subscribers SET status='suppressed' WHERE id=?").bind(denied.subscriber).run();
+  let calls=0;
+  const result = await run(async ()=>{calls++;return reply({id:'unexpected'});});
+  assert.equal(calls,0);
+  assert.equal(result.cancelled,2);
+  const latest=await db.prepare("SELECT max(expires_at) AS expiry FROM waitlist_tokens WHERE purpose='confirm'").first();
+  assert.equal(latest.expiry,now);
+});
+
+test('old dispatcher finishing after midnight cannot reset an already advanced email quota', async () => {
+  await seed('midnight');
+  await db.prepare("INSERT INTO waitlist_email_quota(id,day,month,day_attempts,month_attempts) VALUES(1,?,?,?,?)")
+    .bind('2026-11-19','2026-11',95,95).run();
+  let calls=0;
+  await run(async ()=>{calls++;return reply({id:'unexpected'});});
+  assert.equal(calls,0);
+  assert.equal((await quota()).day_attempts,95);
 });

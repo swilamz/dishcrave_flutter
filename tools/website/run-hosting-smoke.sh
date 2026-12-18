@@ -53,7 +53,9 @@ fi
 node --input-type=module - "$tmp" <<'JS'
 import fs from 'node:fs';
 import net from 'node:net';
-const tmp=process.argv[2],source=JSON.parse(fs.readFileSync('firebase.json')),hosting=source.hosting.find(h=>h.target==='website');
+const tmp=process.argv[2],source=JSON.parse(fs.readFileSync('firebase.json')),hosting=JSON.parse(fs.readFileSync('tools/website/hosting-template.json')).hosting[0];
+// Historical emulator fixtures only. Never used by the Hosting release.
+hosting.rewrites=[{source:'/api/waitlist/**',function:{functionId:'waitlistApi',region:'europe-west1'}}];
 delete hosting.target;hosting.site='demo-dishcrave';
 const emulators={ui:{enabled:false},singleProjectMode:true};
 const keys=['hosting','functions','firestore','hub','logging','eventarc','tasks'];const sockets=[];

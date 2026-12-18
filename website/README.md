@@ -18,10 +18,8 @@ The fixture browser suite is `node tools/website/browser-qa.cjs`. It uses loopba
 
 ## Release safety
 
-**Do not deploy the website from the root Firebase configuration.** It retains the obsolete Functions rewrite. Prepare the Hosting-only release with `tools/website/prepare-worker-hosting.mjs` as described in the operations guide. The generated artifact removes the obsolete rewrite, restricts CSP to needed origins, and allowlists public assets. It excludes admin pages, private documents and configuration files. Use its own isolated Firebase configuration and directory for a future owner-approved deployment. Never deploy the shared application Functions/rules/indexes as part of this website release.
+Build the isolated Hosting artifact with `tools/website/prepare-worker-hosting.mjs`. The generated project pins the API origin and public widget for its environment, applies a narrow CSP and allowlists release assets. Publish with the generated `release-guard.mjs` after approval. It selects the appropriate Hosting channel and requires a healthy Worker with the expected contract and CORS. The root Firebase configuration contains the separate verification portal. [Operations guide](../docs/WAITLIST_CLOUDFLARE.md)
 
-The December 3 website/security review and proposed changes are local only. See [review report](../docs/WAITLIST_SECURITY_UX_REVIEW.md). The prepared candidate and synthetic review screenshots are under `outputs/website-qa/security-ux/`. Keep audit logs, deployment metadata, local database files and secrets out of the Hosting artifact and any public preview.
+## App previews
 
-## Approved artwork
-
-The real Flutter Explore capture, both WebP variants, existing custom device frame and approved brand assets are retained. The capture shows bundled example content, not a live catalog or a physical-device photograph. The status overlay is decorative. Do not regenerate or replace these assets as part of routine privacy or copy edits. Asset provenance and historical visual evidence are in the archived guide.
+The Explore, food story and Places previews are genuine captures of the Flutter app using its demonstration data. Regenerate them locally with `flutter test --no-pub tools/website/capture_preview_test.dart`. The footer credits the Places cover photo. The public social card uses the Explore capture. Release assets are versioned separately from archived source assets.

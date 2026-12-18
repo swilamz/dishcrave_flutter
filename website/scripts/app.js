@@ -1,6 +1,17 @@
-import { getWaitlistTarget, SITE_CONFIG } from './config.js?v=cf1';
-import { BUSINESS_ROLES, EGYPT_CITIES, TRANSLATIONS } from './i18n.js?v=cf5';
-import { warmTurnstile, withTurnstile } from './turnstile.js?v=cf3';
+import { getWaitlistTarget, SITE_CONFIG } from './config.js?v=6';
+import { EGYPT_CITIES, TRANSLATIONS, localizeSelect } from './i18n.js?v=6';
+import { warmTurnstile, withTurnstile } from './turnstile.js?v=6';
+
+// A blocked analytics module must never disable the registration form.
+let campaign = 'direct';
+let track = () => {};
+function startGrowth() {
+  import('./growth.js?v=6').then(growth => {
+    campaign = growth.campaign;
+    track = growth.track;
+    track('landing');
+  }).catch(() => {});
+}
 
 const LOCALE_KEY = 'dishcrave.website.locale';
 let currentLocale = getInitialLocale();
@@ -30,19 +41,6 @@ function isValidEmail(email) {
   return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(local) && domain.includes('.') && domain.split('.').every(label => /^(?!-)[a-z0-9-]{1,63}(?<!-)$/i.test(label));
 }
 
-function isValidEgyptianPhone(phone) {
-  const raw = String(phone || '').trim();
-  if (!raw) return true;
-  const cleaned = raw.replace(/[\s\-().]/g, '');
-  let national = cleaned;
-  if (national.startsWith('+20')) national = national.slice(3);
-  else if (national.startsWith('0020')) national = national.slice(4);
-  else if (national.startsWith('20') && national.length >= 11) national = national.slice(2);
-  else if (national.startsWith('0')) national = national.slice(1);
-  else return false;
-  return /^1[0125]\d{8}$/.test(national) || /^(?:[23]\d{7,8}|[45689]\d{7})$/.test(national);
-}
-
 async function postJson(path, body) {
   const target = getWaitlistTarget();
   if (!target) throw Object.assign(new Error('Waitlist unavailable'), { code: 'registration_unavailable' });
@@ -63,12 +61,12 @@ async function postJson(path, body) {
     if (!res.ok) {
       const err = new Error('Waitlist request failed');
       err.status = res.status;
+      const seconds = Number(res.headers.get('Retry-After'));
+      if (Number.isFinite(seconds) && seconds > 0) err.retryAfter = Math.min(seconds, 86400);
       err.code = data?.error;
       throw err;
     }
-    const accepted = path === '/api/waitlist/consumer/profile'
-      ? data?.updated === true
-      : data?.accepted === true && data?.confirmationRequired === true;
+    const accepted = data?.accepted === true && data?.confirmationRequired === true;
     if (!accepted) throw new Error('Unrecognized waitlist response');
     return data;
   } finally {
@@ -90,6 +88,7 @@ function signupError(error, invalidInputKey) {
   if (error.code === 'challenge_expired') return 'challengeExpired';
   if (error.code === 'challenge_unavailable' || error.code === 'turnstile_unavailable') return 'challengeUnavailable';
   if (['turnstile_required', 'turnstile_invalid'].includes(error.code)) return 'challengeFailed';
+  if (error.code === 'daily_capacity') return 'errCapacity';
   if (error.status === 429) return 'errRateLimited';
   if (error.code === 'registration_unavailable') return 'waitlistUnavailable';
   if (error.status === 400) return invalidInputKey;
@@ -97,15 +96,11 @@ function signupError(error, invalidInputKey) {
   return error.name === 'AbortError' ? 'errTimeout' : 'errGeneric';
 }
 
-function acceptedMessage(result, defaultKey) {
-  return result.emailStatus === 'delayed' ? 'confirmationDelayed' : defaultKey;
-}
-
 function setSubmissionState(form, submitBtn, resendBtn, activeBtn) {
   if (activeBtn) form.setAttribute('aria-busy', 'true');
   else form.removeAttribute('aria-busy');
-  const email = form.querySelector('input[type=email]');
-  if (email) email.readOnly = Boolean(activeBtn);
+  for (const input of form.querySelectorAll('input')) input.readOnly = Boolean(activeBtn);
+  for (const select of form.querySelectorAll('select')) select.disabled = Boolean(activeBtn);
   for (const button of [submitBtn, resendBtn]) {
     button.disabled = Boolean(activeBtn);
     if (button === activeBtn) button.dataset.busy = 'true';
@@ -170,23 +165,6 @@ async function checkWaitlistAvailability() {
   }
 }
 
-function populateSelectOptions(selectEl, items, placeholderKey) {
-  if (!selectEl) return;
-  const prev = selectEl.value;
-  selectEl.replaceChildren();
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.textContent = t(placeholderKey);
-  selectEl.appendChild(placeholder);
-  for (const item of items) {
-    const opt = document.createElement('option');
-    opt.value = item.value;
-    opt.textContent = item[currentLocale] || item.en;
-    selectEl.appendChild(opt);
-  }
-  if (prev) selectEl.value = prev;
-}
-
 function applyTranslations() {
   document.documentElement.lang = currentLocale;
   document.documentElement.dir = currentLocale === 'ar' ? 'rtl' : 'ltr';
@@ -195,8 +173,8 @@ function applyTranslations() {
   if (metaDesc) metaDesc.setAttribute('content', t('metaDesc'));
 
   for (const el of document.querySelectorAll('[data-i18n]')) {
-    if (el.dataset.busy !== 'true') el.textContent = t(el.dataset.i18n);
-    else el.textContent = t('submitting');
+    const label = t(el.dataset.busy === 'true' ? 'submitting' : el.dataset.i18n);
+    if (el.textContent !== label) el.textContent = label;
   }
   for (const el of document.querySelectorAll('[data-message-key]')) {
     el.textContent = el.dataset.messageKey ? t(el.dataset.messageKey) : '';
@@ -217,254 +195,143 @@ function applyTranslations() {
   const languageButton = document.getElementById('lang-toggle');
   if (languageButton) languageButton.lang = currentLocale === 'ar' ? 'en' : 'ar';
 
-  populateSelectOptions(document.getElementById('hero-city'), EGYPT_CITIES, 'citySelectPlaceholder');
-  populateSelectOptions(document.getElementById('biz-city'), EGYPT_CITIES, 'bizCityPlaceholder');
-  populateSelectOptions(document.getElementById('biz-role'), BUSINESS_ROLES, 'bizRolePlaceholder');
+  localizeSelect(document.getElementById('biz-city'), EGYPT_CITIES, 'bizCityPlaceholder', currentLocale);
   renderWaitlistAvailability();
 }
 
-const pendingConsumerEmails = new Set();
-const acknowledgedConsumerEmails = new Map();
+// The two consumer forms share one in-flight guard, scoped to this page only.
+const inFlight = new Map();
+const lastAccepted = new Map();
+const cooldowns = new Map();
 
-function prepareSignupForm(form) {
-  if (waitlistTarget) form.addEventListener('focusin', warmTurnstile, { once: true });
+function errorCategory(message) {
+  if (message.startsWith('challenge')) return 'error_security';
+  if (['errNetwork', 'errTimeout'].includes(message)) return 'error_network';
+  if (['errRateLimited', 'errCapacity'].includes(message)) return 'error_limit';
+  if (['errInvalidEmail', 'errRequiredFields'].includes(message)) return 'error_validation';
+  return 'error_service';
 }
-let pendingProfileToken;
-function setupConsumerForm({ formId, emailId, honeypotId, submitId, statusId, followupId, source }) {
+
+function setupSignup(formId, prefix, type, source) {
   const form = document.getElementById(formId);
-  if (!form) return;
-  const emailInput = document.getElementById(emailId);
-  const honeypotInput = document.getElementById(honeypotId);
-  const submitBtn = document.getElementById(submitId);
+  const emailInput = document.getElementById(prefix + '-email');
+  const submitBtn = document.getElementById(prefix + '-submit');
   const resendBtn = form.querySelector('[data-waitlist-resend]');
-  const statusEl = document.getElementById(statusId);
-  const followupEl = followupId ? document.getElementById(followupId) : null;
-  let inFlight = false;
-  prepareSignupForm(form);
+  const status = document.getElementById(prefix + '-status');
+  const restaurant = document.getElementById('biz-name');
+  const city = document.getElementById('biz-city');
+  if (waitlistTarget) form.addEventListener('focusin', warmTurnstile, { once: true });
+  form.addEventListener('input', () => track(type + '_start'), { once: true });
+  form.addEventListener('input', () => {
+    if (form.hasAttribute('aria-busy')) return;
+    for (const control of form.querySelectorAll('[aria-invalid]')) control.removeAttribute('aria-invalid');
+    setBanner(status, '', '');
+  });
   setSubmissionState(form, submitBtn, resendBtn, null);
-  emailInput.addEventListener('blur', () => {
-    if (!inFlight && emailInput.value.trim() && !isValidEmail(emailInput.value)) {
-      emailInput.setAttribute('aria-invalid', 'true');
-      setBanner(statusEl, 'error', 'errInvalidEmail');
-    }
-  });
-  emailInput.addEventListener('input', () => {
-    if (emailInput.hasAttribute('aria-invalid')) setBanner(statusEl, '', '');
-    emailInput.removeAttribute('aria-invalid');
-  });
+
+  function invalid(control, key) {
+    setBanner(status, 'error', key);
+    control.setAttribute('aria-invalid', 'true');
+    control.focus();
+    track('error_validation');
+  }
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (!waitlistTarget || inFlight) return;
-
+    if (!waitlistTarget || form.hasAttribute('aria-busy')) return;
     const resend = event.submitter === resendBtn;
-    const activeBtn = resend ? resendBtn : submitBtn;
+    if (!resend) track('cta');
     const email = emailInput.value.trim();
-    const emailKey = email.toLowerCase();
-    if (!isValidEmail(email)) {
-      setBanner(statusEl, 'error', email ? 'errInvalidEmail' : 'errEmptyEmail');
-      emailInput.setAttribute('aria-invalid', 'true');
-      emailInput.focus();
-      return;
-    }
-    emailInput.removeAttribute('aria-invalid');
-    if (pendingConsumerEmails.has(emailKey)) return;
-    const acknowledgement = acknowledgedConsumerEmails.get(emailKey);
-    if (!resend && acknowledgement && Date.now() - acknowledgement.at < 60000) {
-      setBanner(statusEl, 'success', 'alreadyJoined');
-      return;
-    }
-    pendingConsumerEmails.add(emailKey);
-    if (followupEl && !resend) {
-      followupEl.hidden = true;
-      pendingProfileToken = null;
-      document.getElementById('hero-followup-form')?.reset();
-    }
-    inFlight = true;
-    setSubmissionState(form, submitBtn, resendBtn, activeBtn);
+    const business = !resend && type === 'business';
+    if (business && restaurant.value.trim().length < 2) return invalid(restaurant, 'errName');
+    if (!isValidEmail(email)) return invalid(emailInput, email ? 'errInvalidEmail' : 'errEmptyEmail');
+    if (business && !city.value) return invalid(city, 'errCity');
 
+    const route = resend ? 'resend' : type;
+    const key = type + ':' + email.toLowerCase();
+    if (inFlight.has(key)) {
+      inFlight.get(key).add(status);
+      return setBanner(status, 'pending', 'submitting');
+    }
+    const cooldown = cooldowns.get(route);
+    if (cooldown?.until > Date.now()) return setBanner(status, 'error', cooldown.message);
+    if (!resend && lastAccepted.get(key) > Date.now()) return setBanner(status, 'success', 'accepted');
+    inFlight.set(key, new Set());
+    setSubmissionState(form, submitBtn, resendBtn, resend ? resendBtn : submitBtn);
     try {
-      const result = await postProtected(form, resend ? 'waitlist_resend' : 'waitlist_consumer',
-        resend ? '/api/waitlist/resend' : '/api/waitlist/consumer', resend ? { email, type: 'consumer' } : {
-        email,
-        locale: currentLocale,
-        consent: true,
-        honeypot: honeypotInput?.value || '',
-        source,
-      }, statusEl);
-
-      const message = result.alreadyJoined ? 'alreadyJoined'
-        : acceptedMessage(result, resend ? 'resendSuccess' : 'consumerSuccess');
+      const payload = resend ? { email, type } : {
+        email, locale: currentLocale, consent: true, source, campaign,
+        honeypot: document.getElementById(prefix + '-hp').value,
+        ...(business ? {restaurantName: restaurant.value.trim(), city: city.value} : {}),
+      };
+      await postProtected(form, 'waitlist_' + route, '/api/waitlist/' + route, payload, status);
       if (!resend) {
-        const entry = { at: Date.now() };
-        acknowledgedConsumerEmails.set(emailKey, entry);
-        setTimeout(() => {
-          if (acknowledgedConsumerEmails.get(emailKey) === entry) acknowledgedConsumerEmails.delete(emailKey);
-        }, 60000);
-        if (honeypotInput) honeypotInput.value = '';
+        lastAccepted.set(key, Date.now() + 60000);
+        setTimeout(() => lastAccepted.delete(key), 60000);
       }
-      setBanner(statusEl, 'success', message);
-      if (!resend && followupEl && /^[a-f0-9]{64}$/.test(result?.followUpToken || '')) {
-        pendingProfileToken = result.followUpToken;
-        followupEl.hidden = false;
-      }
+      setBanner(status, 'success', resend ? 'resendSuccess' : 'accepted');
     } catch (error) {
-      setBanner(statusEl, 'error', signupError(error, 'errInvalidEmail'));
+      const message = signupError(error, business ? 'errRequiredFields' : 'errInvalidEmail');
+      if (error.retryAfter) cooldowns.set(route, { until: Date.now() + error.retryAfter * 1000, message });
+      setBanner(status, 'error', message);
+      track(errorCategory(message));
     } finally {
-      pendingConsumerEmails.delete(emailKey);
-      inFlight = false;
+      for (const waiting of inFlight.get(key)) {
+        if (waiting.dataset.messageKey === 'submitting' && waiting.closest('form')
+          .querySelector('input[type=email]').value.trim().toLowerCase() === email.toLowerCase()) {
+          setBanner(waiting, status.classList.contains('is-error') ? 'error' : 'success', status.dataset.messageKey);
+        }
+      }
+      inFlight.delete(key);
       setSubmissionState(form, submitBtn, resendBtn, null);
     }
   });
 }
 
-function setupFollowupForm() {
-  const container = document.getElementById('hero-followup');
-  const form = document.getElementById('hero-followup-form');
-  const skipBtn = document.getElementById('hero-followup-skip');
-  const statusEl = document.getElementById('hero-status');
-  if (!container || !form) return;
+function setupPreview() {
+  const labels = {explore:'previewAlt', places:'placesAlt', story:'storyAlt'};
+  const controls = document.querySelectorAll('[data-preview]');
+  const image = document.querySelector('.phone-screen img');
+  const announcement = document.querySelector('.preview-announcement [role="status"]');
+  const errorMessage = document.getElementById('preview-error');
+  let sequence = 0;
+  let fade;
 
-  let saving = false;
-  skipBtn?.addEventListener('click', () => {
-    if (saving) return;
-    pendingProfileToken = null;
-    container.hidden = true;
-    document.getElementById('hero-submit').focus();
-  });
+  function announce(key) {
+    announcement.dataset.messageKey = key;
+    announcement.textContent = t(key);
+  }
 
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (saving) return;
-    const token = pendingProfileToken;
-    if (!token) {
-      container.hidden = true;
-      return;
+  for (const control of controls) control.addEventListener('click', async () => {
+    const id = ++sequence;
+    const key = control.dataset.preview;
+    const asset = '/assets/' + key + '-v5.webp';
+    if (!errorMessage.hidden) {
+      errorMessage.hidden = true;
+      announce(image.dataset.i18nAlt);
     }
-    const saveBtn = document.getElementById('hero-followup-save');
-    saving = true;
-    saveBtn.disabled = true;
-    if (skipBtn) skipBtn.disabled = true;
+    if (image.getAttribute('src') === asset && image.naturalWidth) return;
+    track('preview');
+    const next = new Image();
+    next.src = asset;
     try {
-      const payload = {
-        followUpToken: token,
-        firstName: document.getElementById('hero-first-name').value.trim(),
-        city: document.getElementById('hero-city').value,
-      };
-      const platform = document.getElementById('hero-platform').value;
-      if (platform) payload.platform = platform;
-      await postJson('/api/waitlist/consumer/profile', payload);
-      if (pendingProfileToken !== token) return;
-      pendingProfileToken = null;
-      container.hidden = true;
-      setBanner(statusEl, 'success', 'consumerSuccess');
-      document.getElementById('hero-submit').focus();
+      await next.decode();
+      if (id !== sequence) return;
+      image.src = asset;
+      image.dataset.i18nAlt = labels[key];
+      image.alt = t(labels[key]);
+      announce(labels[key]);
+      for (const button of controls) button.setAttribute('aria-pressed', String(button === control));
+      fade?.cancel();
+      const {top, bottom} = image.getBoundingClientRect();
+      if (!document.hidden && bottom > 0 && top < innerHeight &&
+          matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        fade = image.animate?.([{opacity:.78}, {opacity:1}], {duration:200, easing:'ease-out'});
+      }
     } catch {
-      if (pendingProfileToken === token) setBanner(statusEl, 'error', 'profileError');
-    } finally {
-      saving = false;
-      saveBtn.disabled = false;
-      if (skipBtn) skipBtn.disabled = false;
-    }
-  });
-}
-
-function setupBusinessForm() {
-  const form = document.getElementById('business-form');
-  if (!form) return;
-  const submitBtn = document.getElementById('biz-submit');
-  const resendBtn = form.querySelector('[data-waitlist-resend]');
-  const statusEl = document.getElementById('biz-status');
-  const emailInput = document.getElementById('biz-email');
-  let inFlight = false;
-  prepareSignupForm(form);
-  setSubmissionState(form, submitBtn, resendBtn, null);
-  emailInput.addEventListener('blur', () => {
-    if (!inFlight && emailInput.value.trim() && !isValidEmail(emailInput.value)) {
-      emailInput.setAttribute('aria-invalid', 'true');
-      setBanner(statusEl, 'error', 'errInvalidEmail');
-    }
-  });
-  emailInput.addEventListener('input', () => {
-    if (emailInput.hasAttribute('aria-invalid')) setBanner(statusEl, '', '');
-    emailInput.removeAttribute('aria-invalid');
-  });
-
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (!waitlistTarget || inFlight) return;
-
-    const resend = event.submitter === resendBtn;
-    const activeBtn = resend ? resendBtn : submitBtn;
-    const restaurantName = document.getElementById('biz-name').value.trim();
-    const contactName = document.getElementById('biz-contact').value.trim();
-    const email = emailInput.value.trim();
-    const phone = document.getElementById('biz-phone').value.trim();
-    const city = document.getElementById('biz-city').value;
-    const role = document.getElementById('biz-role').value;
-    const branchRaw = document.getElementById('biz-branches').value.trim();
-    const websiteOrSocial = document.getElementById('biz-website').value.trim();
-    const honeypot = document.getElementById('biz-hp').value;
-
-    if (!isValidEmail(email)) {
-      setBanner(statusEl, 'error', email ? 'errInvalidEmail' : 'errEmptyEmail');
-      emailInput.setAttribute('aria-invalid', 'true');
-      emailInput.focus();
-      return;
-    }
-    emailInput.removeAttribute('aria-invalid');
-    const missingField = !resend && [
-      [restaurantName, 'biz-name'], [contactName, 'biz-contact'], [city, 'biz-city'], [role, 'biz-role'],
-    ].find(([value]) => !value);
-    if (missingField) {
-      setBanner(statusEl, 'error', 'errRequiredFields');
-      document.getElementById(missingField[1]).focus();
-      return;
-    }
-    if (!resend && branchRaw && (!/^\d+$/.test(branchRaw) || Number(branchRaw) < 1 || Number(branchRaw) > 500)) {
-      setBanner(statusEl, 'error', 'errRequiredFields');
-      document.getElementById('biz-branches').focus();
-      return;
-    }
-    if (!resend && !isValidEgyptianPhone(phone)) {
-      setBanner(statusEl, 'error', 'errInvalidPhone');
-      document.getElementById('biz-phone').focus();
-      return;
-    }
-
-    inFlight = true;
-    setSubmissionState(form, submitBtn, resendBtn, activeBtn);
-
-    try {
-      const payload = {
-        restaurantName,
-        contactName,
-        email,
-        phone,
-        city,
-        role,
-        websiteOrSocial,
-        locale: currentLocale,
-        consent: true,
-        honeypot,
-        source: 'website_business',
-      };
-      if (branchRaw) payload.branchCount = Number(branchRaw);
-
-      const result = await postProtected(form, resend ? 'waitlist_resend' : 'waitlist_business',
-        resend ? '/api/waitlist/resend' : '/api/waitlist/business',
-        resend ? { email, type: 'business' } : payload, statusEl);
-      if (result.alreadyJoined) {
-        setBanner(statusEl, 'success', 'alreadyJoined');
-        return;
-      }
-      if (!resend && emailInput.value.trim() === email) form.reset();
-      setBanner(statusEl, 'success', acceptedMessage(result, resend ? 'resendSuccess' : 'businessSuccess'));
-    } catch (error) {
-      setBanner(statusEl, 'error', signupError(error, resend ? 'errInvalidEmail' : 'errRequiredFields'));
-    } finally {
-      inFlight = false;
-      setSubmissionState(form, submitBtn, resendBtn, null);
+      if (id !== sequence) return;
+      errorMessage.hidden = false;
+      announce('previewFailed');
     }
   });
 }
@@ -479,8 +346,8 @@ function setupPageMotion() {
   let phoneVisible = false;
   let previewReady = false;
 
-  function updateFloat() {
-    frame?.classList.toggle('is-floating-visible', phoneVisible && !document.hidden);
+  function updateVisibility() {
+    document.documentElement.classList.toggle('motion-paused', document.hidden);
   }
 
   function startPhoneMotion() {
@@ -488,11 +355,10 @@ function setupPageMotion() {
   }
 
   function finishPhoneMotion(event) {
-    if (event.animationName !== 'phone-float') return;
+    if (event.animationName !== 'phone-arrive') return;
     observer.unobserve(frame);
-    frame.classList.remove('is-entering', 'is-floating-visible');
+    frame.classList.remove('is-entering', 'motion-paused');
     frame.removeEventListener('animationend', finishPhoneMotion);
-    document.removeEventListener('visibilitychange', updateFloat);
   }
 
   const observer = new IntersectionObserver(entries => {
@@ -500,12 +366,18 @@ function setupPageMotion() {
       const visible = intersectionRatio >= threshold;
       if (target === frame) {
         phoneVisible = visible;
-        updateFloat();
+        frame.classList.toggle('motion-paused', !visible);
         startPhoneMotion();
       } else if (visible) {
-        observer.unobserve(target);
+        target.classList.remove('motion-paused');
+        if (target.classList.contains('is-revealing')) continue;
         target.classList.add('is-revealing');
-        target.addEventListener('animationend', () => target.classList.remove('is-revealing'), { once: true });
+        target.addEventListener('animationend', () => {
+          observer.unobserve(target);
+          target.classList.remove('is-revealing', 'motion-paused');
+        }, { once: true });
+      } else if (target.classList.contains('is-revealing')) {
+        target.classList.add('motion-paused');
       }
     }
   }, { threshold });
@@ -513,21 +385,24 @@ function setupPageMotion() {
   sections.forEach(section => observer.observe(section));
   if (frame) {
     const screenshot = frame.querySelector('.phone-screen img');
-    screenshot?.decode().then(() => {
+    screenshot?.decode?.().then(() => {
       previewReady = true;
       startPhoneMotion();
     }).catch(() => { /* The preview stays static if the image is unavailable. */ });
     observer.observe(frame);
     frame.addEventListener('animationend', finishPhoneMotion);
-    document.addEventListener('visibilitychange', updateFloat);
+    document.addEventListener('visibilitychange', updateVisibility);
+    updateVisibility();
   }
-  preference.addEventListener('change', () => {
+  preference.addEventListener?.('change', () => {
     observer.disconnect();
     phoneVisible = false;
-    frame?.classList.remove('is-entering', 'is-floating-visible');
+    frame?.classList.remove('is-entering', 'motion-paused');
     frame?.removeEventListener('animationend', finishPhoneMotion);
-    document.removeEventListener('visibilitychange', updateFloat);
-    sections.forEach(section => section.classList.remove('is-revealing'));
+
+    document.removeEventListener('visibilitychange', updateVisibility);
+    document.documentElement.classList.remove('motion-paused');
+    sections.forEach(section => section.classList.remove('is-revealing', 'motion-paused'));
   }, { once: true });
 }
 
@@ -541,32 +416,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const url = new URL(window.location.href);
     url.searchParams.set('lang', currentLocale);
     url.pathname = currentLocale === 'ar' ? '/ar/' : '/';
-    history.replaceState(null, '', url);
+    try { history.replaceState(null, '', url); } catch { /* Keep typed data in restricted browsers. */ }
     applyTranslations();
+    track('language');
   });
 
-  setupConsumerForm({
-    formId: 'hero-waitlist-form',
-    emailId: 'hero-email',
-    honeypotId: 'hero-hp',
-    submitId: 'hero-submit',
-    statusId: 'hero-status',
-    followupId: 'hero-followup',
-    source: 'website_hero',
+  startGrowth();
+  document.querySelectorAll('a[href="#signup"]').forEach(link => {
+    link.addEventListener('click', () => track('cta'));
   });
-
-  setupConsumerForm({
-    formId: 'closing-waitlist-form',
-    emailId: 'closing-email',
-    honeypotId: 'closing-hp',
-    submitId: 'closing-submit',
-    statusId: 'closing-status',
-    followupId: null,
-    source: 'website_closing',
-  });
-
-  setupFollowupForm();
-  setupBusinessForm();
+  setupSignup('hero-waitlist-form', 'hero', 'consumer', 'website_hero');
+  setupSignup('closing-waitlist-form', 'closing', 'consumer', 'website_closing');
+  setupSignup('business-form', 'biz', 'business', 'website_business');
+  setupPreview();
   setupPageMotion();
   for (const retry of document.querySelectorAll('[data-waitlist-retry]')) {
     retry.addEventListener('click', () => void checkWaitlistAvailability());
