@@ -281,17 +281,20 @@ class _ItemFormState extends State<_ItemForm> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
                 priceField(
                   rows[i].price,
                   key: ValueKey('${addOn ? 'modifier' : 'variant'}-price-$i'),
                 ),
-                if (addOn)
+                if (addOn) ...[
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: rows[i].appliesTo,
                     maxLength: 200,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(labelText: l.scanAppliesTo),
                   ),
+                ],
               ],
             ),
           ),
@@ -323,6 +326,7 @@ class _ItemFormState extends State<_ItemForm> {
     final l = AppLocalizations.of(context);
     return AlertDialog(
       scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       title: Text(widget.item == null ? l.ui1 : l.ui29),
       content: SizedBox(
         width: 460,

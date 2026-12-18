@@ -1,7 +1,10 @@
+import 'review_stars.dart';
+
 import 'dart:math' show Random;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'inline_loading.dart';
 import 'package:intl/intl.dart';
 
 import 'business_menu_widgets.dart';
@@ -99,7 +102,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
-            return const LinearProgressIndicator();
+            return const InlineLoading();
           }
           final statsData = snapshot.data?.data();
           final store = SocialScope.maybeOf(context);
@@ -121,7 +124,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
             future: customerSummary,
             builder: (context, summary) {
               if (summary.connectionState == ConnectionState.waiting) {
-                return const LinearProgressIndicator();
+                return const InlineLoading();
               }
               if (summary.hasError) {
                 return TextButton(
@@ -174,29 +177,39 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
           if (item == null) return Center(child: Text(l.itemUnavailable));
           final provenance = r.menuProvenanceFor(widget.itemId);
           return ListView(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              MediaQuery.paddingOf(context).bottom.clamp(16.0, double.infinity),
+            ),
             children: [
-              Text(r.name, style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                l.localeName.startsWith('ar') && r.arabicName.isNotEmpty
+                    ? r.arabicName
+                    : r.name,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               BusinessMenuRow(item),
               RestaurantMenuProvenance(provenance),
               if (r.menuCoverage == 'partial')
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     l.dirPartialMenu,
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
                 ),
-              const SizedBox(height: 16),
               if (r.menuCoverage == 'partial' &&
                   provenance.menuScope != 'branch')
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     l.dirBrandMenuHint,
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
                 ),
+              const SizedBox(height: 12),
               _ratingSummary(l, scheme),
               if (reviewer(r) != null)
                 Padding(
@@ -214,7 +227,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
                 stream: reviews,
                 builder: (context, s) {
                   if (s.hasError) return Text(l.bizLoadError);
-                  if (!s.hasData) return const LinearProgressIndicator();
+                  if (!s.hasData) return const InlineLoading();
                   return Column(
                     children: [
                       for (final d in s.data!.docs)
@@ -468,9 +481,10 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
-        4,
+        16,
         20,
-        MediaQuery.viewInsetsOf(context).bottom + 20,
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom.clamp(12.0, double.infinity),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -481,26 +495,17 @@ class _ItemReviewEditorState extends State<ItemReviewEditor> {
               widget.initial == null ? l.itemWriteReview : l.itemEditReview,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            Wrap(
-              children: List.generate(
-                5,
-                (i) => IconButton(
-                  tooltip: '${i + 1}/5',
-                  isSelected: rating == i + 1,
-                  onPressed: busy
-                      ? null
-                      : () => setState(() {
-                          rating = i + 1;
-                          error = null;
-                          requestId = null;
-                        }),
-                  icon: Icon(
-                    i < rating ? Icons.star : Icons.star_border,
-                    color: scheme.tertiary,
-                  ),
-                ),
-              ),
+            ReviewStars(
+              value: rating,
+              onChanged: busy
+                  ? null
+                  : (n) => setState(() {
+                      rating = n;
+                      error = null;
+                      requestId = null;
+                    }),
             ),
+            const SizedBox(height: 8),
             TextField(
               controller: text,
               enabled: !busy,

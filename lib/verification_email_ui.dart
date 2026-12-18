@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'inline_loading.dart';
 
 import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
@@ -158,7 +159,7 @@ class _VerificationEmailNoticeState extends State<VerificationEmailNotice> {
                   ),
                 ],
               ),
-              if (busy) const LinearProgressIndicator(),
+              if (busy) const InlineLoading(),
             ],
           ),
         ),

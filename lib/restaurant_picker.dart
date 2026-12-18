@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'inline_loading.dart';
 
 import 'business_menu.dart';
 import 'restaurant_logo.dart';
@@ -254,7 +255,7 @@ class _RestaurantPickerState extends State<RestaurantPicker> {
               if (loading)
                 Padding(
                   padding: const EdgeInsets.all(20),
-                  child: LinearProgressIndicator(
+                  child: InlineLoading(
                     semanticsLabel: l.mapLoadingRestaurants,
                   ),
                 ),

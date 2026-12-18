@@ -157,7 +157,7 @@ class EmptyState extends StatelessWidget {
   final IconData? icon;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
     child: Column(
       children: [
         if (icon == null)
@@ -208,7 +208,17 @@ class SectionHeading extends StatelessWidget {
             ),
           ),
         ),
-        if (action != null) TextButton(onPressed: onTap, child: Text(action!)),
+        if (action != null)
+          Flexible(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              widthFactor: 1,
+              child: TextButton(
+                onPressed: onTap,
+                child: Text(action!, textAlign: TextAlign.center),
+              ),
+            ),
+          ),
       ],
     ),
   );
@@ -229,7 +239,7 @@ class CategoryStrip extends StatelessWidget {
     return SizedBox(
       height: 88 + (MediaQuery.textScalerOf(context).scale(12) - 12) * 1.8,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
         itemCount: foodCategories.length,
         separatorBuilder: (_, _) => const SizedBox(width: 18),

@@ -106,6 +106,7 @@ class PhoneNumberInput extends StatelessWidget {
                 const SizedBox(height: 12),
                 for (var i = 0; i < _countries.length; i++)
                   ListTile(
+                    contentPadding: EdgeInsets.zero,
                     leading: Text(
                       _countries[i].flag,
                       style: const TextStyle(fontSize: 24),
@@ -137,86 +138,84 @@ class PhoneNumberInput extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: TextFieldTapRegion(
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                flex: 2,
-                child: Semantics(
-                  label:
-                      '${l.ui22}, ${names[_countries.indexOf(country)]}, $countryCode',
-                  button: true,
-                  child: InkWell(
-                    key: const ValueKey('phone-country'),
-                    onTap: enabled ? chooseCountry : null,
-                    borderRadius: BorderRadius.circular(16),
-                    child: InputDecorator(
-                      decoration: const InputDecoration(
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 18,
-                        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              flex: 2,
+              child: Semantics(
+                label:
+                    '${l.ui22}, ${names[_countries.indexOf(country)]}, $countryCode',
+                button: true,
+                child: InkWell(
+                  key: const ValueKey('phone-country'),
+                  onTap: enabled ? chooseCountry : null,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 18,
                       ),
-                      child: SizedBox(
-                        height: lineHeight,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text('${country.flag} $countryCode'),
-                              const SizedBox(width: 4),
-                              BrandIcon(
-                                Icons.expand_more,
-                                size: 16,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ],
-                          ),
+                    ),
+                    child: SizedBox(
+                      height: lineHeight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('${country.flag} $countryCode'),
+                            const SizedBox(width: 4),
+                            BrandIcon(
+                              Icons.expand_more,
+                              size: 16,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 4,
-                child: TextFormField(
-                  key: const ValueKey('phone-number'),
-                  controller: controller,
-                  focusNode: focusNode,
-                  onTapOutside: (_) => focusNode.unfocus(),
-                  readOnly: !enabled,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.done,
-                  textDirection: TextDirection.ltr,
-                  autocorrect: false,
-                  autofillHints: const [AutofillHints.telephoneNumberNational],
-                  decoration: InputDecoration(
-                    hintText: l.ui56,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 18,
-                    ),
-                    errorMaxLines: 3,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 4,
+              child: TextFormField(
+                key: const ValueKey('phone-number'),
+                controller: controller,
+                focusNode: focusNode,
+                onTapOutside: (_) => focusNode.unfocus(),
+                readOnly: !enabled,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.done,
+                textDirection: TextDirection.ltr,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                decoration: InputDecoration(
+                  hintText: l.ui56,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 18,
                   ),
-                  validator: (raw) {
-                    final value = asciiPhoneDigits(raw ?? '');
-                    final phone = internationalPhoneNumber(countryCode, value);
-                    return RegExp(r'^\+\d{8,15}$').hasMatch(phone) &&
-                            !RegExp(r'[^\d\s+()\-]').hasMatch(value) &&
-                            phone.length > countryCode.length + 6
-                        ? null
-                        : l.option62;
-                  },
-                  onFieldSubmitted: (_) => onSubmitted(),
+                  errorMaxLines: 6,
                 ),
+                validator: (raw) {
+                  final value = asciiPhoneDigits(raw ?? '');
+                  final phone = internationalPhoneNumber(countryCode, value);
+                  return RegExp(r'^\+\d{8,15}$').hasMatch(phone) &&
+                          !RegExp(r'[^\d\s+()\-]').hasMatch(value) &&
+                          phone.length > countryCode.length + 6
+                      ? null
+                      : l.option62;
+                },
+                onFieldSubmitted: (_) => onSubmitted(),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

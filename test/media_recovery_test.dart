@@ -8,6 +8,40 @@ import 'package:dishcrave_flutter/local_media_client.dart';
 import 'package:dishcrave_flutter/remote_media_image.dart';
 
 void main() {
+  testWidgets('returning to a cached feed image skips the loading frame', (
+    tester,
+  ) async {
+    var requests = 0;
+    var uid = 'alice';
+    final client = LocalMediaClient(
+      baseUrl: 'https://media.example.test',
+      userId: () => uid,
+      token: () async => 'test',
+      client: MockClient((_) async {
+        requests++;
+        return http.Response.bytes(
+          File('assets/food/pasta.jpg').readAsBytesSync(),
+          200,
+        );
+      }),
+    );
+    Widget photo() =>
+        MaterialApp(home: RemoteMediaImage('photo', client: client));
+    await tester.pumpWidget(photo());
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(photo());
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
+    expect(requests, 1);
+    await tester.pumpWidget(const SizedBox());
+    uid = 'bob';
+    await tester.pumpWidget(photo());
+    expect(find.byType(Image), findsNothing);
+    await tester.pumpAndSettle();
+    expect(requests, 2);
+  });
   testWidgets(
     'failed avatars recover on resume without refetching successful images',
     (tester) async {

@@ -225,7 +225,7 @@ class _OwnerContentState extends State<_OwnerContent> {
                       style: Theme.of(context).textTheme.bodyMedium
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -347,7 +347,7 @@ class _OwnerContentState extends State<_OwnerContent> {
                         );
                       },
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
                     Text(
                       l.bdPerformance,
                       style: Theme.of(context).textTheme.titleMedium
@@ -362,6 +362,10 @@ class _OwnerContentState extends State<_OwnerContent> {
                           ChoiceChip(
                             key: ValueKey('dashboard-period-$d'),
                             label: Text(l.bdPeriod(d)),
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            labelPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                            ),
                             selected: d == days,
                             showCheckmark: false,
                             labelStyle: TextStyle(
@@ -390,9 +394,8 @@ class _OwnerContentState extends State<_OwnerContent> {
                     ),
                     const SizedBox(height: 12),
                     _metrics(),
-                    const SizedBox(height: 24),
                     if (completion < 1) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -481,7 +484,7 @@ class _OwnerContentState extends State<_OwnerContent> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(

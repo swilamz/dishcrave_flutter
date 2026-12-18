@@ -12,31 +12,26 @@ void main() {
   testWidgets(
     'every Alexandria listing shows its bundled mark or trading-name initials',
     (tester) async {
-      final data = jsonDecode(
-        File('data/alexandria_restaurants.json').readAsStringSync(),
-      ) as Map<String, dynamic>;
-      final listings = (data['restaurants'] as List)
-          .cast<Map<String, dynamic>>();
-      final initials = <String, String>{
-        'alex-balbaa-sidi-beshr': 'BV',
-        'alex-bruxies-fouad': 'B',
-        'alex-cilantro-alex-library': 'C',
-        'alex-holmes-city-centre': 'HB',
-        'alex-minouche-san-stefano': 'PM',
-        'alex-mohamed-ahmed-raml': 'MA',
-        'alex-sea-gull-el-max': 'SG',
-        'alex-trianon-le-salon': 'T',
-      };
-      expect(listings, hasLength(10));
-      expect([
-        ...restaurantLogoAssets.keys,
-        ...initials.keys,
-      ], unorderedEquals(listings.map((listing) => listing['id'])));
+      final listings = <Map<String, dynamic>>[
+        for (final manifest in ['restaurants', 'expansion'])
+          ...(jsonDecode(
+                    File('data/alexandria_$manifest.json').readAsStringSync(),
+                  )['restaurants']
+                  as List)
+              .cast<Map<String, dynamic>>(),
+      ];
+      expect(listings, hasLength(20));
+      expect(
+        restaurantLogoAssets.keys,
+        unorderedEquals(listings.map((listing) => listing['id'])),
+      );
+      final initials = {'unknown-cafe': 'UC'};
+      listings.add({'id': 'unknown-cafe', 'name': 'Unknown Cafe'});
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData.dark(),
           home: Scaffold(
-            body: Row(
+            body: Wrap(
               children: [
                 for (final listing in listings)
                   RestaurantLogo(
@@ -61,6 +56,11 @@ void main() {
         for (final asset in restaurantLogoAssets.values) {
           final bytes = await rootBundle.load(asset);
           expect(bytes.lengthInBytes, greaterThan(0), reason: asset);
+          final image = await decodeImageFromList(
+            bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+          );
+          expect(image.width, greaterThanOrEqualTo(64), reason: asset);
+          image.dispose();
         }
       });
     },

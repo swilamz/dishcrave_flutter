@@ -10,6 +10,39 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get loadingContent => 'جارٍ التحميل';
+
+  @override
+  String get profileNamePreview => 'اسمك';
+
+  @override
+  String get profileHandlePreview => 'اسم المستخدم';
+
+  @override
+  String get profileNoSharedEmail => 'لم تتم مشاركة بريد إلكتروني';
+
+  @override
+  String profileEmailMissing(String provider) {
+    return 'لم يشارك $provider بريدًا إلكترونيًا. يمكنك إضافة وسيلة تواصل عامة لاحقًا.';
+  }
+
+  @override
+  String profileEmailConnected(String provider) {
+    return 'مرتبط بحسابك على $provider 🔒';
+  }
+
+  @override
+  String get profileEmailLocked =>
+      'هذا بريد تسجيل الدخول. يتطلب تغييره التحقق، وهو غير متاح حاليًا.';
+
+  @override
+  String get profileOptionalEmail =>
+      'اختياري، ولن يظهر ضمن معلومات التواصل العامة.';
+
+  @override
+  String get findMyTable => 'اعثر على طاولتي';
+
+  @override
   String get recommendationsForYou => 'أماكن تناسب ذوقك';
 
   @override
@@ -119,6 +152,15 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get reviewOverall => 'التقييم العام';
+
+  @override
+  String get reviewYes => 'نعم';
+
+  @override
+  String get reviewNo => 'لا';
 
   @override
   String get reviewTaste => 'المذاق';
@@ -2102,6 +2144,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bizEdit => 'تعديل ملف المطعم';
 
   @override
+  String get demoStories => 'القصص';
+
+  @override
+  String get demoReviews => 'التقييمات';
+
+  @override
+  String get demoAbout => 'نبذة';
+
+  @override
   String get bizMenu => 'القائمة';
 
   @override
@@ -2753,7 +2804,13 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     final String daysString = daysNumberFormat.format(days);
 
-    return 'آخر $daysString أيام';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$daysString يومًا',
+      few: '$daysString أيام',
+    );
+    return '$_temp0';
   }
 
   @override

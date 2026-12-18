@@ -27,7 +27,7 @@ import 'restaurant_listing_photo.dart';
 import 'restaurant_logo.dart';
 import 'restaurant_menu_provenance.dart';
 import 'restaurant_profile_repository.dart';
-import 'restaurant_review_details.dart';
+import 'review_stars.dart';
 import 'safety_report.dart';
 import 'social_models.dart';
 import 'social_actor.dart';
@@ -636,7 +636,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                               ),
                               label: Text(l.correctionTitle),
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 4),
                           ],
                         ),
                       ),
@@ -663,7 +663,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                       ..._community(r, owner)
                     else
                       ..._gallery(r, owner ? managed : null, menu: tab == 2),
-                    const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 16)),
                   ],
                 ),
               ),
@@ -817,7 +817,6 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -872,7 +871,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                             Icon(
                               Icons.star_rounded,
                               size: 18,
-                              color: scheme.primary,
+                              color: scheme.tertiary,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -887,29 +886,14 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                       l.reviewFromBusiness,
                       style: Theme.of(context).textTheme.labelSmall,
                     ),
-                  Text(review.text),
+                  if (review.text.trim().isNotEmpty) Text(review.text),
                   if (review.aspectRatings.isNotEmpty ||
                       review.recommended != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          for (final entry in review.aspectRatings.entries)
-                            Text(
-                              l.reviewAspectScore(
-                                restaurantReviewAspectLabel(l, entry.key),
-                                entry.value,
-                              ),
-                            ),
-                          if (review.recommended case final recommended?)
-                            Text(
-                              recommended
-                                  ? l.reviewRecommends
-                                  : l.reviewWouldNotRecommend,
-                            ),
-                        ],
+                      padding: const EdgeInsets.only(top: 10),
+                      child: ReviewBreakdown(
+                        scores: review.aspectRatings,
+                        recommended: review.recommended,
                       ),
                     ),
                   if (review.createdAt != null)
@@ -1311,24 +1295,30 @@ class _Heading extends StatelessWidget {
   final VoidCallback? onAction;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 12),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
-      children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        if (action != null)
-          TextButton(
-            style: _textButtonStyle(context),
-            onPressed: onAction,
-            child: Text(action!),
+    padding: EdgeInsets.only(
+      top: action == null ? 16 : 8,
+      bottom: action == null ? 8 : 4,
+    ),
+    child: SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
-      ],
+          if (action != null)
+            TextButton(
+              style: _textButtonStyle(context),
+              onPressed: onAction,
+              child: Text(action!),
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -1618,7 +1608,7 @@ class _Status extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1683,7 +1673,7 @@ class _Tabs extends SliverPersistentHeaderDelegate {
   final double scale;
   final ValueChanged<int> onSelected;
   @override
-  double get minExtent => 52 * scale;
+  double get minExtent => 48 + 24 * (scale - 1);
   @override
   double get maxExtent => minExtent;
   @override

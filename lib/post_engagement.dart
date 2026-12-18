@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'inline_loading.dart';
+
 import 'l10n/app_localizations.dart';
 import 'local_media_client.dart';
 
@@ -150,6 +152,10 @@ class PostEngagementController {
   final int maxLivePosts, maxCachedPosts;
   final _entries = <(String, String), PostEngagementEntry>{};
   String? _uid;
+
+  /// Paint a returning card before the viewport reattaches its live listeners.
+  PostEngagementState? cachedState(String postId, String uid) =>
+      _entries[(uid, postId)]?.value;
 
   PostEngagementEntry acquire(String postId, String uid) {
     if (_uid != uid) clear();
@@ -488,7 +494,7 @@ class _PostEngagementLineState extends State<PostEngagementLine> {
           return const SizedBox(
             height: 12,
             width: 40,
-            child: LinearProgressIndicator(),
+            child: InlineLoading(compact: true),
           );
         }
         final count = snapshot.data!;

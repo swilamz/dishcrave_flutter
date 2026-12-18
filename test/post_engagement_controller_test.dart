@@ -79,6 +79,25 @@ const initial = (likes: 128, comments: 136, revision: 1);
 Future<void> _tick() => Future<void>.delayed(Duration.zero);
 
 void main() {
+  test('a returning card can paint cached reactions without a listener or cross-account leak', () {
+    final source = _Source();
+    final controller = PostEngagementController(source);
+    addTearDown(controller.dispose);
+    final entry = controller.acquire(older, uid);
+    source.total(older).emit(initial);
+    source.like(older, uid).emit(true);
+    source.save(older, uid).emit(true);
+    controller.release(entry);
+    final cached = controller.cachedState(older, uid)!;
+    expect(cached.likes, 128);
+    expect(cached.liked, isTrue);
+    expect(cached.saved, isTrue);
+    expect(source.total(older).active, 0);
+    expect(source.like(older, uid).active, 0);
+    expect(controller.cachedState(older, 'another-viewer'), isNull);
+    controller.clear();
+    expect(controller.cachedState(older, uid), isNull);
+  });
   test('older posts show exact counts and ignore a delayed legacy read after live summary arrives', () async {
     final source = _Source();
     final controller = PostEngagementController(source);

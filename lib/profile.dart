@@ -1,3 +1,4 @@
+import 'form_layout.dart';
 import 'business_profile_switcher.dart';
 import 'social_connections.dart';
 import 'business.dart';
@@ -134,53 +135,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       return;
     }
+    final l = AppLocalizations.of(context);
+    final people = creators.where((c) => s.following.contains(c.id));
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
           ? AnimationStyle.noAnimation
           : null,
       showDragHandle: true,
-      builder: (_) => SafeArea(
-        child: SizedBox(
-          height: 360,
-          child: Column(
+      builder: (sheet) => SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheet).height * .75,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
             children: [
               Text(
-                following
-                    ? AppLocalizations.of(context).following
-                    : 'Followers',
-                style: Theme.of(context).textTheme.headlineMedium!
-                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
+                following ? l.following : l.followers,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              Expanded(
-                child: !following || s.following.isEmpty
-                    ? EmptyState(
-                        following
-                            ? 'Find your food people'
-                            : 'Your community starts here',
-                        following ? 'Follow a creator from Home or Explore.' : 'Online followers will appear when community services are connected.',
-                      )
-                    : ListView(
-                        children: creators
-                            .where((c) => s.following.contains(c.id))
-                            .map(
-                              (c) => ListTile(
-                                leading: Avatar(
-                                  c.name,
-                                  onTap: () => openCreator(context, c),
-                                ),
-                                title: Text(c.name),
-                                subtitle: Text('@${c.handle}'),
-                                onTap: () {
-                                  Navigator.pop(context);
-                                  openCreator(context, c);
-                                },
-                              ),
-                            )
-                            .toList(),
-                      ),
-              ),
+              if (!following || people.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                  child: Text(
+                    following ? l.ui30 : l.connectionNoFollowers,
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                for (final c in people)
+                  ListTile(
+                    leading: Avatar(
+                      c.name,
+                      onTap: () => openCreator(context, c),
+                    ),
+                    title: Text(c.name),
+                    subtitle: Text('@${c.handle}'),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      openCreator(context, c);
+                    },
+                  ),
             ],
           ),
         ),
@@ -201,8 +204,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       showDragHandle: true,
       builder: (sheetContext) {
         return SafeArea(
+          top: false,
+          minimum: const EdgeInsets.only(bottom: 12),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -374,13 +379,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       },
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 12, 10),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   '@${s.handle}',
                   textDirection: TextDirection.ltr,
+                  textAlign: Directionality.of(context) == TextDirection.rtl
+                      ? TextAlign.right
+                      : TextAlign.left,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 20,
@@ -392,7 +400,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -421,7 +429,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                         ),
-                  const SizedBox(width: 18),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -457,7 +465,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               Text(
                 s.name,
                 style: const TextStyle(
@@ -465,14 +473,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   fontSize: 21,
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                s.bio,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  height: 1.5,
+              if (s.bio.trim().isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  s.bio,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
                 ),
-              ),
+              ],
               if (s.profileComplete) ...[
                 const SizedBox(height: 14),
                 DecoratedBox(
@@ -708,107 +718,108 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (s.isBusinessContext) return const ProfileScreen();
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context).editProfile)),
-      body: Form(
-        key: form,
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Center(child: Avatar(name.text, photo: photo, size: 92)),
-            TextButton(
-              onPressed: busy ? null : pick,
-              child: Text(AppLocalizations.of(context).changePhoto),
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: name,
-              maxLength: 40,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).name,
+      body: FormViewport(
+        child: Form(
+          key: form,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            children: [
+              Center(child: Avatar(name.text, photo: photo, size: 92)),
+              TextButton(
+                onPressed: busy ? null : pick,
+                child: Text(AppLocalizations.of(context).changePhoto),
               ),
-              validator: (v) => v!.trim().isEmpty
-                  ? AppLocalizations.of(context).option63
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: handle,
-              maxLength: 24,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).username,
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: name,
+                maxLength: 40,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).name,
+                ),
+                validator: (v) => v!.trim().isEmpty
+                    ? AppLocalizations.of(context).option63
+                    : null,
               ),
-              validator: (v) =>
-                  RegExp(r'^[a-zA-Z0-9_.]{3,24}$').hasMatch(v ?? '')
-                  ? null
-                  : AppLocalizations.of(context).option69,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: bio,
-              maxLines: 3,
-              maxLength: 160,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).bio,
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: handle,
+                maxLength: 24,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).username,
+                ),
+                validator: (v) =>
+                    RegExp(r'^[a-zA-Z0-9_.]{3,24}$').hasMatch(v ?? '')
+                    ? null
+                    : AppLocalizations.of(context).option69,
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              AppLocalizations.of(context).ui91,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              AppLocalizations.of(context).completion48,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 13,
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: bio,
+                maxLines: 3,
+                maxLength: 160,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).bio,
+                ),
               ),
-            ),
-            Wrap(
-              spacing: 8,
-              children:
-                  ['Pasta', 'Pizza', 'Burgers', 'Sushi', 'Dessert', 'Coffee']
-                      .map(
-                        (c) => FilterChip(
-                          label: Text(categoryLabel(context, c)),
-                          selected: s.interests.contains(c),
-                          onSelected: (_) => s.toggle(s.interests, c),
-                        ),
-                      )
-                      .toList(),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      if (form.currentState!.validate()) {
-                        setState(() => busy = true);
-                        final saved = await s.updateProfile(
-                          name.text,
-                          handle.text,
-                          bio.text,
-                          photo,
-                        );
-                        if (!context.mounted) return;
-                        setState(() => busy = false);
-                        if (saved) {
-                          Navigator.pop(context);
-                        } else {
-                          notice(
-                            context,
-                            s.error ??
-                                "Could not save. Your changes are still here.",
+              const SizedBox(height: 12),
+              Text(
+                AppLocalizations.of(context).ui91,
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                AppLocalizations.of(context).completion48,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 13,
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                children:
+                    ['Pasta', 'Pizza', 'Burgers', 'Sushi', 'Dessert', 'Coffee']
+                        .map(
+                          (c) => FilterChip(
+                            label: Text(categoryLabel(context, c)),
+                            selected: s.interests.contains(c),
+                            onSelected: (_) => s.toggle(s.interests, c),
+                          ),
+                        )
+                        .toList(),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        if (form.currentState!.validate()) {
+                          setState(() => busy = true);
+                          final saved = await s.updateProfile(
+                            name.text,
+                            handle.text,
+                            bio.text,
+                            photo,
                           );
+                          if (!context.mounted) return;
+                          setState(() => busy = false);
+                          if (saved) {
+                            Navigator.pop(context);
+                          } else {
+                            notice(
+                              context,
+                              s.error ?? "Could not save. Your changes are still here.",
+                            );
+                          }
                         }
-                      }
-                    },
-              child: Text(
-                busy
-                    ? AppLocalizations.of(context).saving
-                    : AppLocalizations.of(context).saveChanges,
+                      },
+                child: Text(
+                  busy
+                      ? AppLocalizations.of(context).saving
+                      : AppLocalizations.of(context).saveChanges,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1048,7 +1059,7 @@ class DishcraveSettings extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListTileTheme.merge(
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              minVerticalPadding: 12,
+              minVerticalPadding: 10,
               minTileHeight: 56,
               titleAlignment: ListTileTitleAlignment.center,
               horizontalTitleGap: 12,
@@ -1068,7 +1079,7 @@ class DishcraveSettings extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 children: sections,
               ),
             ),
@@ -1089,7 +1100,7 @@ class _SettingsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

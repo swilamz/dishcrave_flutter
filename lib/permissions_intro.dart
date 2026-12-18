@@ -199,14 +199,15 @@ class _PermissionsIntroState extends State<PermissionsIntro>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (!widget.embedded)
+        if (!widget.embedded) ...[
           Row(
             children: [
               if (widget.onBack != null) BackButton(onPressed: widget.onBack),
               const BrandLogo(width: 132),
             ],
           ),
-        const SizedBox(height: 18),
+          const SizedBox(height: 16),
+        ],
         Text(
           l.permTitle,
           style: Theme.of(context).textTheme.headlineMedium
@@ -281,7 +282,7 @@ class _PermissionsIntroState extends State<PermissionsIntro>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
               child: content,
             ),
           ),

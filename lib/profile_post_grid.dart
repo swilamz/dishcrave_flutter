@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'inline_loading.dart';
 
 import 'feed_timeline.dart';
 import 'firestore_posts.dart';
@@ -130,7 +131,7 @@ class ProfilePostGridState extends State<ProfilePostGrid> {
             !_failed &&
             (widget.saved || page?.hasMore != true))
           EmptyState(l.noRecent, l.newStories),
-        if (_loading) const LinearProgressIndicator(),
+        if (_loading) const InlineLoading(),
         if (_failed)
           TextButton(
             onPressed: () => _load(direction: _direction, boundary: _boundary),

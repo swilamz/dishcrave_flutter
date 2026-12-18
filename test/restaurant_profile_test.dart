@@ -248,6 +248,33 @@ Future<void> _reach(WidgetTester tester, Finder target) async {
 
 void main() {
   for (final locale in ['en', 'ar']) {
+    for (final width in [320.0, 820.0]) {
+      testWidgets('Empty community spacing $locale $width', (tester) async {
+        final repo = _Repository();
+        await _mount(
+          tester,
+          repo,
+          _Store(),
+          locale: locale,
+          width: width,
+          scale: 1.5,
+        );
+        final l = AppLocalizations.of(
+          tester.element(find.byType(RestaurantProfileScreen)),
+        );
+        await _reach(tester, find.text(l.rpNoFeedbackBody));
+        final tab = find.ancestor(
+          of: find.text(l.rpCommunity),
+          matching: find.byType(InkWell),
+        );
+        expect(tester.getSize(tab).height, inInclusiveRange(48, 68));
+        await _reach(tester, find.text(l.bizMentions));
+        final gap = tester.getTopLeft(find.text(l.bizMentions)).dy -
+            tester.getBottomLeft(find.text(l.rpNoFeedbackBody)).dy;
+        expect(gap, inInclusiveRange(16, 32));
+        expect(tester.takeException(), isNull);
+      });
+    }
     for (final tone in Brightness.values) {
       testWidgets(
         'customer distribution, unrated and live replacement $locale $tone',
@@ -816,8 +843,14 @@ void main() {
     await tester.tap(find.text(l.retry));
     await tester.pumpAndSettle();
     expect(find.text('Lovely coffee.'), findsOneWidget);
-    expect(find.text(l.reviewAspectScore(l.reviewTaste, 5)), findsOneWidget);
-    expect(find.text(l.reviewAspectScore(l.reviewValue, 8)), findsNothing);
+    expect(
+      find.bySemanticsLabel(l.reviewAspectScore(l.reviewTaste, 5)),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(l.reviewAspectScore(l.reviewValue, 8)),
+      findsNothing,
+    );
     expect(find.text(l.reviewRecommends), findsOneWidget);
     expect(find.text('2 hours ago'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -372,7 +372,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 12, 0),
+                  padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 12, 0),
                   child: Row(
                     children: [
                       IconButton(
@@ -488,10 +488,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
                                         _ => AppLocalizations.of(
                                           context,
                                         ).continueButton,
-                                      }, overflow: TextOverflow.ellipsis),
+                                      }, textAlign: TextAlign.center),
                                     ),
                                     const SizedBox(width: 10),
-                                    const BrandIcon(
+                                    const BrandIcon.foreground(
                                       Icons.arrow_forward,
                                       size: 18,
                                     ),
@@ -578,7 +578,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         ),
         if (handleNote != null)
           Padding(
-            padding: const EdgeInsets.only(top: 6, left: 4),
+            padding: const EdgeInsetsDirectional.only(top: 6, start: 4),
             child: Text(
               handleNote!,
               style: TextStyle(
@@ -674,7 +674,6 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           AppLocalizations.of(context).completion56,
           AppLocalizations.of(context).completion57,
         ),
-        const SizedBox(height: 8),
         _Label(AppLocalizations.of(context).completion74),
         ChoiceChips(
           options: cuisineChoices,
@@ -763,6 +762,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           AppLocalizations.of(context).completion60,
           AppLocalizations.of(context).completion61,
         ),
+        const SizedBox(height: 18),
         _PlaceField(
           label: AppLocalizations.of(context).setupCity,
           controller: city,
@@ -792,6 +792,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           AppLocalizations.of(context).completion62,
           AppLocalizations.of(context).completion63,
         ),
+        const SizedBox(height: 18),
         TextField(
           controller: website,
           keyboardType: TextInputType.url,
@@ -812,6 +813,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
             labelText: AppLocalizations.of(context).ui60,
+            helperMaxLines: 5,
             helperText: AppLocalizations.of(context).setupPublicEmailHint,
           ),
         ),
@@ -972,9 +974,10 @@ class _Plate extends StatelessWidget {
   final Widget photo;
   @override
   Widget build(BuildContext context) {
-    final shownName = name.trim().isEmpty ? 'Your name' : name.trim();
+    final l = AppLocalizations.of(context);
+    final shownName = name.trim().isEmpty ? l.profileNamePreview : name.trim();
     final shownHandle = handle.trim().isEmpty
-        ? '@username'
+        ? l.profileHandlePreview
         : '@${handle.trim()}';
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -982,7 +985,7 @@ class _Plate extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 16, 8),
         child: Row(
           children: [
             photo,
@@ -1005,6 +1008,9 @@ class _Plate extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     shownHandle,
+                    textDirection: handle.trim().isEmpty
+                        ? null
+                        : TextDirection.ltr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1110,6 +1116,7 @@ class _EmailField extends StatelessWidget {
   final TextEditingController email;
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final provider = draft.provider;
     if (provider == 'google' || provider == 'apple') {
       final label = provider == 'apple' ? 'Apple' : 'Google';
@@ -1134,7 +1141,7 @@ class _EmailField extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    shared.isEmpty ? 'No email shared' : shared,
+                    shared.isEmpty ? l.profileNoSharedEmail : shared,
                     style: TextStyle(
                       color: shared.isEmpty
                           ? Theme.of(context).colorScheme.onSurfaceVariant
@@ -1148,8 +1155,8 @@ class _EmailField extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             shared.isEmpty
-                ? '$label didn\'t share an email. You can add a public contact later.'
-                : 'Connected to your $label account 🔒',
+                ? l.profileEmailMissing(label)
+                : l.profileEmailConnected(label),
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
@@ -1167,9 +1174,8 @@ class _EmailField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: AppLocalizations.of(context).email,
         suffixIcon: locked ? const BrandIcon(Icons.lock_outline) : null,
-        helperText: locked
-            ? 'This email signs you in. Changing it needs verification, which isn\'t available yet.'
-            : 'Optional, and never shown as your public contact.',
+        helperMaxLines: 6,
+        helperText: locked ? l.profileEmailLocked : l.profileOptionalEmail,
       ),
     );
   }
@@ -1242,7 +1248,12 @@ class _FlavorCardState extends State<FlavorCard> {
                     const SizedBox(width: 14),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(0, 6, 28, 6),
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          0,
+                          6,
+                          28,
+                          6,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1282,9 +1293,9 @@ class _FlavorCardState extends State<FlavorCard> {
                     ),
                   ],
                 ),
-                Positioned(
+                PositionedDirectional(
                   top: 4,
-                  right: 4,
+                  end: 4,
                   child: AnimatedScale(
                     scale: widget.selected ? 1 : .6,
                     duration: reduce
@@ -1377,7 +1388,13 @@ class PriceBands extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        final wide = box.maxWidth > 420;
+        // Reserve enough room for currency strings at the user's text scale.
+        final minTileWidth = MediaQuery.textScalerOf(context).scale(112);
+        final columns = box.maxWidth >= minTileWidth * 4 + 24
+            ? 4
+            : box.maxWidth >= minTileWidth * 2 + 8
+            ? 2
+            : 1;
         final tiles = [
           for (final band in priceBands)
             Semantics(
@@ -1398,9 +1415,11 @@ class PriceBands extends StatelessWidget {
                       vertical: 12,
                     ),
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
                           band.$2,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: selected == band.$1
                                 ? Theme.of(context).colorScheme.surface
@@ -1428,27 +1447,21 @@ class PriceBands extends StatelessWidget {
               ),
             ),
         ];
-        if (wide) {
-          return Row(
-            children: [
-              for (final tile in tiles)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: tile,
-                  ),
+        return Column(
+          spacing: 8,
+          children: [
+            for (var start = 0; start < tiles.length; start += columns)
+              IntrinsicHeight(
+                child: Row(
+                  spacing: 8,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final tile in tiles.skip(start).take(columns))
+                      Expanded(child: tile),
+                  ],
                 ),
-            ],
-          );
-        }
-        return GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 2.1,
-          children: tiles,
+              ),
+          ],
         );
       },
     );
@@ -1689,7 +1702,7 @@ class _ProfilePreferencesScreenState extends State<ProfilePreferencesScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l.remaining1)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         children: [
           _Label(AppLocalizations.of(context).completion74),
           ChoiceChips(
@@ -1710,13 +1723,15 @@ class _ProfilePreferencesScreenState extends State<ProfilePreferencesScreen> {
               ),
             ),
           ),
-          if (draft.diets.contains('Other'))
+          if (draft.diets.contains('Other')) ...[
+            const SizedBox(height: 10),
             TextField(
               controller: note,
               decoration: InputDecoration(
                 labelText: AppLocalizations.of(context).ui54,
               ),
             ),
+          ],
           _Label(AppLocalizations.of(context).remaining2),
           PriceBands(
             selected: draft.priceBand,
@@ -1739,7 +1754,7 @@ class _ProfilePreferencesScreenState extends State<ProfilePreferencesScreen> {
             ),
             const SizedBox(height: 8),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: busy ? null : save,
             child: Text(AppLocalizations.of(context).saveChanges),

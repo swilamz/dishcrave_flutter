@@ -318,6 +318,11 @@ void main() {
     (tester) async {
       final repo = _Repository();
       await _mount(tester, repo);
+      final filterRows = {
+        for (final days in [7, 30, 90])
+          tester.getCenter(find.byKey(ValueKey('dashboard-period-$days'))).dy,
+      };
+      expect(filterRows, hasLength(1));
       for (final days in [30, 90, 7]) {
         final chip = find.byKey(ValueKey('dashboard-period-$days'));
         await _reach(tester, chip);

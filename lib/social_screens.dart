@@ -24,6 +24,8 @@ import 'interface_labels.dart';
 
 import 'package:flutter/material.dart';
 
+import 'inline_loading.dart';
+
 import 'social_models.dart';
 import 'social_store.dart';
 import 'social_actor.dart';
@@ -145,12 +147,12 @@ class _SocialShellState extends State<SocialShell> {
       builder: (context) => SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
           child: ListView(
             shrinkWrap: true,
             children: [
               Padding(
-                padding: EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                 child: Text(
                   AppLocalizations.of(context).completion8,
                   style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
@@ -279,7 +281,9 @@ class _SocialShellState extends State<SocialShell> {
                 top: BorderSide(color: Theme.of(context).colorScheme.surface),
               ),
             ),
-            height: 58,
+            height:
+                58 +
+                (MediaQuery.textScalerOf(context).scale(10) - 10).clamp(0, 12),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
@@ -307,7 +311,6 @@ class _SocialShellState extends State<SocialShell> {
                       child: Semantics(
                         selected: tab == i,
                         button: true,
-                        label: label,
                         child: InkWell(
                           key: ValueKey('nav-$label'),
                           onTap: () => i == 2 ? createMenu() : selectTab(i),
@@ -343,27 +346,36 @@ class _SocialShellState extends State<SocialShell> {
                                   ),
                                 ),
                               const SizedBox(height: 3),
-                              Text(
-                                [
-                                  AppLocalizations.of(context).home,
-                                  businessContext
-                                      ? AppLocalizations.of(context)
-                                            .bizDashboard
-                                      : AppLocalizations.of(context).explore,
-                                  AppLocalizations.of(context).create,
-                                  AppLocalizations.of(context).activity,
-                                  AppLocalizations.of(context).profile,
-                                ][i],
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: tab == i
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
-                                  color: tab == i
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    [
+                                      AppLocalizations.of(context).home,
+                                      businessContext
+                                          ? AppLocalizations.of(context)
+                                                .bizDashboard
+                                          : AppLocalizations.of(context)
+                                                .explore,
+                                      AppLocalizations.of(context).create,
+                                      AppLocalizations.of(context).activity,
+                                      AppLocalizations.of(context).profile,
+                                    ][i],
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: tab == i
+                                          ? FontWeight.w700
+                                          : FontWeight.w400,
+                                      color: tab == i
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -772,12 +784,19 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
             IosRefreshControl(onRefresh: refresh),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 12, 0),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 8, 0),
                 child: Row(
                   children: [
                     const BrandLogo(width: 140),
                     const Spacer(),
-                    if (timeline?.refreshing == true)
+                    // Never insert a sliver above the current scroll anchor.
+                    if (timeline?.loadingNewer == true)
+                      const Flexible(
+                        child: InlineLoading(
+                          key: ValueKey('feed-loading-newer'),
+                        ),
+                      )
+                    else if (timeline?.refreshing == true)
                       const SizedBox(
                         width: 18,
                         height: 18,
@@ -832,7 +851,7 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
             const SliverToBoxAdapter(child: SizedBox(height: 6)),
             if (timeline?.loadingInitial == true && posts.isEmpty)
               const SliverToBoxAdapter(
-                child: _FeedProgress(key: ValueKey('feed-initial-loading')),
+                child: InlineLoading(key: ValueKey('feed-initial-loading')),
               )
             else if (posts.isEmpty && timeline?.initialError != null)
               SliverToBoxAdapter(
@@ -868,10 +887,6 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
                   ],
                 ),
               ),
-            if (timeline?.loadingNewer == true)
-              const SliverToBoxAdapter(
-                child: _FeedProgress(key: ValueKey('feed-loading-newer')),
-              ),
             if (timeline?.newerError != null)
               SliverToBoxAdapter(
                 child: _FeedRetry(
@@ -891,7 +906,7 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
             ),
             if (timeline?.loadingOlder == true)
               const SliverToBoxAdapter(
-                child: _FeedProgress(key: ValueKey('feed-loading-older')),
+                child: InlineLoading(key: ValueKey('feed-loading-older')),
               )
             else if (timeline?.olderError != null)
               SliverToBoxAdapter(
@@ -968,21 +983,6 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
       ),
     );
   }
-}
-
-class _FeedProgress extends StatelessWidget {
-  const _FeedProgress({super.key});
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(20),
-    child: Center(
-      child: SizedBox.square(
-        dimension: 24,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      ),
-    ),
-  );
 }
 
 class _FeedRetry extends StatelessWidget {
@@ -1413,7 +1413,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       onRefresh: () => _catalog?.pullToRefresh() ?? s.refreshFeed(),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1429,7 +1429,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               TextField(
                 controller: search,
                 onChanged: _updateSearch,
@@ -1480,7 +1480,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             onClear: () => _clearSearch(resetCategory: true),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -1515,7 +1515,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 section == 'Map' ||
                 query.trim().isNotEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: RestaurantFilterButton(
               catalog: catalog,
               filters: filters,
@@ -1552,11 +1552,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
             ),
           if (q.isEmpty && category == 'All') ...[
-            SizedBox(
-              height: 42,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 22),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
                 children: ['#Pastalovers', '#SlowMornings', '#HiddenGems']
                     .map(
                       (tag) => Padding(
@@ -1592,7 +1591,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 : posts,
           ),
           if (q.isNotEmpty && people.isNotEmpty) ...[
-            const SectionHeading('People'),
+            SectionHeading(AppLocalizations.of(context).connectionPeople),
             ...people.map((c) => creatorTile(s, c)),
           ],
         ],
@@ -1624,11 +1623,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
           if (_catalog == null)
             EmptyState(
               AppLocalizations.of(context).ui48,
-              AppLocalizations.of(context).completion49,
+              AppLocalizations.of(context).ui86,
             ),
         ],
         if (section == 'Creators') ...[
-          const SectionHeading('Find your food people'),
+          SectionHeading(AppLocalizations.of(context).connectionPeople),
           if (people.isEmpty)
             EmptyState(
               AppLocalizations.of(context).ui46,
@@ -1649,7 +1648,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     builder: (context, actor) {
       if (actor.profileObscured) return const SizedBox.shrink();
       return ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         leading: actor.avatar(context, local: s.cloudSocial == null),
         title: Text(
           actor.name,
@@ -1696,7 +1695,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
       onRefresh: s.refreshLocal,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
           child: Row(
             children: [
               Expanded(
@@ -1721,7 +1720,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
           ),
         ),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 22),
+          padding: EdgeInsets.symmetric(horizontal: 20),
           child: Text(
             AppLocalizations.of(context).completion15,
             style: TextStyle(
@@ -1729,10 +1728,10 @@ class _ActivityScreenState extends State<ActivityScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 22),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: ['All', 'Likes', 'Comments', 'Followers', 'Mentions']
                 .map(
@@ -1760,7 +1759,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
           EmptyState(l.ui101, l.completion28, icon: Icons.favorite_border)
         else if (list.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
             child: Column(
               children: [
                 Text(l.activityFilterEmpty, textAlign: TextAlign.center),
@@ -1790,8 +1789,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       : null),
               builder: (context, target) => ListTile(
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 12,
+                  horizontal: 20,
+                  vertical: 4,
                 ),
                 leading: actor.uid.isNotEmpty || actor.isBusiness
                     ? actor.avatar(
@@ -1820,14 +1819,18 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       ? '${actor.name} ${AppLocalizations.of(context).bizReviewNotification} · ${target.name}'
                       : a['text'] ?? '',
                 ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (actor.handle.isNotEmpty) Text('@${actor.handle}'),
-                    if (a['createdAt'] is Timestamp)
-                      RelativeTime((a['createdAt'] as Timestamp).toDate()),
-                  ],
-                ),
+                subtitle: actor.handle.isEmpty && a['createdAt'] is! Timestamp
+                    ? null
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (actor.handle.isNotEmpty) Text('@${actor.handle}'),
+                          if (a['createdAt'] is Timestamp)
+                            RelativeTime(
+                              (a['createdAt'] as Timestamp).toDate(),
+                            ),
+                        ],
+                      ),
                 trailing: a['read'] == true
                     ? null
                     : BrandIcon(

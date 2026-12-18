@@ -409,18 +409,21 @@ class _AuthScreenState extends State<AuthScreen> {
                     const BrandLogo(width: 145),
                   ],
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: 20),
 
                 // ── Welcome ──────────────────────────────────────
                 if (mode == 'welcome') ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(24),
-                    child: const SizedBox(
-                      height: 260,
-                      child: FoodImage('assets/food/coffee.jpg'),
+                    child: SizedBox(
+                      height: (MediaQuery.sizeOf(context).height * .28).clamp(
+                        144.0,
+                        260.0,
+                      ),
+                      child: const FoodImage('assets/food/coffee.jpg'),
                     ),
                   ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 20),
                   Text(
                     AppLocalizations.of(context).ui34,
                     style: TextStyle(
@@ -439,7 +442,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 20),
                   FilledButton(
                     onPressed: busy ? null : () => openAuth('register'),
                     child: Text(AppLocalizations.of(context).ui23),
@@ -478,7 +481,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 20),
                   AutofillGroup(
                     child: _AuthForm(
                       formKey: form,
@@ -532,7 +535,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 20),
                   AutofillGroup(
                     child: _AuthForm(
                       formKey: form,
@@ -561,6 +564,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             ],
                             autofillHints: const [AutofillHints.oneTimeCode],
                             decoration: const InputDecoration(
+                              errorMaxLines: 3,
                               counterText: '',
                               hintText: '\u2022\u2022\u2022\u2022\u2022\u2022',
                               hintStyle: TextStyle(
@@ -628,7 +632,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 20),
                   AutofillGroup(
                     child: _AuthForm(
                       formKey: form,
@@ -644,6 +648,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               keyboardType: TextInputType.name,
                               textInputAction: TextInputAction.next,
                               decoration: InputDecoration(
+                                errorMaxLines: 3,
                                 labelText: AppLocalizations.of(context).name,
                               ),
                               autofillHints: const [AutofillHints.name],
@@ -668,6 +673,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             enableSuggestions: false,
                             autofillHints: const [AutofillHints.email],
                             decoration: InputDecoration(
+                              errorMaxLines: 3,
                               labelText: AppLocalizations.of(context).email,
                             ),
                             onFieldSubmitted: (_) => mode == 'reset'
@@ -695,6 +701,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               enableSuggestions: false,
                               autocorrect: false,
                               decoration: InputDecoration(
+                                errorMaxLines: 3,
                                 labelText: AppLocalizations.of(context)
                                     .password,
                                 suffixIcon: IconButton(
@@ -718,7 +725,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ],
                           if (mode == 'login')
                             Align(
-                              alignment: Alignment.centerRight,
+                              alignment: AlignmentDirectional.centerEnd,
                               child: TextButton(
                                 onPressed: busy ? null : () => change('reset'),
                                 child: Text(
@@ -726,7 +733,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                               ),
                             ),
-                          const SizedBox(height: 24),
+                          SizedBox(height: mode == 'login' ? 8 : 20),
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton(
@@ -786,7 +793,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ],
                 if (error != null)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    padding: const EdgeInsets.only(top: 12),
                     child: Text(
                       _authError(context, error!),
                       style: TextStyle(
@@ -794,8 +801,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 18),
-                if (widget.repository is UnconfiguredAuthRepository)
+                if (widget.repository is UnconfiguredAuthRepository) ...[
+                  const SizedBox(height: 10),
                   Text(
                     AppLocalizations.of(context).static4,
                     textAlign: TextAlign.center,
@@ -805,6 +812,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       height: 1.5,
                     ),
                   ),
+                ],
               ],
             ),
           ),

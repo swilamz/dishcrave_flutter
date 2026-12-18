@@ -1,3 +1,5 @@
+import 'form_layout.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'social_connections.dart';
@@ -95,7 +97,7 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
       title: Text(AppLocalizations.of(context).profile),
       actions: [?action],
     ),
-    body: body,
+    body: FormViewport(child: body),
   );
 
   @override
@@ -180,7 +182,11 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
                     .copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
               ),
               Text('@${p['handle']}', textDirection: TextDirection.ltr),
-              Text(p['bio']),
+              if (p['bio'].trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(p['bio']),
+                ),
               StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                 stream: (store.remotePosts?.db ?? FirebaseFirestore.instance)
                     .collection('publicProfiles')
@@ -219,8 +225,8 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              if (store.canFollow(widget.uid))
+              if (store.canFollow(widget.uid)) ...[
+                const SizedBox(height: 8),
                 FilledButton(
                   onPressed: () => store.toggle(store.following, widget.uid),
                   child: Text(
@@ -229,7 +235,8 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
                         : AppLocalizations.of(context).follow,
                   ),
                 ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 16),
+              ],
               if (store.remotePosts case final repository?)
                 ProfilePostGrid(repository: repository, uid: widget.uid)
               else if (posts.isEmpty)

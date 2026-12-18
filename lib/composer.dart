@@ -15,6 +15,9 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/material.dart';
+
+import 'inline_loading.dart';
+
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
@@ -536,7 +539,7 @@ class _CreateScreenState extends State<CreateScreen>
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -741,7 +744,7 @@ class _CreateScreenState extends State<CreateScreen>
     RestaurantProfileData? author,
   ) => SingleChildScrollView(
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-    padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: _fields(context, store, author),
@@ -783,7 +786,7 @@ class _CreateScreenState extends State<CreateScreen>
             child: Text(AppLocalizations.of(context).storyRecoverOlderDraft),
           ),
         ),
-      const SizedBox(height: 24),
+      const SizedBox(height: 16),
       ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: SizedBox(
@@ -794,7 +797,7 @@ class _CreateScreenState extends State<CreateScreen>
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
-                      vertical: 32,
+                      vertical: 20,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -855,16 +858,17 @@ class _CreateScreenState extends State<CreateScreen>
       ),
       if (media.isNotEmpty)
         Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Row(
+          padding: const EdgeInsets.only(top: 6),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
-              Expanded(
-                child: Text(
-                  '${media.length}/6 · ${AppLocalizations.of(context).dirMediaSelected}',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontSize: 13,
-                  ),
+              Text(
+                '${media.length}/6 · ${AppLocalizations.of(context).dirMediaSelected}',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 13,
                 ),
               ),
               TextButton.icon(
@@ -950,7 +954,7 @@ class _CreateScreenState extends State<CreateScreen>
           ),
         ),
       ],
-      const SizedBox(height: 20),
+      SizedBox(height: media.isEmpty ? 20 : 12),
       TextField(
         enabled: !busy,
         controller: caption,
@@ -968,6 +972,7 @@ class _CreateScreenState extends State<CreateScreen>
               : null,
           errorMaxLines: 3,
           alignLabelWithHint: true,
+          floatingLabelBehavior: FloatingLabelBehavior.always,
           labelText: AppLocalizations.of(context).ui99,
           hintText: author == null
               ? AppLocalizations.of(context).ui84
@@ -1048,6 +1053,8 @@ class _CreateScreenState extends State<CreateScreen>
           ),
           subtitle: selectedRestaurant == null
               ? Text(AppLocalizations.of(context).dirGeneralPost)
+              : selectedRestaurant!.location.trim().isEmpty
+              ? null
               : Text(
                   selectedRestaurant!.location,
                   maxLines: 2,
@@ -1171,6 +1178,7 @@ class _CreateScreenState extends State<CreateScreen>
           textInputAction: TextInputAction.next,
           maxLength: 100,
           decoration: InputDecoration(
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             labelText: AppLocalizations.of(context).ui39,
             hintText: AppLocalizations.of(context).ui45,
           ),
@@ -1183,13 +1191,19 @@ class _CreateScreenState extends State<CreateScreen>
         textInputAction: TextInputAction.done,
         maxLength: 200,
         decoration: InputDecoration(
+          floatingLabelBehavior: FloatingLabelBehavior.always,
           labelText: AppLocalizations.of(context).hashtags,
           hintText: '#Pastalovers #HiddenGems',
         ),
       ),
       const SizedBox(height: 12),
       if (busy)
-        LinearProgressIndicator(value: SocialScope.of(context).uploadProgress),
+        InlineLoading(
+          value: switch (SocialScope.of(context).uploadProgress) {
+            final p when p > 0 && p < 1 => p,
+            _ => null,
+          },
+        ),
       if (publishError case final error?) ...[
         Semantics(
           liveRegion: true,

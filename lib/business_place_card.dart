@@ -1,6 +1,7 @@
 import 'restaurant_rating.dart';
 
 import 'package:flutter/material.dart';
+import 'inline_loading.dart';
 
 import 'business.dart';
 import 'restaurant_picker.dart';
@@ -126,7 +127,7 @@ class _BusinessPlacesListState extends State<BusinessPlacesList> {
             if (widget.compact)
               ListTile(
                 key: ValueKey(row.id),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 leading: RestaurantLogo(
                   row,
                   size: 44,
@@ -166,19 +167,24 @@ class _BusinessPlacesListState extends State<BusinessPlacesList> {
             else
               Padding(
                 key: ValueKey(row.id),
-                padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  row == rows.last ? 0 : 20,
+                ),
                 child: BusinessPlaceCard(row),
               ),
           if (catalog.loading && !catalog.refreshing)
             const Padding(
-              padding: EdgeInsets.all(20),
-              child: LinearProgressIndicator(),
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: InlineLoading(),
             ),
           if (catalog.cached ||
               catalog.failed ||
               (!catalog.loading && !catalog.complete))
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
                 catalog.failed
                     ? l.placesCloudError
@@ -289,6 +295,8 @@ class _BusinessPlaceCardState extends State<BusinessPlaceCard> {
     final r = widget.restaurant,
         l = AppLocalizations.of(context),
         scheme = Theme.of(context).colorScheme;
+    final addressAr = l.localeName.startsWith('ar') ? r.text('addressAr') : '';
+    final address = addressAr.isNotEmpty ? addressAr : r.location;
     final listingPhoto = r.cover.isEmpty ? restaurantListingPhotos[r.id] : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,7 +389,6 @@ class _BusinessPlaceCardState extends State<BusinessPlaceCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   RestaurantLogo(
                     r,
@@ -433,9 +440,9 @@ class _BusinessPlaceCardState extends State<BusinessPlaceCard> {
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
-              if (r.location.isNotEmpty)
+              if (address.isNotEmpty)
                 Text(
-                  r.location,
+                  address,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),

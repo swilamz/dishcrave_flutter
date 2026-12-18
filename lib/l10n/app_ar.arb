@@ -1,5 +1,28 @@
 {
   "@@locale": "ar",
+  "loadingContent": "جارٍ التحميل",
+  "profileNamePreview": "اسمك",
+  "profileHandlePreview": "اسم المستخدم",
+  "profileNoSharedEmail": "لم تتم مشاركة بريد إلكتروني",
+  "profileEmailMissing": "لم يشارك {provider} بريدًا إلكترونيًا. يمكنك إضافة وسيلة تواصل عامة لاحقًا.",
+  "@profileEmailMissing": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "profileEmailConnected": "مرتبط بحسابك على {provider} 🔒",
+  "@profileEmailConnected": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "profileEmailLocked": "هذا بريد تسجيل الدخول. يتطلب تغييره التحقق، وهو غير متاح حاليًا.",
+  "profileOptionalEmail": "اختياري، ولن يظهر ضمن معلومات التواصل العامة.",
+  "findMyTable": "اعثر على طاولتي",
   "recommendationsForYou": "أماكن تناسب ذوقك",
   "recommendationsDiscover": "أماكن تستحق الاكتشاف",
   "recommendationsTaste": "يناسب المأكولات التي اخترتها",
@@ -30,6 +53,9 @@
   "collectionsChanged": "تغيّرت هذه المجموعة على جهاز آخر. راجعها وحاول مرة أخرى.",
   "collectionsFull": "تضم هذه المجموعة 100 مطعم بالفعل.",
   "collectionsPlaceCount": "{count, plural, zero {بلا أماكن} one {مكان واحد} two {مكانان} few {{count} أماكن} many {{count} مكانًا} other {{count} مكان}}",
+  "reviewOverall": "التقييم العام",
+  "reviewYes": "نعم",
+  "reviewNo": "لا",
   "reviewTaste": "المذاق",
   "reviewValue": "القيمة مقابل السعر",
   "reviewService": "الخدمة",
@@ -682,6 +708,9 @@
   "bizTop": "أفضل المنشورات",
   "bizFeedback": "آراء العملاء",
   "bizEdit": "تعديل ملف المطعم",
+  "demoStories": "القصص",
+  "demoReviews": "التقييمات",
+  "demoAbout": "نبذة",
   "bizMenu": "القائمة",
   "bizPhotos": "صور المطعم",
   "bizNoData": "لا يوجد نشاط بعد",
@@ -923,7 +952,7 @@
   "bdTopHint": "تُرتَّب أفضل المنشورات حسب التفاعل ضمن أحدث 50 إشارة بحد أقصى.",
   "bdTopError": "تعذّر ترتيب أفضل المنشورات.",
   "bdMetricError": "تعذّر التحميل",
-  "bdPeriod": "آخر {days} أيام",
+  "bdPeriod": "{days, plural, few{{days} أيام} other{{days} يومًا}}",
   "@bdPeriod": {
     "placeholders": {
       "days": {

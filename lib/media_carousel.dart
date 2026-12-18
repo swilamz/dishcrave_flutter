@@ -106,43 +106,47 @@ class _MediaCarouselState extends State<MediaCarousel> {
             );
           },
         ),
-        if (widget.items.length > 1)
-          Positioned(
-            right: 12,
-            top: 12,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: .72),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '${page + 1}/${widget.items.length}',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+        if (widget.items.length > 1 || widget.onRemove != null)
+          PositionedDirectional(
+            start: 8,
+            end: 12,
+            top: widget.onRemove == null ? 12 : 6,
+            child: Row(
+              children: [
+                if (widget.onRemove != null)
+                  IconButton.filled(
+                    tooltip: 'Remove media ${page + 1}',
+                    onPressed: () => widget.onRemove!(page),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                    ),
+                    icon: const BrandIcon(Icons.close, size: 20),
                   ),
-                ),
-              ),
-            ),
-          ),
-        if (widget.onRemove != null)
-          Positioned(
-            left: 8,
-            top: 6,
-            child: IconButton.filled(
-              tooltip: 'Remove media ${page + 1}',
-              onPressed: () => widget.onRemove!(page),
-              style: IconButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.surface,
-                foregroundColor: Theme.of(context).colorScheme.primary,
-              ),
-              icon: const BrandIcon(Icons.close, size: 20),
+                const Spacer(),
+                if (widget.items.length > 1)
+                  IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: .72),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${page + 1}/${widget.items.length}',
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         if (widget.items.length > 1)

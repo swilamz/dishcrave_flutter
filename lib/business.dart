@@ -1,7 +1,8 @@
+import 'form_layout.dart';
 import 'business_profile_switcher.dart';
 import 'restaurant_profile_repository.dart';
 import 'restaurant_collections_screen.dart';
-import 'restaurant_review_details.dart';
+import 'review_stars.dart';
 import 'restaurant_logo.dart';
 import 'business_claim.dart';
 import 'menu_scanner.dart';
@@ -19,7 +20,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show NumberFormat;
+import 'inline_loading.dart';
 
 import 'package:image_picker/image_picker.dart';
 
@@ -348,20 +349,34 @@ class _ApplicationState extends State<BusinessApplicationScreen> {
     if (submitted) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
+        body: FormViewport(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                preview(logo),
-                Text(fields['name']!.text),
+                Center(child: preview(logo)),
+                const SizedBox(height: 12),
+                Text(
+                  fields['name']!.text,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 20),
                 Text(
                   l.bizAlmost,
+                  textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                Text(l.bizSubmitted),
-                Text(l.bizPending),
+                const SizedBox(height: 8),
+                Text(l.bizSubmitted, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                Text(
+                  l.bizPending,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 16),
                 const VerificationEmailNotice(),
                 FilledButton(
                   onPressed: () => Navigator.pop(context),
@@ -387,108 +402,117 @@ class _ApplicationState extends State<BusinessApplicationScreen> {
     };
     return Scaffold(
       appBar: AppBar(title: Text(review ? l.bizReview : l.bizSetup)),
-      body: Form(
-        key: form,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          children: [
-            for (final e in fields.entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: TextFormField(
-                  controller: e.value,
-                  readOnly: review || busy,
-                  maxLines: ['description', 'evidence', 'hours'].contains(e.key)
-                      ? 3
-                      : 1,
-                  decoration: InputDecoration(labelText: labels[e.key]),
-                  keyboardType: e.key == 'email'
-                      ? TextInputType.emailAddress
-                      : e.key == 'phone'
-                      ? TextInputType.phone
-                      : TextInputType.multiline,
-                  textInputAction:
-                      ['description', 'evidence', 'hours'].contains(e.key)
-                      ? TextInputAction.newline
-                      : TextInputAction.next,
-                  validator: (raw) {
-                    if (e.key == 'hours') return null;
-                    final value = (raw ?? '').trim();
-                    if (value.isEmpty) return l.bizRequired;
-                    if (e.key == 'email' &&
-                        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                            .hasMatch(value)) {
-                      return l.bizValidEmail;
-                    }
-                    if (e.key == 'phone' &&
-                        RegExp(r'\d').allMatches(value).length < 6) {
-                      return l.bizValidPhone;
-                    }
-                    final min =
-                        {
-                          'name': 2,
-                          'applicant': 2,
-                          'address': 5,
-                          'description': 10,
-                          'evidence': 20,
-                        }[e.key] ??
-                        1;
-                    return value.length < min ? l.bizMoreDetails : null;
-                  },
+      body: FormViewport(
+        child: Form(
+          key: form,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            children: [
+              for (final e in fields.entries)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: TextFormField(
+                    controller: e.value,
+                    readOnly: review || busy,
+                    maxLines:
+                        ['description', 'evidence', 'hours'].contains(e.key)
+                        ? 3
+                        : 1,
+                    decoration: InputDecoration(labelText: labels[e.key]),
+                    keyboardType: e.key == 'email'
+                        ? TextInputType.emailAddress
+                        : e.key == 'phone'
+                        ? TextInputType.phone
+                        : TextInputType.multiline,
+                    textInputAction:
+                        ['description', 'evidence', 'hours'].contains(e.key)
+                        ? TextInputAction.newline
+                        : TextInputAction.next,
+                    validator: (raw) {
+                      if (e.key == 'hours') return null;
+                      final value = (raw ?? '').trim();
+                      if (value.isEmpty) return l.bizRequired;
+                      if (e.key == 'email' &&
+                          !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                              .hasMatch(value)) {
+                        return l.bizValidEmail;
+                      }
+                      if (e.key == 'phone' &&
+                          RegExp(r'\d').allMatches(value).length < 6) {
+                        return l.bizValidPhone;
+                      }
+                      final min =
+                          {
+                            'name': 2,
+                            'applicant': 2,
+                            'address': 5,
+                            'description': 10,
+                            'evidence': 20,
+                          }[e.key] ??
+                          1;
+                      return value.length < min ? l.bizMoreDetails : null;
+                    },
+                  ),
                 ),
-              ),
-            Wrap(
-              spacing: 10,
-              children: [
-                if (logo.isNotEmpty) preview(logo),
-                if (cover.isNotEmpty) preview(cover),
-                for (final m in menus) preview(m),
+              if (logo.isNotEmpty || cover.isNotEmpty || menus.isNotEmpty) ...[
+                Wrap(
+                  runSpacing: 10,
+                  spacing: 10,
+                  children: [
+                    if (logo.isNotEmpty) preview(logo),
+                    if (cover.isNotEmpty) preview(cover),
+                    for (final m in menus) preview(m),
+                  ],
+                ),
+                const SizedBox(height: 12),
               ],
-            ),
-            if (!review) ...[
-              OutlinedButton(
-                onPressed: busy ? null : () => pick('logo'),
-                child: Text(l.bizLogo),
+              if (!review) ...[
+                OutlinedButton(
+                  onPressed: busy ? null : () => pick('logo'),
+                  child: Text(l.bizLogo),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: busy ? null : () => pick('cover'),
+                  child: Text(l.bizCover),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: busy ? null : () => pick('menu'),
+                  child: Text(l.bizMenus),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (failure != null)
+                Text(
+                  failure!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              if (busy) const InlineLoading(),
+              FilledButton(
+                onPressed: busy
+                    ? null
+                    : review
+                    ? () => save(true)
+                    : () {
+                        if (form.currentState!.validate()) {
+                          setState(() => review = true);
+                        }
+                      },
+                child: Text(review ? l.bizSubmit : l.bizReview),
               ),
-              OutlinedButton(
-                onPressed: busy ? null : () => pick('cover'),
-                child: Text(l.bizCover),
-              ),
-              OutlinedButton(
-                onPressed: busy ? null : () => pick('menu'),
-                child: Text(l.bizMenus),
+              if (review)
+                TextButton(
+                  onPressed: busy ? null : () => setState(() => review = false),
+                  child: Text(l.bizEdit),
+                ),
+              TextButton(
+                onPressed: busy ? null : () => save(false),
+                child: Text(l.bizDraft),
               ),
             ],
-            if (failure != null)
-              Text(
-                failure!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            if (busy) const LinearProgressIndicator(),
-            FilledButton(
-              onPressed: busy
-                  ? null
-                  : review
-                  ? () => save(true)
-                  : () {
-                      if (form.currentState!.validate()) {
-                        setState(() => review = true);
-                      }
-                    },
-              child: Text(review ? l.bizSubmit : l.bizReview),
-            ),
-            if (review)
-              TextButton(
-                onPressed: busy ? null : () => setState(() => review = false),
-                child: Text(l.bizEdit),
-              ),
-            TextButton(
-              onPressed: busy ? null : () => save(false),
-              child: Text(l.bizDraft),
-            ),
-            SizedBox(height: MediaQuery.viewInsetsOf(context).bottom + 20),
-          ],
+          ),
         ),
       ),
     );
@@ -707,87 +731,95 @@ class _EditRestaurantState extends State<EditRestaurantScreen> {
           ? Center(child: Text(l.bdRestricted))
           : Form(
               key: form,
-              child: ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  if (busy) const LinearProgressIndicator(),
-                  Center(
-                    child: RestaurantLogo(
-                      business,
-                      size: 78,
-                      radius: 16,
-                      decodeWidth: 234,
+              child: FormViewport(
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    if (busy) const InlineLoading(),
+                    Center(
+                      child: RestaurantLogo(
+                        business,
+                        size: 78,
+                        radius: 16,
+                        decodeWidth: 234,
+                      ),
                     ),
-                  ),
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: busy ? null : () => _changeLogo(uid),
-                      icon: const BrandIcon(Icons.photo_outlined),
-                      label: Text(l.bizLogo),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: busy ? null : () => _changeLogo(uid),
+                        icon: const BrandIcon(Icons.photo_outlined),
+                        label: Text(l.bizLogo),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: name,
-                    maxLength: 120,
-                    textInputAction: TextInputAction.next,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(labelText: l.bizName),
-                    validator: (value) =>
-                        (value?.trim().length ?? 0) < 2 ? l.option60 : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: description,
-                    maxLength: 2000,
-                    maxLines: 5,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(labelText: l.bizDescription),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: hours,
-                    maxLength: 1000,
-                    maxLines: 5,
-                    decoration: InputDecoration(labelText: l.bizHours),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: publicEmail,
-                    maxLength: 200,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(labelText: l.ownerPublicEmail),
-                    validator: (input) {
-                      final value = input?.trim() ?? '';
-                      return value.isEmpty ||
-                              RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                  .hasMatch(value)
-                          ? null
-                          : l.ownerPublicContactInvalid;
-                    },
-                  ),
-                  TextFormField(
-                    controller: publicPhone,
-                    maxLength: 32,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(labelText: l.ownerPublicPhone),
-                    validator: (input) {
-                      final value = asciiPhoneDigits(input ?? '').trim();
-                      return value.isEmpty ||
-                              (RegExp(r'^\+?[0-9(). -]{6,31}$')
-                                      .hasMatch(value) &&
-                                  value.replaceAll(RegExp(r'\D'), '').length >=
-                                      6)
-                          ? null
-                          : l.ownerPublicContactInvalid;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: busy ? null : () => _saveDetails(uid),
-                    child: Text(l.saveChanges),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: name,
+                      maxLength: 120,
+                      textInputAction: TextInputAction.next,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(labelText: l.bizName),
+                      validator: (value) =>
+                          (value?.trim().length ?? 0) < 2 ? l.option60 : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: description,
+                      maxLength: 2000,
+                      maxLines: 5,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(labelText: l.bizDescription),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: hours,
+                      maxLength: 1000,
+                      maxLines: 5,
+                      decoration: InputDecoration(labelText: l.bizHours),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: publicEmail,
+                      maxLength: 200,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: l.ownerPublicEmail,
+                      ),
+                      validator: (input) {
+                        final value = input?.trim() ?? '';
+                        return value.isEmpty ||
+                                RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                                    .hasMatch(value)
+                            ? null
+                            : l.ownerPublicContactInvalid;
+                      },
+                    ),
+                    TextFormField(
+                      controller: publicPhone,
+                      maxLength: 32,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: l.ownerPublicPhone,
+                      ),
+                      validator: (input) {
+                        final value = asciiPhoneDigits(input ?? '').trim();
+                        return value.isEmpty ||
+                                (RegExp(r'^\+?[0-9(). -]{6,31}$')
+                                        .hasMatch(value) &&
+                                    value
+                                            .replaceAll(RegExp(r'\D'), '')
+                                            .length >=
+                                        6)
+                            ? null
+                            : l.ownerPublicContactInvalid;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: busy ? null : () => _saveDetails(uid),
+                      child: Text(l.saveChanges),
+                    ),
+                  ],
+                ),
               ),
             ),
     );
@@ -996,7 +1028,7 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final number = NumberFormat.decimalPattern(l.localeName);
+
     final identity = principal;
     if (identity.uid == null ||
         (widget.initial != null && widget.initial!.uid != identity.uid) ||
@@ -1017,98 +1049,66 @@ class _BusinessReviewEditorState extends State<BusinessReviewEditor> {
       ),
       body: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          MediaQuery.paddingOf(context).bottom.clamp(16.0, double.infinity),
+        ),
         children: [
-          Text(
-            rating == null ? l.itemRatingRequired : l.guestRating(rating!),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          Wrap(
-            children: [
-              for (var n = 1; n <= 5; n++)
-                IconButton(
-                  tooltip: l.guestRating(n),
-                  isSelected: rating == n,
-                  onPressed: busy ? null : () => setState(() => rating = n),
-                  icon: Icon(
-                    n <= (rating ?? 0) ? Icons.star : Icons.star_border,
-                    color: Theme.of(context).colorScheme.tertiary,
-                  ),
-                ),
-            ],
+          Text(l.reviewOverall, style: Theme.of(context).textTheme.titleMedium),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ReviewStars(
+              value: rating,
+              onChanged: busy ? null : (n) => setState(() => rating = n),
+            ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: text,
-            enabled: !busy,
-            minLines: 3,
-            maxLines: 5,
-            maxLength: 2000,
-            decoration: InputDecoration(
-              labelText: l.reviewTextLabel,
-              hintText: l.restaurantReviewPrompt,
-              hintMaxLines: 3,
-              alignLabelWithHint: true,
-              floatingLabelBehavior: FloatingLabelBehavior.always,
+          Text(
+            l.reviewTextLabel,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          Semantics(
+            label: l.reviewTextLabel,
+            child: TextField(
+              controller: text,
+              enabled: !busy,
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 2000,
+              decoration: InputDecoration(
+                hintText: l.restaurantReviewPrompt,
+                hintMaxLines: 3,
+              ),
             ),
           ),
           ExpansionTile(
+            iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+            collapsedIconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+            textColor: Theme.of(context).colorScheme.onSurface,
             tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            childrenPadding: const EdgeInsets.only(top: 4),
             title: Text(l.reviewOptionalDetails),
             children: [
-              for (final key in restaurantReviewAspects)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: DropdownButtonFormField<int>(
-                    initialValue: scores[key] ?? 0,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: restaurantReviewAspectLabel(l, key),
-                    ),
-                    items: [
-                      DropdownMenuItem(value: 0, child: Text(l.reviewNoScore)),
-                      for (var n = 1; n <= 5; n++)
-                        DropdownMenuItem(
-                          value: n,
-                          child: Text(number.format(n)),
-                        ),
-                    ],
-                    onChanged: busy
-                        ? null
-                        : (value) => setState(() {
-                            if (value == null || value == 0) {
-                              scores.remove(key);
-                            } else {
-                              scores[key] = value;
-                            }
-                          }),
-                  ),
-                ),
-              DropdownButtonFormField<int>(
-                initialValue: switch (recommended) {
-                  true => 1,
-                  false => -1,
-                  null => 0,
-                },
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l.reviewWouldRecommend),
-                items: [
-                  DropdownMenuItem(value: 0, child: Text(l.reviewNoScore)),
-                  DropdownMenuItem(value: 1, child: Text(l.reviewRecommends)),
-                  DropdownMenuItem(
-                    value: -1,
-                    child: Text(l.reviewWouldNotRecommend),
-                  ),
-                ],
-                onChanged: busy
+              ReviewFields(
+                scores: scores,
+                recommended: recommended,
+                onScore: busy
                     ? null
-                    : (value) => setState(
-                        () => recommended = switch (value) {
-                          1 => true,
-                          -1 => false,
-                          _ => null,
-                        },
-                      ),
+                    : (key, value) => setState(() {
+                        if (value == null) {
+                          scores.remove(key);
+                        } else {
+                          scores[key] = value;
+                        }
+                      }),
+                onRecommend: busy
+                    ? null
+                    : (value) => setState(() => recommended = value),
               ),
             ],
           ),
@@ -1240,54 +1240,60 @@ class _BusinessMediaEditorState extends State<BusinessMediaEditor> {
     }
     return Scaffold(
       appBar: AppBar(title: Text(l.rpManageMedia)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          FilledButton.icon(
-            onPressed: busy
-                ? null
-                : () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          MenuScannerScreen(restaurantId: widget.id),
-                    ),
-                  ),
-            icon: const Icon(Icons.auto_awesome),
-            label: Text(l.completion36),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: busy
-                ? null
-                : () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MenuScannerScreen(
-                        restaurantId: widget.id,
-                        manage: true,
+      body: FormViewport(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (busy) const InlineLoading(),
+            FilledButton.icon(
+              onPressed: busy
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            MenuScannerScreen(restaurantId: widget.id),
                       ),
                     ),
-                  ),
-            icon: const DishPlateIcon(size: 20),
-            label: Text(l.msManage),
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton(
-            onPressed: busy ? null : () => pick(true),
-            child: Text(l.bizMenus),
-          ),
-          OutlinedButton(
-            onPressed: busy ? null : () => pick(false),
-            child: Text(l.bizPhotos),
-          ),
-          for (final id in [
-            ...?widget.data['menuIds'],
-            ...?widget.data['photoIds'],
-          ])
-            SizedBox(height: 200, child: RemoteMediaImage(id)),
-        ],
+              icon: const Icon(Icons.auto_awesome),
+              label: Text(l.completion36),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: busy
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => MenuScannerScreen(
+                          restaurantId: widget.id,
+                          manage: true,
+                        ),
+                      ),
+                    ),
+              icon: const DishPlateIcon(size: 20),
+              label: Text(l.msManage),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: busy ? null : () => pick(true),
+              child: Text(l.bizMenus),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: busy ? null : () => pick(false),
+              child: Text(l.bizPhotos),
+            ),
+            for (final id in [
+              ...?widget.data['menuIds'],
+              ...?widget.data['photoIds'],
+            ])
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: SizedBox(height: 200, child: RemoteMediaImage(id)),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1361,7 +1367,7 @@ class _SavedRestaurantBookmarksState extends State<_SavedRestaurantBookmarks> {
             ),
           ),
           if (snapshot.connectionState == ConnectionState.waiting)
-            const LinearProgressIndicator(),
+            const InlineLoading(),
           if (snapshot.hasError) ...[
             EmptyState(l.collectionsError, l.collectionsRetryBody),
             TextButton(

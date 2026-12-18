@@ -34,7 +34,7 @@ class RemoteMediaImage extends StatefulWidget {
 class _RemoteMediaImageState extends State<RemoteMediaImage>
     with WidgetsBindingObserver {
   late Future<Uint8List> request;
-  MediaImageRequest? _download;
+  FeedImageRequest? _download;
   int? _requestSession;
   int _generation = 0;
   bool failed = false;
@@ -107,6 +107,7 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
     key: ObjectKey(request),
     future: request,
+    initialData: _download?.initialBytes,
     builder: (context, state) {
       if (state.hasData && _requestSession == _client.mediaSessionVersion) {
         final decodeSize = widget.decodeWidth;

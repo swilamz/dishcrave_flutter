@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'inline_loading.dart';
 
 import 'l10n/app_localizations.dart';
 import 'local_media_client.dart';
@@ -164,7 +165,7 @@ class _CollectionsState extends State<RestaurantCollectionsScreen> {
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => open(collection),
                       ),
-                    if (loading) const LinearProgressIndicator(),
+                    if (loading) const InlineLoading(),
                     if (failed) _collectionRetry(context, load),
                     if (loaded && collections.isEmpty && !loading && !failed)
                       EmptyState(
@@ -394,7 +395,7 @@ class _CollectionState extends State<_RestaurantCollectionScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(20),
                   children: [
-                    if (loading || busy) const LinearProgressIndicator(),
+                    if (loading || busy) const InlineLoading(),
                     if (failed) _collectionRetry(context, load),
                     if (ready && !failed) ...[
                       Align(

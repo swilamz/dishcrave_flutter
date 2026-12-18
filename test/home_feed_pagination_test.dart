@@ -171,6 +171,23 @@ HomeFeedState _feed(WidgetTester tester) =>
 Finder _tapKey(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  testWidgets(
+    'loading newer posts keeps the visible story stationary on every frame',
+    (tester) async {
+      final store = await _mount(tester);
+      _feed(tester).scroll.jumpTo(320);
+      await tester.pumpAndSettle();
+      final anchor = _tapKey(store.home.observed.first);
+      final before = tester.getTopLeft(anchor).dy;
+      for (final loading in [true, false]) {
+        store.home.loadingNewer = loading;
+        store.home.update(store.home.rows);
+        await tester.pump();
+        expect(tester.getTopLeft(anchor).dy, closeTo(before, .1));
+      }
+      await tester.pumpAndSettle();
+    },
+  );
   testWidgets('both feed filters and the app tab preserve their own offsets', (
     tester,
   ) async {

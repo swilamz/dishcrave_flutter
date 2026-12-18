@@ -1,3 +1,4 @@
+import 'review_stars.dart';
 import 'public_profile.dart';
 import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
@@ -36,11 +37,12 @@ class PlaceCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     FoodImage(restaurantPhoto(place.id)),
-                    Positioned(
-                      right: 6,
+                    PositionedDirectional(
+                      end: 6,
                       top: 6,
                       child: IconButton.filled(
-                        tooltip: 'Save ${place.name}',
+                        tooltip: AppLocalizations.of(context)
+                            .placesSave(place.name),
                         style: IconButton.styleFrom(
                           backgroundColor: Theme.of(context)
                               .colorScheme
@@ -92,6 +94,13 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
   @override
   Widget build(BuildContext context) {
     final s = SocialScope.of(context), r = widget.place;
+    final l = AppLocalizations.of(context);
+    final tabs = {
+      'Stories': l.demoStories,
+      'Menu': l.bizMenu,
+      'Reviews': l.demoReviews,
+      'About': l.demoAbout,
+    };
     final posts = s.posts.where((p) => p.restaurantId == r.id).toList();
     final reviews = s.reviews['${r.id}'] ?? [];
     return Scaffold(
@@ -99,7 +108,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
         title: Text(AppLocalizations.of(context).ui6),
         actions: [
           IconButton(
-            tooltip: 'Save ${r.name}',
+            tooltip: AppLocalizations.of(context).placesSave(r.name),
             onPressed: () => s.savePlace(r.id),
             icon: BrandIcon(
               s.savedRestaurants.contains(r.id)
@@ -113,7 +122,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
         children: [
           SizedBox(height: 220, child: FoodImage(restaurantPhoto(r.id))),
           Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -148,15 +157,16 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                     fontSize: 11,
                   ),
                 ),
-                const SizedBox(height: 20),
-                Row(
-                  children: ['Stories', 'Menu', 'Reviews', 'About']
-                      .map(
-                        (v) => Expanded(
-                          child: TextButton(
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: tabs.keys
+                        .map(
+                          (v) => TextButton(
                             onPressed: () => setState(() => section = v),
                             child: Text(
-                              v,
+                              tabs[v]!,
                               style: TextStyle(
                                 color: section == v
                                     ? Theme.of(context).colorScheme.primary
@@ -169,9 +179,9 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                               ),
                             ),
                           ),
-                        ),
-                      )
-                      .toList(),
+                        )
+                        .toList(),
+                  ),
                 ),
               ],
             ),
@@ -179,7 +189,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
           if (section == 'Stories') PhotoGrid(posts),
           if (section == 'Menu') ...[
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
                   Expanded(
@@ -197,20 +207,27 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
             ...menuFor(r.id).map(
               (meal) => ListTile(
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 24,
+                  horizontal: 16,
                   vertical: 8,
                 ),
                 title: Text(
                   meal.name,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text(AppLocalizations.of(context).ui83),
-                trailing: Text(
-                  'EGP ${meal.price.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                subtitle: Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    Text(l.ui83),
+                    Text(
+                      'EGP ${meal.price.toStringAsFixed(2)}',
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
                 onTap: () => showModalBottomSheet<void>(
                   context: context,
@@ -227,7 +244,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
           ],
           if (section == 'Reviews') ...[
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: FilledButton.icon(
                 onPressed: () => showModalBottomSheet<void>(
                   context: context,
@@ -251,7 +268,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
             ...reviews.map(
               (review) => ListTile(
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 24,
+                  horizontal: 16,
                   vertical: 10,
                 ),
                 leading: review['uid'] != null && s.remotePosts != null
@@ -282,7 +299,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
           ],
           if (section == 'About')
             Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 AppLocalizations.of(context).static5,
                 style: TextStyle(
@@ -291,7 +308,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                 ),
               ),
             ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -328,10 +345,11 @@ class _ReviewSheetState extends State<ReviewSheet> {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(
-      24,
-      12,
-      24,
-      MediaQuery.viewInsetsOf(context).bottom + 28,
+      16,
+      4,
+      16,
+      MediaQuery.viewInsetsOf(context).bottom +
+          MediaQuery.paddingOf(context).bottom.clamp(12.0, double.infinity),
     ),
     child: SingleChildScrollView(
       child: Column(
@@ -339,30 +357,17 @@ class _ReviewSheetState extends State<ReviewSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'How was ${widget.place.name}?',
+            '${AppLocalizations.of(context).rpWriteReview} · ${widget.place.name}',
             style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
           ),
-          Row(
-            children: List.generate(
-              5,
-              (i) => IconButton(
-                tooltip: '${i + 1} stars',
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: 34,
-                  height: 44,
-                ),
-                style: IconButton.styleFrom(
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                onPressed: () => setState(() => rating = i + 1),
-                icon: BrandIcon(
-                  i < rating ? Icons.star : Icons.star_border,
-                  color: Theme.of(context).colorScheme.tertiary,
-                ),
-              ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ReviewStars(
+              value: rating,
+              onChanged: (n) => setState(() => rating = n),
             ),
           ),
+          const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             initialValue: meal?.id,
             isExpanded: true,

@@ -448,7 +448,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
         color: Theme.of(context).colorScheme.outlineVariant,
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(16, 16, 12, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 8),
       itemCount: roots.length,
       itemBuilder: (_, i) => Column(
         children: [
@@ -546,8 +546,13 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
         top: false,
         child: LayoutBuilder(
           builder: (context, bounds) {
-            final compact = bounds.maxHeight < 300;
-            final tiny = bounds.maxHeight < 205;
+            // Leave room for retry text, the reply action and the keyboard.
+            final lineHeight = MediaQuery.textScalerOf(context).scale(16) * 1.5;
+            final compact =
+                bounds.maxHeight < 300 + lineHeight || error != null;
+            final tiny =
+                bounds.maxHeight < 180 + lineHeight ||
+                (error != null && bounds.maxHeight < 320);
             return Column(
               children: [
                 if (!tiny) ...[
@@ -605,9 +610,23 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
                 Expanded(child: body),
                 Divider(height: 1, color: colors.outlineVariant),
                 if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(error!, style: TextStyle(color: colors.error)),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: bounds.maxHeight * .32,
+                    ),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          error!,
+                          style: TextStyle(color: colors.error),
+                        ),
+                      ),
+                    ),
                   ),
                 AnimatedSize(
                   duration: motion,
@@ -869,8 +888,10 @@ class _CommentPreviewState extends State<CommentPreview> {
           : null;
       return InkWell(
         onTap: widget.onOpen,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: AlignmentDirectional.centerStart,
+          padding: const EdgeInsets.only(bottom: 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -880,7 +901,7 @@ class _CommentPreviewState extends State<CommentPreview> {
                   name: latest['name'] as String? ?? l.profileUnavailable,
                   restaurantId: latest['authorRestaurantId'] as String?,
                   builder: (_, actor) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: 2),
                     child: Text.rich(
                       TextSpan(
                         children: [
@@ -893,7 +914,7 @@ class _CommentPreviewState extends State<CommentPreview> {
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, height: 1.4),
+                      style: const TextStyle(fontSize: 13, height: 1.3),
                     ),
                   ),
                 ),

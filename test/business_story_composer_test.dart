@@ -12,13 +12,16 @@ import 'package:dishcrave_flutter/firestore_posts.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/local_media_client.dart';
 import 'package:dishcrave_flutter/menu_item_detail.dart';
+import 'package:dishcrave_flutter/post_engagement.dart';
 import 'package:dishcrave_flutter/post_management.dart';
 import 'package:dishcrave_flutter/post_widgets.dart';
+import 'package:dishcrave_flutter/relative_time.dart';
 import 'package:dishcrave_flutter/restaurant_logo.dart';
 import 'package:dishcrave_flutter/restaurant_profile_repository.dart';
 import 'package:dishcrave_flutter/social_models.dart';
 import 'package:dishcrave_flutter/social_screens.dart';
 import 'package:dishcrave_flutter/social_store.dart';
+import 'package:dishcrave_flutter/threaded_comments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -100,6 +103,28 @@ class _Store extends SocialStore {
     attempted.add(post);
     return confirmation == null ? !fail : confirmation!.future;
   }
+}
+
+class _FeedSource extends Fake implements PostEngagementDataSource {
+  @override
+  Stream<EngagementTotals?> watchTotals(String postId) =>
+      Stream.value((likes: 1, comments: 0, revision: 1));
+  @override
+  Stream<bool> watchLike(String postId, String uid) => Stream.value(false);
+  @override
+  Stream<bool> watchSave(String postId, String uid) => Stream.value(false);
+}
+
+class _FeedStore extends _Store {
+  _FeedStore()
+    : super(
+        business: false,
+        remotePosts: FirestorePosts(firestore: _MenuFirestore()),
+      );
+  final _controller = PostEngagementController(_FeedSource());
+
+  @override
+  PostEngagementController get postEngagement => _controller;
 }
 
 class _Profiles extends Fake implements RestaurantProfileRepository {
@@ -381,6 +406,116 @@ void main() {
   });
 
   for (final language in ['en', 'ar']) {
+    testWidgets(
+      'Story comment preview stays compact and tappable in $language',
+      (tester) async {
+        final store = _Store(
+          business: false,
+          remotePosts: FirestorePosts(firestore: _MenuFirestore()),
+        );
+        addTearDown(store.dispose);
+        final post = FoodPost(
+          id: 'story',
+          author: 'owner',
+          caption: 'Coffee',
+          category: 'Coffee',
+          attachments: [photo],
+        );
+        var opened = false;
+        await tester.pumpWidget(
+          _app(
+            store,
+            Scaffold(
+              body: Column(
+                children: [
+                  CommentPreview(post, count: 2, onOpen: () => opened = true),
+                ],
+              ),
+            ),
+            language: language,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final preview = tester.getRect(find.byType(CommentPreview));
+        final comment = tester.getRect(
+          find.textContaining('Great espresso', findRichText: true),
+        );
+        final link = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(CommentPreview),
+                matching: find.byType(Text),
+              )
+              .last,
+        );
+        expect(preview.height, greaterThanOrEqualTo(44));
+        expect(comment.top - preview.top, inInclusiveRange(0, 4));
+        expect(link.top - comment.bottom, inInclusiveRange(0, 3));
+        expect(preview.bottom - link.bottom, inInclusiveRange(0, 8));
+        await tester.tapAt(link.center);
+        expect(opened, isTrue);
+      },
+    );
+    testWidgets(
+      'scrolling past a tagged post keeps the next post stable in $language',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(393, 852);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final store = _FeedStore();
+        addTearDown(store.dispose);
+        final active = ValueNotifier(true);
+        addTearDown(active.dispose);
+        final post = FoodPost(
+          id: 'tagged',
+          author: 'owner',
+          businessRestaurantId: visited.id,
+          caption: 'Coffee',
+          category: 'Coffee',
+          attachments: [photo],
+        );
+        await tester.pumpWidget(
+          _app(
+            store,
+            Scaffold(
+              body: ListView(
+                children: [
+                  ValueListenableBuilder(
+                    valueListenable: active,
+                    builder: (_, visible, _) =>
+                        PostCard(post, engagementActive: visible),
+                  ),
+                  const Text('Next post'),
+                  const SizedBox(height: 1200),
+                ],
+              ),
+            ),
+            language: language,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final next = find.text('Next post', skipOffstage: false);
+        final scroll = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        final top = tester.getTopLeft(next).dy + scroll.pixels;
+        for (final offset in [4.0, -6.0, -18.0, 8.0, 30.0, -2.0, 6.0]) {
+          scroll.jumpTo(top - offset);
+          await tester.pump();
+          active.value = offset > 0;
+          for (var frame = 0; frame < 3; frame++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(tester.getTopLeft(next).dy, closeTo(offset, 0.1));
+            expect(
+              find.text(visited.name, skipOffstage: false),
+              findsOneWidget,
+            );
+          }
+        }
+      },
+    );
+
     testWidgets('post tag keeps names beside a spaced dot in $language', (
       tester,
     ) async {
@@ -396,6 +531,7 @@ void main() {
       Future<void> showPost(String? item) async {
         final post = FoodPost(
           id: 'tagged',
+          createdAt: DateTime(2026, 11, 23),
           author: 'owner',
           businessRestaurantId: visited.id,
           businessMenuItemId: item,
@@ -421,6 +557,21 @@ void main() {
       final name = tester.getRect(find.text(visited.name));
       final food = tester.getRect(find.text('Espresso'));
       final dot = tester.getRect(find.text('·'));
+      final date = tester.getRect(find.byType(RelativeTime));
+      expect(name.top - date.bottom, inInclusiveRange(0, 10));
+      expect(
+        tester.getSize(find.widgetWithText(TextButton, visited.name)).height,
+        greaterThanOrEqualTo(44),
+      );
+      expect(
+        tester.getSize(find.widgetWithText(TextButton, 'Espresso')).height,
+        greaterThanOrEqualTo(44),
+      );
+      expect(
+        tester.getRect(find.byType(PostCard)).bottom -
+            tester.getRect(find.byType(CommentPreview)).bottom,
+        closeTo(5, 1),
+      );
       expect(name.center.dy, closeTo(food.center.dy, 1));
       expect(dot.center.dy, closeTo(food.center.dy, 1));
       expect(dot.left - (language == 'en' ? name : food).right, closeTo(6, 1));

@@ -1,6 +1,7 @@
 import 'restaurant_rating.dart';
 
 import 'package:flutter/material.dart';
+import 'inline_loading.dart';
 import 'package:flutter_map/flutter_map.dart' show TileProvider;
 
 import 'brand_icons.dart';
@@ -218,14 +219,14 @@ class _RestaurantMapState extends State<RestaurantMap>
           if (loading && catalog?.refreshing != true)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: LinearProgressIndicator(
+              child: InlineLoading(
                 semanticsLabel: l.mapLoadingRestaurants,
               ),
             ),
           if (selected != null)
             Padding(
               key: _preview,
-              padding: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.only(top: 4),
               child: _RestaurantMapPreview(
                 restaurant: selected,
                 onOpen: () => _view(selected.id),
@@ -271,7 +272,7 @@ class _RestaurantMapState extends State<RestaurantMap>
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: catalog == null
           ? StreamBuilder<RestaurantMapSnapshot>(
               stream: _source,
@@ -323,7 +324,7 @@ class _RestaurantMapPreview extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -370,7 +371,7 @@ class _RestaurantMapPreview extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             RestaurantActions(
               children: [
                 RestaurantAction(

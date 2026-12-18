@@ -30,6 +30,46 @@ Widget host(
   home: Scaffold(body: child),
 );
 void main() {
+  for (final language in ['en', 'ar']) {
+    testWidgets('Item review safe area and keyboard spacing $language', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      for (final keyboard in [0.0, 240.0]) {
+        await tester.pumpWidget(
+          host(
+            Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: const TextScaler.linear(1.4),
+                  padding: EdgeInsets.only(bottom: keyboard > 0 ? 0 : 34),
+                  viewInsets: EdgeInsets.only(bottom: keyboard),
+                ),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ItemReviewEditor(
+                    restaurantId: 'test',
+                    itemId: 'coffee',
+                    send: (_, _) async {},
+                  ),
+                ),
+              ),
+            ),
+            locale: language,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final button = find.byType(FilledButton);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        final bottom = tester.getBottomLeft(button).dy;
+        expect(568 - keyboard - bottom, closeTo(keyboard > 0 ? 12 : 34, 1));
+        expect(button.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
   test('mixed menu provenance stays with the exact reviewed item', () {
     final row = directory.RestaurantProfileData.public('branch', {
       'menuItems': [
@@ -204,7 +244,7 @@ void main() {
           await tester.tap(find.byType(FilledButton));
           await tester.pump();
           expect(find.text(l.itemRatingRequired), findsOneWidget);
-          await tester.tap(find.byTooltip('4/5'));
+          await tester.tap(find.byTooltip(l.guestRating(4)));
           await tester.pump();
           expect(find.text(l.itemRatingRequired), findsNothing);
           await tester.enterText(

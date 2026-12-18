@@ -1,5 +1,28 @@
 {
   "@@locale": "en",
+  "loadingContent": "Loading",
+  "profileNamePreview": "Your name",
+  "profileHandlePreview": "@username",
+  "profileNoSharedEmail": "No email shared",
+  "profileEmailMissing": "{provider} didn't share an email. You can add a public contact later.",
+  "@profileEmailMissing": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "profileEmailConnected": "Connected to your {provider} account 🔒",
+  "@profileEmailConnected": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "profileEmailLocked": "This email signs you in. Changing it needs verification, which isn't available yet.",
+  "profileOptionalEmail": "Optional, and never shown as your public contact.",
+  "findMyTable": "Find my table",
   "recommendationsForYou": "Places for your tastes",
   "recommendationsDiscover": "Places to discover",
   "recommendationsTaste": "Matches cuisines or food you chose",
@@ -31,6 +54,9 @@
   "collectionsFull": "This collection already has 100 restaurants.",
   "collectionsPlaceCount": "{count, plural, =0 {No places} =1 {1 place} other {{count} places}}",
   "@collectionsPlaceCount": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "reviewOverall": "Overall rating",
+  "reviewYes": "Yes",
+  "reviewNo": "No",
   "reviewTaste": "Taste",
   "reviewValue": "Value for money",
   "reviewService": "Service",
@@ -687,6 +713,9 @@
   "bizTop": "Top posts",
   "bizFeedback": "Customer feedback",
   "bizEdit": "Edit restaurant profile",
+  "demoStories": "Stories",
+  "demoReviews": "Reviews",
+  "demoAbout": "About",
   "bizMenu": "Menu",
   "bizPhotos": "Restaurant photos",
   "bizNoData": "No activity yet",
@@ -932,7 +961,7 @@
   "bdTopHint": "Top posts are ranked by engagement among up to 50 recent mentions.",
   "bdTopError": "Could not rank the top posts.",
   "bdMetricError": "Could not load",
-  "bdPeriod": "Last {days} days",
+  "bdPeriod": "{days} days",
   "@bdPeriod": {
     "placeholders": {
       "days": {

@@ -10,6 +10,39 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get loadingContent => 'Loading';
+
+  @override
+  String get profileNamePreview => 'Your name';
+
+  @override
+  String get profileHandlePreview => '@username';
+
+  @override
+  String get profileNoSharedEmail => 'No email shared';
+
+  @override
+  String profileEmailMissing(String provider) {
+    return '$provider didn\'t share an email. You can add a public contact later.';
+  }
+
+  @override
+  String profileEmailConnected(String provider) {
+    return 'Connected to your $provider account 🔒';
+  }
+
+  @override
+  String get profileEmailLocked =>
+      'This email signs you in. Changing it needs verification, which isn\'t available yet.';
+
+  @override
+  String get profileOptionalEmail =>
+      'Optional, and never shown as your public contact.';
+
+  @override
+  String get findMyTable => 'Find my table';
+
+  @override
   String get recommendationsForYou => 'Places for your tastes';
 
   @override
@@ -117,6 +150,15 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get reviewOverall => 'Overall rating';
+
+  @override
+  String get reviewYes => 'Yes';
+
+  @override
+  String get reviewNo => 'No';
 
   @override
   String get reviewTaste => 'Taste';
@@ -2092,6 +2134,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bizEdit => 'Edit restaurant profile';
 
   @override
+  String get demoStories => 'Stories';
+
+  @override
+  String get demoReviews => 'Reviews';
+
+  @override
+  String get demoAbout => 'About';
+
+  @override
   String get bizMenu => 'Menu';
 
   @override
@@ -2754,7 +2805,7 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     final String daysString = daysNumberFormat.format(days);
 
-    return 'Last $daysString days';
+    return '$daysString days';
   }
 
   @override

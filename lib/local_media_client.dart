@@ -19,6 +19,12 @@ class MediaFailure implements Exception {
 }
 
 typedef MediaImageRequest = ({Future<Uint8List> bytes, VoidCallback cancel});
+// A warm hit can be painted in the same frame a recycled feed card mounts.
+typedef FeedImageRequest = ({
+  Future<Uint8List> bytes,
+  VoidCallback cancel,
+  Uint8List? initialBytes,
+});
 
 class _ImageDownload {
   final _abort = Completer<void>();
@@ -433,10 +439,11 @@ class LocalMediaClient {
     return (bytes: download.bytes, cancel: download.cancel);
   }
 
-  MediaImageRequest requestImage(String id, {bool thumbnail = false}) {
+  FeedImageRequest requestImage(String id, {bool thumbnail = false}) {
     final owner = _observeAccount();
     if (owner == null) {
       return (
+        initialBytes: null,
         bytes: Future.error(
           const MediaFailure('Please sign in to view media.'),
         ),
@@ -451,6 +458,7 @@ class LocalMediaClient {
         _imageCache[key] = cached;
         final session = _mediaSession;
         return (
+          initialBytes: cached.$2,
           bytes: Future.value(cached.$2).then((bytes) {
             _checkUser(owner);
             if (session != _mediaSession) throw _mediaCancelled;
@@ -468,6 +476,7 @@ class LocalMediaClient {
     download.subscribers++;
     var released = false;
     return (
+      initialBytes: null,
       bytes: download.bytes,
       cancel: () {
         if (released) return;

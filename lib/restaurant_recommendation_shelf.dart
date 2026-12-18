@@ -62,7 +62,7 @@ class RestaurantRecommendationShelf extends StatelessWidget {
           for (final row in suggestions)
             ListTile(
               key: ValueKey('recommended-${row.restaurant.id}'),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               leading: RestaurantLogo(
                 row.restaurant,
                 size: 44,

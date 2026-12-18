@@ -1,4 +1,7 @@
+import 'form_layout.dart';
+
 import 'package:flutter/material.dart';
+import 'inline_loading.dart';
 import 'package:flutter/services.dart';
 
 import 'account_closure_service.dart';
@@ -199,62 +202,64 @@ class _AccountClosureScreenState extends State<AccountClosureScreen> {
       canPop: !busy,
       child: Scaffold(
         appBar: AppBar(title: Text(l.closureDeleteAccount)),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-          children: [
-            Text(l.closureImpactTitle, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text(l.closurePersonalImpact),
-            const SizedBox(height: 12),
-            Text(l.closureRetention),
-            if (available != null &&
-                (available.business || available.restaurants.isNotEmpty)) ...[
-              const SizedBox(height: 24),
-              Text(l.closureBusinessTitle, style: theme.textTheme.titleLarge),
+        body: FormViewport(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            children: [
+              Text(l.closureImpactTitle, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 8),
-              Text(l.closureBusinessImpact),
-              for (final restaurant in available.restaurants)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.storefront_outlined),
-                  title: Text(restaurant.name),
-                  subtitle: Text(
-                    restaurant.needsManagementReview
-                        ? l.closureNeedsManager
-                        : l.closureKeepsManagers,
-                  ),
-                ),
-            ],
-            const SizedBox(height: 24),
-            if (busy)
-              LinearProgressIndicator(semanticsLabel: l.closureChecking),
-            if (error case final failure?) ...[
-              Semantics(
-                liveRegion: true,
-                child: Text(switch (failure) {
-                  MediaFailure(code: 'closure_in_progress') =>
-                    l.closureOtherReceipt,
-                  MediaFailure(code: 'closure_disabled') =>
-                    l.closureUnavailable,
-                  _ =>
-                    available == null
-                        ? l.closureUnavailable
-                        : l.closureSubmitError,
-                }, style: TextStyle(color: theme.colorScheme.error)),
-              ),
+              Text(l.closurePersonalImpact),
               const SizedBox(height: 12),
-            ],
-            if (available == null && !busy)
-              OutlinedButton(onPressed: load, child: Text(l.retry)),
-            if (available != null)
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
+              Text(l.closureRetention),
+              if (available != null &&
+                  (available.business || available.restaurants.isNotEmpty)) ...[
+                const SizedBox(height: 24),
+                Text(l.closureBusinessTitle, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(l.closureBusinessImpact),
+                for (final restaurant in available.restaurants)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.storefront_outlined),
+                    title: Text(restaurant.name),
+                    subtitle: Text(
+                      restaurant.needsManagementReview
+                          ? l.closureNeedsManager
+                          : l.closureKeepsManagers,
+                    ),
+                  ),
+              ],
+              const SizedBox(height: 24),
+              if (busy)
+                InlineLoading(semanticsLabel: l.closureChecking),
+              if (error case final failure?) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: Text(switch (failure) {
+                    MediaFailure(code: 'closure_in_progress') =>
+                      l.closureOtherReceipt,
+                    MediaFailure(code: 'closure_disabled') =>
+                      l.closureUnavailable,
+                    _ =>
+                      available == null
+                          ? l.closureUnavailable
+                          : l.closureSubmitError,
+                  }, style: TextStyle(color: theme.colorScheme.error)),
                 ),
-                onPressed: busy ? null : confirm,
-                child: Text(l.closureContinue),
-              ),
-          ],
+                const SizedBox(height: 12),
+              ],
+              if (available == null && !busy)
+                OutlinedButton(onPressed: load, child: Text(l.retry)),
+              if (available != null)
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                  ),
+                  onPressed: busy ? null : confirm,
+                  child: Text(l.closureContinue),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -354,99 +359,107 @@ class _ClosureVerificationState extends State<_ClosureVerification> {
       canPop: !busy,
       child: Scaffold(
         appBar: AppBar(title: Text(l.closureVerifyTitle)),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-          children: [
-            Text(l.closureVerifyBody),
-            const SizedBox(height: 16),
-            if (widget.methods.length > 1)
-              RadioGroup<ClosureSignInMethod>(
-                groupValue: method,
-                onChanged: (selected) {
-                  if (busy) return;
-                  value.clear();
-                  setState(() {
-                    method = selected;
-                    challenge = null;
-                    error = false;
-                  });
-                },
-                child: Column(
-                  children: [
-                    for (final option in widget.methods)
-                      RadioListTile(value: option, title: Text(label(option))),
-                  ],
-                ),
-              ),
-            if (password || phone && challenge != null) ...[
-              TextField(
-                key: ValueKey(method),
-                controller: value,
-                obscureText: password,
-                enabled: !busy,
-                autocorrect: false,
-                enableSuggestions: false,
-                autofillHints: [
-                  password ? AutofillHints.password : AutofillHints.oneTimeCode,
-                ],
-                keyboardType: phone
-                    ? TextInputType.number
-                    : TextInputType.visiblePassword,
-                textInputAction: TextInputAction.done,
-                textDirection: phone ? TextDirection.ltr : null,
-                inputFormatters: phone
-                    ? [
-                        TextInputFormatter.withFunction(
-                          (_, next) =>
-                              next.copyWith(text: asciiPhoneDigits(next.text)),
+        body: FormViewport(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            children: [
+              Text(l.closureVerifyBody),
+              const SizedBox(height: 16),
+              if (widget.methods.length > 1)
+                RadioGroup<ClosureSignInMethod>(
+                  groupValue: method,
+                  onChanged: (selected) {
+                    if (busy) return;
+                    value.clear();
+                    setState(() {
+                      method = selected;
+                      challenge = null;
+                      error = false;
+                    });
+                  },
+                  child: Column(
+                    children: [
+                      for (final option in widget.methods)
+                        RadioListTile(
+                          value: option,
+                          title: Text(label(option)),
                         ),
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(6),
-                      ]
-                    : null,
-                decoration: InputDecoration(
-                  labelText: password ? l.password : l.closureSmsCode,
-                ),
-                onSubmitted: (_) => authenticate(),
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (error || widget.methods.isEmpty)
-              Semantics(
-                liveRegion: true,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    widget.methods.isEmpty
-                        ? l.closureVerifyUnavailable
-                        : l.closureVerifyError,
-                    style: TextStyle(color: theme.colorScheme.error),
+                    ],
                   ),
                 ),
-              ),
-            if (busy)
-              LinearProgressIndicator(semanticsLabel: l.closureChecking),
-            if (widget.methods.isNotEmpty)
-              FilledButton(
-                onPressed: busy || method == null ? null : authenticate,
-                child: Text(switch (method) {
-                  ClosureSignInMethod.apple ||
-                  ClosureSignInMethod.google => label(method!),
-                  ClosureSignInMethod.phone when challenge == null => l.ui69,
-                  _ => l.closureVerify,
-                }),
-              ),
-            if (phone && challenge != null)
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () {
-                        setState(() => challenge = null);
-                        authenticate();
-                      },
-                child: Text(l.closureResend),
-              ),
-          ],
+              if (password || phone && challenge != null) ...[
+                TextField(
+                  key: ValueKey(method),
+                  controller: value,
+                  obscureText: password,
+                  enabled: !busy,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: [
+                    password
+                        ? AutofillHints.password
+                        : AutofillHints.oneTimeCode,
+                  ],
+                  keyboardType: phone
+                      ? TextInputType.number
+                      : TextInputType.visiblePassword,
+                  textInputAction: TextInputAction.done,
+                  textDirection: phone ? TextDirection.ltr : null,
+                  inputFormatters: phone
+                      ? [
+                          TextInputFormatter.withFunction(
+                            (_, next) => next.copyWith(
+                              text: asciiPhoneDigits(next.text),
+                            ),
+                          ),
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(6),
+                        ]
+                      : null,
+                  decoration: InputDecoration(
+                    labelText: password ? l.password : l.closureSmsCode,
+                  ),
+                  onSubmitted: (_) => authenticate(),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (error || widget.methods.isEmpty)
+                Semantics(
+                  liveRegion: true,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      widget.methods.isEmpty
+                          ? l.closureVerifyUnavailable
+                          : l.closureVerifyError,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ),
+                ),
+              if (busy)
+                InlineLoading(semanticsLabel: l.closureChecking),
+              if (widget.methods.isNotEmpty)
+                FilledButton(
+                  onPressed: busy || method == null ? null : authenticate,
+                  child: Text(switch (method) {
+                    ClosureSignInMethod.apple ||
+                    ClosureSignInMethod.google => label(method!),
+                    ClosureSignInMethod.phone when challenge == null => l.ui69,
+                    _ => l.closureVerify,
+                  }),
+                ),
+              if (phone && challenge != null)
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          setState(() => challenge = null);
+                          authenticate();
+                        },
+                  child: Text(l.closureResend),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -503,93 +516,95 @@ class _ClosureStatusScreenState extends State<ClosureStatusScreen> {
         '${dates.formatMediumDate(receipt.created)} · ${dates.formatTimeOfDay(TimeOfDay.fromDateTime(receipt.created))}';
     return Scaffold(
       appBar: AppBar(title: Text(l.closureStatusTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-        children: [
-          Text(l.closureReceiptInfo),
-          const SizedBox(height: 16),
-          if (selected == null)
-            FutureBuilder<List<ClosureReceipt>>(
-              future: receipts,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return TextButton(
-                    onPressed: () {
-                      final updated = widget.service.receipts();
-                      setState(() {
-                        receipts = updated;
-                      });
-                    },
-                    child: Text(l.retry),
+      body: FormViewport(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          children: [
+            Text(l.closureReceiptInfo),
+            const SizedBox(height: 16),
+            if (selected == null)
+              FutureBuilder<List<ClosureReceipt>>(
+                future: receipts,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return TextButton(
+                      onPressed: () {
+                        final updated = widget.service.receipts();
+                        setState(() {
+                          receipts = updated;
+                        });
+                      },
+                      child: Text(l.retry),
+                    );
+                  }
+                  if (snapshot.data case final entries?) {
+                    if (entries.isEmpty) return Text(l.closureReceiptMissing);
+                    return Column(
+                      children: [
+                        for (final receipt in entries)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(date(receipt)),
+                            leading: const Icon(Icons.receipt_long_outlined),
+                            onTap: () => setState(() {
+                              selected = receipt;
+                              status = widget.service.status(receipt);
+                            }),
+                          ),
+                      ],
+                    );
+                  }
+                  return InlineLoading(
+                    semanticsLabel: l.closureChecking,
                   );
-                }
-                if (snapshot.data case final entries?) {
-                  if (entries.isEmpty) return Text(l.closureReceiptMissing);
+                },
+              )
+            else
+              FutureBuilder<ClosureStatus?>(
+                future: status,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return InlineLoading(
+                      semanticsLabel: l.closureChecking,
+                    );
+                  }
+                  final message = snapshot.hasError
+                      ? l.closureStatusError
+                      : switch (snapshot.data) {
+                          ClosureStatus.requested => l.closureRequested,
+                          ClosureStatus.processing => l.closureProcessing,
+                          ClosureStatus.retrying => l.closureRetrying,
+                          ClosureStatus.completed => l.closureCompleted,
+                          ClosureStatus.failed => l.closureFailed,
+                          null => l.closureReceiptMissing,
+                        };
                   return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final receipt in entries)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(date(receipt)),
-                          leading: const Icon(Icons.receipt_long_outlined),
-                          onTap: () => setState(() {
-                            selected = receipt;
-                            status = widget.service.status(receipt);
-                          }),
+                      Text(date(selected!), style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      Semantics(liveRegion: true, child: Text(message)),
+                      const SizedBox(height: 16),
+                      OutlinedButton(
+                        onPressed: () {
+                          final updated = widget.service.status(selected!);
+                          setState(() {
+                            status = updated;
+                          });
+                        },
+                        child: Text(l.closureCheckStatus),
+                      ),
+                      if (widget.receipt == null)
+                        TextButton(
+                          onPressed: () => setState(() => selected = null),
+                          child: Text(l.closureAllReceipts),
                         ),
                     ],
                   );
-                }
-                return LinearProgressIndicator(
-                  semanticsLabel: l.closureChecking,
-                );
-              },
-            )
-          else
-            FutureBuilder<ClosureStatus?>(
-              future: status,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return LinearProgressIndicator(
-                    semanticsLabel: l.closureChecking,
-                  );
-                }
-                final message = snapshot.hasError
-                    ? l.closureStatusError
-                    : switch (snapshot.data) {
-                        ClosureStatus.requested => l.closureRequested,
-                        ClosureStatus.processing => l.closureProcessing,
-                        ClosureStatus.retrying => l.closureRetrying,
-                        ClosureStatus.completed => l.closureCompleted,
-                        ClosureStatus.failed => l.closureFailed,
-                        null => l.closureReceiptMissing,
-                      };
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(date(selected!), style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    Semantics(liveRegion: true, child: Text(message)),
-                    const SizedBox(height: 16),
-                    OutlinedButton(
-                      onPressed: () {
-                        final updated = widget.service.status(selected!);
-                        setState(() {
-                          status = updated;
-                        });
-                      },
-                      child: Text(l.closureCheckStatus),
-                    ),
-                    if (widget.receipt == null)
-                      TextButton(
-                        onPressed: () => setState(() => selected = null),
-                        child: Text(l.closureAllReceipts),
-                      ),
-                  ],
-                );
-              },
-            ),
-        ],
+                },
+              ),
+          ],
+        ),
       ),
     );
   }

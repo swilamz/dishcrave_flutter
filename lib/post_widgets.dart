@@ -90,12 +90,21 @@ class _PostDetailState extends State<_PostDetail> {
     final changedAccount = _uid != store.profileUserId;
     Widget card(FoodPost post) => !store.showsPost(post)
         ? Center(child: Text(l.feedPostUnavailable))
-        : SingleChildScrollView(
-            child: PostCard(
-              post,
-              detail: true,
-              initialMedia: widget.initialMedia,
-              onSavedChanged: widget.onSavedChanged,
+        : SafeArea(
+            top: false,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: SingleChildScrollView(
+                  child: PostCard(
+                    post,
+                    detail: true,
+                    initialMedia: widget.initialMedia,
+                    onSavedChanged: widget.onSavedChanged,
+                  ),
+                ),
+              ),
             ),
           );
     return Scaffold(
@@ -213,14 +222,27 @@ class _PostCardState extends State<PostCard> {
     if (entry.value.saved case final saved?) widget.onSavedChanged?.call(saved);
   }
 
-  Widget _engagementBuilder(Widget Function(PostEngagementState?) builder) {
+  // Keep the same widget type at both ends of the caption column. Swapping
+  // wrappers remounts the restaurant stream and drops its row for a frame.
+  static final _inactive = Listenable.merge(const []);
+
+  Widget _engagementBuilder(
+    Widget Function(PostEngagementState?) builder, {
+    bool useCache = true,
+  }) {
     final entry = _engagement;
-    return entry == null
-        ? builder(null)
-        : ListenableBuilder(
-            listenable: entry,
-            builder: (context, _) => builder(entry.value),
-          );
+    return ListenableBuilder(
+      listenable: entry ?? _inactive,
+      builder: (context, _) {
+        if (entry != null) return builder(entry.value);
+        final uid = SocialScope.of(context).profileUserId;
+        return builder(
+          useCache && uid != null
+              ? _engagementController?.cachedState(widget.post.id, uid)
+              : null,
+        );
+      },
+    );
   }
 
   @override
@@ -239,7 +261,7 @@ class _PostCardState extends State<PostCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 8),
           child: SocialActor(
             uid: p.author,
             name: name,
@@ -258,65 +280,71 @@ class _PostCardState extends State<PostCard> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: InkWell(
-                    onTap: () => actor.open(context),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          actor.name,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.spaceBetween,
+                    spacing: 8,
+                    children: [
+                      InkWell(
+                        onTap: () => actor.open(context),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              actor.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
+                            ),
+                            if (p.demo)
+                              Text(
+                                AppLocalizations.of(context).completion23,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            if (own || actor.handle.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                own
+                                    ? AppLocalizations.of(context).yourStory
+                                    : actor.handle,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (!own && (!actor.isBusiness || actor.business != null))
+                        TextButton(
+                          onPressed: actor.isBusiness
+                              ? () => s.followCloud(
+                                  actor.restaurantId!,
+                                  restaurant: true,
+                                )
+                              : () => s.toggle(s.following, actor.uid),
+                          child: Text(
+                            (actor.isBusiness
+                                    ? s.followedRestaurants.contains(
+                                        actor.restaurantId,
+                                      )
+                                    : s.following.contains(actor.uid))
+                                ? AppLocalizations.of(context).following
+                                : AppLocalizations.of(context).follow,
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ),
-                        if (p.demo)
-                          Text(
-                            AppLocalizations.of(context).completion23,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
-                          ),
-                        if (own || actor.handle.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            own
-                                ? AppLocalizations.of(context).yourStory
-                                : actor.handle,
-                            style: TextStyle(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                    ],
                   ),
                 ),
-                if (!own && (!actor.isBusiness || actor.business != null))
-                  TextButton(
-                    onPressed: actor.isBusiness
-                        ? () => s.followCloud(
-                            actor.restaurantId!,
-                            restaurant: true,
-                          )
-                        : () => s.toggle(s.following, actor.uid),
-                    child: Text(
-                      (actor.isBusiness
-                              ? s.followedRestaurants.contains(
-                                  actor.restaurantId,
-                                )
-                              : s.following.contains(actor.uid))
-                          ? AppLocalizations.of(context).following
-                          : AppLocalizations.of(context).follow,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
                 if (own && s.remotePosts != null) OwnerPostOptions(p),
                 if ((s.remotePosts, s.profileUserId)
                     case (final remote?, final uid?) when !own && !p.demo)
@@ -444,7 +472,10 @@ class _PostCardState extends State<PostCard> {
                     tooltip: liked == true
                         ? AppLocalizations.of(context).unlikePost
                         : AppLocalizations.of(context).likePost,
-                    onPressed: liked == null ? null : () => like(s),
+                    onPressed:
+                        liked == null || (!_local(s) && _engagement == null)
+                        ? null
+                        : () => like(s),
                     icon: AnimatedScale(
                       scale: liked == true ? 1.12 : 1,
                       duration: MediaQuery.disableAnimationsOf(context)
@@ -498,7 +529,10 @@ class _PostCardState extends State<PostCard> {
                     tooltip: saved == true
                         ? AppLocalizations.of(context).unsavePost
                         : AppLocalizations.of(context).savePost,
-                    onPressed: saved == null ? null : () => _toggleSave(s),
+                    onPressed:
+                        saved == null || (!_local(s) && _engagement == null)
+                        ? null
+                        : () => _toggleSave(s),
                     icon: BrandIcon(
                       saved == true ? Icons.bookmark : Icons.bookmark_border,
                       color: Theme.of(context).colorScheme.primary,
@@ -511,7 +545,7 @@ class _PostCardState extends State<PostCard> {
         }),
 
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -531,7 +565,7 @@ class _PostCardState extends State<PostCard> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                    if (state?.failed == true)
+                    if (state?.failed == true && _engagement != null)
                       TextButton(
                         onPressed: _engagement?.retry,
                         child: Text(AppLocalizations.of(context).retry),
@@ -539,14 +573,16 @@ class _PostCardState extends State<PostCard> {
                   ],
                 );
               }),
-              const SizedBox(height: 6),
-              Text(
-                p.caption,
-                style: const TextStyle(fontSize: 14, height: 1.5),
-              ),
+              if (p.caption.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  p.caption,
+                  style: const TextStyle(fontSize: 14, height: 1.35),
+                ),
+              ],
               if (p.createdAt != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: 3),
                   child: RelativeTime(p.createdAt!),
                 ),
               if (p.authorRestaurantId case final authorId?)
@@ -567,7 +603,7 @@ class _PostCardState extends State<PostCard> {
                 ),
               if (place != null && p.authorRestaurantId == null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 9),
+                  padding: const EdgeInsets.only(top: 5),
                   child: InkWell(
                     onTap: () => openRestaurant(context, place),
                     child: Row(
@@ -609,7 +645,7 @@ class _PostCardState extends State<PostCard> {
                 ),
               if (p.demo)
                 const Padding(
-                  padding: EdgeInsets.only(top: 12),
+                  padding: EdgeInsets.only(top: 6),
                   child: Text(
                     'demo.salma: That looks incredible! Was it actually worth trying? 😭',
                     style: TextStyle(fontSize: 13),
@@ -622,6 +658,8 @@ class _PostCardState extends State<PostCard> {
                     count: state?.comments,
                     onOpen: () => showComments(context, p),
                   ),
+                  // A positive count starts a live preview query. Keep it visible-only.
+                  useCache: false,
                 )
               else
                 TextButton(
@@ -897,7 +935,12 @@ class _RestaurantTagState extends State<_RestaurantTag> {
                   ),
                   if (hasItem) ...[
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      padding: const EdgeInsets.fromLTRB(
+                        6,
+                        0,
+                        6,
+                        _tagBottomInset,
+                      ),
                       child: ExcludeSemantics(
                         child: Text(
                           '·',
@@ -920,9 +963,12 @@ class _RestaurantTagState extends State<_RestaurantTag> {
     },
   );
 
+  static const double _tagBottomInset = 8;
+
   Widget link(BuildContext context, String label, String? itemId) => TextButton(
     style: TextButton.styleFrom(
-      padding: EdgeInsets.zero,
+      // Keep the full tap area while bringing the label closer to the date.
+      padding: const EdgeInsets.only(bottom: _tagBottomInset),
       minimumSize: const Size(44, 44),
       alignment: AlignmentDirectional.centerStart,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,

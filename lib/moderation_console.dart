@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'inline_loading.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import 'l10n/app_localizations.dart';
@@ -169,7 +170,7 @@ class _ModerationConsoleState extends State<ModerationConsole> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          if (busy) const LinearProgressIndicator(),
+          if (busy) const InlineLoading(),
           if (error case final failure?)
             ListTile(
               title: Text(_message(l, failure)),
@@ -537,7 +538,7 @@ class _ModerationCaseState extends State<_ModerationCase> {
                   ),
                 const SizedBox(height: 12),
                 if (snapshot.connectionState != ConnectionState.done || busy)
-                  const LinearProgressIndicator(),
+                  const InlineLoading(),
                 if (error case final failure?)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),

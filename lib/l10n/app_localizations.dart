@@ -98,6 +98,60 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @loadingContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loadingContent;
+
+  /// No description provided for @profileNamePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get profileNamePreview;
+
+  /// No description provided for @profileHandlePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'@username'**
+  String get profileHandlePreview;
+
+  /// No description provided for @profileNoSharedEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'No email shared'**
+  String get profileNoSharedEmail;
+
+  /// No description provided for @profileEmailMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} didn\'t share an email. You can add a public contact later.'**
+  String profileEmailMissing(String provider);
+
+  /// No description provided for @profileEmailConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to your {provider} account 🔒'**
+  String profileEmailConnected(String provider);
+
+  /// No description provided for @profileEmailLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This email signs you in. Changing it needs verification, which isn\'t available yet.'**
+  String get profileEmailLocked;
+
+  /// No description provided for @profileOptionalEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional, and never shown as your public contact.'**
+  String get profileOptionalEmail;
+
+  /// No description provided for @findMyTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Find my table'**
+  String get findMyTable;
+
   /// No description provided for @recommendationsForYou.
   ///
   /// In en, this message translates to:
@@ -277,6 +331,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0 {No places} =1 {1 place} other {{count} places}}'**
   String collectionsPlaceCount(int count);
+
+  /// No description provided for @reviewOverall.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall rating'**
+  String get reviewOverall;
+
+  /// No description provided for @reviewYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get reviewYes;
+
+  /// No description provided for @reviewNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get reviewNo;
 
   /// No description provided for @reviewTaste.
   ///
@@ -3920,6 +3992,24 @@ abstract class AppLocalizations {
   /// **'Edit restaurant profile'**
   String get bizEdit;
 
+  /// No description provided for @demoStories.
+  ///
+  /// In en, this message translates to:
+  /// **'Stories'**
+  String get demoStories;
+
+  /// No description provided for @demoReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get demoReviews;
+
+  /// No description provided for @demoAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get demoAbout;
+
   /// No description provided for @bizMenu.
   ///
   /// In en, this message translates to:
@@ -5093,7 +5183,7 @@ abstract class AppLocalizations {
   /// No description provided for @bdPeriod.
   ///
   /// In en, this message translates to:
-  /// **'Last {days} days'**
+  /// **'{days} days'**
   String bdPeriod(int days);
 
   /// No description provided for @bdComparison.

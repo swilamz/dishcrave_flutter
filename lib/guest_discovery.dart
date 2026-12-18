@@ -98,7 +98,7 @@ class _GuestDiscoveryState extends State<GuestDiscovery> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: SearchBar(
                 controller: search,
                 hintText: l.guestSearchHint,
@@ -120,17 +120,19 @@ class _GuestDiscoveryState extends State<GuestDiscovery> {
               },
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: Wrap(
                 spacing: 8,
                 children: [
                   ChoiceChip(
+                    showCheckmark: false,
                     backgroundColor: Colors.transparent,
                     label: Text(l.dirPlaces),
                     selected: !showMap,
                     onSelected: (_) => changeSection(false),
                   ),
                   ChoiceChip(
+                    showCheckmark: false,
                     backgroundColor: Colors.transparent,
                     label: Text(discoveryLabel(context, 'Map')),
                     selected: showMap,
@@ -140,7 +142,7 @@ class _GuestDiscoveryState extends State<GuestDiscovery> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: RestaurantFilterButton(
                 catalog: catalog,
                 filters: filters,
@@ -295,7 +297,7 @@ class _GuestRestaurantState extends State<_GuestRestaurant> {
               : r.name;
           final addressAr = r.text('addressAr');
           return ListView(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
               Row(
                 children: [
@@ -314,7 +316,7 @@ class _GuestRestaurantState extends State<_GuestRestaurant> {
                 prominent: true,
                 breakdown: true,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               for (final line in [
                 r.category,
                 r.description,
