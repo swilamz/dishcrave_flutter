@@ -3827,4 +3827,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get closureAllReceipts => 'All receipts';
+
+  @override
+  String get tasteMatch => 'Taste Match';
+
+  @override
+  String get tastePeople => 'People with your taste';
+
+  @override
+  String get tasteEarly => 'Early match';
+
+  @override
+  String get tasteCommon => 'Shared interests';
+
+  @override
+  String get tasteNone =>
+      'Rate the same dishes or restaurants to compare tastes.';
+
+  @override
+  String get tasteDiscover =>
+      'Rate dishes and restaurants to discover people with similar tastes.';
+
+  @override
+  String get tasteDishes => 'Shared dishes';
+
+  @override
+  String get tastePlaces => 'Shared restaurants';
+
+  @override
+  String get tasteYou => 'You';
+
+  @override
+  String get tastePeer => 'Them';
+
+  @override
+  String get tasteAbout =>
+      'Compare public ratings and food posts. A percentage appears after five shared ratings.';
+
+  @override
+  String get tastePrivacy =>
+      'Let others compare your public ratings and food posts. Your saves and diet stay private.';
+
+  @override
+  String get tasteFailed => 'Taste Match is unavailable right now.';
+
+  @override
+  String tasteShared(int count) {
+    return 'Ratings in common · $count';
+  }
+
+  @override
+  String get tasteEstimate => 'Estimated match';
+
+  @override
+  String get tasteDetails => 'See your comparison';
+
+  @override
+  String tasteTopics(int count) {
+    return 'Food interests in common · $count';
+  }
 }

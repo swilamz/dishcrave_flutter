@@ -1340,5 +1340,36 @@
   "closureCompleted": "Dishcrave has completed your account deletion request.",
   "closureFailed": "Your account deletion has an issue that needs review. You can check this receipt again for an update.",
   "closureCheckStatus": "Check status",
-  "closureAllReceipts": "All receipts"
+  "closureAllReceipts": "All receipts",
+  "tasteMatch": "Taste Match",
+  "tastePeople": "People with your taste",
+  "tasteEarly": "Early match",
+  "tasteCommon": "Shared interests",
+  "tasteNone": "Rate the same dishes or restaurants to compare tastes.",
+  "tasteDiscover": "Rate dishes and restaurants to discover people with similar tastes.",
+  "tasteDishes": "Shared dishes",
+  "tastePlaces": "Shared restaurants",
+  "tasteYou": "You",
+  "tastePeer": "Them",
+  "tasteAbout": "Compare public ratings and food posts. A percentage appears after five shared ratings.",
+  "tastePrivacy": "Let others compare your public ratings and food posts. Your saves and diet stay private.",
+  "tasteFailed": "Taste Match is unavailable right now.",
+  "tasteShared": "Ratings in common · {count}",
+  "@tasteShared": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasteEstimate": "Estimated match",
+  "tasteDetails": "See your comparison",
+  "tasteTopics": "Food interests in common · {count}",
+  "@tasteTopics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

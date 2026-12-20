@@ -149,6 +149,17 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.use('/v1/business/restaurants/:id/menu',express.json({limit:'768kb'}));
   app.use(express.json({ limit: '32kb' }));
+  const tasteLimit = rateLimit({ windowMs: 60000, limit: 12,
+    keyGenerator: req => req.user.uid, standardHeaders: 'draft-8', legacyHeaders: false });
+  app.get('/v1/taste/preferences', route(async (req, res) => {
+    res.json(await services.taste.preferences(req.user.uid));
+  }));
+  app.put('/v1/taste/preferences', route(async (req, res) => {
+    res.json(await services.taste.preferences(req.user.uid, req.body));
+  }));
+  app.get('/v1/taste/matches', tasteLimit, route(async (req, res) => {
+    res.json(await services.taste.matches(req.user.uid, req.query.target));
+  }));
   app.get('/v1/safety/account-closure', route(async (req, res) => {
     if (!config.accountClosureEnabled || config.accountClosureAcceptRequests === false || !services.accountClosure) {
       throw new MediaError(503, 'Account closure is unavailable.', 'closure_disabled');

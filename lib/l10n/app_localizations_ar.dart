@@ -3824,4 +3824,62 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get closureAllReceipts => 'كل الإيصالات';
+
+  @override
+  String get tasteMatch => 'توافق الذوق';
+
+  @override
+  String get tastePeople => 'أشخاص يشاركونك الذوق';
+
+  @override
+  String get tasteEarly => 'توافق مبدئي';
+
+  @override
+  String get tasteCommon => 'اهتمامات مشتركة';
+
+  @override
+  String get tasteNone => 'قيّما نفس الأطباق أو المطاعم لمقارنة ذوقكما.';
+
+  @override
+  String get tasteDiscover =>
+      'قيّم الأطباق والمطاعم لاكتشاف أشخاص يشاركونك الذوق.';
+
+  @override
+  String get tasteDishes => 'أطباق مشتركة';
+
+  @override
+  String get tastePlaces => 'مطاعم مشتركة';
+
+  @override
+  String get tasteYou => 'أنت';
+
+  @override
+  String get tastePeer => 'الطرف الآخر';
+
+  @override
+  String get tasteAbout =>
+      'قارن التقييمات ومنشورات الطعام العامة. تظهر نسبة التوافق بعد خمسة تقييمات مشتركة.';
+
+  @override
+  String get tastePrivacy =>
+      'اسمح للآخرين بمقارنة تقييماتك ومنشورات الطعام العامة. تبقى محفوظاتك ونظامك الغذائي خاصين.';
+
+  @override
+  String get tasteFailed => 'توافق الذوق غير متاح حالياً.';
+
+  @override
+  String tasteShared(int count) {
+    return 'تقييمات مشتركة · $count';
+  }
+
+  @override
+  String get tasteEstimate => 'توافق تقديري';
+
+  @override
+  String get tasteDetails => 'عرض المقارنة';
+
+  @override
+  String tasteTopics(int count) {
+    return 'اهتمامات طعام مشتركة · $count';
+  }
 }

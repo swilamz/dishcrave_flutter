@@ -32,6 +32,15 @@ class SocialStore extends ChangeNotifier {
   bool profileResolving = false;
   int _profileSession = 0;
   int get accountSessionVersion => _profileSession;
+
+  bool? _tasteEnabled;
+  bool? get tasteEnabled => _tasteEnabled;
+  void updateTasteSetting(bool enabled) {
+    if (_tasteEnabled == enabled) return;
+    _tasteEnabled = enabled;
+    notifyListeners();
+  }
+
   ({String uid, int session})? _confirmedBusinessMemberships;
   Object? businessContextError;
 
@@ -611,6 +620,7 @@ class SocialStore extends ChangeNotifier {
   }
 
   void clearAccount() {
+    _tasteEnabled = null;
     _profileSession++;
     profileResolving = false;
     _businessSubscription?.cancel();

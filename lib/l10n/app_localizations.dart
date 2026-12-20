@@ -6973,6 +6973,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All receipts'**
   String get closureAllReceipts;
+
+  /// No description provided for @tasteMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Taste Match'**
+  String get tasteMatch;
+
+  /// No description provided for @tastePeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People with your taste'**
+  String get tastePeople;
+
+  /// No description provided for @tasteEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Early match'**
+  String get tasteEarly;
+
+  /// No description provided for @tasteCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared interests'**
+  String get tasteCommon;
+
+  /// No description provided for @tasteNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the same dishes or restaurants to compare tastes.'**
+  String get tasteNone;
+
+  /// No description provided for @tasteDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate dishes and restaurants to discover people with similar tastes.'**
+  String get tasteDiscover;
+
+  /// No description provided for @tasteDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared dishes'**
+  String get tasteDishes;
+
+  /// No description provided for @tastePlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared restaurants'**
+  String get tastePlaces;
+
+  /// No description provided for @tasteYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get tasteYou;
+
+  /// No description provided for @tastePeer.
+  ///
+  /// In en, this message translates to:
+  /// **'Them'**
+  String get tastePeer;
+
+  /// No description provided for @tasteAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare public ratings and food posts. A percentage appears after five shared ratings.'**
+  String get tasteAbout;
+
+  /// No description provided for @tastePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Let others compare your public ratings and food posts. Your saves and diet stay private.'**
+  String get tastePrivacy;
+
+  /// No description provided for @tasteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Taste Match is unavailable right now.'**
+  String get tasteFailed;
+
+  /// No description provided for @tasteShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings in common · {count}'**
+  String tasteShared(int count);
+
+  /// No description provided for @tasteEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated match'**
+  String get tasteEstimate;
+
+  /// No description provided for @tasteDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'See your comparison'**
+  String get tasteDetails;
+
+  /// No description provided for @tasteTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Food interests in common · {count}'**
+  String tasteTopics(int count);
 }
 
 class _AppLocalizationsDelegate

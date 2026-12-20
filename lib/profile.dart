@@ -1,3 +1,4 @@
+import 'taste_match.dart';
 import 'form_layout.dart';
 import 'business_profile_switcher.dart';
 import 'social_connections.dart';
@@ -964,6 +965,8 @@ class DishcraveSettings extends StatelessWidget {
         title: l.privacy,
         children: [
           _SettingsRow(icon: Icons.lock_outline, title: l.privacyInfo),
+          if (!business && uid != null && remote != null)
+            TasteSetting(key: ValueKey((uid, store.accountSessionVersion))),
           if (uid != null && store.cloudSocial != null)
             _SettingsRow(
               icon: Icons.block_outlined,

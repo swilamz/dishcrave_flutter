@@ -1,3 +1,4 @@
+import 'taste_match.dart';
 import 'business_profile_switcher.dart';
 
 import 'dart:async';
@@ -1410,7 +1411,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return IosRefreshView(
       key: const PageStorageKey('explore'),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      onRefresh: () => _catalog?.pullToRefresh() ?? s.refreshFeed(),
+      onRefresh: () {
+        if (section == 'Creators') setState(() => _tasteRefresh++);
+        return _catalog?.pullToRefresh() ?? s.refreshFeed();
+      },
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -1626,16 +1630,48 @@ class _ExploreScreenState extends State<ExploreScreen> {
               AppLocalizations.of(context).ui86,
             ),
         ],
-        if (section == 'Creators') ...[
-          SectionHeading(AppLocalizations.of(context).connectionPeople),
-          if (people.isEmpty)
-            EmptyState(
-              AppLocalizations.of(context).ui46,
-              AppLocalizations.of(context).ui87,
-            ),
-          ...people.map((c) => creatorTile(s, c)),
-        ],
+        if (section == 'Creators')
+          if (q.isEmpty &&
+              s.remotePosts != null &&
+              !s.isBusinessContext &&
+              s.tasteEnabled != false)
+            TasteSection(
+              key: ValueKey((
+                s.profileUserId,
+                s.accountSessionVersion,
+                _tasteRefresh,
+              )),
+              creators: (shown) => creatorList(
+                s,
+                people
+                    .where(
+                      (c) => !shown.contains(c.id) && c.id != s.profileUserId,
+                    )
+                    .toList(),
+                showEmpty: shown.isEmpty && s.tasteEnabled == false,
+              ),
+            )
+          else
+            creatorList(s, people),
         const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  int _tasteRefresh = 0;
+  Widget creatorList(
+    SocialStore s,
+    List<Creator> people, {
+    bool showEmpty = true,
+  }) {
+    final l = AppLocalizations.of(context);
+    if (people.isEmpty && !showEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeading(l.connectionPeople),
+        if (people.isEmpty) EmptyState(l.ui46, l.ui87),
+        ...people.map((c) => creatorTile(s, c)),
       ],
     );
   }

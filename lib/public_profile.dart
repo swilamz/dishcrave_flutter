@@ -1,3 +1,4 @@
+import 'taste_match.dart';
 import 'form_layout.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -237,6 +238,14 @@ class _PublicUserProfileState extends State<PublicUserProfile> {
                 ),
                 const SizedBox(height: 16),
               ],
+              TasteSection(
+                key: ValueKey((
+                  viewerUid,
+                  widget.uid,
+                  store.accountSessionVersion,
+                )),
+                target: widget.uid,
+              ),
               if (store.remotePosts case final repository?)
                 ProfilePostGrid(repository: repository, uid: widget.uid)
               else if (posts.isEmpty)
