@@ -7075,6 +7075,666 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Food interests in common · {count}'**
   String tasteTopics(int count);
+
+  /// No description provided for @pickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I eat?'**
+  String get pickTitle;
+
+  /// No description provided for @pickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a dish you’ll love'**
+  String get pickHint;
+
+  /// No description provided for @pickCraving.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you craving?'**
+  String get pickCraving;
+
+  /// No description provided for @pickMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose one or more, or let us surprise you.'**
+  String get pickMany;
+
+  /// No description provided for @pickComfort.
+  ///
+  /// In en, this message translates to:
+  /// **'Comfort food'**
+  String get pickComfort;
+
+  /// No description provided for @pickLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Something light'**
+  String get pickLight;
+
+  /// No description provided for @pickPizza.
+  ///
+  /// In en, this message translates to:
+  /// **'Pizza & pasta'**
+  String get pickPizza;
+
+  /// No description provided for @pickExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Something new'**
+  String get pickExplore;
+
+  /// No description provided for @pickCoffee.
+  ///
+  /// In en, this message translates to:
+  /// **'Coffee & drinks'**
+  String get pickCoffee;
+
+  /// No description provided for @pickSweet.
+  ///
+  /// In en, this message translates to:
+  /// **'Something sweet'**
+  String get pickSweet;
+
+  /// No description provided for @pickStreet.
+  ///
+  /// In en, this message translates to:
+  /// **'Street food'**
+  String get pickStreet;
+
+  /// No description provided for @pickSurprise.
+  ///
+  /// In en, this message translates to:
+  /// **'Surprise me'**
+  String get pickSurprise;
+
+  /// No description provided for @pickQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Just pick for me'**
+  String get pickQuick;
+
+  /// No description provided for @pickBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget per dish'**
+  String get pickBudget;
+
+  /// No description provided for @pickUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 100'**
+  String get pickUnder;
+
+  /// No description provided for @pickAny.
+  ///
+  /// In en, this message translates to:
+  /// **'No preference'**
+  String get pickAny;
+
+  /// No description provided for @pickWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where are you eating?'**
+  String get pickWhere;
+
+  /// No description provided for @pickArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Area or branch'**
+  String get pickArea;
+
+  /// No description provided for @pickAnywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Anywhere'**
+  String get pickAnywhere;
+
+  /// No description provided for @pickNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Near me · 5 km'**
+  String get pickNear;
+
+  /// No description provided for @pickNoGps.
+  ///
+  /// In en, this message translates to:
+  /// **'No verified map pins yet. Choose an area instead.'**
+  String get pickNoGps;
+
+  /// No description provided for @pickGpsFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Location unavailable. Choose an area or try again.'**
+  String get pickGpsFail;
+
+  /// No description provided for @pickFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'More filters'**
+  String get pickFilters;
+
+  /// No description provided for @pickMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get pickMeal;
+
+  /// No description provided for @pickMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakfast'**
+  String get pickMorning;
+
+  /// No description provided for @pickLunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch'**
+  String get pickLunch;
+
+  /// No description provided for @pickDinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner'**
+  String get pickDinner;
+
+  /// No description provided for @pickDiet.
+  ///
+  /// In en, this message translates to:
+  /// **'These options apply to the restaurant. Confirm the ingredients of each dish before ordering.'**
+  String get pickDiet;
+
+  /// No description provided for @pickNoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'No confirmed hours yet'**
+  String get pickNoHours;
+
+  /// No description provided for @pickFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find my picks'**
+  String get pickFind;
+
+  /// No description provided for @pickNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get pickNext;
+
+  /// No description provided for @pickBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best match'**
+  String get pickBest;
+
+  /// No description provided for @pickTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth exploring'**
+  String get pickTry;
+
+  /// No description provided for @pickDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected pick'**
+  String get pickDifferent;
+
+  /// No description provided for @pickReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches your craving'**
+  String get pickReason;
+
+  /// No description provided for @pickMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'From the restaurant’s menu'**
+  String get pickMenu;
+
+  /// No description provided for @pickPeer.
+  ///
+  /// In en, this message translates to:
+  /// **'Highly rated by someone with similar taste'**
+  String get pickPeer;
+
+  /// No description provided for @pickBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on your saved dishes and places'**
+  String get pickBookmark;
+
+  /// No description provided for @pickPicks.
+  ///
+  /// In en, this message translates to:
+  /// **'Your picks'**
+  String get pickPicks;
+
+  /// No description provided for @pickView.
+  ///
+  /// In en, this message translates to:
+  /// **'View dish'**
+  String get pickView;
+
+  /// No description provided for @pickMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me something else'**
+  String get pickMore;
+
+  /// No description provided for @pickEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change filters'**
+  String get pickEdit;
+
+  /// No description provided for @pickSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save dish'**
+  String get pickSave;
+
+  /// No description provided for @pickRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove saved dish'**
+  String get pickRemove;
+
+  /// No description provided for @pickSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved dishes'**
+  String get pickSaved;
+
+  /// No description provided for @pickEmptySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the bookmark on a dish to keep it here.'**
+  String get pickEmptySaved;
+
+  /// No description provided for @pickEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes match those filters yet.'**
+  String get pickEmpty;
+
+  /// No description provided for @pickStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices, hours and dietary details must be listed to match a filter.'**
+  String get pickStrict;
+
+  /// No description provided for @pickError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the menus. Check your connection and retry.'**
+  String get pickError;
+
+  /// No description provided for @pickSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update your saved dishes.'**
+  String get pickSaveError;
+
+  /// No description provided for @pickDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km away'**
+  String pickDistance(String km);
+
+  /// No description provided for @passportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Food passport'**
+  String get passportTitle;
+
+  /// No description provided for @passportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your visits, dishes and monthly recap'**
+  String get passportHint;
+
+  /// No description provided for @passportBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Founding Foodie'**
+  String get passportBadge;
+
+  /// No description provided for @passportPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurants'**
+  String get passportPlaces;
+
+  /// No description provided for @passportDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes'**
+  String get passportDishes;
+
+  /// No description provided for @passportAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighborhoods'**
+  String get passportAreas;
+
+  /// No description provided for @passportLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a visit'**
+  String get passportLog;
+
+  /// No description provided for @passportStamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Stamp passport'**
+  String get passportStamp;
+
+  /// No description provided for @passportWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit date'**
+  String get passportWhen;
+
+  /// No description provided for @passportDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Dish tried (optional)'**
+  String get passportDish;
+
+  /// No description provided for @passportPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in EGP (optional)'**
+  String get passportPaid;
+
+  /// No description provided for @passportInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount with up to two decimal places.'**
+  String get passportInvalid;
+
+  /// No description provided for @passportArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighborhood (optional)'**
+  String get passportArea;
+
+  /// No description provided for @passportCuisine.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuisine (optional)'**
+  String get passportCuisine;
+
+  /// No description provided for @passportRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating (optional)'**
+  String get passportRate;
+
+  /// No description provided for @passportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport stamped'**
+  String get passportSaved;
+
+  /// No description provided for @passportLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual visits stay on this device.'**
+  String get passportLocal;
+
+  /// No description provided for @passportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update your passport. Please retry.'**
+  String get passportError;
+
+  /// No description provided for @passportOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Some activity couldn’t load. Only local visits are shown.'**
+  String get passportOffline;
+
+  /// No description provided for @passportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first stamp awaits'**
+  String get passportEmpty;
+
+  /// No description provided for @passportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit a restaurant and log it here. Your reviews and tagged posts add stamps automatically.'**
+  String get passportIntro;
+
+  /// No description provided for @passportExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore nearby spots'**
+  String get passportExplore;
+
+  /// No description provided for @passportStamps.
+  ///
+  /// In en, this message translates to:
+  /// **'Stamps'**
+  String get passportStamps;
+
+  /// No description provided for @passportMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Food map'**
+  String get passportMap;
+
+  /// No description provided for @passportRecap.
+  ///
+  /// In en, this message translates to:
+  /// **'Recap'**
+  String get passportRecap;
+
+  /// No description provided for @passportFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite cuisines'**
+  String get passportFavorites;
+
+  /// No description provided for @passportDistricts.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighborhoods explored'**
+  String get passportDistricts;
+
+  /// No description provided for @passportNoArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a neighborhood to your next stamp to unlock an area.'**
+  String get passportNoArea;
+
+  /// No description provided for @passportNoDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a dish or rate a menu item to see it here.'**
+  String get passportNoDish;
+
+  /// No description provided for @passportNoPins.
+  ///
+  /// In en, this message translates to:
+  /// **'Visited spots appear here once their locations are verified.'**
+  String get passportNoPins;
+
+  /// No description provided for @passportPins.
+  ///
+  /// In en, this message translates to:
+  /// **'Only verified locations are shown.'**
+  String get passportPins;
+
+  /// No description provided for @passportMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Your month in food'**
+  String get passportMonth;
+
+  /// No description provided for @passportTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top spot'**
+  String get passportTop;
+
+  /// No description provided for @passportBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Top cuisine'**
+  String get passportBest;
+
+  /// No description provided for @passportSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged spending'**
+  String get passportSpent;
+
+  /// No description provided for @passportNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New neighborhoods'**
+  String get passportNew;
+
+  /// No description provided for @passportShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share recap'**
+  String get passportShare;
+
+  /// No description provided for @passportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t share the recap. Try again.'**
+  String get passportFailed;
+
+  /// No description provided for @passportUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Date unavailable'**
+  String get passportUnknown;
+
+  /// No description provided for @passportNoMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a dated visit for your first monthly recap.'**
+  String get passportNoMonth;
+
+  /// No description provided for @passportNoCuisine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a cuisine to a visit to see your favorites.'**
+  String get passportNoCuisine;
+
+  /// No description provided for @passportOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to open'**
+  String get passportOpen;
+
+  /// No description provided for @passportClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close passport'**
+  String get passportClose;
+
+  /// No description provided for @passportIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity'**
+  String get passportIdentity;
+
+  /// No description provided for @passportHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Holder'**
+  String get passportHolder;
+
+  /// No description provided for @passportNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport no.'**
+  String get passportNumber;
+
+  /// No description provided for @passportIssued.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of issue'**
+  String get passportIssued;
+
+  /// No description provided for @passportHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Top neighborhood'**
+  String get passportHome;
+
+  /// No description provided for @passportFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First stamp goes here'**
+  String get passportFirst;
+
+  /// No description provided for @passportFirstAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stamp your first table'**
+  String get passportFirstAction;
+
+  /// No description provided for @passportInspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Open restaurant'**
+  String get passportInspect;
+
+  /// No description provided for @passportManifest.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasting manifest'**
+  String get passportManifest;
+
+  /// No description provided for @passportVisas.
+  ///
+  /// In en, this message translates to:
+  /// **'Exploration visas'**
+  String get passportVisas;
+
+  /// No description provided for @passportAtlas.
+  ///
+  /// In en, this message translates to:
+  /// **'Food atlas'**
+  String get passportAtlas;
+
+  /// No description provided for @passportPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarding pass'**
+  String get passportPass;
+
+  /// No description provided for @passportPostcard.
+  ///
+  /// In en, this message translates to:
+  /// **'Share postcard'**
+  String get passportPostcard;
+
+  /// No description provided for @passportVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal edition'**
+  String get passportVolume;
+
+  /// No description provided for @passportEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get passportEntry;
+
+  /// No description provided for @passportTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the page'**
+  String get passportTurn;
 }
 
 class _AppLocalizationsDelegate

@@ -125,7 +125,7 @@ export function tasteService(db, auth) {
       await ref.set(value);
       return value;
     },
-    async matches(uid, target) {
+    async matches(uid, target, onRecommendation) {
       id.parse(uid);
       if (target !== undefined) id.parse(target);
       const empty = { matches: [] };
@@ -224,6 +224,17 @@ export function tasteService(db, auth) {
               : m.score >= 60),
         )
         .sort((a, b) => b.rank - a.rank || a.uid.localeCompare(b.uid));
+      // Keep peer identities and individual ratings out of DishPick responses.
+      if (onRecommendation) {
+        for (const match of ranked.slice(0, 5)) {
+          if (match.score == null || match.score < 60) continue;
+          for (const row of rows) {
+            if (row.uid === match.uid && row.authorRestaurantId == null && row.itemId && [4, 5].includes(row.rating)) {
+              onRecommendation(row.restaurantId, row.itemId);
+            }
+          }
+        }
+      }
       return {
         matches: ranked
           .slice(0, 5)

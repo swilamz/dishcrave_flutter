@@ -1,3 +1,4 @@
+import 'dish_pick.dart';
 import 'taste_match.dart';
 import 'business_profile_switcher.dart';
 
@@ -850,6 +851,8 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 6)),
+            if (_store!.remotePosts != null && _store!.profileUserId != null)
+              const SliverToBoxAdapter(child: DishPickEntry()),
             if (timeline?.loadingInitial == true && posts.isEmpty)
               const SliverToBoxAdapter(
                 child: InlineLoading(key: ValueKey('feed-initial-loading')),
@@ -1463,6 +1466,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ],
           ),
         ),
+        if (s.remotePosts != null && s.profileUserId != null)
+          const DishPickEntry(),
         CategoryStrip(
           selected: category,
           onSelect: (v) {

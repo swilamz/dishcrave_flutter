@@ -3886,4 +3886,347 @@ class AppLocalizationsEn extends AppLocalizations {
   String tasteTopics(int count) {
     return 'Food interests in common · $count';
   }
+
+  @override
+  String get pickTitle => 'What should I eat?';
+
+  @override
+  String get pickHint => 'Find a dish you’ll love';
+
+  @override
+  String get pickCraving => 'What are you craving?';
+
+  @override
+  String get pickMany => 'Choose one or more, or let us surprise you.';
+
+  @override
+  String get pickComfort => 'Comfort food';
+
+  @override
+  String get pickLight => 'Something light';
+
+  @override
+  String get pickPizza => 'Pizza & pasta';
+
+  @override
+  String get pickExplore => 'Something new';
+
+  @override
+  String get pickCoffee => 'Coffee & drinks';
+
+  @override
+  String get pickSweet => 'Something sweet';
+
+  @override
+  String get pickStreet => 'Street food';
+
+  @override
+  String get pickSurprise => 'Surprise me';
+
+  @override
+  String get pickQuick => 'Just pick for me';
+
+  @override
+  String get pickBudget => 'Budget per dish';
+
+  @override
+  String get pickUnder => 'Under 100';
+
+  @override
+  String get pickAny => 'No preference';
+
+  @override
+  String get pickWhere => 'Where are you eating?';
+
+  @override
+  String get pickArea => 'Area or branch';
+
+  @override
+  String get pickAnywhere => 'Anywhere';
+
+  @override
+  String get pickNear => 'Near me · 5 km';
+
+  @override
+  String get pickNoGps => 'No verified map pins yet. Choose an area instead.';
+
+  @override
+  String get pickGpsFail =>
+      'Location unavailable. Choose an area or try again.';
+
+  @override
+  String get pickFilters => 'More filters';
+
+  @override
+  String get pickMeal => 'Meal';
+
+  @override
+  String get pickMorning => 'Breakfast';
+
+  @override
+  String get pickLunch => 'Lunch';
+
+  @override
+  String get pickDinner => 'Dinner';
+
+  @override
+  String get pickDiet =>
+      'These options apply to the restaurant. Confirm the ingredients of each dish before ordering.';
+
+  @override
+  String get pickNoHours => 'No confirmed hours yet';
+
+  @override
+  String get pickFind => 'Find my picks';
+
+  @override
+  String get pickNext => 'Continue';
+
+  @override
+  String get pickBest => 'Your best match';
+
+  @override
+  String get pickTry => 'Worth exploring';
+
+  @override
+  String get pickDifferent => 'Unexpected pick';
+
+  @override
+  String get pickReason => 'Matches your craving';
+
+  @override
+  String get pickMenu => 'From the restaurant’s menu';
+
+  @override
+  String get pickPeer => 'Highly rated by someone with similar taste';
+
+  @override
+  String get pickBookmark => 'Based on your saved dishes and places';
+
+  @override
+  String get pickPicks => 'Your picks';
+
+  @override
+  String get pickView => 'View dish';
+
+  @override
+  String get pickMore => 'Show me something else';
+
+  @override
+  String get pickEdit => 'Change filters';
+
+  @override
+  String get pickSave => 'Save dish';
+
+  @override
+  String get pickRemove => 'Remove saved dish';
+
+  @override
+  String get pickSaved => 'Saved dishes';
+
+  @override
+  String get pickEmptySaved => 'Tap the bookmark on a dish to keep it here.';
+
+  @override
+  String get pickEmpty => 'No dishes match those filters yet.';
+
+  @override
+  String get pickStrict =>
+      'Prices, hours and dietary details must be listed to match a filter.';
+
+  @override
+  String get pickError =>
+      'Couldn’t load the menus. Check your connection and retry.';
+
+  @override
+  String get pickSaveError => 'Couldn’t update your saved dishes.';
+
+  @override
+  String pickDistance(String km) {
+    return '$km km away';
+  }
+
+  @override
+  String get passportTitle => 'Food passport';
+
+  @override
+  String get passportHint => 'Your visits, dishes and monthly recap';
+
+  @override
+  String get passportBadge => 'Founding Foodie';
+
+  @override
+  String get passportPlaces => 'Restaurants';
+
+  @override
+  String get passportDishes => 'Dishes';
+
+  @override
+  String get passportAreas => 'Neighborhoods';
+
+  @override
+  String get passportLog => 'Log a visit';
+
+  @override
+  String get passportStamp => 'Stamp passport';
+
+  @override
+  String get passportWhen => 'Visit date';
+
+  @override
+  String get passportDish => 'Dish tried (optional)';
+
+  @override
+  String get passportPaid => 'Paid in EGP (optional)';
+
+  @override
+  String get passportInvalid =>
+      'Enter a valid amount with up to two decimal places.';
+
+  @override
+  String get passportArea => 'Neighborhood (optional)';
+
+  @override
+  String get passportCuisine => 'Cuisine (optional)';
+
+  @override
+  String get passportRate => 'Your rating (optional)';
+
+  @override
+  String get passportSaved => 'Passport stamped';
+
+  @override
+  String get passportLocal => 'Manual visits stay on this device.';
+
+  @override
+  String get passportError => 'Couldn’t update your passport. Please retry.';
+
+  @override
+  String get passportOffline =>
+      'Some activity couldn’t load. Only local visits are shown.';
+
+  @override
+  String get passportEmpty => 'Your first stamp awaits';
+
+  @override
+  String get passportIntro =>
+      'Visit a restaurant and log it here. Your reviews and tagged posts add stamps automatically.';
+
+  @override
+  String get passportExplore => 'Explore nearby spots';
+
+  @override
+  String get passportStamps => 'Stamps';
+
+  @override
+  String get passportMap => 'Food map';
+
+  @override
+  String get passportRecap => 'Recap';
+
+  @override
+  String get passportFavorites => 'Favorite cuisines';
+
+  @override
+  String get passportDistricts => 'Neighborhoods explored';
+
+  @override
+  String get passportNoArea =>
+      'Add a neighborhood to your next stamp to unlock an area.';
+
+  @override
+  String get passportNoDish => 'Log a dish or rate a menu item to see it here.';
+
+  @override
+  String get passportNoPins =>
+      'Visited spots appear here once their locations are verified.';
+
+  @override
+  String get passportPins => 'Only verified locations are shown.';
+
+  @override
+  String get passportMonth => 'Your month in food';
+
+  @override
+  String get passportTop => 'Top spot';
+
+  @override
+  String get passportBest => 'Top cuisine';
+
+  @override
+  String get passportSpent => 'Logged spending';
+
+  @override
+  String get passportNew => 'New neighborhoods';
+
+  @override
+  String get passportShare => 'Share recap';
+
+  @override
+  String get passportFailed => 'Couldn’t share the recap. Try again.';
+
+  @override
+  String get passportUnknown => 'Date unavailable';
+
+  @override
+  String get passportNoMonth =>
+      'Log a dated visit for your first monthly recap.';
+
+  @override
+  String get passportNoCuisine =>
+      'Add a cuisine to a visit to see your favorites.';
+
+  @override
+  String get passportOpen => 'Tap to open';
+
+  @override
+  String get passportClose => 'Close passport';
+
+  @override
+  String get passportIdentity => 'Identity';
+
+  @override
+  String get passportHolder => 'Holder';
+
+  @override
+  String get passportNumber => 'Passport no.';
+
+  @override
+  String get passportIssued => 'Date of issue';
+
+  @override
+  String get passportHome => 'Top neighborhood';
+
+  @override
+  String get passportFirst => 'First stamp goes here';
+
+  @override
+  String get passportFirstAction => 'Stamp your first table';
+
+  @override
+  String get passportInspect => 'Open restaurant';
+
+  @override
+  String get passportManifest => 'Tasting manifest';
+
+  @override
+  String get passportVisas => 'Exploration visas';
+
+  @override
+  String get passportAtlas => 'Food atlas';
+
+  @override
+  String get passportPass => 'Boarding pass';
+
+  @override
+  String get passportPostcard => 'Share postcard';
+
+  @override
+  String get passportVolume => 'Personal edition';
+
+  @override
+  String get passportEntry => 'Entry';
+
+  @override
+  String get passportTurn => 'Turn the page';
 }

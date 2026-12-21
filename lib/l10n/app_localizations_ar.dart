@@ -3882,4 +3882,342 @@ class AppLocalizationsAr extends AppLocalizations {
   String tasteTopics(int count) {
     return 'اهتمامات طعام مشتركة · $count';
   }
+
+  @override
+  String get pickTitle => 'آكل إيه؟';
+
+  @override
+  String get pickHint => 'اكتشف طبق يعجبك';
+
+  @override
+  String get pickCraving => 'نفسك في إيه؟';
+
+  @override
+  String get pickMany => 'اختار حاجة أو أكتر، أو سيبها علينا.';
+
+  @override
+  String get pickComfort => 'أكل بيتي';
+
+  @override
+  String get pickLight => 'حاجة خفيفة';
+
+  @override
+  String get pickPizza => 'بيتزا وباستا';
+
+  @override
+  String get pickExplore => 'حاجة جديدة';
+
+  @override
+  String get pickCoffee => 'قهوة ومشروبات';
+
+  @override
+  String get pickSweet => 'حاجة حلوة';
+
+  @override
+  String get pickStreet => 'أكل شعبي';
+
+  @override
+  String get pickSurprise => 'فاجئني';
+
+  @override
+  String get pickQuick => 'اختار لي';
+
+  @override
+  String get pickBudget => 'ميزانية الطبق';
+
+  @override
+  String get pickUnder => 'أقل من ١٠٠';
+
+  @override
+  String get pickAny => 'بدون تفضيل';
+
+  @override
+  String get pickWhere => 'هتاكل فين؟';
+
+  @override
+  String get pickArea => 'المنطقة أو الفرع';
+
+  @override
+  String get pickAnywhere => 'أي مكان';
+
+  @override
+  String get pickNear => 'بالقرب مني · ٥ كم';
+
+  @override
+  String get pickNoGps => 'لا توجد مواقع مؤكدة بعد. اختار منطقة.';
+
+  @override
+  String get pickGpsFail => 'الموقع غير متاح. اختار منطقة أو حاول مرة أخرى.';
+
+  @override
+  String get pickFilters => 'فلاتر إضافية';
+
+  @override
+  String get pickMeal => 'الوجبة';
+
+  @override
+  String get pickMorning => 'فطار';
+
+  @override
+  String get pickLunch => 'غداء';
+
+  @override
+  String get pickDinner => 'عشاء';
+
+  @override
+  String get pickDiet =>
+      'هذه الخيارات تخص المطعم. تأكد من مكونات كل طبق قبل الطلب.';
+
+  @override
+  String get pickNoHours => 'لا توجد مواعيد مؤكدة بعد';
+
+  @override
+  String get pickFind => 'اعرض اختياراتي';
+
+  @override
+  String get pickNext => 'متابعة';
+
+  @override
+  String get pickBest => 'الأنسب لك';
+
+  @override
+  String get pickTry => 'يستحق التجربة';
+
+  @override
+  String get pickDifferent => 'اختيار غير متوقع';
+
+  @override
+  String get pickReason => 'يناسب اللي نفسك فيه';
+
+  @override
+  String get pickMenu => 'من قائمة المطعم';
+
+  @override
+  String get pickPeer => 'تقييم عالٍ من شخص ذوقه قريب منك';
+
+  @override
+  String get pickBookmark => 'بناءً على الأطباق والأماكن المحفوظة لديك';
+
+  @override
+  String get pickPicks => 'اختياراتك';
+
+  @override
+  String get pickView => 'عرض الطبق';
+
+  @override
+  String get pickMore => 'اعرض اختيارات أخرى';
+
+  @override
+  String get pickEdit => 'تعديل الفلاتر';
+
+  @override
+  String get pickSave => 'احفظ الطبق';
+
+  @override
+  String get pickRemove => 'إزالة الطبق من المحفوظات';
+
+  @override
+  String get pickSaved => 'الأطباق المحفوظة';
+
+  @override
+  String get pickEmptySaved => 'اضغط على علامة الحفظ بجانب الطبق ليظهر هنا.';
+
+  @override
+  String get pickEmpty => 'لا توجد أطباق تناسب هذه الفلاتر حالياً.';
+
+  @override
+  String get pickStrict =>
+      'يشترط توفر معلومات السعر والمواعيد والنظام الغذائي لتطبيق الفلاتر.';
+
+  @override
+  String get pickError => 'تعذر تحميل القوائم. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get pickSaveError => 'تعذر تحديث الأطباق المحفوظة.';
+
+  @override
+  String pickDistance(String km) {
+    return 'على بعد $km كم';
+  }
+
+  @override
+  String get passportTitle => 'جواز الطعام';
+
+  @override
+  String get passportHint => 'زياراتك وأطباقك وملخص كل شهر';
+
+  @override
+  String get passportBadge => 'من روّاد التذوق';
+
+  @override
+  String get passportPlaces => 'مطاعم';
+
+  @override
+  String get passportDishes => 'أطباق';
+
+  @override
+  String get passportAreas => 'الأحياء';
+
+  @override
+  String get passportLog => 'سجّل زيارة';
+
+  @override
+  String get passportStamp => 'أضف ختمًا';
+
+  @override
+  String get passportWhen => 'تاريخ الزيارة';
+
+  @override
+  String get passportDish => 'الطبق الذي جرّبته (اختياري)';
+
+  @override
+  String get passportPaid => 'المبلغ بالجنيه (اختياري)';
+
+  @override
+  String get passportInvalid => 'أدخل مبلغًا صحيحًا بمنزلتين عشريتين كحد أقصى.';
+
+  @override
+  String get passportArea => 'الحي (اختياري)';
+
+  @override
+  String get passportCuisine => 'المطبخ (اختياري)';
+
+  @override
+  String get passportRate => 'تقييمك (اختياري)';
+
+  @override
+  String get passportSaved => 'تم ختم جوازك';
+
+  @override
+  String get passportLocal => 'تُحفظ الزيارات اليدوية على هذا الجهاز فقط.';
+
+  @override
+  String get passportError => 'تعذّر تحديث جوازك. حاول مجددًا.';
+
+  @override
+  String get passportOffline =>
+      'تعذّر تحميل بعض الأنشطة. تظهر الزيارات المحلية فقط.';
+
+  @override
+  String get passportEmpty => 'ختمك الأول في انتظارك';
+
+  @override
+  String get passportIntro =>
+      'سجّل زيارتك لأحد المطاعم هنا. تضيف تقييماتك ومنشوراتك المرتبطة بمطاعم أختامًا تلقائيًا.';
+
+  @override
+  String get passportExplore => 'استكشف المطاعم القريبة';
+
+  @override
+  String get passportStamps => 'الأختام';
+
+  @override
+  String get passportMap => 'خريطة الطعام';
+
+  @override
+  String get passportRecap => 'الملخص';
+
+  @override
+  String get passportFavorites => 'المطابخ المفضلة';
+
+  @override
+  String get passportDistricts => 'أحياء استكشفتها';
+
+  @override
+  String get passportNoArea =>
+      'أضف الحي عند تسجيل زيارتك التالية لاستكشاف منطقة.';
+
+  @override
+  String get passportNoDish => 'سجّل طبقًا أو قيّم صنفًا من القائمة ليظهر هنا.';
+
+  @override
+  String get passportNoPins => 'تظهر المطاعم التي زرتها هنا بعد تأكيد مواقعها.';
+
+  @override
+  String get passportPins => 'تظهر المواقع المؤكدة فقط.';
+
+  @override
+  String get passportMonth => 'حصاد الشهر';
+
+  @override
+  String get passportTop => 'أبرز مطعم';
+
+  @override
+  String get passportBest => 'المطبخ المفضل';
+
+  @override
+  String get passportSpent => 'الإنفاق المسجّل';
+
+  @override
+  String get passportNew => 'أحياء جديدة';
+
+  @override
+  String get passportShare => 'شارك الملخص';
+
+  @override
+  String get passportFailed => 'تعذّرت مشاركة الملخص. حاول مجددًا.';
+
+  @override
+  String get passportUnknown => 'التاريخ غير متوفر';
+
+  @override
+  String get passportNoMonth =>
+      'سجّل زيارة بتاريخ محدد لعرض ملخصك الشهري الأول.';
+
+  @override
+  String get passportNoCuisine => 'أضف نوع المطبخ إلى زيارتك لعرض مفضلاتك.';
+
+  @override
+  String get passportOpen => 'اضغط للفتح';
+
+  @override
+  String get passportClose => 'إغلاق الجواز';
+
+  @override
+  String get passportIdentity => 'الهوية';
+
+  @override
+  String get passportHolder => 'حامل الجواز';
+
+  @override
+  String get passportNumber => 'رقم الجواز';
+
+  @override
+  String get passportIssued => 'تاريخ الإصدار';
+
+  @override
+  String get passportHome => 'الحي الأكثر زيارة';
+
+  @override
+  String get passportFirst => 'هنا مكان أول ختم';
+
+  @override
+  String get passportFirstAction => 'سجّل زيارتك الأولى';
+
+  @override
+  String get passportInspect => 'افتح المطعم';
+
+  @override
+  String get passportManifest => 'سجل التذوق';
+
+  @override
+  String get passportVisas => 'تأشيرات الاستكشاف';
+
+  @override
+  String get passportAtlas => 'أطلس الطعام';
+
+  @override
+  String get passportPass => 'بطاقة الصعود';
+
+  @override
+  String get passportPostcard => 'شارك البطاقة';
+
+  @override
+  String get passportVolume => 'نسخة شخصية';
+
+  @override
+  String get passportEntry => 'دخول';
+
+  @override
+  String get passportTurn => 'اقلب الصفحة';
 }

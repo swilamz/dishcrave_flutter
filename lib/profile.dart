@@ -1,3 +1,4 @@
+import 'food_passport_screen.dart';
 import 'taste_match.dart';
 import 'form_layout.dart';
 import 'business_profile_switcher.dart';
@@ -549,6 +550,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Text(AppLocalizations.of(context).editProfile),
                 ),
               ),
+              if (s.profileUserId != null) ...[
+                const SizedBox(height: 12),
+                const PassportLink(),
+              ],
               const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, bounds) {

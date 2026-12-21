@@ -48,8 +48,10 @@ class RestaurantMapSurface extends StatefulWidget {
     required this.onPin,
     required this.onDismiss,
     this.tileProvider,
+    this.passport = false,
   });
 
+  final bool passport;
   final List<RestaurantMapPin> pins;
   final String? selected;
   final ValueChanged<RestaurantMapPin> onPin;
@@ -135,6 +137,7 @@ class _RestaurantMapSurfaceState extends State<RestaurantMapSurface> {
   void didUpdateWidget(RestaurantMapSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.pins, oldWidget.pins) ||
+        widget.passport != oldWidget.passport ||
         widget.selected != oldWidget.selected) {
       _markerLayer = _buildMarkers();
     }
@@ -154,6 +157,7 @@ class _RestaurantMapSurfaceState extends State<RestaurantMapSurface> {
           height: 48,
           alignment: const Alignment(0, -.72),
           child: _PinButton(
+            passport: widget.passport,
             pin: pin,
             selected: pin.contains(widget.selected),
             onTap: () => widget.onPin(pin),
@@ -189,7 +193,9 @@ class _RestaurantMapSurfaceState extends State<RestaurantMapSurface> {
     return Column(
       children: [
         SizedBox(
-          height: (MediaQuery.sizeOf(context).height * .45).clamp(350.0, 430.0),
+          height: widget.passport
+              ? 280
+              : (MediaQuery.sizeOf(context).height * .45).clamp(350.0, 430.0),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(22),
             child: Stack(
@@ -332,7 +338,9 @@ class _RestaurantMapSurfaceState extends State<RestaurantMapSurface> {
 }
 
 class _PinButton extends StatelessWidget {
+  final bool passport;
   const _PinButton({
+    required this.passport,
     required this.pin,
     required this.selected,
     required this.onTap,
@@ -369,12 +377,31 @@ class _PinButton extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              const Icon(Icons.location_on, size: 44, color: Colors.white),
-              Icon(
-                Icons.location_on,
-                size: 37,
-                color: selected ? scheme.tertiary : brandTeal,
-              ),
+              if (passport)
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xffac4225) : brandTeal,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: pin.restaurants.length == 1
+                      ? const Icon(
+                          Icons.approval_outlined,
+                          color: Colors.white,
+                          size: 18,
+                        )
+                      : null,
+                )
+              else ...[
+                const Icon(Icons.location_on, size: 44, color: Colors.white),
+                Icon(
+                  Icons.location_on,
+                  size: 37,
+                  color: selected ? scheme.tertiary : brandTeal,
+                ),
+              ],
               if (pin.restaurants.length > 1)
                 Positioned(
                   top: 10,

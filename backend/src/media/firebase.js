@@ -1,3 +1,4 @@
+import { dishPickService } from './dish_pick.js';
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -91,10 +92,12 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
       tagged: null,
     };
   }
+  const taste = tasteService(firestore, auth);
   return {
     resolveUser,
     accountClosureWorkerContext: { db: firestore, auth },
-    taste: tasteService(firestore, auth),
+    taste,
+    dishPick: dishPickService(firestore, taste),
     itemReview: itemReviewService(firestore),
     reviewSummary: (restaurantId, itemId) => customerReviewSummary(firestore, restaurantId, itemId),
     engagement: postEngagementServices(firestore),

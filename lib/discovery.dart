@@ -1,3 +1,5 @@
+import 'food_passport.dart';
+import 'passport_stamp.dart';
 import 'review_stars.dart';
 import 'public_profile.dart';
 import 'brand_icons.dart';
@@ -142,6 +144,7 @@ class _RestaurantDiscoveryState extends State<RestaurantDiscovery> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                StampAction(demoVenue(r)),
                 Text(
                   AppLocalizations.of(context).completion1,
                   style: TextStyle(

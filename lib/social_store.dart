@@ -1,3 +1,5 @@
+import 'food_passport.dart';
+
 import 'dart:convert';
 import 'dart:async';
 
@@ -20,8 +22,45 @@ import 'restaurant_profile_repository.dart';
 import 'business_menu.dart';
 
 class SocialStore extends ChangeNotifier {
-  SocialStore({this.directory, this.remotePosts, this.demoContent = false});
+  SocialStore({
+    this.passportSource,
+    this.directory,
+    this.remotePosts,
+    this.demoContent = false,
+  });
   final bool demoContent;
+  final PassportSource? passportSource;
+  final passportBook = PassportBook();
+  Future<PassportHistory> passportHistory(String uid) {
+    final source =
+        passportSource ??
+        (remotePosts == null ? null : CloudPassportSource(remotePosts!));
+    if (source != null) return source.load(uid);
+    return Future.value(
+      PassportHistory(
+        venues: {
+          for (final r in restaurants)
+            'demo-${r.id}': Venue('demo-${r.id}', {
+              ...demoVenue(r).values,
+              'menuItems': [
+                for (final m in menuFor(r.id))
+                  {'id': '${m.id}', 'name': m.name},
+              ],
+            }),
+        },
+        posts: ownPosts.toList(),
+        reviews: [
+          for (final group in reviews.entries)
+            for (final row in group.value)
+              {
+                ...row,
+                'rid': 'demo-${group.key}',
+                'itemId': row['dishId']?.toString(),
+              },
+        ],
+      ),
+    );
+  }
 
   final FirestorePosts? remotePosts;
   StreamSubscription? _businessSubscription;
@@ -1057,6 +1096,7 @@ class SocialStore extends ChangeNotifier {
     }
     reviews.putIfAbsent('$id', () => []).insert(0, {
       'text': text.trim(),
+      'createdAt': DateTime.now().toIso8601String(),
       'dishId': dishId,
       'paid': paid,
       'currency': 'EGP',

@@ -1,3 +1,4 @@
+import 'passport_stamp.dart';
 import 'restaurant_rating.dart';
 import 'menu_item_detail.dart';
 import 'business_menu.dart';
@@ -626,6 +627,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                               const SizedBox(height: 8),
                             ],
                             _actions(r, owner),
+                            StampAction(r),
                             TextButton.icon(
                               style: _textButtonStyle(context),
                               onPressed: () =>
