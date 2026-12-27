@@ -94,13 +94,17 @@ class FirebaseAuthRepository
     }
   }
 
+  // The isolated iOS demo has no Google OAuth client. Firebase Auth hosts
+  // the provider chooser locally and handles its own app-ID callback.
+  bool get _useNativeGoogle =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          (defaultTargetPlatform == TargetPlatform.iOS &&
+              _auth.app.options.projectId != 'demo-dishcrave'));
+
   @override
   Future<AuthSession> signInWithGoogle() async {
-    final native =
-        !kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.iOS ||
-            defaultTargetPlatform == TargetPlatform.android);
-    if (!native && _googleCredential == null) {
+    if (_googleCredential == null && !_useNativeGoogle) {
       return _federated(GoogleAuthProvider(), 'google');
     }
     try {
@@ -143,7 +147,8 @@ class FirebaseAuthRepository
   Future<AuthSession> _federated(AuthProvider provider, String name) async {
     try {
       final current = _auth.currentUser;
-      final result = current == null
+      final result =
+          current == null || (name == 'google' && !current.isAnonymous)
           ? (kIsWeb
                 ? await _auth.signInWithPopup(provider)
                 : await _auth.signInWithProvider(provider))
@@ -298,14 +303,10 @@ class FirebaseAuthRepository
       Future<UserCredential> provider(AuthProvider value) => kIsWeb
           ? user.reauthenticateWithPopup(value)
           : user.reauthenticateWithProvider(value);
-      final nativeGoogle =
-          !kIsWeb &&
-          (defaultTargetPlatform == TargetPlatform.iOS ||
-              defaultTargetPlatform == TargetPlatform.android);
       final result = switch (method) {
         ClosureSignInMethod.apple => await provider(AppleAuthProvider()),
         ClosureSignInMethod.google
-            when nativeGoogle || _googleCredential != null =>
+            when _googleCredential != null || _useNativeGoogle =>
           await user.reauthenticateWithCredential(
             await (_googleCredential ?? _nativeGoogleCredential)(),
           ),

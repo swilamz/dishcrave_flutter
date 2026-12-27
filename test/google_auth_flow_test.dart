@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:dishcrave_flutter/auth.dart';
@@ -51,7 +53,42 @@ class TestFirebaseAuth implements FirebaseAuth {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _DemoApp extends Fake implements FirebaseApp {
+  @override
+  FirebaseOptions get options => const FirebaseOptions(
+    apiKey: 'test',
+    appId: 'test',
+    messagingSenderId: 'test',
+    projectId: 'demo-dishcrave',
+  );
+}
+
+class _DemoAuth extends TestFirebaseAuth {
+  _DemoAuth(super.currentUser);
+  @override
+  FirebaseApp get app => _DemoApp();
+  @override
+  Future<UserCredential> signInWithProvider(AuthProvider provider) async {
+    expect(provider.providerId, 'google.com');
+    return TestCredential(TestUser('demo-user'));
+  }
+}
+
 void main() {
+  test(
+    'iOS demo uses the emulator Google provider without the native SDK',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final auth = _DemoAuth(null);
+      final session = await FirebaseAuthRepository(auth: auth)
+          .signInWithGoogle();
+      expect(session.userId, 'demo-user');
+      expect(session.provider, 'google');
+      expect(auth.signIns, 0);
+    },
+  );
+
   test('Google credential sign-in returns the authenticated identity without linking a stale account', () async {
     final prior = TestUser('stale-user'), auth = TestFirebaseAuth(prior);
     final repo = FirebaseAuthRepository(
