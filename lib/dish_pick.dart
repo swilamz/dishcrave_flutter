@@ -162,15 +162,31 @@ class _DishPickScreenState extends State<DishPickScreen> {
 
   Future<void> load() async {
     try {
-      final data = await media.socialRequest(
-        '/v1/dish-pick',
-        {},
-        method: 'GET',
-        expectedUid: uid,
-        timeout: const Duration(seconds: 12),
-      );
-      if (!current) return;
-      dishes = PickDish.decode(data);
+      final loaded = <String, PickDish>{};
+      final cursors = <String>{};
+      String? cursor;
+      do {
+        final path = Uri(
+          path: '/v1/dish-pick',
+          queryParameters: cursor == null ? null : {'after': cursor},
+        );
+        final data = await media.socialRequest(
+          path.toString(),
+          {},
+          method: 'GET',
+          expectedUid: uid,
+          timeout: const Duration(seconds: 12),
+        );
+        if (!current) return;
+        for (final dish in PickDish.decode(data)) {
+          loaded[dish.key] = dish;
+        }
+        cursor = data['next'] as String?;
+        if (cursor != null && !cursors.add(cursor)) {
+          throw const FormatException('Repeated DishPick cursor');
+        }
+      } while (cursor != null);
+      dishes = loaded.values.toList();
       if (step == _Step.results ||
           prior == _Step.results && step == _Step.saved) {
         select();

@@ -1,3 +1,5 @@
+import { FieldPath } from 'firebase-admin/firestore';
+import { readCustomerItemRating } from './review_summary.js';
 import { z } from 'zod';
 import { MediaError } from './config.js';
 import { customerMenuItems } from './public_discovery.js';
@@ -32,9 +34,8 @@ export function rankDish(item, restaurant, signals) {
       .map((v) => v.trim()),
   ];
   const preferred = tags.some((tag) => tag && signals.preferences.has(tag));
-  const { peer, bookmarked, tried, ratings } = signals;
-  const average = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null;
-  const credibility = average ? (((average - 3) / 2) * ratings.length) / (ratings.length + 3) : 0;
+  const { peer, bookmarked, tried, average = null, count = 0 } = signals;
+  const credibility = average ? (((average - 3) / 2) * count) / (count + 3) : 0;
   const score =
     (preferred ? 25 : 0) +
     (peer ? 15 : 0) +
@@ -49,57 +50,78 @@ export function rankDish(item, restaurant, signals) {
     disliked: !!tried && tried <= 2,
     tried: !!tried,
     average,
-    count: ratings.length,
+    count,
   };
+}
+
+const pageSize = 30;
+
+// A small branch needs one projected read. On overflow discard the sample,
+// fetch the viewer separately and compute exact customer-only aggregates.
+async function branchRatings(db, rid, items, uid) {
+  const restaurant = db.doc('restaurants/' + rid);
+  const reviews = db.collection('restaurants/' + rid + '/menuItemReviews');
+  const fields = ['uid','itemId','rating','authorRestaurantId'];
+  const sample = await reviews.select(...fields).limit(51).get();
+  const large = sample.size > 50;
+  const rows = large ? [] : sample.docs;
+  if (large) {
+    for (let i = 0; i < items.length; i += 30) {
+      const keys = items.slice(i, i + 30).map(item => item.id);
+      const mine = await reviews.where('uid','==',uid).where('itemId','in',keys).select(...fields).get();
+      rows.push(...mine.docs);
+    }
+  }
+  const ratings = new Map();
+  for (const doc of rows) {
+    const row = doc.data();
+    if (row.authorRestaurantId != null || !row.uid || ![1,2,3,4,5].includes(row.rating)) continue;
+    if (!ratings.has(row.itemId)) ratings.set(row.itemId,new Map());
+    ratings.get(row.itemId).set(row.uid,row.rating);
+  }
+  const result = new Map();
+  for (let i = 0; i < items.length; i += 5) {
+    await Promise.all(items.slice(i,i+5).map(async ({id}) => {
+      const values = ratings.get(id) ?? new Map();
+      const summary = large
+        ? await db.runTransaction(tx => readCustomerItemRating(tx, restaurant, id), {readOnly:true})
+        : {count:values.size, average:values.size
+            ? [...values.values()].reduce((a,b) => a+b,0) / values.size : null};
+      result.set(id, {...summary, tried:values.get(uid)});
+    }));
+  }
+  return result;
 }
 
 export function dishPickService(db, taste) {
   return {
-    async load(uid) {
+    async load(uid, after) {
       const matches = new Set();
-      const [catalog, viewer, saved, places, reviews] = await Promise.all([
-        db.collection('publicRestaurants').limit(64).get(),
+      let query = db.collection('publicRestaurants').orderBy(FieldPath.documentId());
+      if (after !== undefined) query = query.startAfter(restaurantIdSchema.parse(after));
+      const [catalog, viewer, saved] = await Promise.all([
+        query.limit(pageSize + 1).get(),
         db.doc(`users/${uid}`).get(),
         savedRef(db, uid).get(),
-        db.collection(`users/${uid}/savedRestaurants`).limit(100).get(),
-        db
-          .collectionGroup('menuItemReviews')
-          .select('uid', 'rating', 'itemId', 'authorRestaurantId')
-          .limit(201)
-          .get(),
         taste.matches(uid, undefined, (rid, item) => matches.add(key(rid, item))),
       ]);
+      const page = catalog.docs.slice(0, pageSize);
+      const places = page.length ? await db.collection(`users/${uid}/savedRestaurants`)
+        .where(FieldPath.documentId(), 'in', page.map(doc => doc.id)).get() : {docs:[]};
       const preferences = new Set(
         (Array.isArray(viewer.get('draft.cuisines')) ? viewer.get('draft.cuisines') : []).map(lower),
       );
       const bookmarks = new Set(places.docs.map((doc) => doc.id));
       const keys = savedKeys(saved);
-      const ratings = new Map();
-      // Never report a partial rating as a complete average.
-      if (reviews.size <= 200)
-        for (const doc of reviews.docs) {
-          const [root, rid, group, , extra] = doc.ref.path.split('/');
-          const r = doc.data();
-          if (
-            root !== 'restaurants' ||
-            group !== 'menuItemReviews' ||
-            extra ||
-            r.authorRestaurantId != null ||
-            !r.uid ||
-            ![1, 2, 3, 4, 5].includes(r.rating)
-          )
-            continue;
-          const id = key(rid, r.itemId);
-          if (!ratings.has(id)) ratings.set(id, new Map());
-          ratings.get(id).set(r.uid, r.rating);
-        }
       const restaurants = [];
-      for (const doc of catalog.docs) {
+      for (const doc of page) {
         const row = doc.data();
         if (!isDiscoverableRestaurant(row) || !row.name) continue;
-        const menuItems = customerMenuItems(row).map((item) => {
+        const items = customerMenuItems(row);
+        if (!items.length) continue;
+        const ratings = await branchRatings(db, doc.id, items, uid);
+        const menuItems = items.map((item) => {
           const id = key(doc.id, item.id);
-          const byUser = ratings.get(id) ?? new Map();
           return {
             id: item.id,
             name: item.name,
@@ -111,8 +133,7 @@ export function dishPickService(db, taste) {
               preferences,
               peer: matches.has(id),
               bookmarked: bookmarks.has(doc.id) || keys.has(id),
-              tried: byUser.get(uid),
-              ratings: [...byUser.values()],
+              ...ratings.get(item.id),
             }),
           };
         });
@@ -148,7 +169,7 @@ export function dishPickService(db, taste) {
             menuItems,
           });
       }
-      return { restaurants };
+      return { restaurants, next: catalog.size > pageSize ? page.at(-1).id : null };
     },
     async save(uid, body) {
       const { restaurantId, itemId, saved } = saveInput.parse(body);

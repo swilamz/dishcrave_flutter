@@ -17,22 +17,26 @@ export async function customerReviewSummary(db, restaurantId, itemId) {
       throw new MediaError(404, 'Reviews are unavailable.', 'review_summary_unavailable');
     }
     if (itemId === undefined) return readCustomerRating(tx, restaurant);
-    const source = restaurant.collection('menuItemReviews').where('itemId', '==', itemId);
-    const valid = source.where('rating', '>=', 1).where('rating', '<=', 5).orderBy('rating');
-    // The total includes early customer records without an authorRestaurantId.
-    // Subtract every non-null business attribution at the same read snapshot.
-    const [total, other] = await Promise.all([
-      tx.get(valid.aggregate(fields)),
-      tx.get(valid.where('authorRestaurantId', '!=', null).orderBy('authorRestaurantId').aggregate(fields)),
-    ]);
-    const count = total.data().count - other.data().count;
-    if (count === 0) return { count: 0, average: null };
-    const average = (total.data().sum - other.data().sum) / count;
-    if (!Number.isSafeInteger(count) || count < 0 || !Number.isFinite(average) || average < 1 || average > 5) {
-      throw new MediaError(503, 'Cannot summarize reviews right now.');
-    }
-    return { count, average };
+    return readCustomerItemRating(tx, restaurant, itemId);
   }, { readOnly: true });
+}
+
+export async function readCustomerItemRating(tx, restaurant, itemId) {
+  const source = restaurant.collection('menuItemReviews').where('itemId', '==', itemId);
+  const valid = source.where('rating', '>=', 1).where('rating', '<=', 5).orderBy('rating');
+  // The total includes early customer records without an authorRestaurantId.
+  // Subtract every non-null business attribution at the same read snapshot.
+  const [total, other] = await Promise.all([
+    tx.get(valid.aggregate(fields)),
+    tx.get(valid.where('authorRestaurantId', '!=', null).orderBy('authorRestaurantId').aggregate(fields)),
+  ]);
+  const count = total.data().count - other.data().count;
+  if (count === 0) return { count: 0, average: null };
+  const average = (total.data().sum - other.data().sum) / count;
+  if (!Number.isSafeInteger(count) || count < 0 || !Number.isFinite(average) || average < 1 || average > 5) {
+    throw new MediaError(503, 'Cannot summarize reviews right now.');
+  }
+  return { count, average };
 }
 
 // This indexed audit also initializes the first write for legacy restaurants.

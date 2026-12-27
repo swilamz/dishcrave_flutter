@@ -108,7 +108,16 @@ void main() {
               if (simulateOffline && loads == 1) {
                 return http.Response('{}', 503);
               }
-              return http.Response(jsonEncode(menu()), 200);
+              final page = menu();
+              final rows = page['restaurants'] as List;
+              if (req.url.queryParameters['after'] == null) {
+                page['restaurants'] = rows.take(3).toList();
+                page['next'] = 'r2';
+              } else {
+                expect(req.url.queryParameters['after'], 'r2');
+                page['restaurants'] = rows.skip(3).toList();
+              }
+              return http.Response(jsonEncode(page), 200);
             }),
           );
           final store = SocialStore(
@@ -174,7 +183,7 @@ void main() {
           await tap(find.text(l.pickFilters));
           await tap(find.text(l.pickFind));
           expect(find.text('Latte 1'), findsOneWidget);
-          expect(loads, simulateOffline ? 2 : 1);
+          expect(loads, simulateOffline ? 3 : 2);
         },
       );
     }

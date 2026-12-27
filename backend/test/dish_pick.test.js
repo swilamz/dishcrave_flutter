@@ -30,6 +30,8 @@ function fixture() {
     },
   ];
   const query = (rows) => ({
+    where() { return this; },
+    orderBy() { return this; },
     select() {
       return this;
     },
@@ -40,8 +42,7 @@ function fixture() {
   });
   const db = {
     doc: (path) => ({ path, get: async () => snap(path) }),
-    collection: (path) => query(path === 'publicRestaurants' ? [snap('publicRestaurants/cafe')] : []),
-    collectionGroup: () => query(docs),
+    collection: (path) => query(path === 'publicRestaurants' ? [snap('publicRestaurants/cafe')] : path.endsWith('/menuItemReviews') ? docs : []),
     runTransaction: (fn) =>
       fn({ get: (ref) => ref.get(), set: (ref, value) => records.set(ref.path, value) }),
   };

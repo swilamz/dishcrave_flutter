@@ -144,6 +144,14 @@
       "collectionGroup": "menuItemReviews",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "uid", "order": "ASCENDING" },
+        { "fieldPath": "itemId", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "menuItemReviews",
+      "queryScope": "COLLECTION",
+      "fields": [
         {
           "fieldPath": "itemId",
           "order": "ASCENDING"
