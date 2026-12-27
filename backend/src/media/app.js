@@ -466,6 +466,9 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.use((err, _req, res, _next) => {
     if (res.headersSent) return res.end();
+    if (err.type === 'entity.parse.failed' && err.status === 400) {
+      return res.status(400).json({error:'Malformed JSON request.',errorCode:'invalid_json'});
+    }
     const status = err instanceof MediaError ? err.status : err instanceof z.ZodError ? 400 : err.type === 'entity.too.large' ? 413 : 503;
     console.warn('Request rejected', {route:_req.route?.path||'unknown',status,kind:err instanceof z.ZodError?'validation:'+err.issues.map(issue=>issue.path.join('.')).join(','):err.constructor.name});
     res.status(status).json({ error: err instanceof MediaError ? err.message : 'Media service is unavailable. Your draft is safe; please retry.',...(err instanceof MediaError&&err.errorCode?{errorCode:err.errorCode}:{}) });

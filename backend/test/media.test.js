@@ -263,3 +263,32 @@ test('branding for a claimed restaurant stays public across management transfer 
   records.get(listingKey).suspended=true;
   assert.equal((await request(mediaPath, {}, 'bob')).status,404);
 });
+
+test('malformed JSON gets a safe 400 while oversized and backend failures keep their status', async t => {
+ const root = await mkdtemp(path.join(os.tmpdir(),'dishcrave-json-'));
+ const config = loadConfig({MEDIA_STORAGE_ROOT:root,MIN_FREE_MB:'1'});
+ const storage = await openStorage(config);
+ const services = {
+   verify:async()=>({uid:'alice'}),
+   dishPick:{save:async()=>{throw new Error('private server error');}},
+ };
+ const server = createMediaApp({config,storage,services}).listen(0,'127.0.0.1');
+ await new Promise(resolve=>server.once('listening',resolve));
+ t.after(async()=>{
+   await new Promise(resolve=>server.close(resolve));
+   await storage.close();
+   await rm(root,{recursive:true,force:true});
+ });
+ const send=body=>fetch(`http://127.0.0.1:${server.address().port}/v1/dish-pick/saved`,{
+   method:'PUT',headers:{Authorization:'Bearer test','Content-Type':'application/json'},body,
+ });
+ const malformed=await send('{"secretValue":');
+ assert.equal(malformed.status,400);
+ const message=await malformed.json();
+ assert.match(message.error,/JSON/);
+ assert.doesNotMatch(JSON.stringify(message),/secretValue/);
+ assert.equal((await send(JSON.stringify({text:'a'.repeat(40000)}))).status,413);
+ const internal=await send('{}');
+ assert.equal(internal.status,503);
+ assert.doesNotMatch(await internal.text(),/private server error/);
+});
