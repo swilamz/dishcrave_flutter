@@ -19,7 +19,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../test/support/website_preferences.dart';
 
 class _Catalog extends Fake implements RestaurantProfileRepository {
   @override
@@ -67,7 +68,7 @@ void main() {
     });
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    SharedPreferences.setMockInitialValues({});
+    resetWebsitePreferences();
     tester.view.physicalSize = const Size(1206, 2622);
     tester.view.devicePixelRatio = 3;
     // Physical safe-area insets (62/34 logical px at 3x), without drawing
