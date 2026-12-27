@@ -90,7 +90,7 @@ class RestaurantOpeningSchedule {
     )) {
       return true;
     }
-    if (exception != null) return false;
+    // Exceptions replace windows starting on their own local date only.
     final yesterday = tz.TZDateTime(
       _location,
       now.year,

@@ -126,27 +126,45 @@ void main() {
     },
   );
 
-  test(
-    'overnight hours use local time and an exceptional closure stops carryover',
-    () {
-      final schedule = fixture().openingSchedule!;
-      expect(schedule.isOpenAt(DateTime.utc(2026, 11, 29, 20)), isTrue);
-      expect(schedule.isOpenAt(DateTime.utc(2026, 11, 29, 23)), isTrue);
-      expect(schedule.isOpenAt(DateTime.utc(2026, 11, 30)), isFalse);
-      expect(schedule.isOpenAt(DateTime.utc(2026, 11, 30, 20)), isFalse);
-      final closed = fixture(
-        fields: {
-          'openingSchedule': {
-            ..._evidence,
-            'timezone': 'Africa/Cairo',
-            'week': _week,
-            'exceptions': {'2026-11-30': []},
+  test('overnight hours use local time and today’s exception only replaces today’s opening windows', () {
+    final schedule = fixture().openingSchedule!;
+    expect(schedule.isOpenAt(DateTime.utc(2026, 11, 29, 20)), isTrue);
+    expect(schedule.isOpenAt(DateTime.utc(2026, 11, 29, 23)), isTrue);
+    expect(schedule.isOpenAt(DateTime.utc(2026, 11, 30)), isFalse);
+    expect(schedule.isOpenAt(DateTime.utc(2026, 11, 30, 20)), isFalse);
+    final closed = fixture(
+      fields: {
+        'openingSchedule': {
+          ..._evidence,
+          'timezone': 'Africa/Cairo',
+          'week': _week,
+          'exceptions': {'2026-11-30': []},
+        },
+      },
+    ).openingSchedule!;
+    expect(closed.isOpenAt(DateTime.utc(2026, 11, 29, 23)), isTrue);
+    expect(closed.isOpenAt(DateTime.utc(2026, 11, 30)), isFalse);
+    final special = fixture(
+      fields: {
+        'openingSchedule': {
+          ..._evidence,
+          'timezone': 'Africa/Cairo',
+          'week': _week,
+          'exceptions': {
+            '2026-11-29': [
+              {'start': '23:00', 'end': '03:00'},
+            ],
+            '2026-11-30': [
+              {'start': '12:00', 'end': '14:00'},
+            ],
           },
         },
-      ).openingSchedule!;
-      expect(closed.isOpenAt(DateTime.utc(2026, 11, 29, 23)), isFalse);
-    },
-  );
+      },
+    ).openingSchedule!;
+    expect(special.isOpenAt(DateTime.utc(2026, 11, 30, 0, 59)), isTrue);
+    expect(special.isOpenAt(DateTime.utc(2026, 11, 30, 1)), isFalse);
+    expect(special.isOpenAt(DateTime.utc(2026, 11, 30, 10)), isTrue);
+  });
 
   test('unknown or unverified opening hours do not get an open-now label', () {
     expect(
