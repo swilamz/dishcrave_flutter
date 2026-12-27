@@ -252,7 +252,11 @@ export function createMediaApp({ config, storage, services, processor = processM
     res.json(await resumeOwnerEmails(services.social.db,req.user.uid,services.resolveUser));
   }));
   app.patch('/v1/business/restaurants/:id', route(async(req,res)=>{
-    await services.social.editRestaurant(req.user.uid,req.params.id,req.body);res.json({saved:true});
+    const result=await services.social.editRestaurant(req.user.uid,req.params.id,req.body);
+    res.json({saved:true,...result});
+  }));
+  app.post('/v1/business/restaurants/:id/rename-decision',route(async(req,res)=>{
+    res.json(await services.social.decideRename(req.user,req.params.id,req.body));
   }));
   app.put('/v1/business/restaurants/:id/save',route(async(req,res)=>{
     await services.social.saveRestaurant(req.user.uid,req.params.id,req.body.selected);res.json({saved:req.body.selected});

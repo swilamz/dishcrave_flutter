@@ -20,6 +20,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import 'inline_loading.dart';
 
 import 'package:image_picker/image_picker.dart';
@@ -662,12 +663,15 @@ class _EditRestaurantState extends State<EditRestaurantScreen> {
 
     setState(() => busy = true);
     try {
-      await LocalMediaClient.shared.socialRequest(
+      final response = await LocalMediaClient.shared.socialRequest(
         _path,
         changes,
         method: 'PATCH',
         expectedUid: uid,
       );
+      if (mounted && response['renamePending'] == true) {
+        notice(context, l.renamePending);
+      }
       if (mounted) Navigator.pop(context);
     } catch (_) {
       if (mounted) notice(context, l.bizSaveError);
@@ -826,6 +830,109 @@ class _EditRestaurantState extends State<EditRestaurantScreen> {
   }
 }
 
+class _RenameQueue extends StatelessWidget {
+  const _RenameQueue();
+
+  Future<void> decide(
+    BuildContext context,
+    QueryDocumentSnapshot<Map<String, dynamic>> row,
+    String status,
+    String action,
+  ) async {
+    final l = AppLocalizations.of(context);
+    final client = LocalMediaClient.shared;
+    final uid = client.userId;
+    if (uid == null) return;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(action),
+        content: Text('${row.get("currentName")} → ${row.get("proposedName")}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    if (approved != true || !context.mounted) return;
+    try {
+      await client.socialRequest(
+        '/v1/business/restaurants/${row.id}/rename-decision',
+        {'revision': row.get('revision'), 'status': status},
+        expectedUid: uid,
+      );
+    } catch (_) {
+      if (context.mounted) notice(context, l.bizSaveError);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.renameRequests)),
+      body: SafeArea(
+        child: StreamBuilder(
+          stream: FirebaseFirestore.instance
+              .collection('restaurantRenameRequests')
+              .where('status', isEqualTo: 'pending')
+              .limit(30)
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return Center(child: Text(l.bizLoadError));
+            if (!snapshot.hasData) return const Center(child: InlineLoading());
+            final rows = snapshot.data!.docs;
+            if (rows.isEmpty) return Center(child: Text(l.bizNoData));
+            return ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: rows.length,
+              separatorBuilder: (_, _) => const Divider(height: 32),
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      row.get('currentName'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(l.proposedName(row.get('proposedName'))),
+                    Text(row.id, style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton(
+                          onPressed: () =>
+                              decide(context, row, 'approved', l.bizApprove),
+                          child: Text(l.bizApprove),
+                        ),
+                        OutlinedButton(
+                          onPressed: () =>
+                              decide(context, row, 'rejected', l.bizReject),
+                          child: Text(l.bizReject),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class BusinessAdminScreen extends StatelessWidget {
   const BusinessAdminScreen({super.key});
   @override
@@ -835,6 +942,14 @@ class BusinessAdminScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(l.bizAdmin),
         actions: [
+          IconButton(
+            tooltip: l.renameRequests,
+            icon: const BrandIcon(Icons.drive_file_rename_outline),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const _RenameQueue()),
+            ),
+          ),
           IconButton(
             tooltip: l.emailDelivery,
             onPressed: () => Navigator.push(

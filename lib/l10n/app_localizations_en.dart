@@ -2046,6 +2046,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bizSetup => 'Set up your restaurant';
 
   @override
+  String get renamePending =>
+      'Name submitted for review. Your current name stays visible until approval.';
+
+  @override
+  String get renameRequests => 'Name changes';
+
+  @override
+  String proposedName(Object name) {
+    return 'Proposed name: $name';
+  }
+
+  @override
   String get bizName => 'Restaurant name';
 
   @override

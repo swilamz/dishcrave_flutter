@@ -248,6 +248,15 @@ service cloud.firestore {
       }
       match /dailyMetrics/{day} { allow read: if manager(rid); allow write: if false; }
     }
+    match /restaurantRenameRequests/{rid} {
+      allow get: if signedIn() && (restaurantAdmin() || manager(rid));
+      allow list: if signedIn() && restaurantAdmin();
+      allow write: if false;
+      match /decisions/{revision} {
+        allow read: if signedIn() && restaurantAdmin();
+        allow write: if false;
+      }
+    }
     match /businessApplications/{id} {
       allow get: if signedIn() && (id == request.auth.uid || request.auth.token.admin == true);
       allow list: if signedIn() && request.auth.token.admin == true;

@@ -3818,6 +3818,24 @@ abstract class AppLocalizations {
   /// **'Set up your restaurant'**
   String get bizSetup;
 
+  /// No description provided for @renamePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Name submitted for review. Your current name stays visible until approval.'**
+  String get renamePending;
+
+  /// No description provided for @renameRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Name changes'**
+  String get renameRequests;
+
+  /// No description provided for @proposedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed name: {name}'**
+  String proposedName(Object name);
+
   /// No description provided for @bizName.
   ///
   /// In en, this message translates to:

@@ -2058,6 +2058,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bizSetup => 'إعداد مطعمك';
 
   @override
+  String get renamePending =>
+      'أرسلنا الاسم للمراجعة. سيبقى الاسم الحالي ظاهرًا حتى الموافقة.';
+
+  @override
+  String get renameRequests => 'تغييرات الاسم';
+
+  @override
+  String proposedName(Object name) {
+    return 'الاسم المقترح: $name';
+  }
+
+  @override
   String get bizName => 'اسم المطعم';
 
   @override

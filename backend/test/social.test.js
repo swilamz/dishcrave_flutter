@@ -323,6 +323,7 @@ test('café edits use current authorization and identity survives a transfer', a
   await useBusinessAccount('bob');
   await services.publish('brand-post',postInput('bob','cafe'));
   await api.editRestaurant('bob','cafe',{name:'The Renamed Café'});
+  await api.decideRename({uid:'staff',admin:true},'cafe',{status:'approved',revision:1});
   await api.restaurantMedia('bob','cafe',{logoId:'11111111-1111-4111-8111-111111111111'});
   assert.equal((await db.doc('restaurants/cafe').get()).data().name,'The Renamed Café');
   assert.equal((await db.doc('posts/brand-post').get()).data().authorRestaurantId,'cafe');
@@ -445,4 +446,36 @@ test('committed restaurant saves survive a metrics outage and retries do not dou
  assert.equal((await ref.get()).exists,false);
  await assert.rejects(service.saveRestaurant('alice','missing',true),{status:404});
  assert.equal(attempts,1);
+});
+
+test('verified names stay public until an independent administrator approves the exact revision',async()=>{
+  const ref=db.doc('restaurants/cafe'), request=db.doc('restaurantRenameRequests/cafe');
+  const rename=name=>api.editRestaurant('bob','cafe',{name,description:'New hours'});
+  const decide=(uid,admin,revision,status='approved')=>api.decideRename({uid,admin},'cafe',{status,revision});
+  await rename('New Café');
+  assert.equal((await ref.get()).get('name'),'Cafe');
+  assert.equal((await ref.get()).get('description'),'New hours');
+  assert.equal((await rename('New Café')).renamePending,true);
+  assert.equal((await request.get()).get('revision'),1);
+  const client=(uid,admin=false)=>doc(env.authenticatedContext(uid,{admin}).firestore(),request.path);
+  await assertFails(getDoc(client('alice')));
+  await assertSucceeds(getDoc(client('bob')));
+  await assertSucceeds(getDoc(client('staff',true)));
+  await assertFails(updateDoc(client('bob'),{status:'approved'}));
+  await assertFails(updateDoc(client('staff',true),{status:'approved'}));
+  await assert.rejects(decide('staff',false,1),{status:403});
+  await assert.rejects(decide('bob',true,1),{status:403});
+  await rename('Corrected Café');
+  await assert.rejects(decide('staff',true,1),{status:409});
+  await decide('staff',true,2,'rejected');
+  assert.equal((await ref.get()).get('name'),'Cafe');
+  await rename('Next Café');
+  const outcomes=await Promise.allSettled([decide('staff',true,3),decide('staff2',true,3)]);
+  assert.equal(outcomes.filter(o=>o.status==='fulfilled').length,1);
+  assert.equal((await ref.get()).get('name'),'Next Café');
+  assert.equal((await db.doc('publicRestaurants/cafe').get()).get('name'),'Next Café');
+  assert.equal((await request.collection('decisions').get()).size,2);
+  await rename('Stale proposal');
+  await ref.update({managerUids:['alice'],ownerUid:'alice'});
+  await assert.rejects(decide('staff',true,4),{status:409});
 });

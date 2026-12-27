@@ -1,3 +1,4 @@
+import { authenticatedRestaurant } from './public_discovery.js';
 import { planRatingChange } from './review_summary.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
@@ -311,10 +312,51 @@ export function socialServices(db, accountExists = null, options = {}) {
         publicPhone:text(32).refine(value=>value===''||
           (/^\+?[0-9(). -]{6,31}$/.test(value)&&value.replace(/\D/g,'').length>=6)).optional(),
       }).strict().refine(data=>Object.keys(data).length>0).parse(body);
-      await db.runTransaction(async tx=>{
+      return db.runTransaction(async tx=>{
         const ref=doc(`restaurants/${rid}`), current=await tx.get(ref);
         if(!canManageRestaurant(current.data(),uid)) fail(403,'Approved restaurant manager access required.');
-        tx.update(ref,{...data,updatedAt:FieldValue.serverTimestamp()});
+        const {name,...fields}=data;
+        const renamePending=name!==undefined && name!==current.get('name');
+        if(renamePending){
+          const request=doc(`restaurantRenameRequests/${rid}`);
+          const previous=(await tx.get(request)).data();
+          if(previous?.status!=='pending' || previous.proposedName!==name ||
+              previous.requestedBy!==uid || previous.currentName!==current.get('name')){
+            tx.set(request,{requestedBy:uid,currentName:current.get('name'),proposedName:name,
+              revision:(previous?.revision??0)+1,status:'pending',createdAt:FieldValue.serverTimestamp()});
+          }
+        }
+        if(Object.keys(fields).length) tx.update(ref,{...fields,updatedAt:FieldValue.serverTimestamp()});
+        return {renamePending};
+      });
+    },
+    async decideRename(admin,rid,body) {
+      if(admin.admin!==true) fail(403,'Administrator authorization is required.');
+      id.parse(rid);
+      const {revision,status}=z.strictObject({revision:z.number().int().positive(),
+        status:z.enum(['approved','rejected'])}).parse(body);
+      const request=doc(`restaurantRenameRequests/${rid}`), ref=doc(`restaurants/${rid}`);
+      return db.runTransaction(async tx=>{
+        await assertAccountActive(db,admin.uid,tx);
+        const [pending,restaurant]=await tx.getAll(request,ref);
+        const proposal=pending.data(), current=restaurant.data();
+        if(proposal?.status!=='pending'||proposal.revision!==revision) fail(409,'Request changed.');
+        if(proposal.requestedBy===admin.uid||current?.ownerUid===admin.uid||
+            current?.managerUids?.includes(admin.uid)) fail(403,'An independent administrator is required.');
+        if(status==='approved'){
+          if(!canManageRestaurant(current,proposal.requestedBy)||current.name!==proposal.currentName)
+            fail(409,'Restaurant or membership changed.');
+          await assertAccountActive(db,proposal.requestedBy,tx);
+          const name=proposal.proposedName;
+          const projection=authenticatedRestaurant(rid,{...current,name});
+          if(!projection) fail(409,'Restaurant unavailable.');
+          tx.update(ref,{name,updatedAt:FieldValue.serverTimestamp()});
+          tx.set(doc(`publicRestaurants/${rid}`),projection);
+        }
+        const decision={status,adminUid:admin.uid,decidedAt:FieldValue.serverTimestamp()};
+        tx.update(request,decision);
+        tx.create(request.collection('decisions').doc(String(revision)),{...proposal,...decision});
+        return {status};
       });
     },
     async saveRestaurant(uid,rid,selected) {
