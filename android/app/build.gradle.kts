@@ -1,9 +1,35 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
+}
+
+// Keep debug builds usable without a release key. Never sign a release
+// with the development keystore if credentials are missing.
+val uploadProperties = Properties()
+val uploadFile = rootProject.file("key.properties")
+if (uploadFile.isFile) {
+    uploadFile.inputStream().use { uploadProperties.load(it) }
+}
+val uploadStore = uploadProperties.getProperty("storeFile")
+    ?.takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
+val uploadConfigured = uploadStore?.isFile == true &&
+    listOf("keyAlias", "keyPassword", "storePassword").all {
+        !uploadProperties.getProperty(it).isNullOrBlank()
+    }
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+    doLast {
+        if (!uploadConfigured) {
+            throw GradleException("Release signing requires android/key.properties and a valid upload keystore. See README.md.")
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyReleaseSigning)
 }
 
 android {
@@ -31,11 +57,17 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = uploadStore
+            storePassword = uploadProperties.getProperty("storePassword")
+            keyAlias = uploadProperties.getProperty("keyAlias")
+            keyPassword = uploadProperties.getProperty("keyPassword")
+        }
+    }
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

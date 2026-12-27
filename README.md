@@ -37,3 +37,30 @@ flutter build ios --simulator --no-pub
 ```
 
 Tests cover onboarding completion/skip, session routing, forms, social interactions and persistence, legacy restaurant saves, and compact phone/tablet layouts. Photography sources are recorded in `assets/food/SOURCES.md`.
+
+## Android release signing
+
+Debug runs need no upload credentials. Release tasks require an upload keystore and
+`android/key.properties`. Android already ignores this file and keystores under
+`android/`. Keep the keystore outside the repository. Never commit either file.
+
+1. For an existing Play listing, use its registered upload key. For a new listing,
+   create an upload key yourself with a JDK. Store its backup and passwords securely.
+   The command prompts for secrets.
+   ```sh
+   keytool -genkeypair -v -keystore "$HOME/dishcrave-upload.jks" -storetype JKS -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. Create `android/key.properties` privately. Replace each example value. Use an
+   absolute path or one relative to `android/`. Shell variables and ~ are not expanded.
+   ```properties
+   storeFile=/absolute/path/to/dishcrave-upload.jks
+   storePassword=replace-locally
+   keyAlias=upload
+   keyPassword=replace-locally
+   ```
+3. Run `git check-ignore android/key.properties` before building. On macOS or Linux
+   use `chmod 600 android/key.properties`. Install the Android SDK and validate with
+   `flutter doctor -v`. Run `flutter build appbundle --release` with the intended
+   HTTPS media configuration. Check the bundle certificate using
+   `keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab`
+   against the Play Console upload certificate before distribution.
