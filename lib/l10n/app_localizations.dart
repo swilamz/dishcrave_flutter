@@ -1904,6 +1904,18 @@ abstract class AppLocalizations {
   /// **'On this phone'**
   String get ui52;
 
+  /// No description provided for @playFeedVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Play video'**
+  String get playFeedVideo;
+
+  /// No description provided for @pauseFeedVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause video'**
+  String get pauseFeedVideo;
+
   /// No description provided for @ui53.
   ///
   /// In en, this message translates to:

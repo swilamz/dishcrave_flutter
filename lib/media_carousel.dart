@@ -1,4 +1,5 @@
 import 'brand_icons.dart';
+import 'l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 
@@ -13,12 +14,13 @@ class MediaCarousel extends StatefulWidget {
     required this.items,
     this.active = true,
     this.playVideos = true,
+    this.inlineVideo = false,
     this.onOpenVideo,
     this.onRemove,
     this.initialPage = 0,
   });
   final List<PostMedia> items;
-  final bool active, playVideos;
+  final bool active, playVideos, inlineVideo;
   final int initialPage;
   final ValueChanged<int>? onOpenVideo;
   final ValueChanged<int>? onRemove;
@@ -27,7 +29,7 @@ class MediaCarousel extends StatefulWidget {
 }
 
 class _MediaCarouselState extends State<MediaCarousel> {
-  late final controller = PageController(initialPage: widget.initialPage);
+  PageController? _controller;
   late int page = widget.initialPage;
   @override
   void didUpdateWidget(covariant MediaCarousel oldWidget) {
@@ -35,14 +37,16 @@ class _MediaCarouselState extends State<MediaCarousel> {
     if (page >= widget.items.length) {
       page = widget.items.isEmpty ? 0 : widget.items.length - 1;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && controller.hasClients) controller.jumpToPage(page);
+        if (mounted && _controller?.hasClients == true) {
+          _controller!.jumpToPage(page);
+        }
       });
     }
   }
 
   @override
   void dispose() {
-    controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -60,49 +64,63 @@ class _MediaCarouselState extends State<MediaCarousel> {
                 : 1000.0;
             // Buckets share decodes across small layout changes. The cap also
             // bounds decoded memory for the largest media slots.
-            final decodeSize = ((pixels / 128).ceil() * 128).clamp(128, 1600);
-            return PageView.builder(
-              controller: controller,
-              itemCount: widget.items.length,
-              onPageChanged: (i) => setState(() => page = i),
-              itemBuilder: (context, i) {
-                final item = widget.items[i];
-                return Semantics(
-                  label:
-                      '${item.video ? 'Video' : 'Photo'} ${i + 1} of ${widget.items.length}',
-                  child: !item.video
-                      ? FoodImage(item.path, decodeSize: decodeSize)
-                      : widget.playVideos && i == page && widget.active
-                      ? VideoMedia(item.path, key: ValueKey(item.path))
-                      : ColoredBox(
-                          color: Theme.of(context).colorScheme.primary,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              if (item.path.startsWith('local-media:'))
-                                RemoteMediaImage(
-                                  item.path.substring(12),
-                                  thumbnail: true,
-                                  decodeWidth: 480,
-                                ),
-                              Center(
-                                child: IconButton(
-                                  tooltip: 'Open video',
-                                  onPressed: widget.onOpenVideo == null
-                                      ? null
-                                      : () => widget.onOpenVideo!(i),
-                                  icon: BrandIcon(
-                                    Icons.play_circle_outline,
-                                    color: Colors.white,
-                                    size: 64,
-                                  ),
+            final decodeSize = mediaDecodeSize(pixels);
+            Widget buildPage(BuildContext context, int i) {
+              final item = widget.items[i];
+              return Semantics(
+                label:
+                    '${item.video ? 'Video' : 'Photo'} ${i + 1} of ${widget.items.length}',
+                child: !item.video
+                    ? FoodImage(item.path, decodeSize: decodeSize)
+                    : widget.playVideos &&
+                          i == page &&
+                          (widget.active || widget.inlineVideo)
+                    ? VideoMedia(
+                        item.path,
+                        key: ValueKey(item.path),
+                        inline: widget.inlineVideo,
+                        active: widget.active,
+                        onExpand:
+                            widget.inlineVideo && widget.onOpenVideo != null
+                            ? () => widget.onOpenVideo!(i)
+                            : null,
+                      )
+                    : ColoredBox(
+                        color: Theme.of(context).colorScheme.primary,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (item.path.startsWith('local-media:'))
+                              RemoteMediaImage(
+                                item.path.substring(12),
+                                thumbnail: true,
+                                decodeWidth: 480,
+                              ),
+                            Center(
+                              child: IconButton(
+                                tooltip: AppLocalizations.of(context).ui53,
+                                onPressed: widget.onOpenVideo == null
+                                    ? null
+                                    : () => widget.onOpenVideo!(i),
+                                icon: BrandIcon(
+                                  Icons.play_circle_outline,
+                                  color: Colors.white,
+                                  size: 64,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                );
-              },
+                      ),
+              );
+            }
+
+            if (widget.items.length == 1) return buildPage(context, 0);
+            return PageView.builder(
+              controller: _controller ??= PageController(initialPage: page),
+              itemCount: widget.items.length,
+              onPageChanged: (i) => setState(() => page = i),
+              itemBuilder: buildPage,
             );
           },
         ),

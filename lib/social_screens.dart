@@ -12,6 +12,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'feed_timeline.dart';
+import 'feed_ranking.dart';
+import 'remote_media_image.dart';
 
 import 'business_place_card.dart';
 import 'verification_email_ui.dart';
@@ -414,6 +416,9 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
   bool _following = false, _routeCurrent = true;
   bool _foreground = true;
   bool _inspectionScheduled = false;
+  bool _observationsDirty = true;
+  bool? _prefetchDirection;
+  final _preloader = FeedPreloader();
   int _session = 0;
   _FeedViewport _forYou = _FeedViewport();
   _FeedViewport _followingFeed = _FeedViewport();
@@ -441,6 +446,7 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _routeCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    _prefetchDirection = null;
     final store = SocialScope.read(context);
     if (!identical(_store, store)) {
       _store?.removeListener(_storeChanged);
@@ -473,6 +479,7 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
     _store?.removeListener(_storeChanged);
     _timeline?.removeListener(_timelineChanged);
     if (_observed.isNotEmpty) _timeline?.observePosts(const {});
+    _preloader.cancel();
     _forYou.dispose();
     _followingFeed.dispose();
     if (_traceFrames) {
@@ -489,6 +496,7 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
 
   @override
   void didHaveMemoryPressure() {
+    _preloader.cancel();
     _store?.remotePosts?.media.clearCache();
   }
 
@@ -547,6 +555,8 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
   }
 
   void _clearObservation() {
+    _preloader.cancel();
+    _observationsDirty = true;
     _viewport.activePosts(const {});
     if (_observed.isEmpty) return;
     _observed = const {};
@@ -554,8 +564,12 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
   }
 
   void _timelineChanged() {
-    final current = _timeline?.posts;
+    _observationsDirty = true;
     final viewport = _viewport;
+    final rows = _timeline?.posts;
+    final current = rows == null || _following
+        ? rows
+        : viewport.order.present(rows, _store!);
     if (_present &&
         current != null &&
         !identical(current, viewport.posts) &&
@@ -583,8 +597,17 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
       }
       viewport.restoreAnchor();
       final visible = viewport.visibleRows().map((row) => row.id).toSet();
-      _observed = visible;
-      viewport.activePosts(visible);
+      final changed = _observationsDirty || !setEquals(_observed, visible);
+      if (changed) {
+        _observationsDirty = false;
+        _observed = visible;
+        viewport.activePosts(visible);
+        _timeline?.observePosts(visible);
+      }
+      if (changed || _prefetchDirection != viewport.towardNewer) {
+        _prefetchDirection = viewport.towardNewer;
+        _warmNext(viewport, visible);
+      }
       final firstCard = viewport.firstVisibleCard;
       if (_traceFrames && visible.isNotEmpty && firstCard?.isRunning == true) {
         firstCard!.stop();
@@ -596,12 +619,33 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
           },
         );
       }
-      // The timeline reconciles existing subscriptions and may have reset its
-      // source generation without changing the visible IDs.
-      _timeline?.observePosts(visible);
       _pageNearBoundary(viewport);
     });
     WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _warmNext(_FeedViewport viewport, Set<String> visible) {
+    final client = _store?.remotePosts?.media;
+    if (client == null || visible.isEmpty) return _preloader.cancel();
+    final back = viewport.towardNewer;
+    final index =
+        viewport.indices[back ? visible.first : visible.last]! +
+        (back ? -1 : 1);
+    if (index < 0 || index >= viewport.posts.length) return _preloader.cancel();
+    final post = viewport.posts[index];
+    if (!post.media.startsWith('local-media:')) return _preloader.cancel();
+    final size = post.video
+        ? 480
+        : mediaDecodeSize(
+            context.size!.width * MediaQuery.devicePixelRatioOf(context),
+          );
+    _preloader.warm(
+      context,
+      client,
+      post.media.substring(12),
+      thumbnail: size <= 480,
+      size: size,
+    );
   }
 
   void _pageNearBoundary(_FeedViewport viewport) {
@@ -641,6 +685,11 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
       ..clearAnchor();
     try {
       await _store!.refreshFeed(following: _following);
+      if (mounted &&
+          timeline.refreshError == null &&
+          timeline.initialError == null) {
+        setState(viewport.order.reset);
+      }
       if (mounted &&
           revealHead &&
           timeline.refreshError == null &&
@@ -746,7 +795,8 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
     final theme = Theme.of(context);
     final timeline = _timeline;
     final viewport = _viewport;
-    final posts = timeline?.posts ?? _localPosts(_store!);
+    final raw = timeline?.posts ?? _localPosts(_store!);
+    final posts = _following ? raw : viewport.order.present(raw, _store!);
     final hiddenPageAction = timeline == null || !timeline.hasHiddenPosts
         ? null
         : timeline.hasOlder
@@ -905,7 +955,9 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
                   key is _FeedRowKey ? viewport.indices[key.postId] : null,
               itemBuilder: (_, index) => viewport.card(
                 posts[index],
-                trackVisibility: timeline != null,
+                trackVisibility:
+                    timeline != null ||
+                    posts[index].attachments.any((item) => item.video),
               ),
             ),
             if (timeline?.loadingOlder == true)
@@ -1019,6 +1071,7 @@ class _FeedRowKey extends GlobalKey {
 typedef _FeedRow = ({String id, double offset, double height});
 
 class _FeedViewport {
+  final order = ForYouOrder();
   final scroll = _RememberingFeedScroll();
   final header = GlobalKey();
   Stopwatch? firstVisibleCard;
@@ -1078,9 +1131,10 @@ class _FeedViewport {
                 post,
                 key: ValueKey(post.id),
                 engagementActive: active,
+                inlineVideo: true,
               ),
             )
-          : PostCard(post, key: ValueKey(post.id)),
+          : PostCard(post, key: ValueKey(post.id), inlineVideo: true),
     );
     _cards[post.id] = (post: post, child: child, tracked: trackVisibility);
     return child;
@@ -1117,8 +1171,7 @@ class _FeedViewport {
     for (final key in _rowKeys.values) {
       final row = _measure(key);
       if (row == null) continue;
-      _heights.remove(row.id);
-      _heights[row.id] = row.height;
+      if (_heights[row.id] != row.height) _heights[row.id] = row.height;
       if (_heights.length > 384) _heights.remove(_heights.keys.first);
       if (row.offset + row.height > math.max(0, top) && row.offset < bottom) {
         visible.add(row);

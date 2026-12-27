@@ -135,12 +135,13 @@ class PostCard extends StatefulWidget {
     this.detail = false,
     this.initialMedia = 0,
     this.engagementActive = true,
+    this.inlineVideo = false,
     this.onSavedChanged,
   });
 
   final int initialMedia;
   final FoodPost post;
-  final bool detail, engagementActive;
+  final bool detail, engagementActive, inlineVideo;
   final ValueChanged<bool>? onSavedChanged;
 
   @override
@@ -261,7 +262,7 @@ class _PostCardState extends State<PostCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 12, 6),
           child: SocialActor(
             uid: p.author,
             name: name,
@@ -392,7 +393,9 @@ class _PostCardState extends State<PostCard> {
               children: [
                 MediaCarousel(
                   items: p.attachments,
-                  playVideos: widget.detail,
+                  playVideos: widget.detail || widget.inlineVideo,
+                  active: !widget.inlineVideo || widget.engagementActive,
+                  inlineVideo: widget.inlineVideo,
                   initialPage: widget.initialMedia,
                   onOpenVideo: (index) =>
                       openPost(context, p, initialMedia: index),
@@ -424,7 +427,7 @@ class _PostCardState extends State<PostCard> {
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                p.category,
+                                categoryLabel(context, p.category),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -553,7 +556,9 @@ class _PostCardState extends State<PostCard> {
                 final likes = _local(s)
                     ? p.likes + (s.liked.contains(p.id) ? 1 : 0)
                     : state?.likes;
-                return Row(
+                return Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (likes == null)
                       const SizedBox(height: 16)
@@ -565,6 +570,7 @@ class _PostCardState extends State<PostCard> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                    if (p.createdAt != null) RelativeTime(p.createdAt!),
                     if (state?.failed == true && _engagement != null)
                       TextButton(
                         onPressed: _engagement?.retry,
@@ -580,11 +586,6 @@ class _PostCardState extends State<PostCard> {
                   style: const TextStyle(fontSize: 14, height: 1.35),
                 ),
               ],
-              if (p.createdAt != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: RelativeTime(p.createdAt!),
-                ),
               if (p.authorRestaurantId case final authorId?)
                 _RestaurantTag(
                   id: authorId,
@@ -923,80 +924,104 @@ class _RestaurantTagState extends State<_RestaurantTag> {
               ),
             ),
           if (!widget.businessStory || hasItem)
-            LayoutBuilder(
-              builder: (context, constraints) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: constraints.maxWidth * (hasItem ? 0.5 : 1),
-                    ),
-                    child: link(context, data.postTagName, null),
-                  ),
-                  if (hasItem) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        6,
-                        0,
-                        6,
-                        _tagBottomInset,
-                      ),
-                      child: ExcludeSemantics(
-                        child: Text(
-                          '·',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Flexible(
-                      child: link(context, product.name.trim(), product.id),
-                    ),
-                  ],
-                ],
-              ),
+            PostTags(
+              restaurant: data.postTagName,
+              dish: hasItem ? product.name.trim() : null,
+              onRestaurant: () => open(context, null),
+              onDish: hasItem ? () => open(context, product.id) : null,
             ),
         ],
       );
     },
   );
 
-  static const double _tagBottomInset = 8;
-
-  Widget link(BuildContext context, String label, String? itemId) => TextButton(
-    style: TextButton.styleFrom(
-      // Keep the full tap area while bringing the label closer to the date.
-      padding: const EdgeInsets.only(bottom: _tagBottomInset),
-      minimumSize: const Size(44, 44),
-      alignment: AlignmentDirectional.centerStart,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    ),
-    onPressed: () => Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => itemId == null
-            ? RestaurantBusinessProfile(id: widget.id)
-            : MenuItemDetail(restaurantId: widget.id, itemId: itemId),
-      ),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (itemId == null) ...[
-          const BrandIcon(Icons.storefront_outlined, size: 16),
-          const SizedBox(width: 6),
-        ],
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, letterSpacing: 0),
-          ),
-        ),
-      ],
+  void open(BuildContext context, String? itemId) => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => itemId == null
+          ? RestaurantBusinessProfile(id: widget.id)
+          : MenuItemDetail(restaurantId: widget.id, itemId: itemId),
     ),
   );
+}
+
+/// Give each destination its own tap target. Long names wrap to a second
+/// line or move to a separate row rather than sharing a fixed 50/50 split.
+class PostTags extends StatelessWidget {
+  const PostTags({
+    super.key,
+    required this.restaurant,
+    required this.onRestaurant,
+    this.dish,
+    this.onDish,
+  });
+  final String restaurant;
+  final String? dish;
+  final VoidCallback onRestaurant;
+  final VoidCallback? onDish;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final dark = c.brightness == Brightness.dark;
+    Widget tag(String name, VoidCallback action, {bool food = false}) {
+      final color = food
+          ? (dark ? c.tertiary : const Color(0xFF963C1B))
+          : (dark ? Color.lerp(c.primary, c.onPrimary, .68)! : c.primary);
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: action,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: dark ? .13 : .08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (food)
+                    DishPlateIcon(size: 17, color: color)
+                  else
+                    BrandIcon(
+                      Icons.storefront_outlined,
+                      size: 17,
+                      color: color,
+                    ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        tag(restaurant, onRestaurant),
+        if (dish != null && onDish != null) tag(dish!, onDish!, food: true),
+      ],
+    );
+  }
 }

@@ -8,6 +8,52 @@ import 'package:dishcrave_flutter/local_media_client.dart';
 import 'package:dishcrave_flutter/remote_media_image.dart';
 
 void main() {
+  testWidgets(
+    'lookahead skips flings, warms exactly one image and reuses its decode',
+    (tester) async {
+      final paths = <String>[];
+      final client = LocalMediaClient(
+        baseUrl: 'https://media.example.test',
+        userId: () => 'a',
+        token: () async => 'test',
+        client: MockClient((request) async {
+          paths.add(request.url.path);
+          return http.Response.bytes(
+            File('assets/food/pasta.jpg').readAsBytesSync(),
+            200,
+          );
+        }),
+      );
+      final loader = FeedPreloader();
+      addTearDown(loader.cancel);
+      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+      final context = tester.element(find.byType(Scaffold));
+      void warm(String id) =>
+          loader.warm(context, client, id, thumbnail: true, size: 480);
+      warm('old');
+      await tester.pump(const Duration(milliseconds: 80));
+      warm('next');
+      await tester.pump(const Duration(milliseconds: 100));
+      warm('next');
+      expect(paths, isEmpty);
+      await tester.pump(const Duration(milliseconds: 25));
+      await tester.pumpAndSettle();
+      expect(paths.single, contains('next'));
+      final hit = client.requestImage('next', thumbnail: true);
+      final bytes = hit.initialBytes!;
+      expect(await hit.bytes, same(bytes));
+      final key = await mediaProvider(
+        bytes,
+        480,
+      ).obtainKey(ImageConfiguration.empty);
+      expect(PaintingBinding.instance.imageCache.containsKey(key), isTrue);
+      warm('cancelled');
+      loader.cancel();
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(paths, hasLength(1));
+    },
+  );
+
   testWidgets('returning to a cached feed image skips the loading frame', (
     tester,
   ) async {

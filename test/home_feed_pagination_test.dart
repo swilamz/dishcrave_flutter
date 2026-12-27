@@ -28,6 +28,7 @@ class _Timeline extends FeedTimeline {
 
   List<FoodPost> rows;
   bool more = false, headHint = false;
+  int observations = 0;
   int olderLoads = 0, refreshes = 0, postReads = 0;
   Set<String> observed = {};
   Completer<void>? _page;
@@ -47,6 +48,7 @@ class _Timeline extends FeedTimeline {
 
   @override
   void observePosts(Set<String> ids) {
+    observations++;
     observed = {...ids};
   }
 
@@ -171,6 +173,61 @@ HomeFeedState _feed(WidgetTester tester) =>
 Finder _tapKey(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  testWidgets(
+    'For You ranks on refresh, preserves cursor order and leaves Following alone',
+    (tester) async {
+      final rows = [
+        _post('coffee'),
+        FoodPost(
+          id: 'pizza',
+          author: 'lina',
+          caption: 'Pizza!',
+          category: 'Pizza',
+          media: 'assets/food/pizza.jpg',
+        ),
+      ];
+      final store = await _mount(
+        tester,
+        home: rows,
+        following: rows,
+        configure: (s) => s.interests.add('Italian'),
+      );
+      String first() =>
+          tester.widgetList<PostCard>(find.byType(PostCard)).first.post.id;
+      expect(first(), 'pizza');
+      expect(store.home.posts.first.id, 'coffee');
+      store.interests
+        ..clear()
+        ..add('Coffee');
+      store.home.update([...rows, _post('more')]);
+      await tester.pumpAndSettle();
+      expect(first(), 'pizza');
+      await tester.tap(find.text('Following'));
+      await tester.pumpAndSettle();
+      expect(first(), 'coffee');
+      await tester.tap(find.text('For you'));
+      await tester.pumpAndSettle();
+      expect(first(), 'pizza');
+      await _feed(tester).refresh();
+      await tester.pumpAndSettle();
+      expect(first(), 'coffee');
+    },
+  );
+
+  testWidgets(
+    'small scrolls reuse live subscriptions and skip single-photo pagers',
+    (tester) async {
+      final store = await _mount(tester);
+      final before = store.home.observations;
+      for (var i = 1; i <= 10; i++) {
+        _feed(tester).scroll.jumpTo(i.toDouble());
+        await tester.pump();
+      }
+      expect(store.home.observations, before);
+      expect(find.byType(PageView), findsNothing);
+    },
+  );
+
   testWidgets(
     'loading newer posts keeps the visible story stationary on every frame',
     (tester) async {

@@ -1034,6 +1034,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ui52 => 'على هذا الهاتف';
 
   @override
+  String get playFeedVideo => 'تشغيل الفيديو';
+
+  @override
+  String get pauseFeedVideo => 'إيقاف الفيديو مؤقتًا';
+
+  @override
   String get ui53 => 'فتح الفيديو';
 
   @override

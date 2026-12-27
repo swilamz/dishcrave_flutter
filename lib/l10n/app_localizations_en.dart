@@ -1013,6 +1013,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ui52 => 'On this phone';
 
   @override
+  String get playFeedVideo => 'Play video';
+
+  @override
+  String get pauseFeedVideo => 'Pause video';
+
+  @override
   String get ui53 => 'Open video';
 
   @override

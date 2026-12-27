@@ -300,7 +300,15 @@ void notice(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 class VideoMedia extends StatefulWidget {
-  const VideoMedia(this.path, {super.key, this.active = true});
+  const VideoMedia(
+    this.path, {
+    super.key,
+    this.active = true,
+    this.inline = false,
+    this.onExpand,
+  });
+  final bool inline;
+  final VoidCallback? onExpand;
   final bool active;
   final String path;
   @override
@@ -313,6 +321,12 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   bool _loading = false;
   bool _visible = false;
   bool _playing = false;
+  // Give audio focus to the last feed video explicitly played.
+  static _VideoMediaState? _playingInline;
+  Timer? _warmup;
+  bool _playRequested = false;
+  bool _started = false;
+  bool _buffering = false;
   bool _routeCurrent = true;
   bool _visibilityCheckScheduled = false;
   int _generation = 0;
@@ -349,7 +363,10 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(covariant VideoMedia oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.path != widget.path) _releasePlayer();
+    if (oldWidget.path != widget.path || (oldWidget.active && !widget.active)) {
+      _visible = false;
+      _releasePlayer();
+    }
     _scheduleVisibilityCheck();
   }
 
@@ -384,7 +401,15 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
       if (!_visible) {
         _pauseWhenHidden();
       } else if (player == null && !_loading && !failed) {
-        unawaited(load());
+        if (widget.inline) {
+          // Skip videos that pass through the viewport during a fling.
+          _warmup ??= Timer(const Duration(milliseconds: 280), () {
+            _warmup = null;
+            if (mounted && _visible) unawaited(load());
+          });
+        } else {
+          unawaited(load());
+        }
       }
     });
     WidgetsBinding.instance.ensureVisualUpdate();
@@ -415,7 +440,9 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   }
 
   Future<void> load() async {
-    if (!_visible || _loading) return;
+    if (!_visible || _loading || player != null) return;
+    _warmup?.cancel();
+    _warmup = null;
     final generation = ++_generation;
     setState(() {
       failed = false;
@@ -448,6 +475,10 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
       // Bounds startup, not the time spent playing or seeking.
       await p.initialize().timeout(const Duration(seconds: 45));
       initialized = true;
+      if (mounted && generation == _generation && _visible && _playRequested) {
+        _playRequested = false;
+        await _setPlaying(p, true);
+      }
     } catch (_) {
       if (mounted && generation == _generation) _showPlaybackFailure();
     } finally {
@@ -462,8 +493,13 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     if (!mounted || generation != _generation || p != player) return;
     if (p.value.hasError && !_loading) {
       _showPlaybackFailure();
-    } else if (p.value.isPlaying != _playing) {
-      setState(() => _playing = p.value.isPlaying);
+    } else if (p.value.isPlaying != _playing ||
+        p.value.isBuffering != _buffering) {
+      setState(() {
+        _playing = p.value.isPlaying;
+        _buffering = p.value.isBuffering;
+        if (_playing) _started = true;
+      });
       if (!_visible) _pauseWhenHidden();
     }
   }
@@ -472,6 +508,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     if (p != player || (playing && !_visible)) return;
     try {
       if (playing) {
+        if (widget.inline) _claimPlayback();
         await p.play();
       } else {
         await p.pause();
@@ -481,7 +518,22 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     }
   }
 
+  void _claimPlayback() {
+    final other = _playingInline;
+    _playingInline = this;
+    if (other == null || other == this) return;
+    // Cancel a queued first tap too, so a slow initializer can't steal focus.
+    other._pausePlayback();
+  }
+
   void _pauseWhenHidden() {
+    _warmup?.cancel();
+    _warmup = null;
+    _pausePlayback();
+  }
+
+  void _pausePlayback() {
+    if (_playRequested) setState(() => _playRequested = false);
     final p = player;
     if (p != null && p.value.isPlaying) unawaited(_setPlaying(p, false));
   }
@@ -494,6 +546,10 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   }
 
   void _releasePlayer() {
+    if (_playingInline == this) _playingInline = null;
+    _warmup?.cancel();
+    _warmup = null;
+    _playRequested = _started = _buffering = false;
     _generation++;
     final old = player;
     player = null;
@@ -517,8 +573,10 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     _scheduleVisibilityCheck();
     final p = player;
+    final l = AppLocalizations.of(context);
+    final ready = p != null && p.value.isInitialized && !_loading;
     return ColoredBox(
-      color: Theme.of(context).colorScheme.onSurface,
+      color: Colors.black,
       child: failed
           ? Center(
               child: Padding(
@@ -542,39 +600,93 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
                 ),
               ),
             )
-          : p == null || !p.value.isInitialized
-          ? Center(child: CircularProgressIndicator(color: Colors.white))
           : Stack(
               alignment: Alignment.center,
               children: [
-                AspectRatio(
-                  aspectRatio: p.value.aspectRatio,
-                  child: VideoPlayer(p),
-                ),
-                IconButton.filled(
-                  tooltip: p.value.isPlaying ? 'Pause video' : 'Play video',
-                  style: IconButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary
-                        .withValues(alpha: .85),
+                // Reserve the entire media slot even before native startup.
+                const SizedBox.expand(),
+                if (ready)
+                  AspectRatio(
+                    aspectRatio: p.value.aspectRatio,
+                    child: VideoPlayer(p),
                   ),
-                  onPressed: () => _setPlaying(p, !p.value.isPlaying),
-                  icon: BrandIcon(
-                    p.value.isPlaying ? Icons.pause : Icons.play_arrow,
-                    color: Colors.white,
-                  ),
-                ),
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  bottom: 12,
-                  child: VideoProgressIndicator(
-                    p,
-                    allowScrubbing: true,
-                    colors: VideoProgressColors(
-                      playedColor: Theme.of(context).colorScheme.surface,
+                if (widget.inline &&
+                    !_started &&
+                    widget.path.startsWith('local-media:'))
+                  Positioned.fill(
+                    child: RemoteMediaImage(
+                      widget.path.substring(12),
+                      thumbnail: true,
+                      decodeWidth: 480,
+                      fallback: const ColoredBox(color: Colors.black),
                     ),
                   ),
-                ),
+                if (widget.active && widget.onExpand != null)
+                  PositionedDirectional(
+                    end: 8,
+                    bottom: 44,
+                    child: IconButton.filled(
+                      tooltip: l.ui53,
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.black54,
+                      ),
+                      onPressed: widget.onExpand,
+                      icon: const Icon(
+                        Icons.open_in_full_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                if (_playRequested ||
+                    (!ready && !widget.inline) ||
+                    (_buffering && _playing))
+                  const SizedBox.square(
+                    dimension: 56,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  ),
+                if (widget.active && (ready || widget.inline))
+                  IconButton.filled(
+                    tooltip: _playing || _playRequested
+                        ? l.pauseFeedVideo
+                        : l.playFeedVideo,
+                    style: IconButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary
+                          .withValues(alpha: .9),
+                    ),
+                    onPressed: () {
+                      if (!_visible) return;
+                      if (ready) {
+                        unawaited(_setPlaying(p, !p.value.isPlaying));
+                      } else {
+                        setState(() => _playRequested = !_playRequested);
+                        if (_playRequested) {
+                          _claimPlayback();
+                          unawaited(load());
+                        }
+                      }
+                    },
+                    icon: BrandIcon(
+                      _playing || _playRequested
+                          ? Icons.pause
+                          : Icons.play_arrow,
+                      color: Colors.white,
+                    ),
+                  ),
+                if (ready)
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: widget.inline ? 16 : 12,
+                    child: VideoProgressIndicator(
+                      p,
+                      allowScrubbing: true,
+                      colors: VideoProgressColors(playedColor: Colors.white),
+                    ),
+                  ),
               ],
             ),
     );

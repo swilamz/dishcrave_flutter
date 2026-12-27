@@ -8,6 +8,7 @@ import 'package:dishcrave_flutter/business.dart';
 import 'package:dishcrave_flutter/business_dashboard_repository.dart';
 import 'package:dishcrave_flutter/business_dashboard_screen.dart';
 import 'package:dishcrave_flutter/composer.dart';
+import 'package:dishcrave_flutter/dish_plate_icon.dart';
 import 'package:dishcrave_flutter/firestore_posts.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/local_media_client.dart';
@@ -516,71 +517,102 @@ void main() {
       },
     );
 
-    testWidgets('post tag keeps names beside a spaced dot in $language', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(320, 800);
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final store = _Store(
-        business: false,
-        remotePosts: FirestorePosts(firestore: _MenuFirestore()),
-      );
-      addTearDown(store.dispose);
-      Future<void> showPost(String? item) async {
-        final post = FoodPost(
-          id: 'tagged',
-          createdAt: DateTime(2026, 11, 23),
-          author: 'owner',
-          businessRestaurantId: visited.id,
-          businessMenuItemId: item,
-          caption: 'Coffee',
-          category: 'Coffee',
-          attachments: [photo],
+    testWidgets(
+      'post keeps venue and dish icons on separate aligned targets in $language',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 800);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final store = _Store(
+          business: false,
+          remotePosts: FirestorePosts(firestore: _MenuFirestore()),
         );
-        await tester.pumpWidget(
-          _app(
-            store,
-            Scaffold(
-              body: ListView(
-                children: [PostCard(post, engagementActive: false)],
+        addTearDown(store.dispose);
+        Future<void> showPost(String? item) async {
+          final post = FoodPost(
+            id: 'tagged',
+            createdAt: DateTime(2026, 11, 23),
+            author: 'owner',
+            businessRestaurantId: visited.id,
+            businessMenuItemId: item,
+            caption: 'Coffee',
+            category: 'Coffee',
+            attachments: [photo],
+          );
+          await tester.pumpWidget(
+            _app(
+              store,
+              Scaffold(
+                body: ListView(
+                  children: [PostCard(post, engagementActive: false)],
+                ),
               ),
+              language: language,
             ),
-            language: language,
-          ),
-        );
-        await tester.pumpAndSettle();
-      }
+          );
+          await tester.pumpAndSettle();
+        }
 
-      await showPost('coffee');
-      final name = tester.getRect(find.text(visited.name));
-      final food = tester.getRect(find.text('Espresso'));
-      final dot = tester.getRect(find.text('·'));
-      final date = tester.getRect(find.byType(RelativeTime));
-      expect(name.top - date.bottom, inInclusiveRange(0, 10));
-      expect(
-        tester.getSize(find.widgetWithText(TextButton, visited.name)).height,
-        greaterThanOrEqualTo(44),
-      );
-      expect(
-        tester.getSize(find.widgetWithText(TextButton, 'Espresso')).height,
-        greaterThanOrEqualTo(44),
-      );
-      expect(
-        tester.getRect(find.byType(PostCard)).bottom -
-            tester.getRect(find.byType(CommentPreview)).bottom,
-        closeTo(5, 1),
-      );
-      expect(name.center.dy, closeTo(food.center.dy, 1));
-      expect(dot.center.dy, closeTo(food.center.dy, 1));
-      expect(dot.left - (language == 'en' ? name : food).right, closeTo(6, 1));
-      expect((language == 'en' ? food : name).left - dot.right, closeTo(6, 1));
-      await showPost(null);
-      expect(find.text(visited.name), findsOneWidget);
-      expect(find.text('·'), findsNothing);
-      expect(find.text('Espresso'), findsNothing);
-    });
+        await showPost('coffee');
+        final name = tester.getRect(find.text(visited.name));
+        final food = tester.getRect(find.text('Espresso'));
+        final venue = find.widgetWithText(InkWell, visited.name);
+        final dish = find.widgetWithText(InkWell, 'Espresso');
+        final venueBox = tester.getRect(venue);
+        final dishBox = tester.getRect(dish);
+        final date = tester.getRect(find.byType(RelativeTime));
+        final caption = tester.getRect(find.text('Coffee').last);
+        expect(caption.top - date.bottom, inInclusiveRange(0, 6));
+        expect(venueBox.top - caption.bottom, inInclusiveRange(0, 4));
+        expect(venueBox.height, greaterThanOrEqualTo(44));
+        expect(dishBox.height, greaterThanOrEqualTo(44));
+        expect(
+          find.descendant(
+            of: venue,
+            matching: find.byIcon(Icons.storefront_outlined),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: dish, matching: find.byType(DishPlateIcon)),
+          findsOneWidget,
+        );
+        expect(
+          tester.getRect(find.byType(PostCard)).bottom -
+              tester.getRect(find.byType(CommentPreview)).bottom,
+          closeTo(5, 1),
+        );
+        // Flutter's test font is one em per character. At 320pt the two
+        // labeled targets need separate rows. At 390pt they fit side by side.
+        expect(name.bottom, lessThan(food.top));
+        expect(dishBox.top - venueBox.bottom, closeTo(4, 1));
+        expect(
+          language == 'en' ? dishBox.left : dishBox.right,
+          closeTo(language == 'en' ? venueBox.left : venueBox.right, 1),
+        );
+
+        tester.view.physicalSize = const Size(390, 800);
+        await tester.pumpAndSettle();
+        final wideVenue = tester.getRect(venue);
+        final wideDish = tester.getRect(dish);
+        expect(
+          tester.getCenter(find.text(visited.name)).dy,
+          closeTo(tester.getCenter(find.text('Espresso')).dy, 1),
+        );
+        expect(wideVenue.center.dy, closeTo(wideDish.center.dy, 1));
+        expect(
+          language == 'en'
+              ? wideDish.left - wideVenue.right
+              : wideVenue.left - wideDish.right,
+          closeTo(8, 1),
+        );
+        await showPost(null);
+        expect(find.text(visited.name), findsOneWidget);
+        expect(find.text('·'), findsNothing);
+        expect(find.text('Espresso'), findsNothing);
+      },
+    );
   }
 
   testWidgets(

@@ -55,6 +55,48 @@ Future<AppLocalizations> _mount(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final locale in ['en', 'ar']) {
+    testWidgets(
+      'restaurant and dish tags wrap with independent targets ($locale)',
+      (tester) async {
+        final calls = <String>[];
+        final restaurant = locale == 'en' ? 'Pizza Minouche' : 'بيتزا مينوش';
+        final dish = locale == 'en'
+            ? 'Margherita small with extra cheese'
+            : 'بيتزا مارجريتا صغيرة مع جبنة إضافية';
+        await _mount(
+          tester,
+          SocialStore(),
+          locale,
+          Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: PostTags(
+                restaurant: restaurant,
+                dish: dish,
+                onRestaurant: () => calls.add('place'),
+                onDish: () => calls.add('dish'),
+              ),
+            ),
+          ),
+        );
+        final first = tester.getRect(find.widgetWithText(InkWell, restaurant));
+        final second = tester.getRect(find.widgetWithText(InkWell, dish));
+        expect(first.height, greaterThanOrEqualTo(44));
+        expect(second.height, greaterThanOrEqualTo(44));
+        expect(first.bottom, lessThan(second.top));
+        expect(first.overlaps(second), isFalse);
+        expect(
+          locale == 'ar' ? first.right : first.left,
+          locale == 'ar' ? 304 : 16,
+        );
+        await tester.tap(find.text(restaurant));
+        await tester.tap(find.text(dish));
+        expect(calls, ['place', 'dish']);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
     testWidgets('Home, Activity and navigation fit large text ($locale)', (
       tester,
     ) async {

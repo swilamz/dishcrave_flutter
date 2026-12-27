@@ -2,10 +2,87 @@ import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
 
 import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import 'local_media_client.dart';
+
+int mediaDecodeSize(double pixels) =>
+    ((pixels / 128).ceil() * 128).clamp(128, 1600);
+
+ImageProvider mediaProvider(Uint8List bytes, int? size) {
+  final source = MemoryImage(bytes);
+  return size == null
+      ? source
+      : ResizeImage(
+          source,
+          width: size,
+          height: size,
+          policy: ResizeImagePolicy.fit,
+        );
+}
+
+/// A single speculative slot. A mounted card shares the download and decode,
+/// so canceling this lease cannot cancel the card's own request.
+class FeedPreloader {
+  (LocalMediaClient, String, bool, int, int)? _target;
+  int _generation = 0;
+  Timer? _delay;
+  VoidCallback? _release;
+
+  void cancel() {
+    _generation++;
+    _target = null;
+    _delay?.cancel();
+    _release?.call();
+    _release = null;
+  }
+
+  void warm(
+    BuildContext context,
+    LocalMediaClient client,
+    String id, {
+    required bool thumbnail,
+    required int size,
+  }) {
+    final target = (client, id, thumbnail, size, client.mediaSessionVersion);
+    if (_target == target) return;
+    cancel();
+    _target = target;
+    final generation = _generation;
+    _delay = Timer(const Duration(milliseconds: 120), () async {
+      if (!context.mounted || client.mediaSessionVersion != target.$5) return;
+      try {
+        final request = client.requestImage(id, thumbnail: thumbnail);
+        final session = client.mediaSessionVersion;
+        _release = request.cancel;
+        final bytes = await request.bytes;
+        if (!context.mounted ||
+            generation != _generation ||
+            client.mediaSessionVersion != session) {
+          return;
+        }
+        await precacheImage(
+          mediaProvider(bytes, size),
+          context,
+          onError: (_, _) {
+            if (client.mediaSessionVersion == session) {
+              client.evictImage(id, thumbnail: thumbnail);
+            }
+          },
+        );
+      } catch (_) {
+        // Foreground requests own retry UI. Never loop on a failed prefetch.
+      } finally {
+        if (generation == _generation) {
+          _release?.call();
+          _release = null;
+        }
+      }
+    });
+  }
+}
 
 /// Requests begin only when a lazily built feed/grid item mounts. Flutter's
 /// image cache retains decoded images; no credentials are stored in URLs.
@@ -110,17 +187,8 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
     initialData: _download?.initialBytes,
     builder: (context, state) {
       if (state.hasData && _requestSession == _client.mediaSessionVersion) {
-        final decodeSize = widget.decodeWidth;
-        final source = MemoryImage(state.data!);
         return Image(
-          image: decodeSize == null
-              ? source
-              : ResizeImage(
-                  source,
-                  width: decodeSize,
-                  height: decodeSize,
-                  policy: ResizeImagePolicy.fit,
-                ),
+          image: mediaProvider(state.data!, widget.decodeWidth),
           fit: widget.fit,
           width: double.infinity,
           height: double.infinity,

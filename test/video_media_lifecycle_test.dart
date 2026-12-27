@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/widgets.dart';
+import 'package:dishcrave_flutter/media_carousel.dart';
+import 'package:dishcrave_flutter/social_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +23,105 @@ void main() {
 
   tearDown(() {
     VideoPlayerPlatform.instance = previous;
+  });
+
+  testWidgets(
+    'inline video warms silently, skips flings and plays on first tap',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      Widget preview(String id) =>
+          _app(SizedBox(height: 240, child: VideoMedia(id, inline: true)));
+      await tester.pumpWidget(preview('skip.mp4'));
+      await tester.pump(const Duration(milliseconds: 160));
+      await tester.pumpWidget(preview('watch.mp4'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(platform.created, 0);
+      await tester.pump(const Duration(milliseconds: 90));
+      await tester.pumpAndSettle();
+      expect(platform.created, 1);
+      expect(platform.played, 0);
+      await tester.tap(find.byTooltip('Play video'));
+      await tester.pump();
+      expect(platform.played, 1);
+      await tester.pumpWidget(preview('early.mp4'));
+      await tester.tap(find.byTooltip('Play video'));
+      await tester.pumpAndSettle();
+      expect(platform.played, 2);
+      expect(platform.created, 2);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      expect(platform.disposed, 2);
+    },
+  );
+
+  testWidgets(
+    'switching feed tabs releases inline video and prevents automatic resume',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      int? opened;
+      Widget feed(bool active) => _app(
+        SizedBox(
+          height: 260,
+          child: MediaCarousel(
+            items: const [PostMedia('visit.mp4', video: true)],
+            inlineVideo: true,
+            active: active,
+            onOpenVideo: (i) => opened = i,
+          ),
+        ),
+      );
+      await tester.pumpWidget(feed(true));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Play video'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Open video'));
+      expect(opened, 0);
+      await tester.pumpWidget(feed(false));
+      await tester.pumpAndSettle();
+      expect(platform.disposed, 1);
+      await tester.pumpWidget(feed(true));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(platform.created, 2);
+      expect(platform.played, 1);
+      expect(find.byTooltip('Play video'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      expect(platform.disposed, 2);
+    },
+  );
+
+  testWidgets('only one visible feed video plays and loading keeps its width', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(
+      _app(
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(height: 200, child: VideoMedia('a.mp4', inline: true)),
+            SizedBox(height: 200, child: VideoMedia('b.mp4', inline: true)),
+          ],
+        ),
+      ),
+    );
+    final before = tester.getSize(find.byType(VideoMedia).first);
+    expect(before.width, tester.getSize(find.byType(Scaffold)).width);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(VideoMedia).first), before);
+    await tester.tap(find.byTooltip('Play video').first);
+    await tester.pump();
+    final paused = platform.paused;
+    await tester.tap(find.byTooltip('Play video').last);
+    await tester.pump();
+    expect(platform.paused, paused + 1);
+    expect(platform.played, 2);
+    expect(find.byTooltip('Pause video'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
   });
 
   testWidgets('video startup errors release a player and can be retried', (
