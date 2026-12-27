@@ -38,6 +38,37 @@ Map<String, dynamic> menu() => {
   ],
 };
 void main() {
+  test('sweet Arabic keywords match whole words without matching halloumi', () {
+    final dish = PickDish.decode(menu()).first;
+    dish.item['category'] = '';
+    for (final name in [
+      'حلومي',
+      'جبنة حلومي',
+      'الحلومي',
+      'حلو',
+      'حلويات',
+      'حلوى',
+      'الحلو',
+      'طبق الحلويات، صغير',
+      'حَلْوَى',
+    ]) {
+      dish.item['name'] = name;
+      expect(
+        dish.matches(Craving.sweet),
+        !name.contains('حلومي'),
+        reason: name,
+      );
+    }
+  });
+  test('ful is a street food token, not an English suffix', () {
+    final dish = PickDish.decode(menu()).first;
+    dish.item['category'] = '';
+    for (final name in ['beautiful', 'colourful', 'ful medames', 'Hot FUL!']) {
+      dish.item['name'] = name;
+      expect(dish.matches(Craving.street), name.contains(' '), reason: name);
+    }
+  });
+
   test('budget excludes missing prices and observes exact boundaries, branch and hours', () {
     final dishes = PickDish.decode(menu());
     final f = PickFilters()..budget = 0;

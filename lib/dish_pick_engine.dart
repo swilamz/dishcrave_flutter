@@ -38,6 +38,16 @@ class PickDish {
     return rows;
   }
 
+  static final _arabicMarks = RegExp(r'[\u0640\u064B-\u065F\u0670]');
+  static final _sweetWord = RegExp(
+    r'(?:^|[^\p{L}\p{M}\p{N}_])(?:ال)?حلو(?:يات|ى|ة)?(?![\p{L}\p{M}\p{N}_])',
+    unicode: true,
+  );
+  static final _fulWord = RegExp(
+    r'(?:^|[^\p{L}\p{M}\p{N}_])ful(?![\p{L}\p{M}\p{N}_])',
+    unicode: true,
+  );
+
   bool matches(Craving c) {
     final text = '$category $name'.toLowerCase();
     return switch (c) {
@@ -53,12 +63,15 @@ class PickDish {
       Craving.coffee => RegExp(
         'coffee|latte|drink|tea\\b|juice|قهو|لاتيه|عصير|شاي',
       ).hasMatch(text),
-      Craving.sweet => RegExp(
-        'dessert|cake|eclair|chocolate|sweet|frappuccino|حلو|كيك|شوكولا',
-      ).hasMatch(text),
-      Craving.street => RegExp(
-        'falafel|ful\\b|koshari|shawarma|sandwich|burger|street|فول|فلافل|طعمية|شاورما|كشري',
-      ).hasMatch(text),
+      Craving.sweet =>
+        _sweetWord.hasMatch(text.replaceAll(_arabicMarks, '')) ||
+            RegExp('dessert|cake|eclair|chocolate|sweet|frappuccino|كيك|شوكولا')
+                .hasMatch(text),
+      Craving.street =>
+        _fulWord.hasMatch(text) ||
+            RegExp(
+              'falafel|koshari|shawarma|sandwich|burger|street|فول|فلافل|طعمية|شاورما|كشري',
+            ).hasMatch(text),
       Craving.newDish => !tried,
     };
   }
