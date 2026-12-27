@@ -14,7 +14,8 @@ import 'dishcrave_flow_test.dart';
 class _Directory implements ProfileDirectory {
   _Directory(this.record, {this.fail = false});
   ProfileRecord? record;
-  final bool fail;
+  bool fail;
+  int writes = 0;
   int loads = 0;
 
   @override
@@ -35,7 +36,9 @@ class _Directory implements ProfileDirectory {
     required String accountKind,
     required String displayName,
     required String handle,
-  }) async {}
+  }) async {
+    writes++;
+  }
 }
 
 ProfileRecord _record({
@@ -56,6 +59,22 @@ ProfileRecord _record({
 }
 
 void main() {
+  test('only confirmed server absence permits new profile setup', () {
+    for (final cached in [true, false]) {
+      for (final pending in [true, false]) {
+        ProfileRecord? read() => FirestoreProfileDirectory.decodeProfile(
+          null,
+          fromCache: cached,
+          pendingWrites: pending,
+        );
+        if (cached || pending) {
+          expect(read, throwsStateError);
+        } else {
+          expect(read(), isNull);
+        }
+      }
+    }
+  });
   testWidgets('guest sign-in is not offered', (tester) async {
     await launch(tester, preferences: {'social.onboarding': true});
     expect(find.text('Continue as guest'), findsNothing);
@@ -85,19 +104,80 @@ void main() {
     expect(find.text('Scan a Menu with AI'), findsNothing);
   });
 
-  test('a failed profile load does not mark onboarding complete', () async {
-    SharedPreferences.setMockInitialValues({
-      'social.state': '{"name":"Old","handle":"old","bio":"","avatar":"","profileComplete":true,"profilePending":false,"profileUserId":"uid","accountKind":"reviewer","draft":{}}',
-    });
-    final store = SocialStore(directory: _Directory(null, fail: true));
+  test(
+    'a failed profile load preserves local completion and blocks setup',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'social.state': '{"name":"Old","handle":"old","bio":"","avatar":"","profileComplete":true,"profilePending":false,"profileUserId":"uid","accountKind":"reviewer","draft":{}}',
+      });
+      final store = SocialStore(directory: _Directory(null, fail: true));
+      await store.load();
+      expect(store.profileComplete, isTrue);
+      await store.beginProfile(userId: 'uid', suggestedName: 'Old');
+      expect(store.profileComplete, isTrue);
+      expect(store.profilePending, isFalse);
+      expect(store.error, contains('lost the connection'));
+      store.dispose();
+    },
+  );
+
+  test('failed read blocks all saves until a successful retry', () async {
+    final api = _Directory(null, fail: true);
+    SharedPreferences.setMockInitialValues({});
+    final store = SocialStore(directory: api);
     await store.load();
-    expect(store.profileComplete, isTrue);
     await store.beginProfile(userId: 'uid', suggestedName: 'Old');
-    expect(store.profileComplete, isFalse);
+    await store.saveDraft();
+    await store.saveProfileDetails();
+    await store.updateProfile('New', 'newname', '', '');
+    await store.finishProfile();
+    expect(api.writes, 0);
+    api.fail = false;
+    await store.beginProfile(userId: 'uid', suggestedName: 'New');
     expect(store.profilePending, isTrue);
-    expect(store.error, contains('lost the connection'));
+    expect(api.writes, 1);
+    api.fail = true;
+    await store.beginProfile(userId: 'uid', suggestedName: 'New');
+    expect(await store.saveDraft(), isFalse);
+    expect(api.writes, 1);
     store.dispose();
   });
+
+  for (final action in ['Retry', 'Sign out']) {
+    testWidgets('failed restore offers $action', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'permissions.introSeen': true,
+        'social.onboarding': true,
+      });
+      final api = _Directory(
+        _record(complete: true, kind: 'reviewer', name: 'Nour'),
+        fail: true,
+      );
+      final auth = FakeAuth()
+        ..session = const AuthSession('uid', 'Nour', provider: 'google');
+      await tester.pumpWidget(
+        DishcraveApp(
+          auth: auth,
+          directory: api,
+          store: SocialStore(directory: api),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text(action), findsOneWidget);
+      api.fail = false;
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      if (action == 'Retry') {
+        expect(api.loads, 2);
+        expect(find.byKey(const ValueKey('nav-Profile')), findsOneWidget);
+      } else {
+        expect(auth.session, isNull);
+      }
+      expect(api.writes, 0);
+    });
+  }
 
   test('switching accounts clears the previous profile', () async {
     final store = SocialStore(

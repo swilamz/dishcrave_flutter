@@ -1202,6 +1202,12 @@ abstract class AppLocalizations {
   /// **'Saving…'**
   String get saving;
 
+  /// No description provided for @profileReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load your profile. Check your connection and try again.'**
+  String get profileReadFailed;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:

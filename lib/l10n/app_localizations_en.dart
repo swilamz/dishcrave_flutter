@@ -654,6 +654,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saving => 'Saving…';
 
   @override
+  String get profileReadFailed =>
+      'We couldn’t load your profile. Check your connection and try again.';
+
+  @override
   String get retry => 'Retry';
 
   @override

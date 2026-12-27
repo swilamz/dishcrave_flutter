@@ -205,6 +205,7 @@
   "commentEdited": "Edited",
   "saveChanges": "Save changes",
   "saving": "Saving…",
+  "profileReadFailed": "We couldn’t load your profile. Check your connection and try again.",
   "retry": "Retry",
   "caption": "Caption",
   "location": "Location",

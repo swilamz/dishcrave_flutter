@@ -143,6 +143,7 @@ class _DishcraveAppState extends State<DishcraveApp> {
   void resumeGuestIntent() {
     final result = guestResult;
     if (result == null ||
+        store.profileLoadFailed ||
         !store.profileComplete ||
         session?.userId != result.session.userId) {
       return;
@@ -347,6 +348,44 @@ class _DishcraveAppState extends State<DishcraveApp> {
                 return OnboardingScreen(onBrowse: guestEntry);
               }
               if (session != null) {
+                if (store.profileLoadFailed) {
+                  final l = AppLocalizations.of(context);
+                  return Scaffold(
+                    body: SafeArea(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                l.profileReadFailed,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 20),
+                              FilledButton(
+                                onPressed: () => authenticated(session!),
+                                child: Text(l.retry),
+                              ),
+                              const SizedBox(height: 8),
+                              TextButton(
+                                onPressed: () async {
+                                  await auth.signOut();
+                                  guestResult = null;
+                                  session = null;
+                                  await store.signOut();
+                                  if (mounted) setState(() {});
+                                },
+                                child: Text(l.logout),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
                 if (store.profilePending && !store.profileComplete) {
                   return ProfileSetupFlow(
                     key: const ValueKey('profile-setup'),

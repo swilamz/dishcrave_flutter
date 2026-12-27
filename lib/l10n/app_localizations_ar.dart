@@ -649,6 +649,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get saving => 'جارٍ الحفظ…';
 
   @override
+  String get profileReadFailed =>
+      'تعذر تحميل ملفك الشخصي. تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
   String get retry => 'إعادة المحاولة';
 
   @override

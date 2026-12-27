@@ -70,6 +70,13 @@ class SocialStore extends ChangeNotifier {
   bool businessContextLoading = false;
   bool profileResolving = false;
   int _profileSession = 0;
+  int? _loadedSession;
+  bool profileLoadFailed = false;
+  bool get _canWriteProfile =>
+      directory == null ||
+      profileUserId == null ||
+      !_cloudId(profileUserId!) ||
+      _loadedSession == _profileSession;
   int get accountSessionVersion => _profileSession;
 
   bool? _tasteEnabled;
@@ -661,6 +668,7 @@ class SocialStore extends ChangeNotifier {
   void clearAccount() {
     _tasteEnabled = null;
     _profileSession++;
+    profileLoadFailed = false;
     profileResolving = false;
     _businessSubscription?.cancel();
     _businessSubscription = null;
@@ -1123,6 +1131,7 @@ class SocialStore extends ChangeNotifier {
     profileUserId = userId;
     final session = ++_profileSession;
     bool current() => _profileSession == session && profileUserId == userId;
+    profileLoadFailed = false;
     profileResolving = true;
     notifyListeners();
     try {
@@ -1172,6 +1181,7 @@ class SocialStore extends ChangeNotifier {
         try {
           final remote = await directory!.load(userId);
           if (!current()) return;
+          _loadedSession = session;
           if (remote == null && profileComplete && profileUserId == userId) {
             // Carry this account's completed local profile into the intended
             // Firestore backend instead of discarding onboarding work.
@@ -1210,35 +1220,15 @@ class SocialStore extends ChangeNotifier {
             notifyListeners();
             return;
           }
-        } on ProfileApiException catch (failure) {
+        } catch (failure) {
           if (!current()) return;
-          error = failure.message;
-          profileUserId = userId;
-          following.remove(userId);
-          following.remove('me');
-          profileComplete = false;
-          profilePending = true;
-          notifyListeners();
-          return;
-        } on StateError catch (failure) {
-          if (!current()) return;
-          error = failure.message;
-          profileUserId = userId;
-          following.remove(userId);
-          following.remove('me');
-          profileComplete = false;
-          profilePending = true;
-          notifyListeners();
-          return;
-        } catch (_) {
-          if (!current()) return;
-          error = 'Looks like we\'ve lost the connection. Your cravings aren\'t going anywhere! 🍔';
-          profileUserId = userId;
-          following.remove(userId);
-          following.remove('me');
-          profileComplete = false;
-          profilePending = true;
-          notifyListeners();
+          _loadedSession = null;
+          profileLoadFailed = true;
+          error = switch (failure) {
+            ProfileApiException e => e.message,
+            StateError e => e.message,
+            _ => "Looks like we've lost the connection. Your cravings aren't going anywhere! 🍔",
+          };
           return;
         }
       }
@@ -1268,9 +1258,11 @@ class SocialStore extends ChangeNotifier {
     } finally {
       if (current()) {
         profileResolving = false;
-        connectFeed();
-        connectSocial();
-        connectBusinessContext();
+        if (!profileLoadFailed) {
+          connectFeed();
+          connectSocial();
+          connectBusinessContext();
+        }
         notifyListeners();
       }
     }
@@ -1292,12 +1284,16 @@ class SocialStore extends ChangeNotifier {
   }
 
   Future<bool> saveDraft() async {
+    if (!_canWriteProfile) return false;
+    final session = _profileSession;
     final saved = await persist();
-    if (!saved) return false;
+    if (!saved || session != _profileSession) return false;
     return _syncProfile();
   }
 
   Future<bool> finishProfile() async {
+    if (!_canWriteProfile) return false;
+    final session = _profileSession;
     if (draft.flowVersion >= 2 && !draft.permissionsReviewed) {
       error = 'Review device access before completing your profile.';
       notifyListeners();
@@ -1318,12 +1314,14 @@ class SocialStore extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    if (session != _profileSession) return false;
     final synced = await _syncProfile(
       markComplete: true,
       accountKind: kind,
       displayName: nextName,
       handle: nextHandle,
     );
+    if (session != _profileSession) return false;
     if (!synced) {
       profileComplete = false;
       profilePending = true;
@@ -1355,6 +1353,8 @@ class SocialStore extends ChangeNotifier {
   }
 
   Future<void> saveProfileDetails() async {
+    if (!_canWriteProfile) return;
+    final session = _profileSession;
     if (profileComplete && accountKind != 'business') {
       if (draft.displayName.trim().isNotEmpty) {
         name = draft.displayName.trim();
@@ -1367,11 +1367,14 @@ class SocialStore extends ChangeNotifier {
         ..addAll(draft.cuisines);
     }
     await persist();
+    if (session != _profileSession) return;
     await _syncProfile();
     notifyListeners();
   }
 
   Future<bool> updateProfile(String n, String h, String b, String photo) async {
+    if (!_canWriteProfile) return false;
+    final session = _profileSession;
     if (isBusinessContext) return false;
     error = null;
     name = n.trim();
@@ -1384,6 +1387,7 @@ class SocialStore extends ChangeNotifier {
     draft.avatar = photo;
     notifyListeners();
     if (!await persist()) return false;
+    if (session != _profileSession) return false;
     final saved = await _syncProfile();
     if (saved) await persist();
     notifyListeners();
@@ -1399,6 +1403,8 @@ class SocialStore extends ChangeNotifier {
     final id = profileUserId;
     final remote = directory;
     if (remote == null || id == null || !_cloudId(id)) return true;
+    if (!_canWriteProfile) return false;
+    final session = _profileSession;
     final kind = accountKind ?? this.accountKind;
     try {
       await remote.save(
@@ -1418,7 +1424,7 @@ class SocialStore extends ChangeNotifier {
                       ? this.handle
                       : draft.handle.trim()),
       );
-      if (profileUserId != id) return false;
+      if (profileUserId != id || session != _profileSession) return false;
       avatar = kind == 'business' ? '' : draft.avatar;
       return true;
     } on ProfileApiException catch (failure) {

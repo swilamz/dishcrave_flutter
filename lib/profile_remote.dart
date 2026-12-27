@@ -66,8 +66,24 @@ class FirestoreProfileDirectory implements ProfileDirectory {
 
   @override
   Future<ProfileRecord?> load(String userId) async {
-    final snapshot = await _doc(userId).get();
-    final data = snapshot.data();
+    // Only the server can establish that this is a new account.
+    final snapshot = await _doc(userId)
+        .get(const GetOptions(source: Source.server));
+    return decodeProfile(
+      snapshot.data(),
+      fromCache: snapshot.metadata.isFromCache,
+      pendingWrites: snapshot.metadata.hasPendingWrites,
+    );
+  }
+
+  static ProfileRecord? decodeProfile(
+    Map<String, dynamic>? data, {
+    required bool fromCache,
+    required bool pendingWrites,
+  }) {
+    if (fromCache || pendingWrites) {
+      throw StateError('Profile read was not confirmed by the server.');
+    }
     if (data == null) return null;
     final rawDraft = data['draft'];
     final draft = rawDraft is Map
