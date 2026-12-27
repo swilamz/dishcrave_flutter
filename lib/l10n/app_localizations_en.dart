@@ -638,7 +638,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commentWait =>
-      'You can edit or delete five minutes after posting.';
+      'The ten-minute editing period has ended. You can still delete your comment.';
 
   @override
   String get commentChangeFailed =>

@@ -634,7 +634,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteCommentWarning => 'لا يمكن التراجع عن هذا الإجراء.';
 
   @override
-  String get commentWait => 'يمكنك التعديل أو الحذف بعد خمس دقائق من النشر.';
+  String get commentWait =>
+      'انتهت مهلة التعديل البالغة عشر دقائق. لا يزال بإمكانك حذف تعليقك.';
 
   @override
   String get commentChangeFailed => 'تعذّر تحديث التعليق. حاول مرة أخرى.';

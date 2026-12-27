@@ -99,7 +99,7 @@ test('account principal owns reaction; business context requires verified member
   assert.equal((await edge('cafe',id).get()).exists,false);
   await restaurant.update({managerUids:['successor']});
   await assert.rejects(engagement.deleteComment('account',id,'c1'),{status:403});
-  await post(id).collection('comments').doc('c1').update({createdAt:new Date(0)});
+
   await assert.rejects(engagement.editComment('account',id,'c1',{text:'x'}),{status:403});
   await engagement.editComment('successor',id,'c1',{text:'Updated'});
   await engagement.deleteComment('successor',id,'c1');
@@ -148,8 +148,8 @@ test('like and comment endpoints require verified bearer and ignore no spoofed a
   const path='/comments/c1', ref=post(id).collection('comments').doc('c1');
   const edit=(text,token='token')=>request(path,{text},token,'PATCH');
   assert.equal((await edit('Update',null)).status,401);
-  assert.equal((await edit('Early')).status,409);
-  assert.equal((await request(path,{},'token','DELETE')).status,409);
+  assert.equal((await edit('Early')).status,200);
+
   const createdAt=new Date(Date.now()-301000);
   await ref.update({createdAt});
   await assert.rejects(engagement.editComment('other',id,'c1',{text:'spoof'}),{status:403});
@@ -162,8 +162,19 @@ test('like and comment endpoints require verified bearer and ignore no spoofed a
   assert.equal(updated.createdAt.toMillis(),createdAt.getTime());
   assert.ok(updated.editedAt);
   assert.equal((await summary(id).get()).data().comments,1);
+  await ref.update({createdAt:new Date(Date.now()-600001)});
+  assert.equal((await edit('Late')).status,409);
+  assert.equal((await ref.get()).data().text,'Updated');
   assert.equal((await request(path,{},'token','DELETE')).status,204);
   assert.equal((await ref.get()).exists,false);
   assert.equal((await summary(id).get()).data().comments,0);
   assert.equal((await request(path,{text:'Safe'},'token')).status,409);
+});
+
+test('a new comment can be deleted immediately',async()=>{
+  const id='immediate-delete';
+  await post(id).set({authorUid:'author'});
+  await engagement.comment('writer',id,'fresh',{text:'Typo'});
+  await engagement.deleteComment('writer',id,'fresh');
+  assert.equal((await post(id).collection('comments').doc('fresh').get()).exists,false);
 });

@@ -620,7 +620,7 @@ void main() {
   });
 
   testWidgets(
-    'only the author unlocks edit and confirmed delete after five minutes',
+    'authors can edit immediately for ten minutes and always delete',
     (tester) async {
       final fixture = _Fixture();
       fixture.db.records['posts/my-post/comments/own-comment'] = {
@@ -637,10 +637,6 @@ void main() {
         Scaffold(body: ThreadedComments(_post('my-post', _viewer))),
       );
       final menu = find.byTooltip('Comment options');
-      expect(menu, findsNothing);
-      await tester.pump(const Duration(minutes: 4, seconds: 55));
-      expect(menu, findsNothing);
-      await tester.pump(const Duration(seconds: 6));
       expect(menu, findsOneWidget);
       Future<void> select(String label) async {
         await tester.tap(menu);
@@ -677,7 +673,12 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(fixture.changes.last.method, 'PATCH');
       expect(jsonDecode(fixture.changes.last.body), {'text': 'Changed'});
-      await select('Delete comment');
+      await tester.pump(const Duration(minutes: 10, seconds: 1));
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit comment'), findsNothing);
+      await tester.tap(find.text('Delete comment'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(fixture.changes.length, 2);

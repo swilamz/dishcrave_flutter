@@ -1175,7 +1175,7 @@ abstract class AppLocalizations {
   /// No description provided for @commentWait.
   ///
   /// In en, this message translates to:
-  /// **'You can edit or delete five minutes after posting.'**
+  /// **'The ten-minute editing period has ended. You can still delete your comment.'**
   String get commentWait;
 
   /// No description provided for @commentChangeFailed.

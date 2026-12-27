@@ -949,15 +949,15 @@ class _CommentActions extends StatefulWidget {
 }
 
 class _CommentActionsState extends State<_CommentActions> {
-  Timer? _unlock;
+  Timer? _expiry;
   void schedule() {
-    _unlock?.cancel();
-    _unlock = null;
+    _expiry?.cancel();
+    _expiry = null;
     final delay = widget.posted
-        ?.add(const Duration(minutes: 5))
+        ?.add(const Duration(minutes: 10))
         .difference(DateTime.now());
     if (delay != null && delay > Duration.zero) {
-      _unlock = Timer(delay, () => setState(() => _unlock = null));
+      _expiry = Timer(delay, () => setState(() => _expiry = null));
     }
   }
 
@@ -975,28 +975,19 @@ class _CommentActionsState extends State<_CommentActions> {
 
   @override
   void dispose() {
-    _unlock?.cancel();
+    _expiry?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    if (_unlock != null) {
-      return Tooltip(
-        message: l.commentWait,
-        triggerMode: TooltipTriggerMode.tap,
-        child: const SizedBox.square(
-          dimension: 44,
-          child: Icon(Icons.schedule_outlined, size: 18),
-        ),
-      );
-    }
     return PopupMenuButton<bool>(
       tooltip: l.commentOptions,
       icon: const Icon(Icons.more_horiz, size: 20),
       itemBuilder: (_) => [
-        PopupMenuItem(value: false, child: Text(l.editComment)),
+        if (_expiry != null)
+          PopupMenuItem(value: false, child: Text(l.editComment)),
         PopupMenuItem(
           value: true,
           child: Text(
@@ -1058,7 +1049,7 @@ class _ChangeDialogState extends State<_ChangeDialog> {
       final l = AppLocalizations.of(context);
       setState(() {
         busy = false;
-        error = e is MediaFailure && e.code == 'comment_too_recent'
+        error = e is MediaFailure && e.code == 'comment_edit_expired'
             ? l.commentWait
             : l.commentChangeFailed;
       });

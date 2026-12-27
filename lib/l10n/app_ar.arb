@@ -196,7 +196,7 @@
   "deleteComment": "حذف التعليق",
   "deleteCommentTitle": "حذف هذا التعليق؟",
   "deleteCommentWarning": "لا يمكن التراجع عن هذا الإجراء.",
-  "commentWait": "يمكنك التعديل أو الحذف بعد خمس دقائق من النشر.",
+  "commentWait": "انتهت مهلة التعديل البالغة عشر دقائق. لا يزال بإمكانك حذف تعليقك.",
   "commentChangeFailed": "تعذّر تحديث التعليق. حاول مرة أخرى.",
   "commentEdited": "تم التعديل",
   "saveChanges": "حفظ التغييرات",

@@ -46,7 +46,7 @@ export function updateEngagement(tx, summary, state, key, delta) {
  * a truncated feed window or miss a concurrent mutation.
  */
 export function postEngagementServices(db) {
-  async function authorizeChange(tx, snapshot, uid) {
+  async function authorizeChange(tx, snapshot, uid, editing) {
     const comment = snapshot.data();
     if (comment.authorRestaurantId) {
       const restaurant = await tx.get(db.doc(`restaurants/${comment.authorRestaurantId}`));
@@ -57,8 +57,8 @@ export function postEngagementServices(db) {
       throw new MediaError(403, 'Only the author can change this comment.');
     }
     const created = comment.createdAt?.toMillis?.() ?? snapshot.createTime.toMillis();
-    if (snapshot.readTime.toMillis() - created < 5 * 60_000) {
-      throw new MediaError(409, 'Wait five minutes after posting.', 'comment_too_recent');
+    if (editing && snapshot.readTime.toMillis() - created >= 10 * 60_000) {
+      throw new MediaError(409, 'The ten-minute editing period has ended.', 'comment_edit_expired');
     }
   }
   function refs(id) {
@@ -150,7 +150,7 @@ export function postEngagementServices(db) {
         const [available, existing] = await tx.getAll(post, ref);
         ensurePost(available);
         if (!existing.exists) throw new MediaError(404, 'Comment unavailable.');
-        await authorizeChange(tx, existing, uid);
+        await authorizeChange(tx, existing, uid, true);
         await assertContentWritable(db, tx, ref);
         if (existing.data().text !== text) {
           tx.update(ref, {text, editedAt:FieldValue.serverTimestamp()});
@@ -164,7 +164,7 @@ export function postEngagementServices(db) {
         const [available,existing,current]=await tx.getAll(post,ref,summary);
         ensurePost(available);
         if(!existing.exists)return;
-        await authorizeChange(tx, existing, uid);
+        await authorizeChange(tx, existing, uid, false);
         await assertContentWritable(db,tx,ref);
         const state=await readEngagement(db,tx,post,current);
         tx.set(deletedContentMarker(db,ref), {deletedAt:FieldValue.serverTimestamp()});

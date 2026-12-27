@@ -200,7 +200,7 @@
   "deleteComment": "Delete comment",
   "deleteCommentTitle": "Delete this comment?",
   "deleteCommentWarning": "This cannot be undone.",
-  "commentWait": "You can edit or delete five minutes after posting.",
+  "commentWait": "The ten-minute editing period has ended. You can still delete your comment.",
   "commentChangeFailed": "Couldn’t update this comment. Please try again.",
   "commentEdited": "Edited",
   "saveChanges": "Save changes",
