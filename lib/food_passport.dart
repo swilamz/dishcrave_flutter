@@ -1,3 +1,5 @@
+import 'account_device_writes.dart' show writeAccountData;
+
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -318,18 +320,20 @@ class PassportBook {
 
   Future<void> _pending = Future.value();
   Future<void> stamp(String uid, PassportEntry entry) {
-    final task = _pending.then((_) async {
-      final entries = await read(uid);
-      entries.removeWhere((v) => v.key == entry.key);
-      entries.add(entry);
-      final prefs = await SharedPreferences.getInstance();
-      if (!await prefs.setStringList(
-        _key(uid),
-        entries.map((v) => jsonEncode(v)).toList(),
-      )) {
-        throw StateError('passport');
-      }
-    });
+    final task = _pending.then(
+      (_) => writeAccountData(uid, () async {
+        final entries = await read(uid);
+        entries.removeWhere((v) => v.key == entry.key);
+        entries.add(entry);
+        final prefs = await SharedPreferences.getInstance();
+        if (!await prefs.setStringList(
+          _key(uid),
+          entries.map((v) => jsonEncode(v)).toList(),
+        )) {
+          throw StateError('passport');
+        }
+      }),
+    );
     _pending = task.catchError((Object _) {});
     return task;
   }

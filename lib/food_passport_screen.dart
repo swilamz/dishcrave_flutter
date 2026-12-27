@@ -1,3 +1,5 @@
+import 'account_device_writes.dart' show writeAccountData;
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -85,7 +87,9 @@ class _FoodPassportScreenState extends State<FoodPassportScreen> {
       final key = 'passport.issued.$uid';
       issued = DateTime.tryParse(prefs.getString(key) ?? '') ?? issued;
       if (!prefs.containsKey(key)) {
-        await prefs.setString(key, issued.toIso8601String());
+        await writeAccountData(uid!, () async {
+          await prefs.setString(key, issued.toIso8601String());
+        });
       }
       if (!current) return;
       history = await store.passportHistory(uid!);

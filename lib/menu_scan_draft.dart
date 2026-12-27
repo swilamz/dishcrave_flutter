@@ -1,3 +1,5 @@
+import 'account_device_writes.dart' show writeAccountData;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -27,7 +29,9 @@ class MenuScanDraftStore {
       final portable = _mapPaths(resolved, (path) => _portable(path, root));
       final encoded = jsonEncode(portable);
       if (encoded != value) {
-        await preferences.setString(key(uid, restaurant), encoded);
+        await writeAccountData(uid, () async {
+          await preferences.setString(key(uid, restaurant), encoded);
+        });
       }
       return resolved;
     } catch (_) {
@@ -105,19 +109,21 @@ class MenuScanDraftStore {
     String restaurant,
     Map<String, dynamic> data,
   ) async {
-    final old = await load(uid, restaurant);
-    final ownedRoot = _paths(data).any(_mayBeOwned) ? await _root() : null;
-    final resolved = ownedRoot == null
-        ? data
-        : _mapPaths(data, (path) => _resolve(path, ownedRoot));
-    final portable = ownedRoot == null
-        ? resolved
-        : _mapPaths(resolved, (path) => _portable(path, ownedRoot));
-    await (await SharedPreferences.getInstance()).setString(
-      key(uid, restaurant),
-      jsonEncode(portable),
-    );
-    await _remove(_paths(old).difference(_paths(resolved)));
+    await writeAccountData(uid, () async {
+      final old = await load(uid, restaurant);
+      final ownedRoot = _paths(data).any(_mayBeOwned) ? await _root() : null;
+      final resolved = ownedRoot == null
+          ? data
+          : _mapPaths(data, (path) => _resolve(path, ownedRoot));
+      final portable = ownedRoot == null
+          ? resolved
+          : _mapPaths(resolved, (path) => _portable(path, ownedRoot));
+      await (await SharedPreferences.getInstance()).setString(
+        key(uid, restaurant),
+        jsonEncode(portable),
+      );
+      await _remove(_paths(old).difference(_paths(resolved)));
+    });
   }
 
   Set<String> _paths(Map<String, dynamic>? value) => {

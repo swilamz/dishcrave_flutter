@@ -1,3 +1,4 @@
+import 'account_device_writes.dart' show writeAccountData;
 import 'account_closure_device.dart';
 import 'restaurant_picker.dart';
 import 'menu_item_detail.dart';
@@ -287,10 +288,12 @@ class _CreateScreenState extends State<CreateScreen>
   Future<void> writeDraft(String key, String owner, String? snapshot) async {
     final prefs = await SharedPreferences.getInstance();
     if (closingAccountsOnDevice.contains(owner)) return;
-    final saved = snapshot == null
-        ? await prefs.remove(key)
-        : await prefs.setString(key, snapshot);
-    if (!saved) throw StateError('Could not save the draft.');
+    await writeAccountData(owner, () async {
+      final saved = snapshot == null
+          ? await prefs.remove(key)
+          : await prefs.setString(key, snapshot);
+      if (!saved) throw StateError('Could not save the draft.');
+    });
   }
 
   void saveDraft({bool immediately = false}) {
@@ -456,9 +459,12 @@ class _CreateScreenState extends State<CreateScreen>
         if (Platform.isAndroid && key != null) {
           prefs = await SharedPreferences.getInstance();
           if (!mayEdit(epoch)) return;
-          if (!await prefs.setString(pickerDraftKey, key)) {
-            throw StateError(l.storyDraftSaveError);
-          }
+          final storage = prefs;
+          await writeAccountData(draftOwner, () async {
+            if (!await storage.setString(pickerDraftKey, key)) {
+              throw StateError(l.storyDraftSaveError);
+            }
+          });
         }
         if (!mayEdit(epoch)) return;
         final files = await ImagePicker().pickMultipleMedia(

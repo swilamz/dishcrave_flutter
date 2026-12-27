@@ -1,3 +1,4 @@
+import 'account_device_writes.dart' show writeAccountData;
 import 'food_passport.dart';
 
 import 'dart:convert';
@@ -857,6 +858,7 @@ class SocialStore extends ChangeNotifier {
 
   Future<bool> persist() {
     final result = Completer<bool>();
+    final owner = profileUserId;
     final snapshot = jsonEncode({
       'name': name,
       'handle': handle,
@@ -885,13 +887,15 @@ class SocialStore extends ChangeNotifier {
       try {
         final prefs = _prefs;
         if (prefs == null) throw StateError('Storage not ready');
-        final results = await Future.wait([
-          prefs.setString('social.state', snapshot),
-          prefs.setStringList('savedRestaurants', places),
-          prefs.setBool('social.onboarding', onboard),
-          prefs.setBool('social.previewSession', session),
-        ]);
-        if (results.contains(false)) throw StateError('Storage full');
+        await writeAccountData(owner, () async {
+          final results = await Future.wait([
+            prefs.setString('social.state', snapshot),
+            prefs.setStringList('savedRestaurants', places),
+            prefs.setBool('social.onboarding', onboard),
+            prefs.setBool('social.previewSession', session),
+          ]);
+          if (results.contains(false)) throw StateError('Storage full');
+        });
         error = null;
         result.complete(true);
       } catch (_) {
@@ -1150,7 +1154,9 @@ class SocialStore extends ChangeNotifier {
       if (cloudSocial != null &&
           _prefs?.getBool('social.followMigration.$userId') != true) {
         // Retain the source queue before the live listener replaces local follows.
-        await _prefs?.setStringList(migrationKey, legacyFollows);
+        await writeAccountData(userId, () async {
+          await _prefs?.setStringList(migrationKey, legacyFollows);
+        });
         final retry = <String>[];
         for (final target in legacyFollows) {
           if (!current()) return;
@@ -1171,9 +1177,13 @@ class SocialStore extends ChangeNotifier {
             retry.add(target);
           }
         }
-        await _prefs?.setStringList(migrationKey, retry);
+        await writeAccountData(userId, () async {
+          await _prefs?.setStringList(migrationKey, retry);
+        });
         if (retry.isEmpty) {
-          await _prefs?.setBool('social.followMigration.$userId', true);
+          await writeAccountData(userId, () async {
+            await _prefs?.setBool('social.followMigration.$userId', true);
+          });
         }
       }
       if (!current()) return;

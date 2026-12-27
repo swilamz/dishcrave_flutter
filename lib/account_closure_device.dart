@@ -4,17 +4,34 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account_device_writes.dart';
 import 'menu_scan_draft.dart';
-
-/// Stops detached composer callbacks from rewriting a draft after sign-out.
-final closingAccountsOnDevice = <String>{};
+export 'account_device_writes.dart' show closingAccountsOnDevice;
 
 String storyDraftPrefix(String uid) =>
     'storyDraft.v2.${base64Url.encode(utf8.encode(uid))}.';
 
 Future<void> clearClosureDrafts(String uid, {String? avatarPath}) async {
-  closingAccountsOnDevice.add(uid);
+  await stopAccountWrites(uid);
   final preferences = await SharedPreferences.getInstance();
+  final keys = {
+    'passport.v1.$uid',
+    'passport.issued.$uid',
+    'social.pendingFollowMigration.$uid',
+    'social.followMigration.$uid',
+  };
+  try {
+    final state = jsonDecode(preferences.getString('social.state') ?? 'null');
+    if (state is Map && state['profileUserId'] == uid) {
+      keys.addAll(['social.state', 'savedRestaurants']);
+    }
+  } on FormatException {
+    // Never remove an unidentifiable shared snapshot.
+  }
+  final cleared = await Future.wait(
+    keys.where(preferences.containsKey).map(preferences.remove).toList(),
+  );
+  if (cleared.contains(false)) throw StateError('Account cleanup failed.');
   final base = 'mediaDraft.$uid';
   final prefix = storyDraftPrefix(uid);
   final drafts = preferences

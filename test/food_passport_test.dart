@@ -1,3 +1,5 @@
+import 'package:dishcrave_flutter/account_closure_device.dart';
+import 'package:dishcrave_flutter/menu_scan_draft.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +43,55 @@ Widget app(
   home: Scaffold(body: child),
 );
 void main() {
+  test(
+    'closure removes only this account’s passport and migration keys',
+    () async {
+      const prefixes = [
+        'passport.issued.',
+        'passport.v1.',
+        'social.followMigration.',
+        'social.pendingFollowMigration.',
+      ];
+      SharedPreferences.setMockInitialValues({
+        for (final prefix in prefixes)
+          for (final uid in ['abc', 'abcd']) '$prefix$uid': 'keep other',
+        'social.state': '{"profileUserId":"abcd"}',
+      });
+      addTearDown(() => closingAccountsOnDevice.remove('abc'));
+      await clearClosureDrafts('abc');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), {
+        'social.state',
+        for (final prefix in prefixes) '${prefix}abcd',
+      });
+    },
+  );
+
+  test(
+    'queued passport and menu saves cannot resurrect deleted data',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'social.state': '{"profileUserId":"gone"}',
+        'savedRestaurants': <String>['1'],
+      });
+      addTearDown(() => closingAccountsOnDevice.remove('gone'));
+      final book = PassportBook();
+      final scan = MenuScanDraftStore();
+      await Future.wait([
+        book.stamp('gone', PassportEntry(venue, day)),
+        scan.save('gone', 'place', {}),
+        clearClosureDrafts('gone'),
+        book.stamp('other', PassportEntry(venue, day)),
+      ]);
+      expect(await book.read('gone'), isEmpty);
+      expect(await scan.load('gone', 'place'), isNull);
+      expect(await book.read('other'), hasLength(1));
+      expect((await SharedPreferences.getInstance()).getKeys(), {
+        'passport.v1.other',
+      });
+    },
+  );
+
   test('uses known district in a catalog address and skips street names', () {
     expect(
       passportDistrict(
