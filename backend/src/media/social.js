@@ -319,12 +319,24 @@ export function socialServices(db, accountExists = null, options = {}) {
     },
     async saveRestaurant(uid,rid,selected) {
       id.parse(rid);if(typeof selected!=='boolean')fail(400,'Invalid save request.');
-      await db.runTransaction(async tx=>{const restaurant=await tx.get(doc(`restaurants/${rid}`));if(selected&&!isDiscoverableRestaurant(restaurant.data()))fail(404,'Restaurant unavailable.');
-        const ref=doc(`users/${uid}/savedRestaurants/${rid}`),old=await tx.get(ref);
-        if(old.exists===selected)return;
-        if(selected)tx.set(ref,{createdAt:FieldValue.serverTimestamp()});else tx.delete(ref);
+      const created = await db.runTransaction(async tx => {
+        const restaurant = await tx.get(doc(`restaurants/${rid}`));
+        if (selected && !isDiscoverableRestaurant(restaurant.data())) fail(404,'Restaurant unavailable.');
+        const ref = doc(`users/${uid}/savedRestaurants/${rid}`);
+        const old = await tx.get(ref);
+        if (old.exists === selected) return false;
+        if (selected) tx.set(ref, {createdAt:FieldValue.serverTimestamp()});
+        else tx.delete(ref);
+        return selected;
       });
-      if(selected)await this.metric(uid,rid,'saves');
+      if (created) {
+        try {
+          await this.metric(uid, rid, 'saves');
+        } catch {
+          // The bookmark is committed. Never expose analytics errors as save failures.
+          console.warn('Restaurant save metric unavailable');
+        }
+      }
     },
     async restaurantMenu(uid,rid,input,isAdmin=false) {
       id.parse(uid);id.parse(rid);

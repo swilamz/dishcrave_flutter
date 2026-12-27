@@ -429,3 +429,18 @@ test('a revoked manager can remove their account follow without reauthorizing th
   assert.equal((await db.doc('publicProfiles/alice').get()).data().followerCount,0);
   await assert.rejects(api.follow('bob','user','alice',true,'cafe'),{status:403});
 });
+
+test('committed restaurant saves survive a metrics outage and retries do not double count',async()=>{
+ const service=socialServices(db);
+ let attempts=0;
+ service.metric=async()=>{attempts++;throw new Error('metrics offline');};
+ await service.saveRestaurant('alice','cafe',true);
+ const ref=db.doc('users/alice/savedRestaurants/cafe');
+ assert.equal((await ref.get()).exists,true);
+ await service.saveRestaurant('alice','cafe',true);
+ assert.equal(attempts,1);
+ await service.saveRestaurant('alice','cafe',false);
+ assert.equal((await ref.get()).exists,false);
+ await assert.rejects(service.saveRestaurant('alice','missing',true),{status:404});
+ assert.equal(attempts,1);
+});
