@@ -220,7 +220,8 @@ test('a held post leaves public feeds and prevents re-publishing or deleting its
   const id = await report('post', post);
   await hide(id, 'published-post');
   const publicDb = env.authenticatedContext(writer).firestore();
-  assert.equal((await assertSucceeds(getDocs(query(collection(publicDb, 'posts'), orderBy('createdAt', 'desc'))))).size, 0);
+  await assertFails(getDocs(query(collection(publicDb, 'posts'), orderBy('createdAt', 'desc'))));
+  assert.equal((await services.community.read(writer,{kind:'posts'})).docs.length,0);
   await assertFails(getDocs(collection(publicDb, `posts/${post}/comments`)));
   await assert.rejects(services.publish(post, { authorUid: writer }), held);
   await assert.rejects(services.deletePost(post, writer), held);
@@ -262,8 +263,10 @@ test('comment and review holds reconcile public totals and cannot be overwritten
   assert.equal((await get(`restaurants/${restaurant}`)).get('itemRatingAverage'), null);
   const publicDb = env.authenticatedContext('reader').firestore();
   await assertFails(getDocs(collection(publicDb, `posts/${post}/comments/reported/likes`)));
-  assert.equal((await assertSucceeds(getDocs(collection(publicDb, `restaurants/${restaurant}/reviews`)))).size, 0);
-  assert.equal((await assertSucceeds(getDocs(collection(publicDb, `restaurants/${restaurant}/menuItemReviews`)))).size, 0);
+  await assertFails(getDocs(collection(publicDb, `restaurants/${restaurant}/reviews`)));
+  assert.equal((await services.community.read('reader',{kind:'reviews',parent:restaurant})).docs.length,0);
+  await assertFails(getDocs(collection(publicDb, `restaurants/${restaurant}/menuItemReviews`)));
+  assert.equal((await services.community.read('reader',{kind:'menuItemReviews',parent:restaurant,item})).docs.length,0);
   for (const [id, suffix] of [[comment, 'show-comment'], [restaurantReview, 'show-review'], [itemReview, 'show-item']]) {
     const body = input('restore', suffix, { revision: 1 });
     await services.moderationCases.decide(staff, id, body);

@@ -1,3 +1,4 @@
+import 'community_reads.dart';
 import 'customer_rating.dart';
 export 'customer_rating.dart';
 
@@ -485,11 +486,12 @@ class FirestoreRestaurantProfileRepository
       .map((d) => d.exists);
   @override
   Stream<List<RestaurantFeedback>> feedback(String restaurantId, int limit) =>
-      db
-          .collection('restaurants/$restaurantId/reviews')
-          .orderBy('createdAt', descending: true)
-          .limit(limit.clamp(1, 100))
-          .snapshots()
+      media
+          .watchCommunity({
+            'kind': 'reviews',
+            'parent': restaurantId,
+            'limit': limit.clamp(1, 100),
+          })
           .map(
             (s) =>
                 s.docs.map((d) => RestaurantFeedback(d.id, d.data())).toList(),
@@ -523,39 +525,8 @@ class FirestoreRestaurantProfileRepository
       }
     }
     checkSession();
-    final collection = db.collection(
-      'restaurants/$id/${itemId == null ? 'reviews' : 'menuItemReviews'}',
-    );
-    final query = itemId == null
-        ? collection
-        : collection.where('itemId', isEqualTo: itemId);
-    // A bounded compatibility read can only publish a complete server result.
-    final snapshot = await query
-        .limit(101)
-        .get(const GetOptions(source: Source.server));
-    checkSession();
-    if (snapshot.docs.length > 100) return null;
-    var count = 0;
-    var total = 0.0;
-    final buckets = List.filled(5, 0);
-    for (final row in snapshot.docs) {
-      final data = row.data();
-      final rating = data['rating'];
-      if (data['authorRestaurantId'] == null &&
-          rating is num &&
-          rating >= 1 &&
-          rating <= 5 &&
-          rating == rating.toInt()) {
-        buckets[rating.toInt() - 1]++;
-        count++;
-        total += rating;
-      }
-    }
-    return RestaurantReviewSummary.parse({
-      'count': count,
-      'average': count == 0 ? null : total / count,
-      if (itemId == null) 'distribution': buckets,
-    });
+    // Never fall back to downloading unfiltered review bodies.
+    return null;
   }
 
   @override
@@ -587,47 +558,22 @@ class FirestoreRestaurantProfileRepository
       _storyPosts.watchRestaurantStories(restaurantId, ids, authored: authored);
 
   Stream<List<FoodPost>> _posts(String field, String restaurantId, int limit) =>
-      db
-          .collection('posts')
-          .where(field, isEqualTo: restaurantId)
-          .orderBy('createdAt', descending: true)
-          .limit(limit.clamp(1, 100))
-          .snapshots()
+      media
+          .watchCommunity({
+            'kind': 'posts',
+            'field': field,
+            'values': [restaurantId],
+            'limit': limit.clamp(1, 100),
+          })
           .map(
-            (s) => s.docs
-                .where(
-                  (d) =>
-                      d.data()['media'] is List &&
-                      (d.data()['media'] as List).isNotEmpty,
-                )
-                .map((d) {
-                  final p = d.data();
-                  return FoodPost(
-                    id: d.id,
-                    author: p['authorUid'] as String? ?? '',
-                    authorRestaurantId: p['authorRestaurantId'] as String?,
-                    authorName: p['authorName'] as String? ?? '',
-                    authorHandle: p['authorHandle'] as String? ?? '',
-                    revision: (p['revision'] as num?)?.toInt() ?? 0,
-                    caption: p['caption'] as String? ?? '',
-                    category: p['category'] as String? ?? '',
-                    location: p['location'] as String? ?? '',
-                    businessRestaurantId: p['businessRestaurantId'] as String?,
-                    businessMenuItemId: p['businessMenuItemId'] as String?,
-                    restaurantId: p['restaurantId'] as int?,
-                    createdAt: (p['createdAt'] as Timestamp?)?.toDate(),
-                    attachments: (p['media'] as List)
-                        .map(
-                          (m) => PostMedia(
-                            'local-media:${m['mediaId']}',
-                            video: m['mediaType'] == 'video',
-                          ),
-                        )
-                        .toList(),
-                  );
-                })
-                .toList(),
+            (page) => [
+              for (final row in page.docs)
+                if (row.data()['media'] is List &&
+                    (row.data()['media'] as List).isNotEmpty)
+                  _storyPosts.decode(row.id, row.data()),
+            ],
           );
+
   @override
   Future<void> save(String id, String uid, bool selected) async {
     await media.socialRequest(

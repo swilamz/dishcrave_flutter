@@ -82,7 +82,12 @@ export function blockService(db) {
         const [existing, quota] = await tx.getAll(edge, state);
         if (existing.exists === blocked) return { blocked };
         const count = quota.data()?.count ?? 0;
+        const invalidate = () => {
+          for (const member of [uid,target]) tx.set(db.doc('users/'+member+'/safetyState/visibility'),
+            {updatedAt:FieldValue.serverTimestamp()});
+        };
         if (!blocked) {
+          invalidate();
           tx.delete(edge);
           tx.set(state, { count: Math.max(0, count - 1) });
           return { blocked };
@@ -109,6 +114,7 @@ export function blockService(db) {
         const profile = person.data();
         const name = typeof profile.displayName === 'string' ? profile.displayName.slice(0, 120) : '';
         const handle = typeof profile.handle === 'string' ? profile.handle.slice(0, 64) : '';
+        invalidate();
         tx.create(edge, { name, handle, createdAt: FieldValue.serverTimestamp() });
         tx.set(state, { count: count + 1 });
         const pair = [uid, target].sort();

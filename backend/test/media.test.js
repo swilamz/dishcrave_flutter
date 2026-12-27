@@ -12,7 +12,8 @@ test('upload, authorization, idempotency, publication, range, restart and cleanu
  const root=await mkdtemp(path.join(os.tmpdir(),'dishcrave-test-'));
  const config={...loadConfig({MEDIA_STORAGE_ROOT:root,MIN_FREE_MB:'1'}),imageBytes:2000,videoBytes:5000};
  const posts=new Map();
- const services={verify:async token=>{if(!['alice','bob'].includes(token))throw new MediaError(401,'Invalid');return {uid:token};},getPost:async id=>posts.get(id),publish:async(id,p)=>{const old=posts.get(id);if(old&&old.publishKey!==p.publishKey)throw new MediaError(409,'Conflict');posts.set(id,p);},deletePost:async(id,uid)=>{if(posts.has(id)&&posts.get(id).authorUid!==uid)throw new MediaError(403,'Forbidden');posts.delete(id);}};
+ let blocked=false;
+ const services={verify:async token=>{if(!['alice','bob'].includes(token))throw new MediaError(401,'Invalid');return {uid:token};},getPost:async (id,viewer)=>blocked && viewer==='bob'?null:posts.get(id),publish:async(id,p)=>{const old=posts.get(id);if(old&&old.publishKey!==p.publishKey)throw new MediaError(409,'Conflict');posts.set(id,p);},deletePost:async(id,uid)=>{if(posts.has(id)&&posts.get(id).authorUid!==uid)throw new MediaError(403,'Forbidden');posts.delete(id);}};
  let storage=await openStorage(config),server;
  const start=async()=>{server=createMediaApp({config,storage,services}).listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));return `http://127.0.0.1:${server.address().port}`;};
  let base=await start();
@@ -35,6 +36,11 @@ test('upload, authorization, idempotency, publication, range, restart and cleanu
  const body={caption:'Fresh pasta',category:'Pasta',mediaIds:[item.mediaId]};
  const publish=(data=body)=>req('/v1/posts/post-testing/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  assert.equal((await publish()).status,200);assert.equal((await publish({...body,authorRestaurantId:null})).status,200);assert.equal(posts.size,1);
+ blocked=true;
+ for(const suffix of ['', '/thumbnail']) {
+   assert.equal((await req(`/v1/media/${item.mediaId}${suffix}`,{headers:{Range:'bytes=0-9'}},'bob')).status,404);
+ }
+ blocked=false;
  const read=await req(`/v1/media/${item.mediaId}`,{},'bob');assert.equal(read.status,200);assert.equal(read.headers.get('content-type'),'image/jpeg');
  assert.equal((await req(`/v1/media/${item.mediaId}`,{headers:{Range:'bytes=0-9'}})).status,206);
  assert.equal((await req(`/v1/media/${item.mediaId}/thumbnail`)).status,200);

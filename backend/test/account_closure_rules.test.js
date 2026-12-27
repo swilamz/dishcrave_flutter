@@ -88,7 +88,7 @@ test('the same signed-in credential loses Firestore access as soon as its closur
   const save = doc(db, `users/${closer}/savedPosts/active-post`);
   const ownReaction = like(db, activePost, 'active-account', closer);
   await assertSucceeds(getDocFromServer(profile));
-  await assertSucceeds(feed(db));
+  await assertFails(feed(db));
   await assertSucceeds(list(db, 'restaurants'));
   await assertSucceeds(list(db, 'publicRestaurants'));
   await assertSucceeds(read(db, 'restaurants/cafe/dailyMetrics/today'));
@@ -114,7 +114,7 @@ test('the same signed-in credential loses Firestore access as soon as its closur
   await assertFails(feed(db));
 });
 
-test('non-closing users retain broad feeds and other profiles but cannot open the closing personal profile or lists', async () => {
+test('non-closing users retain access to visible posts and other profiles but cannot open the closing personal profile or lists', async () => {
   const db = client(viewer);
   const otherManager = client(peer);
   const otherProfile = `publicProfiles/${closer}`;
@@ -131,10 +131,14 @@ test('non-closing users retain broad feeds and other profiles but cannot open th
   await assertSucceeds(read(db, `publicProfiles/${viewer}`));
   await assertSucceeds(list(db, `users/${viewer}/following`));
   await assertSucceeds(read(otherManager, 'restaurants/cafe/dailyMetrics/today'));
-  assert.equal((await assertSucceeds(feed(db))).size, 3);
+  await assertFails(feed(db));
+  await assertFails(read(db, personalPost));
+  await assertSucceeds(read(db, brandPost));
+  await assertSucceeds(read(db, activePost));
   await assertFails(list(db, 'restaurants'));
   assert.equal((await assertSucceeds(list(db, 'publicRestaurants'))).size, 1);
-  assert.equal((await assertSucceeds(list(db, `${brandPost}/comments`))).size, 2);
+  await assertFails(list(db, `${brandPost}/comments`));
+  await assertFails(read(db, `${brandPost}/comments/personal`));
   await assertSucceeds(read(db, `${brandPost}/comments/brand`));
 });
 
@@ -194,5 +198,5 @@ test('jobs, receipts, scratch records, deletion markers and management reviews a
   await assertFails(list(db, 'accountClosureReceipts'));
   await assertFails(list(db, `${jobPath}/contentWork`));
   await assertFails(setDoc(doc(db, activeUidJob), { status: 'requested' }));
-  await assertSucceeds(feed(db));
+  await assertFails(feed(db));
 });

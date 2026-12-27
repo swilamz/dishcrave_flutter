@@ -1,3 +1,5 @@
+import 'community_reads.dart';
+
 import 'dart:async';
 
 import 'local_media_client.dart';
@@ -47,7 +49,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
       },
   ];
   final demoLikes = <String>{};
-  Stream<QuerySnapshot<Map<String, dynamic>>>? stream;
+  Stream<CommunityPage>? stream;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -73,13 +75,11 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
       );
     }
     if (!widget.post.demo && remote != null) {
-      stream ??= remote.db
-          .collection('posts')
-          .doc(widget.post.id)
-          .collection('comments')
-          .orderBy('createdAt')
-          .limit(limit)
-          .snapshots();
+      stream ??= remote.media.watchCommunity({
+        'kind': 'comments',
+        'parent': widget.post.id,
+        'limit': limit,
+      });
     }
   }
 
@@ -486,7 +486,7 @@ class _ThreadedCommentsState extends State<ThreadedComments> {
     final l = AppLocalizations.of(context);
     if (local) return panel(list(demoRows), demoRows.length);
     if (stream == null) return panel(message(EmptyState(l.ui19, l.ui73)), null);
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    return StreamBuilder<CommunityPage>(
       stream: stream,
       builder: (_, snapshot) {
         if (snapshot.hasError) {
@@ -824,7 +824,7 @@ class CommentPreview extends StatefulWidget {
 }
 
 class _CommentPreviewState extends State<CommentPreview> {
-  Stream<QuerySnapshot<Map<String, dynamic>>>? _stream;
+  Stream<CommunityPage>? _stream;
   FirebaseFirestore? _db;
   String? _postId, _uid;
 
@@ -855,19 +855,16 @@ class _CommentPreviewState extends State<CommentPreview> {
     _db = db;
     _uid = uid;
     _postId = postId;
-    _stream = db
-        .collection('posts')
-        .doc(postId)
-        .collection('comments')
-        .orderBy('createdAt', descending: true)
-        .limit(1)
-        .snapshots();
+    _stream = store.remotePosts!.media.watchCommunity({
+      'kind': 'comments',
+      'parent': postId,
+      'limit': 1,
+      'descending': true,
+    });
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+  Widget build(BuildContext context) => StreamBuilder<CommunityPage>(
     key: ValueKey((_uid, _postId)),
     stream: _stream,
     builder: (context, snapshot) {

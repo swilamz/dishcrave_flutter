@@ -1,3 +1,4 @@
+import { communityReads } from './community_reads.js';
 import { profileHandles } from './profile_handles.js';
 import { dishPickService } from './dish_pick.js';
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
@@ -96,6 +97,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
   const taste = tasteService(firestore, auth);
   return {
     resolveUser,
+    community: communityReads(firestore),
     profileHandles: profileHandles(firestore),
     accountClosureWorkerContext: { db: firestore, auth },
     taste,
@@ -130,7 +132,14 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
       try { return await auth.verifyIdToken(token, true); }
       catch { throw new MediaError(401, 'Sign in again to continue.'); }
     },
-    async getPost(id) { const doc = await firestore.collection('posts').doc(id).get(); return doc.exists ? doc.data() : null; },
+    async getPost(id, viewerUid) {
+      const post = (await firestore.collection('posts').doc(id).get()).data();
+      if (!post) return null;
+      if (viewerUid && !post.authorRestaurantId && (!post.authorUid ||
+          await isAccountClosing(firestore,post.authorUid) ||
+          await hasPersonalBlock(firestore,firestore,viewerUid,post.authorUid))) return null;
+      return post;
+    },
     async assertPostWritable(id) {
       await assertContentWritable(firestore, firestore, firestore.collection('posts').doc(id));
     },

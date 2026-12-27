@@ -1,10 +1,13 @@
+import 'community_reads.dart';
 import 'review_stars.dart';
 
 import 'dart:math' show Random;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+
 import 'inline_loading.dart';
+
 import 'package:intl/intl.dart';
 
 import 'business_menu_widgets.dart';
@@ -47,12 +50,15 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
   (Object?, Object?, String?, int?)? summaryVersion;
   int limit = 10;
   late var reviews = queryReviews();
-  Stream<QuerySnapshot<Map<String, dynamic>>> queryReviews() => root
-      .collection('menuItemReviews')
-      .where('itemId', isEqualTo: widget.itemId)
-      .orderBy('createdAt', descending: true)
-      .limit(limit)
-      .snapshots();
+  Stream<CommunityPage> queryReviews() =>
+      (SocialScope.maybeOf(context)?.remotePosts?.media ??
+              LocalMediaClient.shared)
+          .watchCommunity({
+            'kind': 'menuItemReviews',
+            'parent': widget.restaurantId,
+            'item': widget.itemId,
+            'limit': limit,
+          });
   bool opening = false;
 
   String? reviewer(RestaurantProfileData restaurant) {
@@ -223,7 +229,7 @@ class _MenuItemDetailState extends State<MenuItemDetail> {
               else
                 const SizedBox.shrink(),
               const SizedBox(height: 12),
-              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              StreamBuilder<CommunityPage>(
                 stream: reviews,
                 builder: (context, s) {
                   if (s.hasError) return Text(l.bizLoadError);

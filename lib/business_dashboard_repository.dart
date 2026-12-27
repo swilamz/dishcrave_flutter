@@ -1,3 +1,6 @@
+import 'local_media_client.dart';
+import 'community_reads.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'post_engagement.dart';
@@ -175,19 +178,13 @@ class FirestoreBusinessDashboardRepository
     DateTime since, {
     required int days,
   }) async {
-    Future<int> count(DateTime from, DateTime to) async =>
-        (await db
-                .collection('posts')
-                .where('businessRestaurantId', isEqualTo: id)
-                .where(
-                  'createdAt',
-                  isGreaterThanOrEqualTo: Timestamp.fromDate(from),
-                )
-                .where('createdAt', isLessThan: Timestamp.fromDate(to))
-                .count()
-                .get())
-            .count ??
-        0;
+    Future<int> count(DateTime from, DateTime to) =>
+        LocalMediaClient.shared.communityCount({
+          'kind': 'taggedCount',
+          'parent': id,
+          'from': from.millisecondsSinceEpoch,
+          'to': to.millisecondsSinceEpoch,
+        });
     final counts = await Future.wait([
       count(since, since.add(Duration(days: days))),
       count(since.subtract(Duration(days: days)), since),

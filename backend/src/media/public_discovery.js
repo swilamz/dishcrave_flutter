@@ -354,14 +354,8 @@ export function publicDiscoveryService(db) {
       const snapshot = await restaurants.doc(parsed.data).get();
       const restaurant = publicRestaurant(snapshot.id, snapshot.data(), { detail: true });
       if (!restaurant) throw new MediaError(404, 'Restaurant unavailable.', 'restaurant_unavailable');
-      const approved = await snapshot.ref.collection('reviews')
-        .where('publicDiscovery', '==', true).orderBy('createdAt', 'desc').limit(32).get();
-      const reviews = approved.docs.map(row => row.data()).filter(review =>
-        review.authorRestaurantId == null && Number.isInteger(review.rating) && review.rating >= 1 &&
-        review.rating <= 5 && text(review.text, 2000) && publicDate(review.createdAt))
-        .slice(0, 8)
-        .map(review => ({ rating: review.rating, text: text(review.text, 2000), createdAt: publicDate(review.createdAt) }));
-      return { restaurant, reviews };
+      // Guests have no identity against which to enforce mutual blocks.
+      return { restaurant, reviews: [] };
     },
   };
 }

@@ -217,10 +217,7 @@ test('guest read routes are disabled by default and write/media paths still requ
         assert.equal(result.headers.get('cache-control'), 'private, no-store');
         const detail = await result.json();
         assert.equal(detail.restaurant.id, 'cafe-01');
-        assert.deepEqual(detail.reviews, [
-          { rating: 5, text: 'The flat white was excellent.', createdAt: '2026-11-18' },
-          { rating: 4, text: 'The cappuccino was good.', createdAt: '2026-11-17' },
-        ]);
+        assert.deepEqual(detail.reviews, []);
       }
       assert.equal((await request('/v1/business/restaurants/cafe-01/save', { method: 'PUT' })).status, 401);
       assert.equal((await request('/v1/media/protected-image')).status, 401);

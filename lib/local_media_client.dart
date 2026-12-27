@@ -46,6 +46,7 @@ class LocalMediaClient {
     Future<String?> Function()? refreshToken,
     String? Function()? userId,
     http.Client? client,
+    http.Client Function()? streamClient,
     http.Client Function()? uploadClient,
   }) : baseUrl =
            baseUrl ?? const String.fromEnvironment('MEDIA_SERVER_BASE_URL'),
@@ -58,6 +59,7 @@ class LocalMediaClient {
            (() async => FirebaseAuth.instance.currentUser?.getIdToken(true)),
        _userId = userId ?? (() => FirebaseAuth.instance.currentUser?.uid),
        _client = client ?? http.Client(),
+       streamClient = streamClient ?? http.Client.new,
        _uploadClient = uploadClient ?? http.Client.new;
   static final shared = LocalMediaClient();
   final String baseUrl;
@@ -65,6 +67,7 @@ class LocalMediaClient {
   final Future<String?> Function() _refreshToken;
   final String? Function() _userId;
   final http.Client _client;
+  final http.Client Function() streamClient;
   final http.Client Function() _uploadClient;
   String? get userId => _userId();
   int get mediaSessionVersion => _mediaSession;

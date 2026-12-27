@@ -252,6 +252,22 @@ class _Fixture {
           baseUrl: 'https://media.example.test',
           userId: () => store.profileUserId,
           token: token ?? () async => 'fixture-token',
+          streamClient: () => MockClient((request) async {
+            final query = jsonDecode(request.body);
+            final kind = query['kind'], parent = query['parent'];
+            final path = kind == 'comments'
+                ? 'posts/$parent/comments'
+                : 'restaurants/$parent/$kind';
+            final docs = [
+              for (final row in db.rows(path))
+                {'id': row.id, 'data': row.data()},
+            ];
+            return http.Response(
+              '${jsonEncode({'docs': docs}, toEncodable: (v) => v is Timestamp ? [v.seconds, v.nanoseconds] : throw StateError('Invalid data'))}\n',
+              200,
+              headers: {'content-type': 'application/x-ndjson; charset=utf-8'},
+            );
+          }),
           client: MockClient((request) async {
             if (request.method == 'GET' &&
                 request.url.path.startsWith('/v1/profiles/')) {

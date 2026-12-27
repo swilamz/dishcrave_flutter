@@ -116,6 +116,10 @@ service cloud.firestore {
       return !(restaurantId is string && restaurantId.size() > 0)
         && (accountIsClosing(uid) || blockedByEitherSide(uid));
     }
+    function readablePost(postId) {
+      let post = get(/databases/$(database)/documents/posts/$(postId));
+      return post != null && !unavailablePersonalAuthor(post.data, 'authorUid');
+    }
     function canLikeComment(postId, commentId) {
       let comment = get(/databases/$(database)/documents/posts/$(postId)/comments/$(commentId));
       let post = get(/databases/$(database)/documents/posts/$(postId));
@@ -124,23 +128,23 @@ service cloud.firestore {
         && !unavailablePersonalAuthor(post.data, 'authorUid');
     }
     match /posts/{postId}/comments/{commentId} {
-      allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
+      allow get: if signedIn() && readablePost(postId)
+        && !unavailablePersonalAuthor(resource.data, 'uid');
       allow write: if false;
       match /likes/{uid} {
-        allow read: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId))
-          && exists(/databases/$(database)/documents/posts/$(postId)/comments/$(commentId));
+        allow read: if signedIn() && canLikeComment(postId, commentId);
         allow create, update: if signedIn() && uid == request.auth.uid
           && isValidSave(request.resource.data) && canLikeComment(postId, commentId);
         allow delete: if signedIn() && uid == request.auth.uid;
       }
     }
     match /posts/{postId} {
-      allow read: if signedIn();
+      allow get: if signedIn() && !unavailablePersonalAuthor(resource.data, 'authorUid');
       // Admin publish validates disk ownership and completion. Clients cannot
       // forge post metadata, change authors, or attach arbitrary media IDs.
       allow write: if false;
       match /engagement/summary {
-        allow get: if signedIn() && exists(/databases/$(database)/documents/posts/$(postId));
+        allow get: if signedIn() && readablePost(postId);
         allow list, write: if false;
       }
     }
@@ -229,9 +233,19 @@ service cloud.firestore {
         || request.auth.uid in resource.data.managerUids);
       allow write: if false;
       match /followers/{uid} { allow read: if signedIn(); allow write: if false; }
-      match /menuItemReviews/{id} { allow read: if signedIn(); allow write: if false; }
+      match /menuItemReviews/{id} {
+        allow get: if signedIn() && !unavailablePersonalAuthor(resource.data, 'uid');
+        allow list: if signedIn() && resource.data.uid == request.auth.uid;
+        allow write: if false;
+      }
       match /menuItemStats/{id} { allow read: if signedIn(); allow write: if false; }
-      match /reviews/{uid} { allow read: if signedIn(); allow write: if false; }
+      match /reviews/{uid} {
+        allow get: if signedIn() && ((resource == null && request.auth.uid == uid)
+          || (!unavailablePersonalAuthor(resource.data, 'uid')
+            && ((resource.data.get('authorRestaurantId', null) is string && resource.data.authorRestaurantId.size() > 0) || !blockedByEitherSide(uid))));
+        allow list: if signedIn() && resource.data.uid == request.auth.uid;
+        allow write: if false;
+      }
       match /dailyMetrics/{day} { allow read: if manager(rid); allow write: if false; }
     }
     match /businessApplications/{id} {

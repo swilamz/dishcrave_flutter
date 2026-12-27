@@ -292,6 +292,25 @@ class _Review extends Fake
   };
 }
 
+FirestorePosts _communityPosts() => FirestorePosts(
+  firestore: _MenuFirestore(),
+  media: LocalMediaClient(
+    baseUrl: 'https://media.example.test',
+    userId: () => 'viewer',
+    token: () async => 'fixture',
+    streamClient: () => MockClient((request) async {
+      expect(request.url.path, '/v1/community/watch');
+      final row = _Review();
+      final line = jsonEncode({
+        'docs': [
+          {'id': row.id, 'data': row.data()},
+        ],
+      });
+      return http.Response('$line\n', 200);
+    }),
+  ),
+);
+
 Widget _app(
   _Store store,
   Widget child, {
@@ -410,10 +429,7 @@ void main() {
     testWidgets(
       'Story comment preview stays compact and tappable in $language',
       (tester) async {
-        final store = _Store(
-          business: false,
-          remotePosts: FirestorePosts(firestore: _MenuFirestore()),
-        );
+        final store = _Store(business: false, remotePosts: _communityPosts());
         addTearDown(store.dispose);
         final post = FoodPost(
           id: 'story',
@@ -1201,9 +1217,7 @@ void main() {
   testWidgets(
     'the menu-item page keeps reviews visible but hides writing in business mode',
     (tester) async {
-      final store = _Store(
-        remotePosts: FirestorePosts(firestore: _MenuFirestore()),
-      );
+      final store = _Store(remotePosts: _communityPosts());
       addTearDown(store.dispose);
       await tester.pumpWidget(
         _app(store, MenuItemDetail(restaurantId: visited.id, itemId: 'coffee')),

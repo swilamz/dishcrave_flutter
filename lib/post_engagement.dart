@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'inline_loading.dart';
 
 import 'l10n/app_localizations.dart';
+import 'community_reads.dart';
 import 'local_media_client.dart';
 
 typedef EngagementTotals = ({int likes, int comments, int revision});
@@ -43,7 +44,7 @@ class FirestorePostEngagementDataSource extends PostEngagementDataSource {
 
   @override
   Future<EngagementTotals> legacyTotals(String postId) =>
-      _legacyTotals(db, postId);
+      _legacyTotals(db, postId, media);
 
   @override
   Stream<bool> watchLike(String postId, String uid) => _watchEdge(
@@ -120,18 +121,23 @@ EngagementTotals? _decodeTotals(Map<String, dynamic>? data) {
       : null;
 }
 
-Future<EngagementTotals> _legacyTotals(FirebaseFirestore db, String id) async {
-  final results = await Future.wait([
+Future<EngagementTotals> _legacyTotals(
+  FirebaseFirestore db,
+  String id,
+  LocalMediaClient media,
+) async {
+  final results = await Future.wait<int?>([
     db
         .collection('postInteractions')
         .where('postId', isEqualTo: id)
         .where('kind', isEqualTo: 'like')
         .count()
-        .get(),
-    db.collection('posts').doc(id).collection('comments').count().get(),
+        .get()
+        .then((v) => v.count),
+    media.communityCount({'kind': 'commentCount', 'parent': id}),
   ]);
-  final likes = results[0].count;
-  final comments = results[1].count;
+  final likes = results[0];
+  final comments = results[1];
   if (likes == null || comments == null) {
     throw const MediaFailure('Could not load post engagement.');
   }
@@ -444,7 +450,7 @@ Future<({int likes, int comments})> postEngagement(String id) {
       // The aggregate still uses the caller's normal Firestore permissions.
       if (error.code != 'permission-denied') rethrow;
     }
-    final totals = await _legacyTotals(db, id);
+    final totals = await _legacyTotals(db, id, LocalMediaClient.shared);
     return (likes: totals.likes, comments: totals.comments);
   }();
   _counts[id] = (at: DateTime.now(), value: future);

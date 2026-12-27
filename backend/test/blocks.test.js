@@ -216,7 +216,7 @@ test('account boundaries, input validation and the list limit are server enforce
   assert.equal(await get('users/alice/safetyState/blocks', 'count'), maximumBlocks);
 });
 
-test('rules deny forged blocks and direct likes but preserve the community query contract', async () => {
+test('rules deny forged blocks and direct likes and unfiltered community reads', async () => {
   const client = uid => env.authenticatedContext(uid).firestore();
   const alice = client('alice'), bob = client('bob'), carol = client('carol');
   const like = (db, postId, commentId, uid) => doc(db, `posts/${postId}/comments/${commentId}/likes/${uid}`);
@@ -237,9 +237,66 @@ test('rules deny forged blocks and direct likes but preserve the community query
   await assertFails(setDoc(like(bob, 'alice-post', 'carol-comment', 'bob'), { createdAt: serverTimestamp() }));
   await assertSucceeds(setDoc(like(bob, 'cafe-post', 'brand-comment', 'bob'), { createdAt: serverTimestamp() }));
   await assertFails(setDoc(like(alice, 'cafe-post', 'brand-comment', 'bob'), { createdAt: serverTimestamp() }));
-  assert.equal((await assertSucceeds(getDocs(query(collection(bob, 'posts'), orderBy('createdAt', 'desc'), limit(12))))).size, 3);
-  await assertSucceeds(getDocs(collection(bob, 'posts/cafe-post/comments')));
+  assert.equal((await db.collection('posts').get()).size,3);
+  await assertFails(getDocs(query(collection(bob, 'posts'), orderBy('createdAt', 'desc'), limit(12))));
+  await assertFails(getDocs(collection(bob, 'posts/cafe-post/comments')));
   await syncRestaurantProjection(db, 'cafe');
   assert.equal((await assertSucceeds(getDoc(doc(bob, 'publicRestaurants/cafe')))).exists(), true);
   await assertFails(getDoc(doc(bob, 'restaurants/cafe')));
+});
+
+test('mutual blocks protect personal content and parent threads, never restaurant authors', async () => {
+  const createdAt = new Date();
+  for (const kind of ['reviews','menuItemReviews']) {
+    await record('restaurants/cafe/'+kind+'/alice').set({uid:'alice',itemId:'cup',rating:4,createdAt});
+    await record('restaurants/cafe/'+kind+'/brand').set({uid:'alice',authorRestaurantId:'cafe',itemId:'cup',rating:5,createdAt});
+  }
+  for(const name of ['personal-comment','brand-comment']) {
+    await record('posts/cafe-post/comments/'+name).update({createdAt});
+  }
+  await block();
+  const bob=env.authenticatedContext('bob').firestore();
+  const alice=env.authenticatedContext('alice').firestore();
+  await assertFails(getDoc(doc(alice,'posts/bobs-story')));
+  for(const path of ['posts/alice-post','posts/alice-post/comments/carol-comment','posts/cafe-post/comments/personal-comment',
+    'restaurants/cafe/reviews/alice','restaurants/cafe/menuItemReviews/alice']) {
+    await assertFails(getDoc(doc(bob,path)));
+  }
+  await assertSucceeds(getDoc(doc(bob,'posts/cafe-post')));
+  const ids=async (viewer, query)=> (await services.community.read(viewer,query)).docs.map(d=>d.id).sort();
+  assert.deepEqual(await ids('bob',{kind:'posts'}),['bobs-story','cafe-post']);
+  assert.deepEqual(await ids('alice',{kind:'posts'}),['alice-post','cafe-post']);
+  assert.deepEqual(await ids('bob',{kind:'comments',parent:'cafe-post'}),['brand-comment']);
+  assert.deepEqual(await ids('bob',{kind:'comments',parent:'alice-post'}),[]);
+  assert.deepEqual(await ids('bob',{kind:'reviews',parent:'cafe'}),['brand']);
+  assert.deepEqual(await ids('bob',{kind:'menuItemReviews',parent:'cafe',item:'cup'}),['brand']);
+  assert.equal(await services.getPost('alice-post','bob'),null);
+  assert.equal((await services.getPost('cafe-post','bob')).authorRestaurantId,'cafe');
+  await block('alice','bob',false);
+  assert.equal((await ids('bob',{kind:'posts'})).length,3);
+});
+
+test('a live preview refills after blocking, keeps the visible comment live and restores on unblock',async()=>{
+  const root='posts/cafe-post/comments/';
+  await record(root+'brand-comment').update({createdAt:new Date(1000),text:'Brand'});
+  await record(root+'personal-comment').update({createdAt:new Date(2000)});
+  let disconnect, latest;
+  const response={
+    set(){},on(event,fn){if(event==='close') disconnect=fn;},end(){},
+    write(chunk){if(chunk.trim()) latest=JSON.parse(chunk).docs[0]?.data.text;},
+  };
+  const waitFor=async expected=>{
+    for(let i=0;i<100 && latest!==expected;i++) await new Promise(r=>setTimeout(r,40));
+    assert.equal(latest,expected);
+  };
+  services.community.watch('bob',{kind:'comments',parent:'cafe-post',descending:true,limit:1},response);
+  try {
+    await waitFor('Hello');
+    await block();
+    await waitFor('Brand');
+    await record(root+'brand-comment').update({text:'Brand update'});
+    await waitFor('Brand update');
+    await block('alice','bob',false);
+    await waitFor('Hello');
+  } finally { disconnect(); }
 });

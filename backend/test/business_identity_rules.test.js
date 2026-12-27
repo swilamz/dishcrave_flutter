@@ -85,8 +85,11 @@ test('trusted comments remain readable while clients cannot mutate them directly
   const reply = (await assertSucceeds(getDoc(comment(customer, 'manager-reply')))).data();
   assert.equal(reply.parentId, 'owner-comment');
   assert.equal((await assertSucceeds(getDoc(comment(owner, 'customer')))).data().name, 'Local diner');
-  const count = await assertSucceeds(getCountFromServer(collection(customer, `${postPath}/comments`)));
-  assert.equal(count.data().count, 3);
+  await assertFails(getCountFromServer(collection(customer, `${postPath}/comments`)));
+  await seed(async db => {
+    const count = await getCountFromServer(collection(db, `${postPath}/comments`));
+    assert.equal(count.data().count, 3);
+  });
   await assertFails(getDoc(comment(anonymous, 'owner-comment')));
   await assertFails(setDoc(comment(owner, 'new-business-comment'), branded()));
   await assertFails(setDoc(comment(customer, 'new-personal-comment'), personal('customer')));
@@ -267,9 +270,9 @@ test('discovery queries and public restaurant subcollections remain available to
     const batch = writeBatch(db);
     batch.set(doc(db, publicRestaurantPath), { name: 'Approved Café', claimable: false });
     batch.set(doc(db, 'publicRestaurants/unclaimed-cafe'), { name: 'Unclaimed Café', claimable: true });
-    batch.set(doc(db, `${restaurantPath}/reviews/customer`), { rating: 4, createdAt: serverTimestamp() });
+    batch.set(doc(db, `${restaurantPath}/reviews/customer`), { uid:'customer', rating: 4, createdAt: serverTimestamp() });
     batch.set(doc(db, `${restaurantPath}/followers/customer`), { createdAt: serverTimestamp() });
-    batch.set(doc(db, `${restaurantPath}/menuItemReviews/item-review`), { rating: 5, itemId: 'coffee', createdAt: serverTimestamp() });
+    batch.set(doc(db, `${restaurantPath}/menuItemReviews/item-review`), { uid:'customer', rating: 5, itemId: 'coffee', createdAt: serverTimestamp() });
     batch.set(doc(db, `${restaurantPath}/menuItemStats/coffee`), { count: 1 });
     await batch.commit();
   });
@@ -287,7 +290,10 @@ test('discovery queries and public restaurant subcollections remain available to
   assert.equal((await assertSucceeds(getDocsFromServer(query(catalog, orderBy('name'), limit(30))))).size, 2);
 
   for (const child of ['reviews', 'followers', 'menuItemReviews']) {
-    assert.equal((await assertSucceeds(getDocsFromServer(collection(diner, `${restaurantPath}/${child}`)))).size, 1);
+    const rows=collection(diner, `${restaurantPath}/${child}`);
+    if(child!=='followers') await assertFails(getDocsFromServer(rows));
+    const visible=child==='followers'?rows:query(rows,where('uid','==','customer'));
+    assert.equal((await assertSucceeds(getDocsFromServer(visible))).size,1);
     await assertFails(getDocsFromServer(collection(anonymous, `${restaurantPath}/${child}`)));
   }
   const stats = `${restaurantPath}/menuItemStats/coffee`;

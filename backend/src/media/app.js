@@ -149,6 +149,12 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.use('/v1/business/restaurants/:id/menu',express.json({limit:'768kb'}));
   app.use(express.json({ limit: '32kb' }));
+  app.post('/v1/community/read', route(async(req,res)=>{
+    res.set('Cache-Control','private, no-store').json(await services.community.read(req.user.uid,req.body));
+  }));
+  app.post('/v1/community/watch', route(async(req,res)=>{
+    services.community.watch(req.user.uid,req.body,res);
+  }));
   app.post('/v1/profile/availability', route(async (req, res) => {
     res.json(await services.profileHandles.available(req.user.uid, req.body?.handle));
   }));
@@ -424,7 +430,7 @@ export function createMediaApp({ config, storage, services, processor = processM
     if(['business','avatar'].includes(m.state) && await businessMediaInUse(m.uid,m.id))return m;
     if (m.state === 'ready' && m.uid === req.user.uid) return m;
     if (['published','publishing'].includes(m.state)) {
-      const post = await services.getPost(m.post);
+      const post = await services.getPost(m.post, req.user.uid);
       if (postReferencesMedia(post, m.id) && (post.authorUid === m.uid ||
           (post.authorRestaurantId && (isRetainedBusinessMedia(m) || !post.authorUid)))) return m;
     }

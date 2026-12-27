@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'community_reads.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'feed_timeline.dart';
@@ -85,8 +89,7 @@ class FirestorePosts {
         )
         .toList(),
   );
-  FeedSource get homeFeed =>
-      _FirestoreFeedSource(db.collection('posts'), decode);
+  FeedSource get homeFeed => _FirestoreFeedSource(media, const {}, decode);
 
   List<FeedSource> followingSources(
     Set<String> users,
@@ -100,46 +103,48 @@ class FirestorePosts {
     }.entries) {
       final ids = entry.value.toList()..sort();
       for (var start = 0; start < ids.length; start += 30) {
-        final query = db
-            .collection('posts')
-            .where(entry.key, whereIn: ids.skip(start).take(30).toList());
-        sources.add(_FirestoreFeedSource(query, decode));
+        sources.add(
+          _FirestoreFeedSource(media, {
+            'field': entry.key,
+            'values': ids.skip(start).take(30).toList(),
+          }, decode),
+        );
       }
     }
     return sources;
   }
 
-  Stream<FoodPost?> watchPost(String id) => db
-      .collection('posts')
-      .doc(id)
-      .snapshots(includeMetadataChanges: true)
-      .where((snapshot) => !snapshot.metadata.isFromCache)
-      .map((snapshot) => snapshot.exists ? decode(id, snapshot.data()!) : null);
+  Stream<FoodPost?> watchPost(String id) async* {
+    try {
+      await for (final snapshot
+          in db
+              .collection('posts')
+              .doc(id)
+              .snapshots(includeMetadataChanges: true)) {
+        if (!snapshot.metadata.isFromCache) {
+          yield snapshot.exists ? decode(id, snapshot.data()!) : null;
+        }
+      }
+    } on FirebaseException catch (e) {
+      if (e.code != 'permission-denied') rethrow;
+      yield null;
+    }
+  }
 
   Future<FoodPost?> loadPost(String id) async {
-    final document = await db
-        .collection('posts')
-        .doc(id)
-        .get()
-        .timeout(const Duration(seconds: 15));
-    return document.exists ? decode(id, document.data()!) : null;
+    final page = await media.communityPage({
+      'kind': 'posts',
+      'ids': [id],
+    });
+    final row = page.docs.firstOrNull;
+    return row == null ? null : decode(row.id, row.data());
   }
 
-  Future<int> personalPostCount(String uid) async {
-    final authored = db.collection('posts').where('authorUid', isEqualTo: uid);
-    final totals = await Future.wait([
-      authored.count().get(),
-      authored.where('authorRestaurantId', isGreaterThan: '').count().get(),
-    ]).timeout(const Duration(seconds: 15));
-    final all = totals.first.count, branded = totals.last.count;
-    if (all == null || branded == null) {
-      throw StateError('Post count is unavailable');
-    }
-    return all >= branded ? all - branded : 0;
-  }
+  Future<int> personalPostCount(String uid) =>
+      media.communityCount({'kind': 'personalCount', 'parent': uid});
 
   Future<PostGridPage> _filteredPage(
-    Query<Map<String, dynamic>> query, {
+    Map<String, dynamic> query, {
     required bool Function(Map<String, dynamic>) include,
     required FeedDirection direction,
     FeedCursor? boundary,
@@ -147,26 +152,23 @@ class FirestorePosts {
     int batchSize = 32,
   }) {
     final older = direction == FeedDirection.older;
-    final ordered = query
-        .orderBy('createdAt', descending: older)
-        .orderBy(FieldPath.documentId, descending: older);
     return readFilteredPostPage(
       direction: direction,
       boundary: boundary,
       pageSize: pageSize,
       batchSize: batchSize,
       read: (after, limit) async {
-        final query = after == null
-            ? ordered
-            : ordered.startAfter(_cursorValues(after));
-        final page = await query
-            .limit(limit)
-            .get(const GetOptions(source: Source.server))
-            .timeout(const Duration(seconds: 15));
+        final page = await media.communityPage({
+          'kind': 'posts',
+          ...query,
+          'newer': !older,
+          'limit': limit,
+          if (after != null) 'cursor': _wire(after),
+        });
         return [
           for (final row in page.docs)
             (
-              cursor: _documentCursor(row),
+              cursor: _communityCursor(row),
               post: include(row.data()) ? decode(row.id, row.data()) : null,
             ),
         ];
@@ -180,12 +182,10 @@ class FirestorePosts {
     required FeedDirection direction,
     FeedCursor? boundary,
   }) => _filteredPage(
-    db
-        .collection('posts')
-        .where(
-          authored ? 'authorRestaurantId' : 'businessRestaurantId',
-          isEqualTo: restaurantId,
-        ),
+    {
+      'field': authored ? 'authorRestaurantId' : 'businessRestaurantId',
+      'values': [restaurantId],
+    },
     include: (row) => _isRestaurantStory(row, restaurantId, authored),
     direction: direction,
     boundary: boundary,
@@ -197,11 +197,8 @@ class FirestorePosts {
     String restaurantId,
     List<String> ids, {
     required bool authored,
-  }) => db
-      .collection('posts')
-      .where(FieldPath.documentId, whereIn: ids)
-      .snapshots(includeMetadataChanges: true)
-      .where((snapshot) => !snapshot.metadata.isFromCache)
+  }) => media
+      .watchCommunity({'kind': 'posts', 'ids': ids, 'limit': ids.length})
       .map(
         (snapshot) => [
           for (final doc in snapshot.docs)
@@ -237,7 +234,10 @@ class FirestorePosts {
     if (!saved) {
       // Early personal posts can omit authorRestaurantId.
       return _filteredPage(
-        db.collection('posts').where('authorUid', isEqualTo: uid),
+        {
+          'field': 'authorUid',
+          'values': [uid],
+        },
         include: (row) => row['authorRestaurantId'] == null,
         direction: direction,
         boundary: boundary,
@@ -262,14 +262,11 @@ class FirestorePosts {
     final posts = <FoodPost>[];
     if (rows.isNotEmpty) {
       // Read only post documents on this private bookmark page.
-      final linked = await db
-          .collection('posts')
-          .where(
-            FieldPath.documentId,
-            whereIn: rows.map((doc) => doc.id).toList(),
-          )
-          .get(const GetOptions(source: Source.server))
-          .timeout(const Duration(seconds: 15));
+      final linked = await media.communityPage({
+        'kind': 'posts',
+        'ids': rows.map((doc) => doc.id).toList(),
+        'limit': size,
+      });
       final byId = {for (final doc in linked.docs) doc.id: doc.data()};
       for (final save in rows) {
         if (byId[save.id] case final data?) posts.add(decode(save.id, data));
@@ -357,13 +354,21 @@ FeedCursor _documentCursor(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
   return FeedCursor(timestamp.seconds, timestamp.nanoseconds, doc.id);
 }
 
-class _FirestoreFeedSource implements FeedSource {
-  _FirestoreFeedSource(Query<Map<String, dynamic>> query, this.decode)
-    : _ordered = query
-          .orderBy('createdAt', descending: true)
-          .orderBy(FieldPath.documentId, descending: true);
+List<Object> _wire(FeedCursor cursor) => [
+  cursor.seconds,
+  cursor.nanoseconds,
+  cursor.id,
+];
 
-  final Query<Map<String, dynamic>> _ordered;
+FeedCursor _communityCursor(CommunityRow row) {
+  final ts = row.data()['createdAt'] as Timestamp;
+  return FeedCursor(ts.seconds, ts.nanoseconds, row.id);
+}
+
+class _FirestoreFeedSource implements FeedSource {
+  _FirestoreFeedSource(this.media, this.filter, this.decode);
+  final LocalMediaClient media;
+  final Map<String, dynamic> filter;
   final FoodPost Function(String, Map<String, dynamic>) decode;
 
   @override
@@ -373,31 +378,30 @@ class _FirestoreFeedSource implements FeedSource {
     int limit, {
     bool cached = false,
   }) async {
-    final older = direction == FeedDirection.older;
-    final scoped = boundary == null
-        ? _ordered
-        : older
-        ? _ordered.startAfter(_cursorValues(boundary))
-        : _ordered.endBefore(_cursorValues(boundary));
-    final page = older ? scoped.limit(limit) : scoped.limitToLast(limit);
-    final snapshot = await page
-        .get(GetOptions(source: cached ? Source.cache : Source.server))
-        .timeout(const Duration(seconds: 15));
-    return (older ? snapshot.docs : snapshot.docs.reversed).map((doc) {
-      return (cursor: _documentCursor(doc), post: decode(doc.id, doc.data()));
-    }).toList();
+    // Old Firestore pages predate mutual blocks and cannot authorize a read.
+    if (cached) return [];
+    final page = await media.communityPage({
+      'kind': 'posts',
+      ...filter,
+      'limit': limit,
+      'newer': direction == FeedDirection.newer,
+      if (boundary != null) 'cursor': _wire(boundary),
+    });
+    return [
+      for (final row in page.docs)
+        (cursor: _communityCursor(row), post: decode(row.id, row.data())),
+    ];
   }
 
   @override
-  Stream<bool> watchNewer(FeedCursor? head) {
-    final query = head == null
-        ? _ordered
-        : _ordered.endBefore(_cursorValues(head));
-    return query
-        .limit(1)
-        .snapshots(includeMetadataChanges: true)
-        .where((snapshot) => !snapshot.metadata.isFromCache)
-        .map((snapshot) => snapshot.docs.isNotEmpty)
-        .distinct();
-  }
+  Stream<bool> watchNewer(FeedCursor? head) => media
+      .watchCommunity({
+        'kind': 'posts',
+        ...filter,
+        'limit': 1,
+        'newest': true,
+        if (head != null) 'cursor': _wire(head),
+      })
+      .map((page) => page.docs.isNotEmpty)
+      .distinct();
 }
