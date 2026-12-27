@@ -211,7 +211,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
         try {
           taken = !await directory.isHandleAvailable(trimmed);
         } catch (_) {
-          taken = store.handleTaken(trimmed);
+          apply(free: false);
+          return;
         }
       }
       if (!mounted) return;
@@ -277,6 +278,17 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow>
       final saved = await widget.onEnterApp(tab);
       if (!mounted) return;
       final store = SocialScope.of(context);
+      if (!saved && store.handleConflict) {
+        setState(() {
+          busy = false;
+          step = steps.indexOf('basics');
+          formError = AppLocalizations.of(context)
+              .setupHandleTaken(handle.text.trim());
+          handleFree = false;
+          handleNote = null;
+        });
+        return;
+      }
       setState(() {
         busy = false;
         formError = saved

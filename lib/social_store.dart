@@ -73,6 +73,7 @@ class SocialStore extends ChangeNotifier {
   int _profileSession = 0;
   int? _loadedSession;
   bool profileLoadFailed = false;
+  bool handleConflict = false;
   bool get _canWriteProfile =>
       directory == null ||
       profileUserId == null ||
@@ -669,6 +670,7 @@ class SocialStore extends ChangeNotifier {
   void clearAccount() {
     _tasteEnabled = null;
     _profileSession++;
+    handleConflict = false;
     profileLoadFailed = false;
     profileResolving = false;
     _businessSubscription?.cancel();
@@ -1135,6 +1137,7 @@ class SocialStore extends ChangeNotifier {
     profileUserId = userId;
     final session = ++_profileSession;
     bool current() => _profileSession == session && profileUserId == userId;
+    handleConflict = false;
     profileLoadFailed = false;
     profileResolving = true;
     notifyListeners();
@@ -1387,24 +1390,32 @@ class SocialStore extends ChangeNotifier {
     final session = _profileSession;
     if (isBusinessContext) return false;
     error = null;
-    name = n.trim();
-    handle = h.trim();
-    bio = b.trim();
-    avatar = photo;
-    draft.displayName = name;
-    draft.handle = handle;
-    draft.bio = bio;
-    draft.avatar = photo;
-    notifyListeners();
-    if (!await persist()) return false;
+    final proposed = ProfileDraft.fromJson(draft.toJson())
+      ..displayName = n.trim()
+      ..handle = h.trim()
+      ..bio = b.trim()
+      ..avatar = photo;
+    if (directory != null &&
+        !await _syncProfile(
+          proposed: proposed,
+          displayName: n.trim(),
+          handle: h.trim(),
+        )) {
+      if (session == _profileSession) notifyListeners();
+      return false;
+    }
     if (session != _profileSession) return false;
-    final saved = await _syncProfile();
-    if (saved) await persist();
+    draft = proposed;
+    name = proposed.displayName;
+    handle = proposed.handle;
+    bio = proposed.bio;
+    avatar = proposed.avatar;
     notifyListeners();
-    return saved;
+    return persist();
   }
 
   Future<bool> _syncProfile({
+    ProfileDraft? proposed,
     bool markComplete = false,
     String? accountKind,
     String? displayName,
@@ -1415,11 +1426,12 @@ class SocialStore extends ChangeNotifier {
     if (remote == null || id == null || !_cloudId(id)) return true;
     if (!_canWriteProfile) return false;
     final session = _profileSession;
+    handleConflict = false;
     final kind = accountKind ?? this.accountKind;
     try {
       await remote.save(
         userId: id,
-        draft: draft,
+        draft: proposed ?? draft,
         profileComplete: markComplete || profileComplete,
         accountKind: kind,
         displayName:
@@ -1438,6 +1450,8 @@ class SocialStore extends ChangeNotifier {
       avatar = kind == 'business' ? '' : draft.avatar;
       return true;
     } on ProfileApiException catch (failure) {
+      if (session != _profileSession) return false;
+      handleConflict = failure.statusCode == 409;
       error = failure.message;
       return false;
     } on StateError catch (failure) {

@@ -813,7 +813,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           } else {
                             notice(
                               context,
-                              s.error ?? "Could not save. Your changes are still here.",
+                              s.handleConflict
+                                  ? AppLocalizations.of(context)
+                                        .setupHandleTaken(handle.text.trim())
+                                  : s.error ?? "Could not save. Your changes are still here.",
                             );
                           }
                         }

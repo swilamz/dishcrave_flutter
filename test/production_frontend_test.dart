@@ -16,6 +16,7 @@ class _Directory implements ProfileDirectory {
   ProfileRecord? record;
   bool fail;
   int writes = 0;
+  bool conflict = false;
   int loads = 0;
 
   @override
@@ -38,6 +39,14 @@ class _Directory implements ProfileDirectory {
     required String handle,
   }) async {
     writes++;
+    if (conflict) {
+      throw ProfileApiException(
+        message: 'Username taken',
+        method: 'PUT',
+        path: '/v1/profile',
+        statusCode: 409,
+      );
+    }
   }
 }
 
@@ -75,6 +84,23 @@ void main() {
       }
     }
   });
+  test('draft suggestions stay private and never replace a claimed handle', () {
+    ProfileRecord read(String role, bool complete) =>
+        FirestoreProfileDirectory.decodeProfile(
+          {
+            'accountKind': role,
+            'profileComplete': complete,
+            'handle': complete && role == 'reviewer' ? 'owned' : '',
+            'draft': {'proposedHandle': 'suggestion', 'handle': 'untrusted'},
+          },
+          fromCache: false,
+          pendingWrites: false,
+        )!;
+    expect(read('reviewer', false).draft.handle, 'suggestion');
+    expect(read('reviewer', true).draft.handle, 'owned');
+    expect(read('business', true).draft.handle, isEmpty);
+  });
+
   testWidgets('guest sign-in is not offered', (tester) async {
     await launch(tester, preferences: {'social.onboarding': true});
     expect(find.text('Continue as guest'), findsNothing);
@@ -178,6 +204,27 @@ void main() {
       expect(api.writes, 0);
     });
   }
+
+  test(
+    'a rejected rename never replaces the existing username on device',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final api = _Directory(
+        _record(complete: true, kind: 'reviewer', name: 'Nour'),
+      )..conflict = true;
+      final store = SocialStore(directory: api);
+      await store.load();
+      await store.beginProfile(userId: 'uid', suggestedName: 'Nour');
+      expect(await store.updateProfile('Nour', 'taken', '', ''), isFalse);
+      expect(store.handle, 'nour');
+      expect(store.error, 'Username taken');
+      final restored = SocialStore();
+      await restored.load();
+      expect(restored.handle, 'nour');
+      store.dispose();
+      restored.dispose();
+    },
+  );
 
   test('switching accounts clears the previous profile', () async {
     final store = SocialStore(

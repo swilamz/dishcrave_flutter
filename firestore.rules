@@ -73,8 +73,19 @@ service cloud.firestore {
         && data.draft.size() < 120
         && data.updatedAt is timestamp;
     }
+    function ownsHandle(uid, data) {
+      let name = data.handle.lower();
+      return data.draft.get('handle', data.handle) == data.handle
+        && ((data.handle == '' && (data.accountKind == 'business' || !data.profileComplete))
+          || (data.accountKind != 'business' && data.profileComplete
+            && name.matches('^[a-z0-9_.]{3,24}$')
+            && !name.matches('^__.*__$')
+            && !(name in ['admin','support','dishcrave','maya.tastes','omar.eats','crumbs.by.lina','yuki.table'])
+            && get(/databases/$(database)/documents/handles/$(name)).data.uid == uid));
+    }
+    match /handles/{handle} { allow read, write: if false; }
     function canSaveProfile(userId, data) {
-      return signedIn() && request.auth.uid == userId && isValidProfile(data);
+      return signedIn() && request.auth.uid == userId && isValidProfile(data) && ownsHandle(userId, data);
     }
     match /{document=**} {
       allow read, write: if false;
@@ -233,6 +244,7 @@ service cloud.firestore {
       allow get: if signedIn() && request.auth.uid == userId;
       allow create: if canSaveProfile(userId, request.resource.data);
       allow update: if canSaveProfile(userId, request.resource.data)
+        && resource.data.get('handle', '').lower() == request.resource.data.handle.lower()
         && (resource.data.get('accountKind', '') != 'business'
           || request.resource.data.accountKind == 'business');
       allow delete: if false;

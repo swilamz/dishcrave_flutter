@@ -1,3 +1,4 @@
+import { profileHandles } from './profile_handles.js';
 import { dishPickService } from './dish_pick.js';
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -95,6 +96,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
   const taste = tasteService(firestore, auth);
   return {
     resolveUser,
+    profileHandles: profileHandles(firestore),
     accountClosureWorkerContext: { db: firestore, auth },
     taste,
     dishPick: dishPickService(firestore, taste),

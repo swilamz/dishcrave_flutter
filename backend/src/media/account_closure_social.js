@@ -1,3 +1,4 @@
+import { releaseOwnedHandle } from './profile_handles.js';
 import { randomUUID } from 'node:crypto';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { isApprovedRestaurant } from './business_identity.js';
@@ -95,7 +96,7 @@ async function reconcileNotifications(db, tx, records, closeUid, keepBusiness) {
   }
 }
 
-async function removeProfilePage(tx, roots) {
+async function removeProfilePage(tx, roots, beforeDelete) {
   // The live data model uses one level of subcollections under these roots.
   // List the collection names first so older preferences and device records
   // are included without guessing their names. Never erase an unread page.
@@ -106,6 +107,7 @@ async function removeProfilePage(tx, roots) {
     for (const record of page.docs) tx.delete(record.ref);
     return false;
   }
+  await beforeDelete?.();
   for (const ref of roots) tx.delete(ref);
   return true;
 }
@@ -250,6 +252,9 @@ export function accountClosureSocialSteps(db) {
     restaurantImportStaff: uid => editMatching(db, db.collection('restaurantImportAudit').where('operatorUid', '==', uid), removeField('operatorUid')),
 
     ownProfile: uid => db.runTransaction(tx => removeProfilePage(tx,
-      [db.doc(`users/${uid}`), db.doc(`publicProfiles/${uid}`)])),
+      [db.doc(`users/${uid}`), db.doc(`publicProfiles/${uid}`)], async () => {
+        const user = await tx.get(db.doc(`users/${uid}`));
+        await releaseOwnedHandle(db, tx, uid, user.get('handle'));
+      })),
   };
 }
