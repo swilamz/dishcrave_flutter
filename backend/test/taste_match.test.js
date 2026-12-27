@@ -23,7 +23,8 @@ function fixture() {
   });
   const query = (name) => ({
     doc: (key) => doc(name + '/' + key),
-    where() {
+    where(field, op, values) {
+      this.matches = row => op === "in" ? values.includes(row[field]) : row[field] !== values;
       return this;
     },
     select() {
@@ -35,9 +36,11 @@ function fixture() {
     orderBy() {
       return this;
     },
-    get: async () => ({
-      docs: [...docs.keys()].filter((p) => p.split('/').at(-2) === name).map((p) => read(doc(p))),
-    }),
+    async get() {
+      return {docs: [...docs.keys()].filter(p =>
+        (p.split('/').at(-2) === name || p.startsWith(name + '/')) &&
+        (!this.matches || this.matches(docs.get(p)))).map(p => read(doc(p)))};
+    },
   });
   const db = {
     doc: (path) => ({ ...doc(path), get: async () => read(doc(path)) }),

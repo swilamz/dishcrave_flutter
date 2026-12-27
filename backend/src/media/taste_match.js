@@ -77,29 +77,22 @@ function collect(rows, listings, posts, uid) {
   return { ratings, topics };
 }
 
-// Use the existing account-closure UID indexes when available. Older
-// installations can still compare the small launch catalog without a scan
-// beyond the sample limit. Periodically recheck index availability.
-async function reviews(db, group, uid, target, unavailable) {
-  const source = db.collectionGroup(group);
-  const fields = ['uid', 'itemId', 'rating', 'authorRestaurantId'];
-  let snapshot;
-  if (target && !(unavailable.get(group) > Date.now())) {
-    try {
-      snapshot = await source
-        .where('uid', 'in', [uid, target])
-        .select(...fields)
-        .limit(80)
-        .get();
-    } catch (error) {
-      if (error.code !== 9 || !/index/i.test(error.message)) throw error;
-      unavailable.set(group, Date.now() + 300000);
-    }
+// Page through only these accounts. A missing UID index must surface as an
+// error rather than silently substituting unrelated members' reviews.
+async function reviews(db, group, uids) {
+  const query = db.collectionGroup(group)
+    .where('uid', 'in', uids)
+    .select('uid', 'itemId', 'rating', 'authorRestaurantId').limit(100);
+  const rows = [];
+  let page = await query.get();
+  while (true) {
+    rows.push(...reviewRows(page, group));
+    if (page.docs.length < 100) return rows;
+    page = await query.startAfter(page.docs.at(-1)).get();
   }
-  snapshot ??= await source
-    .select(...fields)
-    .limit(80)
-    .get();
+}
+
+function reviewRows(snapshot, group) {
   return snapshot.docs.flatMap((doc) => {
     const [root, restaurantId, collection, , extra] = doc.ref.path.split('/');
     const data = doc.data();
@@ -116,7 +109,26 @@ async function reviews(db, group, uid, target, unavailable) {
 }
 
 export function tasteService(db, auth) {
-  const unavailable = new Map();
+  async function history(uids) {
+    const batches = await Promise.all(['menuItemReviews', 'reviews'].map(group => reviews(db, group, uids)));
+    return batches.flat();
+  }
+
+  async function discover(uid, rows, posts) {
+    // Candidate selection has a fixed budget. Only IDs are sampled, never
+    // ratings used to calculate compatibility.
+    const branches = [...new Set(rows.map(row => row.restaurantId))].slice(0, 4);
+    const groups = ['reviews', 'menuItemReviews'];
+    const queries = branches.flatMap(rid => groups.map(group =>
+      db.collection('restaurants/' + rid + '/' + group).where('uid', '!=', uid)));
+    const ids = await Promise.all([...queries, ...groups.map(group => db.collectionGroup(group))]
+      .map(q => q.select('uid','authorRestaurantId').limit(12).get()));
+    const authors = ids.flatMap(page => page.docs.map(doc => doc.data())
+      .filter(row => row.authorRestaurantId == null).map(row => row.uid));
+    return [...new Set([...authors.slice(0, 6), ...posts.map(p => p.authorUid), ...authors])]
+      .filter(t => t !== uid && id.safeParse(t).success).slice(0, 12);
+  }
+
   return {
     async preferences(uid, body) {
       const ref = settings(db, uid);
@@ -133,9 +145,8 @@ export function tasteService(db, auth) {
       if (uid === target || !viewer.get('profileComplete') || viewer.get('accountKind') === 'business')
         return empty;
       if (setting.get('enabled') === false) return { enabled: false, matches: [] };
-      const [items, places, feed] = await Promise.all([
-        reviews(db, 'menuItemReviews', uid, target, unavailable),
-        reviews(db, 'reviews', uid, target, unavailable),
+      const [rows, feed] = await Promise.all([
+        history([uid]),
         db
           .collection('posts')
           .orderBy('createdAt', 'desc')
@@ -144,12 +155,7 @@ export function tasteService(db, auth) {
           .get(),
       ]);
       const posts = feed.docs.map((d) => d.data()).filter((p) => p.authorRestaurantId == null);
-      const rows = [...items, ...places];
-      const candidates = target
-        ? [target]
-        : [...new Set([...posts.map((p) => p.authorUid), ...rows.map((r) => r.uid)])]
-            .filter((t) => t !== uid && id.safeParse(t).success)
-            .slice(0, 12);
+      const candidates = target ? [target] : await discover(uid, rows, posts);
       const peers = await eligibleNotificationRecipients(db, db, uid, candidates);
       if (!peers.length) return empty;
       const [accounts, records] = await Promise.all([
@@ -164,14 +170,11 @@ export function tasteService(db, auth) {
           records[2 * i + 1].get('enabled') !== false,
       );
       if (!eligible.length) return empty;
-      const ids = [
-        ...new Set(
-          rows.filter((r) => r.uid === uid || eligible.includes(r.uid)).map((r) => r.restaurantId),
-        ),
-      ];
+      for (const row of await history(eligible)) rows.push(row);
+      const ids = [...new Set(rows.map(row => row.restaurantId))];
       const listings = new Map();
-      if (ids.length) {
-        const docs = await db.getAll(...ids.map((r) => db.doc(`restaurants/${r}`)), {
+      for (let i = 0; i < ids.length; i += 100) {
+        const docs = await db.getAll(...ids.slice(i, i + 100).map((r) => db.doc(`restaurants/${r}`)), {
           fieldMask: [
             'name',
             'category',
