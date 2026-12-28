@@ -46,6 +46,9 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: npm install --global firebase-tools@15.35.0
       - run: npm --prefix backend ci
+      - name: Generate Prisma Client for API tests
+        working-directory: backend
+        run: ./node_modules/.bin/prisma generate
       - run: npm --prefix backend/waitlist-worker ci
       - name: Test API, media, social services and rules
         working-directory: backend

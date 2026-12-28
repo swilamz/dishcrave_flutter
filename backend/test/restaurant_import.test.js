@@ -137,10 +137,15 @@ test('CLI refuses emulator settings, credentials-free fixture writes and unknown
   for(const key of ['FIRESTORE_EMULATOR_HOST','FIREBASE_AUTH_EMULATOR_HOST']) {
     assert.throws(()=>run([],{[key]:'127.0.0.1:9999'}),/emulator/i);
   }
-  // Isolate the offline success case from the parent emulator test runner.
-  const result=JSON.parse(run(['--offline'],{
-    FIRESTORE_EMULATOR_HOST:'', FIREBASE_AUTH_EMULATOR_HOST:'',
-  }));
+  // Exercise the project guard independently of the parent emulator settings.
+  const offlineEnv = {
+    FIRESTORE_EMULATOR_HOST: '', FIREBASE_AUTH_EMULATOR_HOST: '',
+    FIREBASE_PROJECT_ID: '',
+  };
+  assert.throws(() => run(['--offline'], {
+    ...offlineEnv, FIREBASE_PROJECT_ID: 'demo-dishcrave',
+  }), /Project mismatch/);
+  const result=JSON.parse(run(['--offline'],offlineEnv));
   assert.equal(result.mode,'offline-dry-run');
   assert.ok(result.plan.every(p=>p.action==='preserve'));
 });
