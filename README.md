@@ -60,6 +60,24 @@ Once enforcement is enabled those queries are denied. Do not restore broad reads
 fallback. Follow the separate username cutover checklist before enabling claims.
 No hosted rollout is part of these local changes.
 
+## Android device testing
+
+Use the Android SDK with platform 36, build tools 36.0.0, NDK 28.2.13676358,
+and JDK 21. Connect the phone to the [private media server](docs/TEAM_REMOTE_ACCESS.md)
+through Tailscale. Check that its HTTPS `/health` endpoint responds on the phone.
+
+Run `scripts/build-android-test.sh` from the repository root. It uses the local
+`.team/media-url.json` or an explicit `MEDIA_SERVER_BASE_URL` HTTPS override.
+Install the resulting APK on a connected test device with
+`adb install -r build/app/outputs/flutter-apk/app-profile.apk`.
+
+This profile APK uses the local debug certificate and the real Dishcrave Firebase
+project. Use a test account. For Google sign-in, register the certificate's SHA-1
+and SHA-256 against `com.dishcrave.dishcrave_flutter` in Firebase project settings.
+Check the certificate with `apksigner verify --print-certs <apk>`. Refresh
+`android/app/google-services.json` after OAuth changes and rebuild. Use the same
+signing key for updates. Keep test APKs private.
+
 ## Android release signing
 
 Debug runs need no upload credentials. Release tasks require an upload keystore and

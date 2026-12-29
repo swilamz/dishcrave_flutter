@@ -12,7 +12,20 @@
           "package_name": "com.dishcrave.dishcrave_flutter"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1056700698090-psa669sqei8eb6e9tmn3seabf2ti3dfa.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.dishcrave.dishcrave_flutter",
+            "certificate_hash": "23023651f2ebd7ad869c391f60ee8c9085919761"
+          }
+        },
+        {
+          "client_id": "1056700698090-207frvt0siro2klt3fnu9chh66b9ank6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBAWugJiS_qR8_jBT85CRzTqpspK7faYIg"
