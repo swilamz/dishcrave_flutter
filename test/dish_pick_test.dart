@@ -121,6 +121,7 @@ void main() {
           addTearDown(t.view.resetDevicePixelRatio);
           final simulateOffline =
               lang == 'ar' && brightness == Brightness.light;
+          final failSecondPage = lang == 'en' && brightness == Brightness.dark;
           int loads = 0;
           final client = LocalMediaClient(
             baseUrl: 'https://media.example.test',
@@ -136,7 +137,8 @@ void main() {
                 );
               }
               loads++;
-              if (simulateOffline && loads == 1) {
+              if ((simulateOffline && loads == 1) ||
+                  (failSecondPage && loads == 2)) {
                 return http.Response('{}', 503);
               }
               final page = menu();
@@ -195,7 +197,7 @@ void main() {
 
           await tap(find.text(l.pickTitle));
           await tap(find.text(l.pickQuick));
-          if (simulateOffline) {
+          if (simulateOffline || failSecondPage) {
             expect(find.text(l.pickError), findsOneWidget);
             await tap(find.text(l.retry));
           }
@@ -214,7 +216,7 @@ void main() {
           await tap(find.text(l.pickFilters));
           await tap(find.text(l.pickFind));
           expect(find.text('Latte 1'), findsOneWidget);
-          expect(loads, simulateOffline ? 3 : 2);
+          expect(loads, simulateOffline || failSecondPage ? 3 : 2);
         },
       );
     }

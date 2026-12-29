@@ -144,6 +144,10 @@ class _DishPickScreenState extends State<DishPickScreen> {
   _Step step = _Step.craving, prior = _Step.craving;
   PickFilters filters = PickFilters();
   List<PickDish>? dishes;
+  final _loaded = <String, PickDish>{};
+  final _cursors = <String>{};
+  String? _nextPage;
+  bool _loading = false;
   List<PickDish> results = [];
   final busy = <String>{}, seen = <String>{};
   bool failed = false, locating = false;
@@ -161,14 +165,13 @@ class _DishPickScreenState extends State<DishPickScreen> {
   }
 
   Future<void> load() async {
+    if (_loading) return;
+    _loading = true;
     try {
-      final loaded = <String, PickDish>{};
-      final cursors = <String>{};
-      String? cursor;
       do {
         final path = Uri(
           path: '/v1/dish-pick',
-          queryParameters: cursor == null ? null : {'after': cursor},
+          queryParameters: _nextPage == null ? null : {'after': _nextPage},
         );
         final data = await media.socialRequest(
           path.toString(),
@@ -178,15 +181,19 @@ class _DishPickScreenState extends State<DishPickScreen> {
           timeout: const Duration(seconds: 12),
         );
         if (!current) return;
-        for (final dish in PickDish.decode(data)) {
-          loaded[dish.key] = dish;
-        }
-        cursor = data['next'] as String?;
-        if (cursor != null && !cursors.add(cursor)) {
+        final page = PickDish.decode(data);
+        final next = data['next'] as String?;
+        if (next != null && !_cursors.add(next)) {
           throw const FormatException('Repeated DishPick cursor');
         }
-      } while (cursor != null);
-      dishes = loaded.values.toList();
+        for (final dish in page) {
+          _loaded[dish.key] = dish;
+        }
+        _nextPage = next;
+      } while (_nextPage != null);
+      dishes = _loaded.values.toList();
+      _loaded.clear();
+      _cursors.clear();
       if (step == _Step.results ||
           prior == _Step.results && step == _Step.saved) {
         select();
@@ -194,6 +201,8 @@ class _DishPickScreenState extends State<DishPickScreen> {
       setState(() {});
     } catch (_) {
       if (current) setState(() => failed = true);
+    } finally {
+      _loading = false;
     }
   }
 

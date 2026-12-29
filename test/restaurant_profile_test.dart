@@ -247,6 +247,29 @@ Future<void> _reach(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  testWidgets(
+    'Community feedback survives two round trips through Menu',
+    (tester) async {
+      final repo = _Repository();
+      await _mount(tester, repo, _Store());
+      final l = AppLocalizations.of(
+        tester.element(find.byType(RestaurantProfileScreen)),
+      );
+      await _reach(tester, find.text(l.rpNoFeedbackBody));
+      for (var visit = 0; visit < 2; visit++) {
+        await tester.ensureVisible(find.text(l.bizMenu));
+        await tester.tap(find.text(l.bizMenu));
+        await tester.pumpAndSettle();
+        expect(find.text(l.rpNoFeedbackBody), findsNothing);
+        await tester.ensureVisible(find.text(l.rpCommunity));
+        await tester.tap(find.text(l.rpCommunity));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text(l.rpNoFeedbackBody), findsOneWidget);
+      }
+    },
+  );
+
   for (final locale in ['en', 'ar']) {
     for (final width in [320.0, 820.0]) {
       testWidgets('Empty community spacing $locale $width', (tester) async {

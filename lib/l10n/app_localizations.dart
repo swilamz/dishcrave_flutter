@@ -7403,7 +7403,7 @@ abstract class AppLocalizations {
   /// No description provided for @pickError.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t load the menus. Check your connection and retry.'**
+  /// **'Couldn’t load the menus. Please try again.'**
   String get pickError;
 
   /// No description provided for @pickSaveError.

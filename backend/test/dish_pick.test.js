@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dishPickService } from '../src/media/dish_pick.js';
 
-function fixture() {
+function fixture(taste) {
   const records = new Map([
     [
       'publicRestaurants/cafe',
@@ -46,7 +46,7 @@ function fixture() {
     runTransaction: (fn) =>
       fn({ get: (ref) => ref.get(), set: (ref, value) => records.set(ref.path, value) }),
   };
-  return dishPickService(db, {
+  return dishPickService(db, taste ?? {
     matches: async (uid, target, emit) => {
       if (uid === 'a') emit('cafe', 'coffee');
     },
@@ -77,4 +77,23 @@ test('bookmarks are idempotent and scoped to the authenticated user', async () =
   await assert.rejects(s.save('a', { ...save, uid: 'b' }));
   await assert.rejects(s.save('a', { ...save, itemId: 'tea' }));
   await assert.rejects(s.save('a', { ...save, restaurantId: '../cafe' }));
+});
+
+test('unindexed optional taste history leaves menus and own dish ratings available', async () => {
+  const service = fixture({ matches: async (_uid, _target, emit) => {
+    emit('cafe', 'coffee');
+    throw Object.assign(new Error('The query requires a COLLECTION_GROUP_ASC index for collection reviews and field uid.'), { code: 9 });
+  } });
+  const [dish] = (await service.load('a')).restaurants[0].menuItems;
+  assert.equal(dish.name, 'Latte');
+  assert.equal(dish.peer, false);
+  assert.equal(dish.average, 2);
+  assert.equal(dish.disliked, true);
+  assert.equal(dish.preferred, true);
+});
+
+test('unrelated taste failures still reach the caller', async () => {
+  const error = Object.assign(new Error('Permission denied'), { code: 7 });
+  const service = fixture({ matches: async () => { throw error; } });
+  await assert.rejects(service.load('a'), error);
 });

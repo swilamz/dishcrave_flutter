@@ -16,8 +16,15 @@ export async function customerReviewSummary(db, restaurantId, itemId) {
         (itemId !== undefined && !customerMenuItems(listing).some(item => item.id === itemId))) {
       throw new MediaError(404, 'Reviews are unavailable.', 'review_summary_unavailable');
     }
-    if (itemId === undefined) return readCustomerRating(tx, restaurant);
-    return readCustomerItemRating(tx, restaurant, itemId);
+    if (itemId !== undefined) return readCustomerItemRating(tx, restaurant, itemId);
+    // A small legacy listing can be summarized exactly without composite indexes.
+    // On overflow use the indexed aggregate over the full collection.
+    const limit = 11;
+    const sample = await tx.get(restaurant.collection('reviews').select('rating', 'authorRestaurantId').limit(limit));
+    if (sample.size === limit) return readCustomerRating(tx, restaurant);
+    const buckets = [0, 0, 0, 0, 0];
+    for (const row of sample.docs) adjust(buckets, row.data(), 1);
+    return fromDistribution(buckets);
   }, { readOnly: true });
 }
 

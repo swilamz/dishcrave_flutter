@@ -82,12 +82,11 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
   late final repo = widget.repository ?? FirestoreRestaurantProfileRepository();
   late Stream<RestaurantProfileData?> profile;
   Stream<bool>? saved;
-  late Stream<List<RestaurantFeedback>> reviews;
   Future<RestaurantReviewSummary?>? reviewSummary;
   String? uid;
   final viewed = <String>{};
   final tracked = <String>{};
-  int tab = 0, reviewLimit = 5;
+  int tab = 0;
   bool saving = false, following = false, navigating = false;
   bool intentHandled = false;
   @override
@@ -98,7 +97,6 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
 
   void connect() {
     profile = repo.restaurant(widget.id);
-    reviews = repo.feedback(widget.id, reviewLimit);
     reviewSummary = null;
   }
 
@@ -106,7 +104,6 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
   void didUpdateWidget(RestaurantProfileScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
-      reviewLimit = 5;
       tab = 0;
       intentHandled = false;
       viewed.clear();
@@ -778,46 +775,11 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen> {
                 onAction: () => writeReview(r),
               ),
               _rating(r, breakdown: true),
-              StreamBuilder<List<RestaurantFeedback>>(
-                stream: reviews,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return _Status(
-                      icon: Icons.cloud_off_outlined,
-                      title: l.rpFeedbackError,
-                      action: l.retry,
-                      onAction: () => setState(
-                        () => reviews = repo.feedback(r.id, reviewLimit),
-                      ),
-                    );
-                  }
-                  if (!snapshot.hasData) return const _Loading();
-                  if (snapshot.data!.isEmpty) {
-                    return _Status(
-                      icon: Icons.chat_bubble_outline,
-                      title: l.rpNoFeedback,
-                      subtitle: l.rpNoFeedbackBody,
-                    );
-                  }
-                  return Column(
-                    children: [
-                      for (final review in snapshot.data!)
-                        if (SocialScope.of(context)
-                            .showsActor(review.uid, review.authorRestaurantId))
-                          _feedback(review),
-                      if (snapshot.data!.length >= reviewLimit &&
-                          reviewLimit < 100)
-                        TextButton(
-                          style: _textButtonStyle(context),
-                          onPressed: () => setState(() {
-                            reviewLimit = (reviewLimit + 10).clamp(1, 100);
-                            reviews = repo.feedback(r.id, reviewLimit);
-                          }),
-                          child: Text(l.rpMoreReviews),
-                        ),
-                    ],
-                  );
-                },
+              _CommunityFeedback(
+                key: ValueKey((r.id, uid, store.accountSessionVersion)),
+                repository: repo,
+                restaurantId: r.id,
+                reviewBuilder: _feedback,
               ),
             ],
           ),
@@ -1323,6 +1285,81 @@ class _Heading extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _CommunityFeedback extends StatefulWidget {
+  const _CommunityFeedback({
+    super.key,
+    required this.repository,
+    required this.restaurantId,
+    required this.reviewBuilder,
+  });
+
+  final RestaurantProfileRepository repository;
+  final String restaurantId;
+  final Widget Function(RestaurantFeedback) reviewBuilder;
+
+  @override
+  State<_CommunityFeedback> createState() => _CommunityFeedbackState();
+}
+
+class _CommunityFeedbackState extends State<_CommunityFeedback> {
+  int reviewLimit = 5;
+  late Stream<List<RestaurantFeedback>> reviews = widget.repository.feedback(
+    widget.restaurantId,
+    reviewLimit,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return StreamBuilder<List<RestaurantFeedback>>(
+      stream: reviews,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _Status(
+            icon: Icons.cloud_off_outlined,
+            title: l.rpFeedbackError,
+            action: l.retry,
+            onAction: () => setState(
+              () => reviews = widget.repository.feedback(
+                widget.restaurantId,
+                reviewLimit,
+              ),
+            ),
+          );
+        }
+        if (!snapshot.hasData) return const _Loading();
+        if (snapshot.data!.isEmpty) {
+          return _Status(
+            icon: Icons.chat_bubble_outline,
+            title: l.rpNoFeedback,
+            subtitle: l.rpNoFeedbackBody,
+          );
+        }
+        return Column(
+          children: [
+            for (final review in snapshot.data!)
+              if (SocialScope.of(context)
+                  .showsActor(review.uid, review.authorRestaurantId))
+                widget.reviewBuilder(review),
+            if (snapshot.data!.length >= reviewLimit && reviewLimit < 100)
+              TextButton(
+                style: _textButtonStyle(context),
+                onPressed: () => setState(() {
+                  reviewLimit = (reviewLimit + 10).clamp(1, 100);
+                  reviews = widget.repository.feedback(
+                    widget.restaurantId,
+                    reviewLimit,
+                  );
+                }),
+                child: Text(l.rpMoreReviews),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _RestaurantStories extends StatefulWidget {

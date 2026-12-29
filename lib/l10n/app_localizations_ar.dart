@@ -4053,7 +4053,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'يشترط توفر معلومات السعر والمواعيد والنظام الغذائي لتطبيق الفلاتر.';
 
   @override
-  String get pickError => 'تعذر تحميل القوائم. تحقق من الاتصال وحاول مرة أخرى.';
+  String get pickError => 'تعذر تحميل القوائم. حاول مرة أخرى.';
 
   @override
   String get pickSaveError => 'تعذر تحديث الأطباق المحفوظة.';

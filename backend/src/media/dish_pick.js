@@ -103,7 +103,12 @@ export function dishPickService(db, taste) {
         query.limit(pageSize + 1).get(),
         db.doc(`users/${uid}`).get(),
         savedRef(db, uid).get(),
-        taste.matches(uid, undefined, (rid, item) => matches.add(key(rid, item))),
+        taste.matches(uid, undefined, (rid, item) => matches.add(key(rid, item))).catch(error => {
+          const missingIndex = error.code === 9 && /requires (?:an|a COLLECTION_GROUP_\w+) index/i.test(error.message);
+          if (!missingIndex) throw error;
+          // Peer hints are optional. Drop any emitted before the failed lookup.
+          matches.clear();
+        }),
       ]);
       const page = catalog.docs.slice(0, pageSize);
       const places = page.length ? await db.collection(`users/${uid}/savedRestaurants`)

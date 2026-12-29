@@ -76,6 +76,30 @@ test('customer summaries include old and new personal reviews beyond 100 and exc
   }
 });
 
+test('small legacy restaurant returns exact buckets without composite indexes', async () => {
+  const cafe = db.collection('restaurants').doc();
+  await cafe.set({ name: 'Legacy', verificationStatus: 'unclaimed' });
+  // Simulate the production index gap that the emulator does not enforce.
+  const aggregateType = cafe.collection('reviews').count().constructor;
+  const withoutAggregates = {
+    doc: path => db.doc(path),
+    runTransaction: (read, options) => db.runTransaction(tx => read({
+      get: query => {
+        if (query instanceof aggregateType) throw new Error('requires an index');
+        return tx.get(query);
+      },
+    }), options),
+  };
+  const summary = () => customerReviewSummary(withoutAggregates, cafe.id);
+  assert.deepEqual(await summary(), { count: 0, average: null, distribution: [0, 0, 0, 0, 0] });
+  const reviews = cafe.collection('reviews');
+  for (const [id, row] of Object.entries({
+    old: { rating: 3 }, personal: { rating: 5, authorRestaurantId: null },
+    business: { rating: 1, authorRestaurantId: 'brand' }, invalid: { rating: 2.5 },
+  })) await reviews.doc(id).set(row);
+  assert.deepEqual(await summary(), { count: 2, average: 4, distribution: [0, 0, 1, 0, 1] });
+});
+
 test('item summaries follow visible review records after moderation', async () => {
   const review = db.doc('restaurants/fixture-cafe/menuItemReviews/item-0');
   const before = (await review.get()).data();

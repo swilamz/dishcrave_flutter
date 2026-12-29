@@ -1426,7 +1426,7 @@
   "pickEmptySaved": "Tap the bookmark on a dish to keep it here.",
   "pickEmpty": "No dishes match those filters yet.",
   "pickStrict": "Prices, hours and dietary details must be listed to match a filter.",
-  "pickError": "Couldn’t load the menus. Check your connection and retry.",
+  "pickError": "Couldn’t load the menus. Please try again.",
   "pickSaveError": "Couldn’t update your saved dishes.",
   "pickDistance": "{km} km away",
   "@pickDistance": {

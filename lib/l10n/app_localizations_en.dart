@@ -4057,8 +4057,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Prices, hours and dietary details must be listed to match a filter.';
 
   @override
-  String get pickError =>
-      'Couldn’t load the menus. Check your connection and retry.';
+  String get pickError => 'Couldn’t load the menus. Please try again.';
 
   @override
   String get pickSaveError => 'Couldn’t update your saved dishes.';
