@@ -297,6 +297,12 @@ class RestaurantProfileData {
 
   static DateTime? _checkedDate(Object? value) {
     final date = _dateValue(value);
+    // A date-only label has no time zone. Converting local midnight to UTC
+    // can move tomorrow's label back to today in Alexandria.
+    if (value is String && date != null) {
+      final today = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+      return value.compareTo(today) > 0 ? null : date;
+    }
     return date == null || _isFutureDay(date) ? null : date;
   }
 

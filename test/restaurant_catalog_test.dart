@@ -509,11 +509,16 @@ void main() {
       expect(confirmed.locationConfirmed, isTrue);
       expect(confirmed.hoursConfirmed, isTrue);
 
+      final tomorrow = DateTime.now()
+          .toUtc()
+          .add(const Duration(days: 1))
+          .toIso8601String()
+          .substring(0, 10);
       final futureEvidence = RestaurantProfileData('cafe', {
         ...reviewed,
-        'menuVerifiedAt': '2026-12-30',
+        'menuVerifiedAt': tomorrow,
         'research': {
-          'researchedAt': '2026-12-30',
+          'researchedAt': tomorrow,
           'sources': [
             {'url': 'https://example.test/branch'},
           ],
@@ -521,7 +526,7 @@ void main() {
         'hoursEvidence': {
           'hours': '10:00–20:00',
           'sourceUrl': 'https://example.test/hours',
-          'checkedAt': '2026-12-30',
+          'checkedAt': tomorrow,
         },
         'openingSchedule': {
           'timezone': 'Africa/Cairo',
@@ -531,13 +536,13 @@ void main() {
           },
           'address': 'Branch address',
           'sourceUrl': 'https://example.test/hours',
-          'checkedAt': '2026-12-30',
+          'checkedAt': tomorrow,
         },
         'diningEvidence': {
           'address': 'Branch address',
           'options': ['dine_in'],
           'sourceUrl': 'https://example.test/dining',
-          'checkedAt': '2026-12-30',
+          'checkedAt': tomorrow,
         },
       });
       expect(futureEvidence.menuCheckedAt, isNull);
