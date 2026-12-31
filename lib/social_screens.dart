@@ -1174,7 +1174,6 @@ class _FeedViewport {
         ? _anchor
         : visibleRows().where((row) => retained.contains(row.id)).firstOrNull;
     if (anchor == null) return;
-    _anchor = anchor;
     final before = posts
         .takeWhile((post) => post.id != anchor.id)
         .map((post) => post.id)
@@ -1185,13 +1184,17 @@ class _FeedViewport {
         .toSet();
     final inserted = after.difference(before),
         removed = before.difference(after);
-    if (inserted.isEmpty && removed.isEmpty) return;
+    if (inserted.isEmpty && removed.isEmpty) {
+      clearAnchor();
+      return;
+    }
+    _anchor = anchor;
     final estimate = _heights.isEmpty
         ? anchor.height
         : _heights.values.reduce((a, b) => a + b) / _heights.length;
     double extent(Iterable<String> ids) =>
         ids.fold(0.0, (height, id) => height + (_heights[id] ?? estimate));
-    scroll.correctOnLayout(scroll.offset + extent(inserted) - extent(removed));
+    scroll.correctOnLayout(extent(inserted) - extent(removed));
   }
 
   void clearAnchor() {
@@ -1208,6 +1211,9 @@ class _FeedViewport {
     final row = _measure(key);
     if (row == null) return;
     final position = scroll.position;
+    // A post-frame jump cancels a drag or fling and undoes movement since
+    // prepareAnchor. While moving, use only the relative layout correction.
+    if (position.isScrollingNotifier.value) return;
     final corrected = (position.pixels + row.offset - anchor.offset).clamp(
       position.minScrollExtent,
       position.maxScrollExtent,
@@ -1243,8 +1249,8 @@ class _RememberingFeedScroll extends ScrollController {
     super.detach(position);
   }
 
-  void correctOnLayout(double? offset) {
-    if (hasClients) (position as _FeedScrollPosition).correction = offset;
+  void correctOnLayout(double? delta) {
+    if (hasClients) (position as _FeedScrollPosition).correction = delta;
   }
 
   void resetOffset() {
@@ -1265,10 +1271,13 @@ class _FeedScrollPosition extends ScrollPositionWithSingleContext {
 
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    final target = correction;
+    final delta = correction;
     correction = null;
-    if (target != null) {
-      final constrained = target.clamp(minScrollExtent, maxScrollExtent);
+    if (delta != null) {
+      final constrained = (pixels + delta).clamp(
+        minScrollExtent,
+        maxScrollExtent,
+      );
       if ((constrained - pixels).abs() > .5) {
         correctPixels(constrained);
         return false; // Re-layout in the same frame with the preserved anchor.

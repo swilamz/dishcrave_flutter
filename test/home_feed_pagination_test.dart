@@ -173,6 +173,27 @@ HomeFeedState _feed(WidgetTester tester) =>
 Finder _tapKey(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  testWidgets('a timeline update cannot cancel a reverse drag between frames', (
+    tester,
+  ) async {
+    final store = await _mount(tester, home: _posts('home', 20));
+    final feed = _feed(tester);
+    feed.scroll.jumpTo(1600);
+    await tester.pumpAndSettle();
+    final drag = await tester.startGesture(const Offset(190, 220));
+    await drag.moveBy(const Offset(0, 55));
+    await tester.pump();
+    final before = feed.scroll.offset;
+    store.home.update([...store.home.rows, _post('older')]);
+    await drag.moveBy(const Offset(0, 65));
+    await tester.pump();
+    expect(feed.scroll.offset, closeTo(before - 65, 1));
+    await drag.moveBy(const Offset(0, 60));
+    await tester.pump();
+    expect(feed.scroll.offset, closeTo(before - 125, 1));
+    await drag.up();
+    await tester.pumpAndSettle();
+  });
   testWidgets('refresh and newer loads leave the search area clear', (
     tester,
   ) async {
