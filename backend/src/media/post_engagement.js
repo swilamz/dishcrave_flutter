@@ -67,6 +67,10 @@ export function postEngagementServices(db) {
       const recipientUid = recipients[i];
       tx.create(notice.ref, {
         type, actorUid:uid, recipientUid, targetType:'post', targetId:post.id, post:post.id,
+        // Legacy Activity rows read text directly. New clients format the actor locally.
+        text: !commentId ? 'New like on your post / إعجاب جديد بمنشورك'
+          : reply ? 'New reply to your comment / رد جديد على تعليقك'
+          : 'New comment on your post / تعليق جديد على منشورك',
         ...(commentId ? {commentId, reply:!!reply} : {}),
         ...(actor ? {actorRestaurantId:actor} : {
           actorName:String(profile?.displayName || profile?.handle || '').slice(0,120),

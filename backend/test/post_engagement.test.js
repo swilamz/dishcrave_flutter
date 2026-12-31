@@ -193,6 +193,9 @@ test('activity is atomic, idempotent, private and addresses the immediate reply 
   await engagement.like(owner,id,{selected:true});
   await engagement.like(visitor,id,{selected:false});
   await engagement.like(visitor,id,{selected:true});
+  for(const uid of [owner,visitor,third]){
+    for(const notice of await inbox(uid))assert.match(notice.text,/^New .+ \/ [\p{Script=Arabic} ]+$/u);
+  }
   assert.deepEqual((await inbox(owner)).map(n=>n.type).sort(),['comments','likes']);
   assert.equal((await db.doc(`users/${owner}/socialCounters/notifications`).get()).get('unread'),2);
   for(const uid of [visitor,third]){
