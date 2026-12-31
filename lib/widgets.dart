@@ -413,9 +413,11 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     };
     for (final position in _positions.difference(positions)) {
       position.removeListener(_scheduleVisibilityCheck);
+      position.isScrollingNotifier.removeListener(_scheduleVisibilityCheck);
     }
     for (final position in positions.difference(_positions)) {
       position.addListener(_scheduleVisibilityCheck);
+      position.isScrollingNotifier.addListener(_scheduleVisibilityCheck);
     }
     _positions = positions;
     _scheduleVisibilityCheck();
@@ -465,10 +467,20 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
         _pauseWhenHidden();
       } else if (player == null && !_loading && !failed) {
         if (widget.inline) {
-          // Skip videos that pass through the viewport during a fling.
+          // Starting a native decoder while reversing through the feed can
+          // stall scrolling. Explicit play taps still start immediately.
+          if (_positions.any((p) => p.isScrollingNotifier.value)) {
+            _warmup?.cancel();
+            _warmup = null;
+            return;
+          }
           _warmup ??= Timer(const Duration(milliseconds: 280), () {
             _warmup = null;
-            if (mounted && _visible) unawaited(load());
+            if (mounted &&
+                _visible &&
+                !_positions.any((p) => p.isScrollingNotifier.value)) {
+              unawaited(load());
+            }
           });
         } else {
           unawaited(load());
@@ -671,6 +683,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     for (final position in _positions) {
       position.removeListener(_scheduleVisibilityCheck);
+      position.isScrollingNotifier.removeListener(_scheduleVisibilityCheck);
     }
     _releasePlayer();
     super.dispose();

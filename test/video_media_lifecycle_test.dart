@@ -145,6 +145,42 @@ void main() {
   );
 
   testWidgets(
+    'reverse scrolling defers native video startup until the feed settles',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final scroll = ScrollController(initialScrollOffset: 240);
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        _app(
+          ListView(
+            controller: scroll,
+            children: const [
+              SizedBox(height: 300),
+              SizedBox(
+                height: 350,
+                child: VideoMedia('return.mp4', inline: true),
+              ),
+              SizedBox(height: 900),
+            ],
+          ),
+        ),
+      );
+      final drag = await tester.startGesture(const Offset(150, 200));
+      await drag.moveBy(const Offset(0, 65));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(platform.created, 0);
+      await drag.up();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(platform.created, 1);
+      expect(platform.played, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
     'switching feed tabs releases inline video and prevents automatic resume',
     (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
