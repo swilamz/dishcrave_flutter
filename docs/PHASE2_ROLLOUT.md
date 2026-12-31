@@ -9,9 +9,9 @@ Use Bash in the checkout. The default base is the recorded pre-Phase 1 server. I
 ```bash
 set -euo pipefail
 base=d4c27f6
-release=0b4c86b
+release=21f8e83
 stage=$(mktemp -d)
-files=(src/media/{app,community_reads,community_search,firebase,post_engagement,processing,server,storage,verification_emails,verification_templates}.js scripts/{backfill-media-dimensions.mjs,migrate-handles.mjs,report-handles.js})
+files=(package.json package-lock.json src/media/{app,community_reads,community_search,firebase,post_engagement,processing,server,storage,verification_emails,verification_templates}.js scripts/{backfill-media-dimensions.mjs,migrate-handles.mjs,report-handles.js})
 git archive "$release:backend" "${files[@]}" > "$stage/phase2.tar"
 touch "$stage/phase2.new"
 for f in "${files[@]}"; do
@@ -57,7 +57,16 @@ du -sh "$root"
 backup=/var/lib/dishcrave/phase2-$(date -u +%Y%m%dT%H%M%SZ)
 install -d -m 0700 -o dishcrave -g dishcrave "$backup"
 previous=/root/phase2-previous-$(date -u +%Y%m%dT%H%M%SZ).tar
-tar -cf "$previous" src/media scripts
+tar -cf "$previous" src/media scripts package.json package-lock.json
+# Stage the locked dependencies without changing the running process.
+deps=$(mktemp -d /opt/dishcrave/phase2-deps.XXXXXX)
+tar --no-same-owner -xpf /root/phase2.tar -C "$deps" package.json package-lock.json
+chown dishcrave:dishcrave "$deps"
+npm=$(command -v npm)
+runuser -u dishcrave -- env PATH="$(dirname "$node"):$PATH" "$npm" --prefix "$deps" ci --omit=dev --no-fund
+runuser -u dishcrave -- "$node" -e 'require(process.argv[1]+"/node_modules/sharp")' "$deps"
+chown -R root:root "$deps"
+echo "$deps"
 echo "$previous"
 systemctl stop dishcrave-media
 test ! -e "$root/.server.lock"
@@ -71,7 +80,9 @@ If backup fails, restart the unchanged service and investigate. Never remove a l
 
 ```bash
 tar --no-same-owner -xpf /root/phase2.tar
-tar -tf /root/phase2.tar | while read -r f; do runuser -u dishcrave -- "$node" --check "$f"; done
+tar -tf /root/phase2.tar | grep -E '\.(mjs|js)$' | while read -r f; do runuser -u dishcrave -- "$node" --check "$f"; done
+mv node_modules "$deps/previous-node-modules"
+mv "$deps/node_modules" node_modules
 systemctl start dishcrave-media
 systemctl is-active dishcrave-media dishcrave-cf-origin dishcrave-tunnel
 journalctl -u dishcrave-media -n 20 --no-pager
@@ -79,11 +90,11 @@ curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:8080/health
 curl -fsS --retry 3 https://media.dishcrave.online/health
 ```
 
-Expect both health checks to return `ok: true`. No Firebase rules, Functions, composite indexes, worker, dependency changes or DNS updates are required for this server release. Keep the existing username gate unchanged. Older clients retain their request shapes and a bilingual text fallback in Activity. Test both builds using approved staging accounts, including like retries, reply navigation, blocks, an Arabic search across pages, cache eviction and logout. The new search requires the updated server.
+Expect both health checks to return `ok: true`. The dependency refresh above applies to the VPS only. No Firebase rules, Functions, composite indexes, worker or DNS updates are required for this server release. The separate Functions lockfile takes effect on the next approved Functions build and deployment. Keep the existing username gate unchanged. Older clients retain their request shapes and a bilingual text fallback in Activity. Test both builds using approved staging accounts, including like retries, reply navigation, blocks, an Arabic search across pages, cache eviction and logout. The new search requires the updated server.
 
 Search starts a Firestore listener per requested collection on first use. Budget approximately one read per post and completed profile on a fresh load, plus changes, reconnects, candidate documents, moderation markers, block and closure checks. The server checks Firebase Auth for people. Monitor first-search latency and memory with `systemctl show dishcrave-media -p MemoryCurrent -p NRestarts` and Firestore usage before expanding traffic.
 
-For code rollback, stop the service, restore `tar -xpf "$previous"` in the same directory, restart and repeat both checks. Newly added files are unused by the old entry point. Keep existing data and reservations. Roll back the client if it depends on the search endpoint.
+For code rollback, stop the service, restore `tar -xpf "$previous"` in the same directory. If dependencies were swapped, run `mv node_modules "$deps/failed-node-modules" && mv "$deps/previous-node-modules" node_modules` before restarting and repeating both checks. Newly added files are unused by the old entry point. Keep existing data and reservations. Roll back the client if it depends on the search endpoint.
 
 ## 4. Optional Firebase operations, each separately authorized
 
