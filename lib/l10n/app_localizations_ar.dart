@@ -4140,7 +4140,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passportSaved => 'تم ختم جوازك';
 
   @override
-  String get passportLocal => 'تُحفظ الزيارات اليدوية على هذا الجهاز فقط.';
+  String get passportSync => 'مزامنة هذه الزيارة';
+
+  @override
+  String get passportPrivate =>
+      'احفظ الزيارة في حسابك بشكل خاص، بما في ذلك المبلغ المدفوع.';
+
+  @override
+  String get passportLocal => 'ستبقى هذه الزيارة على هذا الجهاز فقط.';
 
   @override
   String get passportError => 'تعذّر تحديث جوازك. حاول مجددًا.';

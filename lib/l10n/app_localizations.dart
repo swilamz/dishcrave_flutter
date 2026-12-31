@@ -7550,10 +7550,22 @@ abstract class AppLocalizations {
   /// **'Passport stamped'**
   String get passportSaved;
 
+  /// No description provided for @passportSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync this visit'**
+  String get passportSync;
+
+  /// No description provided for @passportPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save privately to your account, including the amount paid.'**
+  String get passportPrivate;
+
   /// No description provided for @passportLocal.
   ///
   /// In en, this message translates to:
-  /// **'Manual visits stay on this device.'**
+  /// **'This visit stays on this device.'**
   String get passportLocal;
 
   /// No description provided for @passportError.

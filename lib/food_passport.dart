@@ -180,12 +180,14 @@ class FoodPassport {
 class PassportHistory {
   PassportHistory({
     this.venues = const {},
+    this.synced = const [],
     this.reviews = const [],
     this.posts = const [],
   });
   final Map<String, Venue> venues;
   final List<Map<String, dynamic>> reviews;
   final List<FoodPost> posts;
+  final List<PassportEntry> synced;
   FoodPassport journal(String uid, List<PassportEntry> manual) {
     final rows = <PassportEntry>[];
     void add(
@@ -240,7 +242,7 @@ class PassportHistory {
             : ((m['paid'] as num) * 100).round()),
       );
     }
-    for (final v in manual) {
+    for (final v in [...manual, ...synced]) {
       rows.add(
         PassportEntry(
           venues[v.venue.id] ?? v.venue,
@@ -266,46 +268,81 @@ abstract interface class PassportSource {
 class CloudPassportSource implements PassportSource {
   CloudPassportSource(this.remote);
   final FirestorePosts remote;
+  Future<void> stamp(String uid, PassportEntry entry) async {
+    final data = entry.toJson()..remove('venue');
+    data['date'] = entry.date!.toIso8601String().split('T').first;
+    await remote.media.socialRequest(
+      '/v1/passport/visits',
+      data,
+      method: 'PUT',
+      expectedUid: uid,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> _history(String uid, String group) async {
+    final rows = <Map<String, dynamic>>[];
+    String? after;
+    do {
+      final page = await remote.media.socialRequest('/v1/passport/history', {
+        'group': group,
+        'after': ?after,
+      }, expectedUid: uid);
+      rows.addAll((page['rows'] as List).cast<Map<String, dynamic>>());
+      final next = page['after'] as String?;
+      if (next != null && next == after) throw StateError('passport cursor');
+      after = next;
+    } while (after != null);
+    return rows;
+  }
+
   @override
   Future<PassportHistory> load(String uid) async {
-    final db = remote.db,
-        venues = <String, Venue>{},
-        reviews = <Map<String, dynamic>>[],
-        posts = <FoodPost>[];
-    final query = db
-        .collection('publicRestaurants')
-        .orderBy(FieldPath.documentId)
-        .limit(12);
-    var page = await query.get();
-    while (page.docs.isNotEmpty) {
-      await Future.wait(
-        page.docs.map((doc) async {
-          final r = Venue.public(doc.id, doc.data());
-          if (!r.discoverable) return;
-          venues[r.id] = r;
-          for (final group in ['reviews', 'menuItemReviews']) {
-            final result = await db
-                .collection('restaurants')
-                .doc(doc.id)
-                .collection(group)
-                .where('uid', isEqualTo: uid)
-                .get();
-            for (final row in result.docs) {
-              reviews.add({...row.data(), 'rid': doc.id});
-            }
-          }
-        }),
-      );
-      if (page.docs.length < 12) break;
-      page = await query.startAfterDocument(page.docs.last).get();
-    }
+    final venues = <String, Venue>{}, posts = <FoodPost>[];
+    final pages = await Future.wait([
+      for (final group in ['reviews', 'menuItemReviews', 'visits'])
+        _history(uid, group),
+    ]);
+    final reviews = [
+      for (final row in pages.take(2).expand((p) => p)) {...row, 'uid': uid},
+    ];
     var batch = await remote.profilePage(uid, saved: false);
     while (true) {
       posts.addAll(batch.posts);
       if (!batch.hasMore || batch.last == null) break;
       batch = await remote.profilePage(uid, saved: false, boundary: batch.last);
     }
-    return PassportHistory(venues: venues, reviews: reviews, posts: posts);
+    final ids = <String>{
+      for (final row in reviews) row['rid'] as String,
+      for (final row in pages.last) row['id'] as String,
+      for (final post in posts) ?post.businessRestaurantId,
+    }.toList();
+    for (var i = 0; i < ids.length; i += 25) {
+      final page = await remote.media.socialRequest('/v1/passport/venues', {
+        'ids': ids.skip(i).take(25).toList(),
+      }, expectedUid: uid);
+      for (final row in (page['venues'] as List).cast<Map<String, dynamic>>()) {
+        final venue = Venue.public(row['id'], row);
+        if (venue.discoverable) venues[venue.id] = venue;
+      }
+    }
+    return PassportHistory(
+      venues: venues,
+      reviews: reviews,
+      posts: posts,
+      synced: [
+        for (final row in pages.last)
+          if (venues[row['id']] case final venue?)
+            PassportEntry(
+              venue,
+              DateTime.parse(row['date']),
+              dish: row['dish'],
+              rating: row['rating'],
+              cents: row['cents'],
+              area: row['area'],
+              cuisine: row['cuisine'],
+            ),
+      ],
+    );
   }
 }
 

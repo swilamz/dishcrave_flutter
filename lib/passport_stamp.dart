@@ -45,11 +45,15 @@ Future<bool> stampVisit(BuildContext context, Venue venue) async {
         colorScheme: ColorScheme.fromSeed(seedColor: teal)
             .copyWith(primary: teal),
       ),
-      child: _StampForm(venue, (entry) async {
+      child: _StampForm(venue, s.remotePosts != null, (entry, sync) async {
         if (s.profileUserId != uid || s.accountSessionVersion != session) {
           throw StateError('session');
         }
-        await s.passportBook.stamp(uid, entry);
+        if (sync) {
+          await CloudPassportSource(s.remotePosts!).stamp(uid, entry);
+        } else {
+          await s.passportBook.stamp(uid, entry);
+        }
       }),
     ),
   );
@@ -63,9 +67,10 @@ Future<bool> stampVisit(BuildContext context, Venue venue) async {
 }
 
 class _StampForm extends StatefulWidget {
-  const _StampForm(this.venue, this.save);
+  const _StampForm(this.venue, this.canSync, this.save);
+  final bool canSync;
   final Venue venue;
-  final Future<void> Function(PassportEntry) save;
+  final Future<void> Function(PassportEntry, bool) save;
   @override
   State<_StampForm> createState() => _StampFormState();
 }
@@ -80,7 +85,7 @@ class _StampFormState extends State<_StampForm> {
       );
   DateTime day = DateUtils.dateOnly(DateTime.now());
   int? rating;
-  bool saving = false, failed = false;
+  bool saving = false, failed = false, sync = false;
   PassportEntry? stamped;
   @override
   void dispose() {
@@ -112,7 +117,7 @@ class _StampFormState extends State<_StampForm> {
         cents: amount.isEmpty ? null : (double.parse(amount) * 100).round(),
       );
       FocusScope.of(context).unfocus();
-      await widget.save(entry);
+      await widget.save(entry, sync);
       if (mounted) setState(() => stamped = entry);
     } catch (_) {
       if (mounted) {
@@ -249,10 +254,21 @@ class _StampFormState extends State<_StampForm> {
                       ),
                   ],
                 ),
-                Text(
-                  l.passportLocal,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                if (widget.canSync)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.passportSync),
+                    subtitle: Text(sync ? l.passportPrivate : l.passportLocal),
+                    value: sync,
+                    onChanged: saving
+                        ? null
+                        : (value) => setState(() => sync = value),
+                  )
+                else
+                  Text(
+                    l.passportLocal,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 if (failed) Text(l.passportError),
                 FilledButton(
                   onPressed: saving ? null : submit,

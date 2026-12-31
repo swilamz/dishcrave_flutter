@@ -4146,7 +4146,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportSaved => 'Passport stamped';
 
   @override
-  String get passportLocal => 'Manual visits stay on this device.';
+  String get passportSync => 'Sync this visit';
+
+  @override
+  String get passportPrivate =>
+      'Save privately to your account, including the amount paid.';
+
+  @override
+  String get passportLocal => 'This visit stays on this device.';
 
   @override
   String get passportError => 'Couldn’t update your passport. Please retry.';
