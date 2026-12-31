@@ -39,12 +39,30 @@ const creators = [
 const maxPostMedia = 6;
 
 class PostMedia {
-  const PostMedia(this.path, {this.video = false});
+  const PostMedia(this.path, {this.video = false, this.width, this.height});
   final String path;
   final bool video;
-  Map<String, dynamic> toJson() => {'path': path, 'video': video};
-  factory PostMedia.fromJson(Map<String, dynamic> json) =>
-      PostMedia(json['path'] as String, video: json['video'] == true);
+  final int? width, height;
+
+  double? get displayRatio {
+    final w = width, h = height;
+    if (w == null || h == null || w <= 0 || h <= 0) return null;
+    return w / h;
+  }
+
+  // Keep the legacy frame for unmeasured posts, even after decoding.
+  double get frameRatio => displayRatio?.clamp(0.8, 1.91) ?? 1.03;
+  Map<String, dynamic> toJson() => {
+    'path': path,
+    'video': video,
+    if (displayRatio != null) ...{'width': width, 'height': height},
+  };
+  factory PostMedia.fromJson(Map<String, dynamic> json) => PostMedia(
+    json['path'] as String,
+    video: json['video'] == true,
+    width: json['width'] is int ? json['width'] : null,
+    height: json['height'] is int ? json['height'] : null,
+  );
 }
 
 class FoodPost {

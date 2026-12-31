@@ -85,6 +85,8 @@ class FirestorePosts {
           (m) => PostMedia(
             'local-media:${m['mediaId']}',
             video: m['mediaType'] == 'video',
+            width: m['width'] is int ? m['width'] : null,
+            height: m['height'] is int ? m['height'] : null,
           ),
         )
         .toList(),
