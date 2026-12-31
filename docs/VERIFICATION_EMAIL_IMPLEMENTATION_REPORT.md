@@ -12,7 +12,7 @@ Firestore rules/indexes and the HTTPS logo/review/status pages were deployed to 
 
 ## Provider and destinations
 
-Resend extends the provider integration already present in the local Node service. Its idempotency support and delivery-status lookup are used through the authenticated server API.
+Resend extends the provider integration already present in the Node service. Its idempotency support and delivery-status lookup are used through the authenticated server API.
 
 - Administrator notification destination: `aboswilam400@gmail.com`, explicitly configured by the operator. This address does not itself grant administrator access.
 - Existing authorized administrator: `abdoswilam79@gmail.com`, verified in Firebase Auth with `customClaims.admin === true`.

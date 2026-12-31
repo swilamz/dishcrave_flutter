@@ -77,13 +77,11 @@ Existing iOS camera/photo usage strings and Android manifest declarations were s
 
 ## Git scope
 
-The current branch is `feature/local-media-server`; origin is the user's existing `swilamz/dishcrave_flutter` repository. The task authorizes a normal commit/push after validation. No pull/fetch/reset/rebase/force push or merge into main is part of this work.
 
 Earlier unstaged auth, icon, feed and comment edits are preserved locally and excluded from this commit. The isolated baseline exposed a pre-existing analyzer lint and a media test fixture that hung under FakeAsync; their two tiny validation repairs are included so the exact published snapshot can pass the required checks. No media runtime behavior is changed by those repairs. Localization is staged from the existing HEAD plus this task's new ARB keys, with fresh generated output, so earlier auth-only translations are also left unstaged. A separate export of the staged snapshot is checked before committing, rather than assuming the current working tree and the published patch are identical.
 
 ## Delivery
 
-Branch: `feature/local-media-server`.
 
 Commit message: `feat(onboarding): restructure signup flow and integrate permission controls`.
 

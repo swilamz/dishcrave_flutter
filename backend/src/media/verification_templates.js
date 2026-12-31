@@ -1,5 +1,5 @@
 // Email content is intentionally built from a small, immutable event snapshot.
-// Ownership evidence, internal notes, tokens and local media URLs never enter it.
+// Ownership evidence, internal notes, tokens and private media URLs never enter it.
 export const emailTypes = {
   pending: ['business_verification_admin_pending', 'business_verification_owner_pending'],
   approved: ['business_verification_approved'],

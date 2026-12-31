@@ -41,7 +41,7 @@ The website never claims signup success unless the API returns its expected ackn
 
 ## Local review (no production requests)
 
-The static preview already serves the website on the user's Mac at:
+Use these static preview URLs after starting the review server.
 
 - English: http://127.0.0.1:8766/?lang=en&preview=4-release
 - Arabic: http://127.0.0.1:8766/ar/?lang=ar&preview=4-release
