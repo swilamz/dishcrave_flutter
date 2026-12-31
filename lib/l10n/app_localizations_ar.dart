@@ -10,6 +10,21 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String activityPostLike(String name) {
+    return 'أعجب $name بمنشورك';
+  }
+
+  @override
+  String activityPostComment(String name) {
+    return 'علّق $name على منشورك';
+  }
+
+  @override
+  String activityPostReply(String name) {
+    return 'ردّ $name على تعليقك';
+  }
+
+  @override
   String postPhotoPosition(int index, int count) {
     return 'صورة $index من $count';
   }

@@ -1,5 +1,8 @@
 {
   "@@locale": "ar",
+  "activityPostLike": "أعجب {name} بمنشورك",
+  "activityPostComment": "علّق {name} على منشورك",
+  "activityPostReply": "ردّ {name} على تعليقك",
   "postPhotoPosition": "صورة {index} من {count}",
   "postVideoPosition": "فيديو {index} من {count}",
   "loadingContent": "جارٍ التحميل",

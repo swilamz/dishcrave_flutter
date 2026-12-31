@@ -1876,6 +1876,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 leading: actor.uid.isNotEmpty || actor.isBusiness
                     ? actor.avatar(
                         context,
+                        local: s.cloudSocial == null,
                         onTap: () async {
                           await s.readNotification(a);
                           if (context.mounted) {
@@ -1885,7 +1886,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       )
                     : const BrandIcon(Icons.check),
                 title: Text(
-                  a['type'] == 'followers'
+                  a['type'] == 'likes' && a['targetType'] == 'post'
+                      ? l.activityPostLike(actor.name)
+                      : a['type'] == 'comments' && a['targetType'] == 'post'
+                      ? a['reply'] == true
+                            ? l.activityPostReply(actor.name)
+                            : l.activityPostComment(actor.name)
+                      : a['type'] == 'followers'
                       ? '${actor.name} ${a['targetType'] == 'restaurant' ? AppLocalizations.of(context).bizRestaurantFollower : AppLocalizations.of(context).bizNewFollower}${a['targetType'] == 'restaurant' ? ' ${target.name}' : ''}'
                       : a['type'] == 'verification'
                       ? verificationActivityLabel(
@@ -1941,21 +1948,29 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     );
                     return;
                   }
-                  if (actor.uid.isNotEmpty || actor.isBusiness) {
+                  final engagement =
+                      a['targetType'] == 'post' &&
+                      (a['type'] == 'likes' || a['type'] == 'comments');
+                  if (!engagement &&
+                      (actor.uid.isNotEmpty || actor.isBusiness)) {
                     s.readNotification(a);
                     actor.open(context);
                     return;
                   }
-                  s.markRead();
-                  final id = a['post'];
+                  if (engagement) {
+                    unawaited(s.readNotification(a));
+                  } else {
+                    s.markRead();
+                  }
+                  final id = a['post'] ?? a['targetId'];
                   if (id is! String || id.isEmpty || !_openingPosts.add(id)) {
                     return;
                   }
                   final viewer = s.profileUserId;
                   try {
-                    final post =
-                        s.posts.where((p) => p.id == id).firstOrNull ??
-                        await s.remotePosts?.loadPost(id);
+                    final post = s.remotePosts == null
+                        ? s.posts.where((p) => p.id == id).firstOrNull
+                        : await s.remotePosts!.loadPost(id);
                     if (!context.mounted ||
                         !identical(s, SocialScope.read(context)) ||
                         s.profileUserId != viewer) {

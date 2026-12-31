@@ -2,7 +2,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { canManageRestaurant, optionalBusinessActor, resolveBusinessActor } from './business_identity.js';
 import { MediaError, validId } from './config.js';
-import { assertPersonalInteraction } from './blocks.js';
+import { createHash } from 'node:crypto';
+import { assertPersonalInteraction, eligibleNotificationRecipients } from './blocks.js';
 import { assertContentWritable, deletedContentMarker } from './moderation_state.js';
 
 const commentIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
@@ -46,6 +47,38 @@ export function updateEngagement(tx, summary, state, key, delta) {
  * a truncated feed window or miss a concurrent mutation.
  */
 export function postEngagementServices(db) {
+  // Finish every authorization and deduplication read before queuing writes.
+  async function notify(tx, uid, post, target, {commentId, reply, actor, account} = {}) {
+    const type = commentId ? 'comments' : 'likes';
+    const restaurant = target.authorRestaurantId;
+    let candidates = [target.authorUid ?? target.uid];
+    if (restaurant) {
+      if (restaurant === actor) return;
+      const business = (await tx.get(db.doc(`restaurants/${restaurant}`))).data();
+      candidates = (business?.managerUids ?? []).filter(id => canManageRestaurant(business,id));
+    }
+    const recipients = await eligibleNotificationRecipients(db,tx,uid,candidates,type);
+    if (!recipients.length) return;
+    const key = createHash('sha256').update(JSON.stringify([type,post.id,commentId ?? uid])).digest('hex');
+    const notices = await tx.getAll(...recipients.map(id => db.doc(`users/${id}/notifications/${key}`)));
+    const profile = account ?? (await tx.get(db.doc(`users/${uid}`))).data();
+    for (const [i, notice] of notices.entries()) {
+      if (notice.exists) continue;
+      const recipientUid = recipients[i];
+      tx.create(notice.ref, {
+        type, actorUid:uid, recipientUid, targetType:'post', targetId:post.id, post:post.id,
+        ...(commentId ? {commentId, reply:!!reply} : {}),
+        ...(actor ? {actorRestaurantId:actor} : {
+          actorName:String(profile?.displayName || profile?.handle || '').slice(0,120),
+          actorHandle:String(profile?.handle || '').slice(0,64),
+        }),
+        read:false, createdAt:FieldValue.serverTimestamp(),
+      });
+      tx.set(db.doc(`users/${recipientUid}/socialCounters/notifications`),
+        {unread:FieldValue.increment(1)}, {merge:true});
+    }
+  }
+
   async function authorizeChange(tx, snapshot, uid, editing) {
     const comment = snapshot.data();
     if (comment.authorRestaurantId) {
@@ -87,6 +120,7 @@ export function postEngagementServices(db) {
         }
         const state=await readEngagement(db,tx,post,current);
         if(existing.exists===selected) return {...state,selected};
+        if (selected) await notify(tx,uid,post,author);
         selected
           ? tx.create(interaction,{uid,postId:id,kind:'like',text:'',createdAt:FieldValue.serverTimestamp()})
           : tx.delete(interaction);
@@ -117,10 +151,12 @@ export function postEngagementServices(db) {
         if (!author.authorRestaurantId) {
           await assertPersonalInteraction(db, tx, uid, author.authorUid);
         }
+        let target = author;
         if(payload.parentId!=null){
           const parent=await tx.get(comments.doc(payload.parentId));
           if(!parent.exists || parent.data().parentId!=null)throw new MediaError(400,'Reply to an existing top-level comment.');
           const rootComment = parent.data();
+          target = rootComment;
           if (!rootComment.authorRestaurantId) {
             await assertPersonalInteraction(db, tx, uid, rootComment.uid);
           }
@@ -130,9 +166,11 @@ export function postEngagementServices(db) {
           if (payload.parentId == null || !reply || reply.parentId !== payload.parentId) {
             throw new MediaError(400, 'Reply to an existing comment in this thread.');
           }
+          target = reply;
           if (!reply.authorRestaurantId) await assertPersonalInteraction(db, tx, uid, reply.uid);
         }
         const account=user.data();
+        await notify(tx,uid,post,target,{commentId,reply:payload.parentId,actor,account});
         tx.create(ref,{
           uid,text:payload.text,parentId:payload.parentId,
           ...(payload.replyToId ? {replyToId:payload.replyToId} : {}),

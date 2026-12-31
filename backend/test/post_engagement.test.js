@@ -178,3 +178,34 @@ test('a new comment can be deleted immediately',async()=>{
   await engagement.deleteComment('writer',id,'fresh');
   assert.equal((await post(id).collection('comments').doc('fresh').get()).exists,false);
 });
+
+test('activity is atomic, idempotent, private and addresses the immediate reply target',async()=>{
+  const id='activity-post', owner='noticeOwner', visitor='noticeVisitor', third='noticeThird';
+  await post(id).set({authorUid:owner});
+  await summary(id).set({likes:0,comments:0,revision:0});
+  const inbox=async uid=>(await db.collection(`users/${uid}/notifications`).get()).docs.map(d=>d.data());
+  for(let i=0;i<2;i++){
+    await engagement.like(visitor,id,{selected:true});
+    await engagement.comment(visitor,id,'comment',{text:'hello'});
+    await engagement.comment(third,id,'reply',{text:'hi',parentId:'comment'});
+    await engagement.comment(owner,id,'nested',{text:'thanks',parentId:'comment',replyToId:'reply'});
+  }
+  await engagement.like(owner,id,{selected:true});
+  await engagement.like(visitor,id,{selected:false});
+  await engagement.like(visitor,id,{selected:true});
+  assert.deepEqual((await inbox(owner)).map(n=>n.type).sort(),['comments','likes']);
+  assert.equal((await db.doc(`users/${owner}/socialCounters/notifications`).get()).get('unread'),2);
+  for(const uid of [visitor,third]){
+    const rows=await inbox(uid);
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].reply,true);
+    assert.equal(rows[0].post,id);
+  }
+  await db.doc(`users/${owner}/preferences/notifications`).set({likes:false,comments:false});
+  await engagement.like(third,id,{selected:true});
+  await engagement.comment(third,id,'silent',{text:'silent'});
+  assert.equal((await inbox(owner)).length,2);
+  await db.doc(`users/${owner}/blockedUsers/blocked`).set({});
+  await assert.rejects(engagement.like('blocked',id,{selected:true}),{status:403});
+  assert.equal((await inbox(owner)).length,2);
+});

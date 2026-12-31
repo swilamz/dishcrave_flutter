@@ -10,6 +10,21 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String activityPostLike(String name) {
+    return '$name liked your post';
+  }
+
+  @override
+  String activityPostComment(String name) {
+    return '$name commented on your post';
+  }
+
+  @override
+  String activityPostReply(String name) {
+    return '$name replied to your comment';
+  }
+
+  @override
   String postPhotoPosition(int index, int count) {
     return 'Photo $index of $count';
   }

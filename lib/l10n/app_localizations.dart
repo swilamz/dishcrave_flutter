@@ -98,6 +98,24 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @activityPostLike.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} liked your post'**
+  String activityPostLike(String name);
+
+  /// No description provided for @activityPostComment.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} commented on your post'**
+  String activityPostComment(String name);
+
+  /// No description provided for @activityPostReply.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} replied to your comment'**
+  String activityPostReply(String name);
+
   /// No description provided for @postPhotoPosition.
   ///
   /// In en, this message translates to:

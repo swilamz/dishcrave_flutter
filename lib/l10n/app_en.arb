@@ -1,5 +1,29 @@
 {
   "@@locale": "en",
+  "activityPostLike": "{name} liked your post",
+  "@activityPostLike": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activityPostComment": "{name} commented on your post",
+  "@activityPostComment": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activityPostReply": "{name} replied to your comment",
+  "@activityPostReply": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "postPhotoPosition": "Photo {index} of {count}",
   "@postPhotoPosition": {
     "placeholders": {
