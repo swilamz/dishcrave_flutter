@@ -98,6 +98,18 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @postPhotoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {index} of {count}'**
+  String postPhotoPosition(int index, int count);
+
+  /// No description provided for @postVideoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Video {index} of {count}'**
+  String postVideoPosition(int index, int count);
+
   /// No description provided for @loadingContent.
   ///
   /// In en, this message translates to:

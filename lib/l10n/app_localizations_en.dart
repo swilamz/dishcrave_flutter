@@ -10,6 +10,16 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String postPhotoPosition(int index, int count) {
+    return 'Photo $index of $count';
+  }
+
+  @override
+  String postVideoPosition(int index, int count) {
+    return 'Video $index of $count';
+  }
+
+  @override
   String get loadingContent => 'Loading';
 
   @override

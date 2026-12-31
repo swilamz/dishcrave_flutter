@@ -16,13 +16,14 @@ class MediaCarousel extends StatefulWidget {
     this.playVideos = true,
     this.inlineVideo = false,
     this.onOpenVideo,
+    this.onOpenPhoto,
     this.onRemove,
     this.initialPage = 0,
   });
   final List<PostMedia> items;
   final bool active, playVideos, inlineVideo;
   final int initialPage;
-  final ValueChanged<int>? onOpenVideo;
+  final ValueChanged<int>? onOpenVideo, onOpenPhoto;
   final ValueChanged<int>? onRemove;
   @override
   State<MediaCarousel> createState() => _MediaCarouselState();
@@ -67,11 +68,23 @@ class _MediaCarouselState extends State<MediaCarousel> {
             final decodeSize = mediaDecodeSize(pixels);
             Widget buildPage(BuildContext context, int i) {
               final item = widget.items[i];
+              final fit = i == 0 ? BoxFit.cover : BoxFit.contain;
+              final l = AppLocalizations.of(context);
               return Semantics(
-                label:
-                    '${item.video ? 'Video' : 'Photo'} ${i + 1} of ${widget.items.length}',
+                label: item.video
+                    ? l.postVideoPosition(i + 1, widget.items.length)
+                    : l.postPhotoPosition(i + 1, widget.items.length),
                 child: !item.video
-                    ? FoodImage(item.path, decodeSize: decodeSize)
+                    ? GestureDetector(
+                        onTap: widget.onOpenPhoto == null
+                            ? null
+                            : () => widget.onOpenPhoto!(i),
+                        child: FoodImage(
+                          item.path,
+                          decodeSize: decodeSize,
+                          fit: fit,
+                        ),
+                      )
                     : widget.playVideos &&
                           i == page &&
                           (widget.active || widget.inlineVideo)
@@ -79,22 +92,23 @@ class _MediaCarouselState extends State<MediaCarousel> {
                         item.path,
                         key: ValueKey(item.path),
                         inline: widget.inlineVideo,
+                        fit: fit,
+                        displayRatio: item.displayRatio,
                         active: widget.active,
-                        onExpand:
-                            widget.inlineVideo && widget.onOpenVideo != null
+                        onExpand: widget.onOpenVideo != null
                             ? () => widget.onOpenVideo!(i)
                             : null,
                       )
                     : ColoredBox(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: Colors.black,
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
                             if (item.path.startsWith('local-media:'))
-                              RemoteMediaImage(
-                                item.path.substring(12),
-                                thumbnail: true,
-                                decodeWidth: 480,
+                              VideoPoster(
+                                item.path,
+                                ratio: item.displayRatio,
+                                fit: fit,
                               ),
                             Center(
                               child: IconButton(
@@ -199,4 +213,23 @@ class _MediaCarouselState extends State<MediaCarousel> {
       ],
     );
   }
+}
+
+class ExpandedPostMedia extends StatelessWidget {
+  const ExpandedPostMedia(this.item, {super.key});
+  final PostMedia item;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: item.video
+        ? VideoMedia(
+            item.path,
+            displayRatio: item.displayRatio,
+            fit: BoxFit.contain,
+          )
+        : InteractiveViewer(
+            maxScale: 5,
+            child: FoodImage(item.path, fit: BoxFit.contain, decodeSize: 2400),
+          ),
+  );
 }

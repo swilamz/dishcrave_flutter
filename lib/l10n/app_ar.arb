@@ -1,5 +1,7 @@
 {
   "@@locale": "ar",
+  "postPhotoPosition": "صورة {index} من {count}",
+  "postVideoPosition": "فيديو {index} من {count}",
   "loadingContent": "جارٍ التحميل",
   "profileNamePreview": "اسمك",
   "profileHandlePreview": "اسم المستخدم",

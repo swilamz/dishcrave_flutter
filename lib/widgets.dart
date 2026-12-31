@@ -299,6 +299,52 @@ class CategoryStrip extends StatelessWidget {
 void notice(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
+/// Both poster and player use the same centered source rectangle, including
+/// when a scaled thumbnail has rounded to the nearest whole pixel.
+class VideoFrame extends StatelessWidget {
+  const VideoFrame({
+    super.key,
+    required this.ratio,
+    required this.fit,
+    required this.child,
+  });
+  final double ratio;
+  final BoxFit fit;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: fit,
+    clipBehavior: Clip.hardEdge,
+    child: SizedBox(width: 480 * ratio, height: 480, child: child),
+  );
+}
+
+class VideoPoster extends StatelessWidget {
+  const VideoPoster(
+    this.path, {
+    super.key,
+    required this.ratio,
+    required this.fit,
+  });
+  final String path;
+  final double? ratio;
+  final BoxFit fit;
+  @override
+  Widget build(BuildContext context) {
+    final poster = RemoteMediaImage(
+      path.substring(12),
+      thumbnail: true,
+      decodeWidth: 480,
+      fit: ratio == null ? fit : BoxFit.cover,
+      fallback: const ColoredBox(color: Colors.black),
+    );
+    return ratio == null
+        ? poster
+        : VideoFrame(ratio: ratio!, fit: fit, child: poster);
+  }
+}
+
 class VideoMedia extends StatefulWidget {
   const VideoMedia(
     this.path, {
@@ -306,9 +352,13 @@ class VideoMedia extends StatefulWidget {
     this.active = true,
     this.inline = false,
     this.onExpand,
+    this.fit = BoxFit.contain,
+    this.displayRatio,
   });
   final bool inline;
   final VoidCallback? onExpand;
+  final BoxFit fit;
+  final double? displayRatio;
   final bool active;
   final String path;
   @override
@@ -606,19 +656,21 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
                 // Reserve the entire media slot even before native startup.
                 const SizedBox.expand(),
                 if (ready)
-                  AspectRatio(
-                    aspectRatio: p.value.aspectRatio,
-                    child: VideoPlayer(p),
+                  Positioned.fill(
+                    child: VideoFrame(
+                      ratio: widget.displayRatio ?? p.value.aspectRatio,
+                      fit: widget.fit,
+                      child: VideoPlayer(p),
+                    ),
                   ),
                 if (widget.inline &&
                     !_started &&
                     widget.path.startsWith('local-media:'))
                   Positioned.fill(
-                    child: RemoteMediaImage(
-                      widget.path.substring(12),
-                      thumbnail: true,
-                      decodeWidth: 480,
-                      fallback: const ColoredBox(color: Colors.black),
+                    child: VideoPoster(
+                      widget.path,
+                      ratio: widget.displayRatio,
+                      fit: widget.fit,
                     ),
                   ),
                 if (widget.active && widget.onExpand != null)

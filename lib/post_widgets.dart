@@ -49,7 +49,9 @@ class _PostDetail extends StatefulWidget {
     required this.initialMedia,
     this.onUpdated,
     this.onSavedChanged,
+    this.expanded = false,
   });
+  final bool expanded;
   final FoodPost post;
   final int initialMedia;
   final ValueChanged<FoodPost?>? onUpdated;
@@ -88,29 +90,55 @@ class _PostDetailState extends State<_PostDetail> {
     final l = AppLocalizations.of(context);
     final store = SocialScope.of(context);
     final changedAccount = _uid != store.profileUserId;
-    Widget card(FoodPost post) => !store.showsPost(post)
-        ? Center(child: Text(l.feedPostUnavailable))
-        : SafeArea(
-            top: false,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: SingleChildScrollView(
-                  child: PostCard(
-                    post,
-                    detail: true,
-                    initialMedia: widget.initialMedia,
-                    onSavedChanged: widget.onSavedChanged,
-                  ),
-                ),
+    Widget unavailable() => Center(
+      child: Text(
+        l.feedPostUnavailable,
+        style: widget.expanded ? const TextStyle(color: Colors.white) : null,
+      ),
+    );
+    Widget card(FoodPost post) {
+      if (!store.showsPost(post)) {
+        return unavailable();
+      }
+      if (widget.expanded) {
+        final index = widget.initialMedia;
+        if (index >= post.attachments.length ||
+            post.attachments[index].path !=
+                widget.post.attachments[index].path) {
+          return unavailable();
+        }
+        return ExpandedPostMedia(post.attachments[index]);
+      }
+      return SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SingleChildScrollView(
+              child: PostCard(
+                post,
+                detail: true,
+                initialMedia: widget.initialMedia,
+                onSavedChanged: widget.onSavedChanged,
               ),
             ),
-          );
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
-      appBar: AppBar(title: Text(l.ui32)),
+      backgroundColor: widget.expanded ? Colors.black : null,
+      appBar: widget.expanded
+          ? AppBar(
+              backgroundColor: Colors.black,
+              foregroundColor: Colors.white,
+              leading: const CloseButton(),
+            )
+          : AppBar(title: Text(l.ui32)),
       body: changedAccount
-          ? Center(child: Text(l.feedPostUnavailable))
+          ? unavailable()
           : _updates == null
           ? card(widget.post)
           : StreamBuilder<FoodPost?>(
@@ -119,7 +147,7 @@ class _PostDetailState extends State<_PostDetail> {
                 if (snapshot.hasError ||
                     (snapshot.connectionState == ConnectionState.active &&
                         snapshot.data == null)) {
-                  return Center(child: Text(l.feedPostUnavailable));
+                  return unavailable();
                 }
                 return card(snapshot.data ?? widget.post);
               },
@@ -149,6 +177,16 @@ class PostCard extends StatefulWidget {
 }
 
 class _PostCardState extends State<PostCard> {
+  void _expand(FoodPost post, int index) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) =>
+            _PostDetail(post: post, initialMedia: index, expanded: true),
+      ),
+    );
+  }
+
   bool heart = false;
   PostEngagementController? _engagementController;
   PostEngagementEntry? _engagement;
@@ -387,7 +425,7 @@ class _PostCardState extends State<PostCard> {
             });
           },
           child: AspectRatio(
-            aspectRatio: 1.03,
+            aspectRatio: p.attachments.first.frameRatio,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -397,8 +435,8 @@ class _PostCardState extends State<PostCard> {
                   active: !widget.inlineVideo || widget.engagementActive,
                   inlineVideo: widget.inlineVideo,
                   initialPage: widget.initialMedia,
-                  onOpenVideo: (index) =>
-                      openPost(context, p, initialMedia: index),
+                  onOpenVideo: (index) => _expand(p, index),
+                  onOpenPhoto: (index) => _expand(p, index),
                 ),
                 if (!p.video && p.attachments.length == 1)
                   Positioned(

@@ -26,6 +26,95 @@ void main() {
   });
 
   testWidgets(
+    'mixed carousel keeps the first crop and contains a rotated second video',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      int? expanded;
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 320,
+            height: 180,
+            child: MediaCarousel(
+              items: const [
+                PostMedia('assets/food/pasta.jpg', width: 16, height: 9),
+                PostMedia('rotated.mp4', video: true, width: 9, height: 16),
+              ],
+              onOpenVideo: (i) => expanded = i,
+            ),
+          ),
+        ),
+      );
+      await tester.drag(find.byType(PageView), const Offset(-310, 0));
+      await tester.pumpAndSettle();
+      final frame = tester.widget<VideoFrame>(find.byType(VideoFrame));
+      expect(frame.ratio, 9 / 16);
+      expect(frame.fit, BoxFit.contain);
+      expect(tester.getSize(find.byType(MediaCarousel)), const Size(320, 180));
+      await tester.tap(find.byTooltip('Open video'));
+      expect(expanded, 1);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'first portrait video uses a stable cover crop and expansion shows the full frame',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      const item = PostMedia('rotated.mp4', video: true, width: 9, height: 16);
+      await tester.pumpWidget(
+        _app(
+          const SizedBox(
+            width: 320,
+            height: 400,
+            child: MediaCarousel(
+              playVideos: false,
+              items: [
+                PostMedia(
+                  'local-media:poster',
+                  video: true,
+                  width: 9,
+                  height: 16,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final poster = tester.widget<VideoFrame>(find.byType(VideoFrame));
+      final posterRect = tester.getRect(find.byType(VideoFrame));
+
+      await tester.pumpWidget(
+        _app(
+          const SizedBox(
+            width: 320,
+            height: 400,
+            child: MediaCarousel(items: [item], inlineVideo: true),
+          ),
+        ),
+      );
+      final before = tester.getSize(find.byType(VideoMedia));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(VideoMedia)), before);
+      final frame = tester.widget<VideoFrame>(find.byType(VideoFrame));
+      expect(frame.fit, poster.fit);
+      expect(frame.ratio, poster.ratio);
+      expect(tester.getRect(find.byType(VideoFrame)), posterRect);
+      expect(frame.fit, BoxFit.cover);
+      expect(frame.ratio, 9 / 16);
+      await tester.pumpWidget(_app(const ExpandedPostMedia(item)));
+      await tester.pumpAndSettle();
+      final expanded = tester.widget<VideoFrame>(find.byType(VideoFrame));
+      expect(expanded.fit, BoxFit.contain);
+      expect(expanded.ratio, 9 / 16);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
     'inline video warms silently, skips flings and plays on first tap',
     (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);

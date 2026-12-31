@@ -10,6 +10,16 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String postPhotoPosition(int index, int count) {
+    return 'صورة $index من $count';
+  }
+
+  @override
+  String postVideoPosition(int index, int count) {
+    return 'فيديو $index من $count';
+  }
+
+  @override
   String get loadingContent => 'جارٍ التحميل';
 
   @override

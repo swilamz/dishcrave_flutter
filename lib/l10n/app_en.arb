@@ -1,5 +1,27 @@
 {
   "@@locale": "en",
+  "postPhotoPosition": "Photo {index} of {count}",
+  "@postPhotoPosition": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postVideoPosition": "Video {index} of {count}",
+  "@postVideoPosition": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "loadingContent": "Loading",
   "profileNamePreview": "Your name",
   "profileHandlePreview": "@username",
