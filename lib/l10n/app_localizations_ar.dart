@@ -1009,7 +1009,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ui43 =>
-      'الوسائط غير متاحة. اتصل بـ Tailscale للوصول مع الفريق، أو بشبكة Wi-Fi الخاصة بالماك للوصول المحلي.';
+      'الوسائط غير متاحة. تحقق من اتصالك بالإنترنت وحاول مجددًا.';
 
   @override
   String get ui44 => 'تم تحديث القائمة!';
@@ -2423,7 +2423,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mediaVideoUnavailable =>
-      'الفيديو غير متاح. تحقق من اتصال Tailscale أو الشبكة المحلية، ثم حاول مجددًا.';
+      'الفيديو غير متاح. تحقق من اتصالك بالإنترنت وحاول مجددًا.';
 
   @override
   String authCodeSent(String number) {

@@ -130,7 +130,23 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
     },
     async verify(token) {
       try { return await auth.verifyIdToken(token, true); }
-      catch { throw new MediaError(401, 'Sign in again to continue.'); }
+      catch (err) {
+        const raw = typeof err?.code === 'string' || typeof err?.code === 'number' ? String(err.code) : 'verify_failed';
+        const code = /^[a-z0-9_/-]{1,48}$/i.test(raw) ? raw : 'verify_failed';
+        const invalidToken = new Set([
+          'auth/id-token-expired',
+          'auth/id-token-revoked',
+          'auth/invalid-id-token',
+          'auth/argument-error',
+          'auth/user-disabled',
+          'auth/user-not-found',
+          'auth/invalid-user-token',
+        ]);
+        if (invalidToken.has(code)) {
+          throw new MediaError(401, 'Sign in again to continue.', code);
+        }
+        throw new MediaError(503, 'Authentication check is temporarily unavailable. Please retry.', code);
+      }
     },
     async getPost(id, viewerUid) {
       const post = (await firestore.collection('posts').doc(id).get()).data();

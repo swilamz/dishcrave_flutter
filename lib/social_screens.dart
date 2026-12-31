@@ -841,19 +841,6 @@ class HomeFeedState extends State<HomeFeed> with WidgetsBindingObserver {
                   children: [
                     const BrandLogo(width: 140),
                     const Spacer(),
-                    // Never insert a sliver above the current scroll anchor.
-                    if (timeline?.loadingNewer == true)
-                      const Flexible(
-                        child: InlineLoading(
-                          key: ValueKey('feed-loading-newer'),
-                        ),
-                      )
-                    else if (timeline?.refreshing == true)
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
                     if (networkWarning && posts.isNotEmpty)
                       IconButton(
                         tooltip: timeline?.offline == true

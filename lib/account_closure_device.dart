@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'account_device_writes.dart';
 import 'menu_scan_draft.dart';
+import 'home_feed_cache.dart';
 export 'account_device_writes.dart' show closingAccountsOnDevice;
 
 String storyDraftPrefix(String uid) =>
@@ -15,6 +16,7 @@ Future<void> clearClosureDrafts(String uid, {String? avatarPath}) async {
   await stopAccountWrites(uid);
   final preferences = await SharedPreferences.getInstance();
   final keys = {
+    HomeFeedCache.key(uid),
     'passport.v1.$uid',
     'passport.issued.$uid',
     'social.pendingFollowMigration.$uid',

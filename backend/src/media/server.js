@@ -29,18 +29,20 @@ try {
     console.log(JSON.stringify(await storage.stats()));
   });
   const cleanup = setInterval(() => Promise.all([storage.cleanup(),app.locals.menuScanner.cleanup()]).catch(() => console.error('Draft cleanup deferred.')), 3600000).unref();
-  let processingEmails=false;
-  const emailTick=async()=>{
-    if(processingEmails)return;processingEmails=true;
-    try{
-      await migrateVerificationEmails(services.social.db,services.resolveUser);
-      await deliverBusinessEmails(services.social.db,process.env,fetch,services.resolveUser);
-      await reconcileEmailDelivery(services.social.db);
-    }catch{console.error('Business email retry deferred; inspect delivery records and indexes.');}
-    finally{processingEmails=false;}
-  };
-  const emailWorker=setInterval(emailTick,60000).unref();
-  void emailTick();
+  let processingEmails=false, emailWorker;
+  if (process.env.RESEND_API_KEY && process.env.BUSINESS_EMAIL_FROM) {
+    const emailTick=async()=>{
+      if(processingEmails)return;processingEmails=true;
+      try{
+        await migrateVerificationEmails(services.social.db,services.resolveUser);
+        await deliverBusinessEmails(services.social.db,process.env,fetch,services.resolveUser);
+        await reconcileEmailDelivery(services.social.db);
+      }catch{console.error('Business email retry deferred; inspect delivery records and indexes.');}
+      finally{processingEmails=false;}
+    };
+    emailWorker=setInterval(emailTick,60000).unref();
+    void emailTick();
+  }
   let processingBlocks = false;
   const blockTick = async () => {
     if (processingBlocks) return;

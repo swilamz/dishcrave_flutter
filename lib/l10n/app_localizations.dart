@@ -1853,7 +1853,7 @@ abstract class AppLocalizations {
   /// No description provided for @ui43.
   ///
   /// In en, this message translates to:
-  /// **'Media unavailable. Connect to Tailscale for team access, or the MacBook’s Wi-Fi for local access.'**
+  /// **'Media unavailable. Check your internet connection and try again.'**
   String get ui43;
 
   /// No description provided for @ui44.
@@ -4523,7 +4523,7 @@ abstract class AppLocalizations {
   /// No description provided for @mediaVideoUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Video unavailable. Check Tailscale or your local connection, then retry.'**
+  /// **'Video unavailable. Check your internet connection and try again.'**
   String get mediaVideoUnavailable;
 
   /// No description provided for @authCodeSent.

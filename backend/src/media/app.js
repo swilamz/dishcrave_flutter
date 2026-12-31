@@ -82,9 +82,9 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.use('/v1', (req, res, next) => {
     const header = req.get('authorization') || '';
-    if (!header.startsWith('Bearer ') || header.length > 8192) return next(new MediaError(401, 'Sign in to access media.'));
+    if (!header.startsWith('Bearer ') || header.length > 8192) return next(new MediaError(401, 'Sign in to access media.', 'missing_bearer'));
     services.verify(header.slice(7)).then(user => {
-      if (!user?.uid) throw new MediaError(401, 'Invalid identity.');
+      if (!user?.uid) throw new MediaError(401, 'Invalid identity.', 'invalid_identity');
       req.user = user; next();
     }).catch(next);
   });
@@ -480,7 +480,9 @@ export function createMediaApp({ config, storage, services, processor = processM
       return res.status(400).json({error:'Malformed JSON request.',errorCode:'invalid_json'});
     }
     const status = err instanceof MediaError ? err.status : err instanceof z.ZodError ? 400 : err.type === 'entity.too.large' ? 413 : 503;
-    console.warn('Request rejected', {route:_req.route?.path||'unknown',status,kind:err instanceof z.ZodError?'validation:'+err.issues.map(issue=>issue.path.join('.')).join(','):err.constructor.name});
+    const rawCode = err instanceof MediaError && err.errorCode ? err.errorCode : (typeof err?.code === 'string' || typeof err?.code === 'number' ? String(err.code) : '');
+    const code = /^[a-z0-9_/-]{1,48}$/i.test(rawCode) ? rawCode : undefined;
+    console.warn('Request rejected', {route:_req.route?.path||'unknown',status,kind:err instanceof z.ZodError?'validation:'+err.issues.map(issue=>issue.path.join('.')).join(','):err.constructor.name,...(code?{code}:{})});
     res.status(status).json({ error: err instanceof MediaError ? err.message : 'Media service is unavailable. Your draft is safe; please retry.',...(err instanceof MediaError&&err.errorCode?{errorCode:err.errorCode}:{}) });
   });
   return app;

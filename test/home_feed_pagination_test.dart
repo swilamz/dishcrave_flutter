@@ -173,6 +173,34 @@ HomeFeedState _feed(WidgetTester tester) =>
 Finder _tapKey(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  testWidgets('refresh and newer loads leave the search area clear', (
+    tester,
+  ) async {
+    final store = await _mount(tester);
+    tester.view.physicalSize = const Size(320, 568);
+    for (final newer in [true, false]) {
+      store.home.loadingNewer = newer;
+      store.home.refreshing = !newer;
+      store.home.update(store.home.rows);
+      await tester.pump();
+      expect(find.byIcon(Icons.search), findsOneWidget);
+      expect(_tapKey('feed-loading-newer'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    }
+    store.home.refreshing = false;
+    store.home.loadingInitial = true;
+    store.home.update([]);
+    await tester.pump();
+    expect(_tapKey('feed-initial-loading'), findsOneWidget);
+    store.home.loadingInitial = false;
+    store.home.refreshedRows = _posts('fresh', 4);
+    await _feed(tester).refresh();
+    await tester.pumpAndSettle();
+    expect(_tapKey('feed-initial-loading'), findsNothing);
+    expect(_tapKey('fresh-0'), findsOneWidget);
+    expect(store.home.refreshes, 1);
+  });
+
   testWidgets(
     'For You ranks on refresh, preserves cursor order and leaves Following alone',
     (tester) async {

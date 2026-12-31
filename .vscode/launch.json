@@ -4,19 +4,13 @@
     {
       "id": "mediaServer",
       "type": "promptString",
-      "description": "Local MacBook media URL (LAN hostname or current IP)",
-      "default": "http://boddas-mac.local:8080"
-    },
-    {
-      "id": "teamMediaServer",
-      "type": "promptString",
-      "description": "Private HTTPS URL from tailscale serve status",
-      "default": "https://boddas-mac.tail3ba59b.ts.net"
+      "description": "HTTPS media server URL",
+      "default": "https://media.dishcrave.online"
     }
   ],
   "configurations": [
     {
-      "name": "Dishcrave \u2014 local media (debug)",
+      "name": "Dishcrave \u2014 media server (debug)",
       "request": "launch",
       "type": "dart",
       "flutterMode": "debug",
@@ -25,21 +19,12 @@
       ]
     },
     {
-      "name": "Dishcrave \u2014 Tailscale team (debug)",
-      "request": "launch",
-      "type": "dart",
-      "flutterMode": "debug",
-      "toolArgs": [
-        "--dart-define=MEDIA_SERVER_BASE_URL=${input:teamMediaServer}"
-      ]
-    },
-    {
-      "name": "Dishcrave \u2014 Tailscale team (profile)",
+      "name": "Dishcrave \u2014 media server (profile)",
       "request": "launch",
       "type": "dart",
       "flutterMode": "profile",
       "toolArgs": [
-        "--dart-define=MEDIA_SERVER_BASE_URL=${input:teamMediaServer}"
+        "--dart-define=MEDIA_SERVER_BASE_URL=${input:mediaServer}"
       ]
     },
     {

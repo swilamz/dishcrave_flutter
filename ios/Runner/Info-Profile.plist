@@ -95,6 +95,6 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Connect to your development MacBook media server over local Wi-Fi, or your private Tailscale network, to load and share food photos and videos.</string>
+	<string>Connect to a local development media server over Wi-Fi to load and share food photos and videos.</string>
 </dict>
 </plist>

@@ -151,8 +151,8 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // A successful image stays cached. Failed avatars/thumbnails recover after
-    // the user reconnects Tailscale in another app and returns to Dishcrave.
+    // A successful image stays cached. Failed avatars/thumbnails recover when
+    // the user returns to Dishcrave after reconnecting.
     if (state == AppLifecycleState.resumed && failed && mounted) {
       retry();
     }

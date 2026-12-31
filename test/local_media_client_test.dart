@@ -162,10 +162,10 @@ void main() {
     },
   );
 
-  test('HTTPS team base URL resolves stable media IDs with bearer headers, never tokens in URLs', () async {
+  test('HTTPS media base URL resolves stable media IDs with bearer headers, never tokens in URLs', () async {
     final requests = <http.Request>[];
     final client = LocalMediaClient(
-      baseUrl: 'https://mac.test-tail.ts.net',
+      baseUrl: 'https://media.example.test',
       userId: () => 'alice',
       token: () async => 'private-token',
       client: MockClient((r) async {
@@ -178,7 +178,7 @@ void main() {
     final video = await client.videoSource('stable-video-id');
     expect(
       video.url.toString(),
-      'https://mac.test-tail.ts.net/v1/media/stable-video-id',
+      'https://media.example.test/v1/media/stable-video-id',
     );
     expect(video.url.hasQuery, false);
     expect(video.headers['Authorization'], 'Bearer private-token');
@@ -200,7 +200,7 @@ void main() {
     () async {
       var refreshes = 0, calls = 0;
       final client = LocalMediaClient(
-        baseUrl: 'https://mac.test-tail.ts.net',
+        baseUrl: 'https://media.example.test',
         userId: () => 'alice',
         token: () async => 'expired',
         refreshToken: () async {
@@ -241,7 +241,7 @@ void main() {
   test('failed image requests can recover; account changes do not reuse image cache', () async {
     var uid = 'alice', online = false, calls = 0;
     final client = LocalMediaClient(
-      baseUrl: 'https://mac.test-tail.ts.net',
+      baseUrl: 'https://media.example.test',
       userId: () => uid,
       token: () async => 'token',
       client: MockClient((r) async {
@@ -262,7 +262,7 @@ void main() {
     () async {
       var uid = 'alice';
       final client = LocalMediaClient(
-        baseUrl: 'https://mac.test-tail.ts.net',
+        baseUrl: 'https://media.example.test',
         userId: () => uid,
         token: () async {
           uid = 'bob';
@@ -480,7 +480,7 @@ void main() {
           isA<MediaFailure>().having(
             (e) => e.message,
             'message',
-            contains('Tailscale'),
+            contains('media server'),
           ),
         ),
       );

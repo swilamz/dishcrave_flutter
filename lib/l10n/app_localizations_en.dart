@@ -987,7 +987,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ui43 =>
-      'Media unavailable. Connect to Tailscale for team access, or the MacBook’s Wi-Fi for local access.';
+      'Media unavailable. Check your internet connection and try again.';
 
   @override
   String get ui44 => 'Menu updated!';
@@ -2419,7 +2419,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaVideoUnavailable =>
-      'Video unavailable. Check Tailscale or your local connection, then retry.';
+      'Video unavailable. Check your internet connection and try again.';
 
   @override
   String authCodeSent(String number) {

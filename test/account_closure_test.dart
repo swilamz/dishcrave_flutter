@@ -419,6 +419,8 @@ void main() {
       final otherBusiness =
           '${storyDraftPrefix('other')}business.shared-restaurant';
       SharedPreferences.setMockInitialValues({
+        'homeFeed.v1.$_owner': 'preview',
+        'homeFeed.v1.other': 'preview',
         'mediaDraft.$_owner': '{"media":[]}',
         ownPersonal: '{"media":[]}',
         ownBusiness: '{"media":[]}',
@@ -431,6 +433,8 @@ void main() {
       await clearClosureDrafts(_owner);
       addTearDown(() => closingAccountsOnDevice.remove(_owner));
       final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey('homeFeed.v1.$_owner'), false);
+      expect(prefs.containsKey('homeFeed.v1.other'), true);
       expect(prefs.containsKey('mediaDraft.$_owner'), false);
       expect(prefs.containsKey(ownPersonal), false);
       expect(prefs.containsKey(ownBusiness), false);

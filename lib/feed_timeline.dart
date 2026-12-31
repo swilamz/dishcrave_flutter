@@ -145,11 +145,25 @@ class FeedTimeline extends ChangeNotifier {
     this.liveSourceLimit = 8,
     this.connectionError = _neverOffline,
     this.watchPost,
+    this.onPreviewChanged,
+    this.accessDenied = _neverOffline,
   }) : assert(pageSize > 0 && capacity >= pageSize * 2);
 
   final String name;
   final int pageSize, capacity, liveSourceLimit;
-  final bool Function(Object) connectionError;
+  final bool Function(Object) connectionError, accessDenied;
+  final void Function(List<FeedEntry>, {required bool confirmed})?
+  onPreviewChanged;
+
+  void _savePreview({bool confirmed = false}) {
+    if (onPreviewChanged == null || hasNewer) return;
+    final visible = _posts.take(pageSize).toSet();
+    onPreviewChanged!(
+      _rows.where((e) => visible.contains(e.post)).toList(),
+      confirmed: confirmed,
+    );
+  }
+
   final Stream<FoodPost?> Function(String)? watchPost;
   static bool _neverOffline(Object _) => false;
 
@@ -175,6 +189,12 @@ class FeedTimeline extends ChangeNotifier {
     if (setEquals(_blockedAuthors, authors)) return;
     _blockedAuthors = Set.unmodifiable(authors);
     _replace(_rows);
+    if (hasNewer) {
+      // The cached head has scrolled out of memory, so it cannot be filtered.
+      onPreviewChanged?.call(const [], confirmed: false);
+    } else {
+      _savePreview();
+    }
     _notify();
   }
 
@@ -196,15 +216,21 @@ class FeedTimeline extends ChangeNotifier {
   Future<void> setSources(
     List<FeedSource> sources, {
     bool Function(FoodPost)? keep,
+    List<FeedEntry> preview = const [],
   }) {
     _invalidate();
     _sources = List.unmodifiable(sources);
     _replace(
-      keep == null ? const [] : _rows.where((e) => keep(e.post)).toList(),
+      keep == null
+          ? preview.take(pageSize).toList()
+          : _rows.where((e) => keep(e.post)).toList(),
     );
     _initialized = false;
     initialError = olderError = newerError = refreshError = null;
     offline = false;
+    if (preview.isNotEmpty && _posts.isNotEmpty) {
+      return _refreshRequest ??= _refresh(previewHead: _posts.first.id);
+    }
     return refresh();
   }
 
@@ -226,7 +252,7 @@ class FeedTimeline extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh({String? previewHead}) async {
     final generation = _generation;
     final pendingPage = _pageRequest;
     if (loadingOlder) _older?.cancelled = true;
@@ -262,12 +288,27 @@ class FeedTimeline extends ChangeNotifier {
               : row,
         );
       }
+      // Keep the card being read in place when the confirmed page overlaps
+      // the preview. The existing New posts action reveals newer arrivals.
+      final anchor = previewHead == null
+          ? -1
+          : reconciled.indexWhere((row) => row.post.id == previewHead);
+      if (anchor > 0) reconciled.removeRange(0, anchor);
       _replace(reconciled);
+      _savePreview(confirmed: true);
       _connectHead(reconciled.firstOrNull?.cursor, generation);
+      if (anchor > 0) _headHint = true;
     } catch (error) {
       if (!_current(generation)) return;
       offline = connectionError(error);
-      if (initial) {
+      if (accessDenied(error)) {
+        _clearHead();
+        _older = _newer = null;
+        _initialized = false;
+        _replace(const []);
+        _savePreview();
+        initialError = error;
+      } else if (initial) {
         initialError = error;
         if (offline) await _restoreCached(generation);
       } else {
@@ -441,6 +482,7 @@ class FeedTimeline extends ChangeNotifier {
       updated[index] = (cursor: current.cursor, post: post);
     }
     _replace(updated);
+    _savePreview();
     _notify();
   }
 

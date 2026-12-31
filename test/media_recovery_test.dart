@@ -94,7 +94,7 @@ void main() {
       final bytes = File('assets/food/pasta.jpg').readAsBytesSync();
       var online = false, requests = 0;
       final client = LocalMediaClient(
-        baseUrl: 'https://test.tailnet.ts.net',
+        baseUrl: 'https://media.example.test',
         userId: () => 'alice',
         token: () async => 'token',
         client: MockClient((_) async {

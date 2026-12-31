@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'profile_draft.dart';
 import 'cloud_social.dart';
 import 'feed_timeline.dart';
+import 'home_feed_cache.dart';
 import 'firestore_posts.dart';
 import 'local_media_client.dart';
 import 'post_engagement.dart';
@@ -237,6 +238,7 @@ class SocialStore extends ChangeNotifier {
     _applyBlocks(next);
   }
 
+  HomeFeedCache? _homeCache;
   late final FeedTimeline? homeTimeline = _timeline('home');
   late final FeedTimeline? followingTimeline = _timeline('following');
   FeedTimeline? _timeline(String name) {
@@ -246,6 +248,25 @@ class SocialStore extends ChangeNotifier {
         : FeedTimeline(
             name: name,
             watchPost: remote.watchPost,
+            accessDenied: (error) =>
+                error is MediaFailure &&
+                (error.statusCode == 401 || error.statusCode == 403),
+            onPreviewChanged: name != 'home'
+                ? null
+                : (rows, {required confirmed}) {
+                    final cache = _homeCache;
+                    if (cache != null &&
+                        cache.uid == profileUserId &&
+                        cache.uid == remote.media.userId) {
+                      remote.media.markRecentFeedMedia([
+                        for (final row in rows)
+                          for (final item in row.post.attachments)
+                            if (item.path.startsWith('local-media:'))
+                              item.path.substring('local-media:'.length),
+                      ]);
+                      cache.save(rows, confirmed: confirmed);
+                    }
+                  },
             connectionError: (error) =>
                 error is TimeoutException ||
                 (error is FirebaseException &&
@@ -519,6 +540,7 @@ class SocialStore extends ChangeNotifier {
         uid == null ||
         timeline == null ||
         timeline.loadingInitial ||
+        timeline.refreshing ||
         _discovery != null ||
         _discoveryRequest != null ||
         (_discoveryRetryAfter?.isAfter(DateTime.now()) ?? false)) {
@@ -579,7 +601,15 @@ class SocialStore extends ChangeNotifier {
     homeTimeline!
       ..removeListener(_updateHomePreview)
       ..addListener(_updateHomePreview);
-    unawaited(homeTimeline!.setSources([remote.homeFeed]));
+    final prefs = _prefs;
+    _homeCache = prefs != null && remote.media.userId == uid
+        ? HomeFeedCache(prefs, uid, remote.media.baseUrl)
+        : null;
+    unawaited(
+      homeTimeline!.setSources([
+        remote.homeFeed,
+      ], preview: _homeCache?.read() ?? const []),
+    );
   }
 
   @override
@@ -703,6 +733,13 @@ class SocialStore extends ChangeNotifier {
     _cloudUnread = 0;
 
     postEngagement?.clear();
+    final owner = profileUserId, prefs = _prefs;
+    if (_homeCache != null) {
+      _homeCache!.clear();
+    } else if (owner != null && prefs != null) {
+      HomeFeedCache(prefs, owner, '').clear();
+    }
+    _homeCache = null;
     _feedUserId = null;
     _community = const [];
     _discovery = null;

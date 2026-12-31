@@ -15,7 +15,7 @@ if [ -n "${MEDIA_SERVER_BASE_URL:-}" ]; then
 elif [ -f .team/media-url.json ]; then
   set -- --dart-define-from-file=.team/media-url.json
 else
-  echo "Run scripts/start-team-server.sh or set MEDIA_SERVER_BASE_URL to the team HTTPS URL." >&2
+  echo "Set MEDIA_SERVER_BASE_URL to the HTTPS media endpoint (for example https://media.dishcrave.online) or create .team/media-url.json." >&2
   exit 1
 fi
 flutter pub get --enforce-lockfile

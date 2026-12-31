@@ -63,8 +63,8 @@ No hosted rollout is part of these local changes.
 ## Android device testing
 
 Use the Android SDK with platform 36, build tools 36.0.0, NDK 28.2.13676358,
-and JDK 21. Connect the phone to the [private media server](docs/TEAM_REMOTE_ACCESS.md)
-through Tailscale. Check that its HTTPS `/health` endpoint responds on the phone.
+and JDK 21. Check that the HTTPS media server (`https://media.dishcrave.online/health`)
+responds on the phone.
 
 Run `scripts/build-android-test.sh` from the repository root. It uses the local
 `.team/media-url.json` or an explicit `MEDIA_SERVER_BASE_URL` HTTPS override.

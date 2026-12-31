@@ -11,7 +11,8 @@ import 'package:flutter/foundation.dart' show VoidCallback, kReleaseMode;
 import 'package:http/http.dart' as http;
 
 class MediaFailure implements Exception {
-  const MediaFailure(this.message, {this.code});
+  const MediaFailure(this.message, {this.code, this.statusCode});
+  final int? statusCode;
   final String message;
   final String? code;
   @override
@@ -92,7 +93,10 @@ class LocalMediaClient {
   Future<Map<String, String>> headers({bool refresh = false}) async {
     final id = userId, token = await (refresh ? _refreshToken() : _token());
     if (id == null || token == null || id != userId) {
-      throw const MediaFailure('Please sign in again before continuing.');
+      throw const MediaFailure(
+        'Please sign in again before continuing.',
+        statusCode: 401,
+      );
     }
     return {'Authorization': 'Bearer $token'};
   }
@@ -112,6 +116,7 @@ class LocalMediaClient {
     if (id == null || id != userId) {
       throw const MediaFailure(
         'Account changed. Reopen your draft in the original account.',
+        statusCode: 401,
       );
     }
   }
@@ -201,7 +206,7 @@ class LocalMediaClient {
       rethrow;
     } catch (_) {
       throw const MediaFailure(
-        'Cannot reach the media server. Check your connection and connect to Tailscale for team access, or the MacBook’s Wi-Fi for local access.',
+        'Cannot reach the media server. Check your internet connection and try again.',
       );
     }
   }
@@ -211,14 +216,16 @@ class LocalMediaClient {
     try {
       data = jsonDecode(response.body) as Map<String, dynamic>;
     } catch (_) {
-      throw const MediaFailure(
+      throw MediaFailure(
         'The media server returned an unexpected response.',
+        statusCode: response.statusCode,
       );
     }
     if (response.statusCode >= 400) {
       throw MediaFailure(
         data['error'] as String? ?? 'Media request failed. Retry shortly.',
         code: data['errorCode'] as String?,
+        statusCode: response.statusCode,
       );
     }
     return data;
@@ -374,6 +381,17 @@ class LocalMediaClient {
   static const _imageBudget = 24 * 1024 * 1024;
   static const _imageEntryLimit = 128;
   static const _imageExpiry = Duration(minutes: 1);
+  final _recentFeedMedia = <String>{};
+
+  /// Only recently confirmed feed attachments get a longer lifetime. The
+  /// normal byte and entry limits still apply, including to video posters.
+  void markRecentFeedMedia(Iterable<String> ids) {
+    if (_observeAccount() == null) return;
+    _recentFeedMedia
+      ..clear()
+      ..addAll(ids);
+  }
+
   static const _mediaCancelled = MediaFailure(
     'The media request was cancelled.',
   );
@@ -404,6 +422,7 @@ class LocalMediaClient {
   void clearSession() {
     _mediaSession++;
     _mediaOwner = null;
+    _recentFeedMedia.clear();
     for (final download in _downloads.values) {
       download.cancel();
     }
@@ -456,7 +475,10 @@ class LocalMediaClient {
     final key = (id, thumbnail);
     final cached = _imageCache.remove(key);
     if (cached != null) {
-      if (DateTime.now().difference(cached.$1) < _imageExpiry) {
+      final expiry = _recentFeedMedia.contains(id)
+          ? const Duration(minutes: 10)
+          : _imageExpiry;
+      if (DateTime.now().difference(cached.$1) < expiry) {
         // Reinserting moves the entry to the end of the LRU map.
         _imageCache[key] = cached;
         final session = _mediaSession;
@@ -583,7 +605,7 @@ class LocalMediaClient {
     } catch (_) {
       if (download.cancelled) throw _mediaCancelled;
       throw const MediaFailure(
-        'Media unavailable. Check Tailscale or the local Wi-Fi connection and confirm the MacBook server is running.',
+        'Media unavailable. Check your internet connection and try again.',
       );
     }
   }
