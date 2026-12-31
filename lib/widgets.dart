@@ -354,7 +354,9 @@ class VideoMedia extends StatefulWidget {
     this.onExpand,
     this.fit = BoxFit.contain,
     this.displayRatio,
+    this.mediaClient,
   });
+  final LocalMediaClient? mediaClient;
   final bool inline;
   final VoidCallback? onExpand;
   final BoxFit fit;
@@ -374,6 +376,15 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   // Give audio focus to the last feed video explicitly played.
   static _VideoMediaState? _playingInline;
   Timer? _warmup;
+  Timer? _recovery;
+  bool _retried = false;
+  String? _owner;
+  int? _session;
+  LocalMediaClient get _media => widget.mediaClient ?? LocalMediaClient.shared;
+  bool get _sameSession =>
+      _owner != null &&
+      _owner == _media.userId &&
+      _session == _media.mediaSessionVersion;
   bool _playRequested = false;
   bool _started = false;
   bool _buffering = false;
@@ -413,7 +424,9 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(covariant VideoMedia oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.path != widget.path || (oldWidget.active && !widget.active)) {
+    if (oldWidget.path != widget.path ||
+        oldWidget.mediaClient != widget.mediaClient ||
+        (oldWidget.active && !widget.active)) {
       _visible = false;
       _releasePlayer();
     }
@@ -489,10 +502,12 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     return true;
   }
 
-  Future<void> load() async {
+  Future<void> load({bool refresh = false}) async {
     if (!_visible || _loading || player != null) return;
     _warmup?.cancel();
     _warmup = null;
+    _recovery?.cancel();
+    _recovery = null;
     final generation = ++_generation;
     setState(() {
       failed = false;
@@ -503,9 +518,14 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     var initialized = false;
     try {
       final remote = widget.path.startsWith('local-media:');
-      final source = remote
-          ? await LocalMediaClient.shared.videoSource(widget.path.substring(12))
+      final pending = remote
+          ? _media.videoSource(widget.path.substring(12), refresh: refresh)
           : null;
+      if (remote) {
+        _owner = _media.userId;
+        _session = _media.mediaSessionVersion;
+      }
+      final source = await pending;
       if (!mounted || generation != _generation || !_visible) return;
       // Own playback policy here so the plugin cannot resume an offscreen
       // controller after the app returns to the foreground.
@@ -524,6 +544,10 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
       p.addListener(() => _playerChanged(p, generation));
       // Bounds startup, not the time spent playing or seeking.
       await p.initialize().timeout(const Duration(seconds: 45));
+      if (remote && !_sameSession) {
+        if (mounted && generation == _generation) _showPlaybackFailure();
+        return;
+      }
       initialized = true;
       if (mounted && generation == _generation && _visible && _playRequested) {
         _playRequested = false;
@@ -577,6 +601,10 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   }
 
   void _pauseWhenHidden() {
+    if (_recovery != null) {
+      setState(_releasePlayer);
+      return;
+    }
     _warmup?.cancel();
     _warmup = null;
     _pausePlayback();
@@ -589,13 +617,42 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   }
 
   void _showPlaybackFailure() {
+    // Native players can hide the HTTP status. Reopen the same media once
+    // with a fresh ID token. A denied second request stays denied.
+    final recover =
+        widget.path.startsWith('local-media:') &&
+        _visible &&
+        !_retried &&
+        _sameSession;
+    final resume = _playRequested || _playing;
     setState(() {
       _releasePlayer();
-      failed = true;
+      failed = !recover;
+      if (!recover) return;
+      _retried = true;
+      _loading = true;
+      _playRequested = resume;
+      if (resume && widget.inline) _playingInline = this;
+      _recovery = Timer(const Duration(milliseconds: 650), () {
+        _recovery = null;
+        if (!mounted) return;
+        if (!_visible || !_sameSession) {
+          setState(() {
+            _releasePlayer();
+            failed = true;
+          });
+          return;
+        }
+        _loading = false;
+        unawaited(load(refresh: true));
+      });
     });
   }
 
   void _releasePlayer() {
+    _recovery?.cancel();
+    _recovery = null;
+    _retried = false;
     if (_playingInline == this) _playingInline = null;
     _warmup?.cancel();
     _warmup = null;
@@ -640,7 +697,10 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
                       style: const TextStyle(color: Colors.white),
                     ),
                     TextButton(
-                      onPressed: load,
+                      onPressed: () {
+                        _retried = true;
+                        unawaited(load(refresh: true));
+                      },
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.white,
                       ),

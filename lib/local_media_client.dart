@@ -106,11 +106,12 @@ class LocalMediaClient {
   }
 
   Future<({Uri url, Map<String, String> headers})> videoSource(
-    String id,
-  ) async {
+    String id, {
+    bool refresh = false,
+  }) async {
     final owner = _observeAccount();
     final session = _mediaSession;
-    final auth = await headers();
+    final auth = await headers(refresh: refresh);
     _checkUser(owner);
     if (session != _mediaSession) throw _mediaCancelled;
     return (url: uri('/v1/media/$id'), headers: auth);

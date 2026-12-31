@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/widgets.dart';
+import 'package:dishcrave_flutter/local_media_client.dart';
 import 'package:dishcrave_flutter/media_carousel.dart';
 import 'package:dishcrave_flutter/social_models.dart';
 import 'package:flutter/material.dart';
@@ -213,6 +214,103 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  for (final outcome in ['recover', 'offline', 'signout', 'hidden']) {
+    testWidgets(
+      'remote video refreshes once and respects visibility and account: $outcome',
+      (tester) async {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        final client = LocalMediaClient(
+          baseUrl: 'https://media.example.test',
+          userId: () => 'owner',
+          token: () async => 'old',
+          refreshToken: () async => 'fresh',
+        );
+        Widget view(bool active) => _app(
+          SizedBox(
+            height: 240,
+            child: VideoMedia(
+              'local-media:stable-id',
+              mediaClient: client,
+              active: active,
+            ),
+          ),
+        );
+        platform.failInitialization = true;
+        await tester.pumpWidget(view(true));
+        await tester.pump();
+        expect(platform.created, 1);
+        expect(platform.disposed, 1);
+        if (outcome == 'recover') platform.failInitialization = false;
+        if (outcome == 'signout') client.clearSession();
+        if (outcome == 'hidden') await tester.pumpWidget(view(false));
+        await tester.pump(const Duration(milliseconds: 700));
+        if (outcome != "hidden") await tester.pumpAndSettle();
+        if (outcome == 'hidden' || outcome == 'signout') {
+          expect(platform.created, 1);
+        } else {
+          expect(platform.auth, ['Bearer old', 'Bearer fresh']);
+          if (outcome == 'recover') {
+            expect(find.byTooltip('Play video'), findsOneWidget);
+          } else {
+            await tester.pump(const Duration(seconds: 5));
+            expect(platform.created, 2);
+            expect(find.byType(TextButton), findsOneWidget);
+            platform.failInitialization = false;
+            await tester.tap(find.byType(TextButton));
+            await tester.pumpAndSettle();
+            expect(platform.auth.last, 'Bearer fresh');
+            expect(find.byTooltip('Play video'), findsOneWidget);
+          }
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        expect(platform.disposed, platform.created);
+      },
+    );
+  }
+
+  testWidgets(
+    'a stream interrupted during playback restarts once with fresh authorization',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final client = LocalMediaClient(
+        baseUrl: 'https://media.example.test',
+        userId: () => 'owner',
+        token: () async => 'old',
+        refreshToken: () async => 'new',
+      );
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            height: 240,
+            child: VideoMedia('local-media:stream', mediaClient: client),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Play video'));
+      await tester.pump();
+      expect(platform.played, 1);
+      platform._events[0]!.addError(
+        PlatformException(code: 'Offline', message: 'Connection lost'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump();
+      expect(platform.auth, ['Bearer old', 'Bearer new']);
+      expect(platform.played, 2);
+      platform._events[1]!.addError(
+        PlatformException(code: 'Offline', message: 'Connection lost'),
+      );
+      await tester.pumpAndSettle();
+      expect(platform.created, 2);
+      expect(find.byType(TextButton), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('video startup errors release a player and can be retried', (
     tester,
   ) async {
@@ -336,6 +434,7 @@ Widget _app(Widget body, {GlobalKey<NavigatorState>? navigator}) => MaterialApp(
 class _VideoPlatform extends VideoPlayerPlatform {
   int created = 0, paused = 0, played = 0, disposed = 0;
   bool failInitialization = false;
+  final auth = <String?>[];
   final _events = <int, StreamController<VideoEvent>>{};
 
   @override
@@ -343,6 +442,7 @@ class _VideoPlatform extends VideoPlayerPlatform {
 
   @override
   Future<int?> createWithOptions(VideoCreationOptions options) async {
+    auth.add(options.dataSource.httpHeaders['Authorization']);
     final id = created++;
     final events = StreamController<VideoEvent>(onCancel: () async {});
     _events[id] = events;
