@@ -977,7 +977,7 @@ class SocialStore extends ChangeNotifier {
   Future<void> signOut() async {
     previewSession = false;
     clearAccount();
-    await LocalMediaClient.shared.diskCache?.idle;
+    if (remotePosts != null) await LocalMediaClient.shared.diskCache?.idle;
     await persist();
     notifyListeners();
   }
