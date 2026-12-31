@@ -13,6 +13,6 @@
   "dependencies": {"zod": "4.6.7"},
   "devDependencies": {"miniflare": "4.20260730.0", "wrangler": "4.170.0"},
   "overrides": {
-    "miniflare": {"sharp": "0.35.6", "undici": "7.30.3", "ws": "8.23.1"}
+    "miniflare": {"sharp": "0.35.6", "undici": "7.30.3", "ws": "8.23.4"}
   }
 }

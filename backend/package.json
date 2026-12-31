@@ -44,6 +44,7 @@
     "node": ">=24.14.0"
   },
   "overrides": {
+    "@prisma/config": {"effect": "3.22.6"},
     "deepmerge-ts": "^8.0.0",
     "@grpc/grpc-js": "^1.13.6"
   }
