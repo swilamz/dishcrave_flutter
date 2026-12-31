@@ -10,6 +10,7 @@ import 'l10n/app_localizations.dart';
 import 'interface_labels.dart';
 
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'dart:async';
 import 'dart:convert';
 
@@ -28,6 +29,26 @@ import 'social_models.dart';
 import 'social_store.dart';
 import 'widgets.dart';
 import 'media_carousel.dart';
+
+/// Read oriented image bounds without allocating a full-resolution bitmap.
+Future<Size?> photoDisplaySize(String path) async {
+  try {
+    final buffer = await ui.ImmutableBuffer.fromFilePath(path);
+    try {
+      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+      try {
+        return Size(descriptor.width.toDouble(), descriptor.height.toDouble());
+      } finally {
+        descriptor.dispose();
+      }
+    } finally {
+      buffer.dispose();
+    }
+  } catch (_) {
+    // The server may support formats unavailable to this device.
+    return null;
+  }
+}
 
 Future<String> keepMedia(XFile file) async {
   final dir = await getApplicationDocumentsDirectory();
@@ -389,6 +410,7 @@ class _CreateScreenState extends State<CreateScreen>
     if (!mayEdit(epoch)) return;
     final remaining = maxPostMedia - media.length;
     final picked = files.take(remaining).toList();
+    final sizes = <XFile, Size?>{};
     // Validate the entire batch before adding any of it to the draft.
     for (final file in picked) {
       if (await file.length() > (isVideo(file) ? 100 : 15) * 1024 * 1024) {
@@ -400,18 +422,29 @@ class _CreateScreenState extends State<CreateScreen>
         final validation = VideoPlayerController.file(File(file.path));
         try {
           await validation.initialize();
+          sizes[file] = validation.value.size;
           if (validation.value.duration > const Duration(seconds: 60)) {
             throw StateError('Each video must be 60 seconds or less.');
           }
         } finally {
           await validation.dispose();
         }
+      } else {
+        sizes[file] = await photoDisplaySize(file.path);
       }
     }
     final additions = <PostMedia>[];
     try {
       for (final file in picked) {
-        additions.add(PostMedia(await keepMedia(file), video: isVideo(file)));
+        final size = sizes[file];
+        additions.add(
+          PostMedia(
+            await keepMedia(file),
+            video: isVideo(file),
+            width: size?.width.round(),
+            height: size?.height.round(),
+          ),
+        );
       }
       if (mounted && mayEdit(epoch)) {
         setState(() {
@@ -564,8 +597,8 @@ class _CreateScreenState extends State<CreateScreen>
                 ],
                 ClipRRect(
                   borderRadius: BorderRadius.circular(18),
-                  child: SizedBox(
-                    height: 260,
+                  child: AspectRatio(
+                    aspectRatio: previewMedia.first.frameRatio,
                     child: MediaCarousel(items: previewMedia),
                   ),
                 ),
@@ -795,59 +828,57 @@ class _CreateScreenState extends State<CreateScreen>
       const SizedBox(height: 16),
       ClipRRect(
         borderRadius: BorderRadius.circular(24),
-        child: SizedBox(
-          height: media.isEmpty ? null : 280,
-          child: media.isEmpty
-              ? ColoredBox(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 20,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        BrandIcon(
-                          Icons.add_photo_alternate_outlined,
-                          size: 45,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          AppLocalizations.of(context).ui94,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 7),
-                        Text(
-                          AppLocalizations.of(context).sixMedia,
-                          style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 18),
-                        OutlinedButton.icon(
-                          key: mediaButtonKey,
-                          onPressed: busy ? null : pick,
-                          icon: const BrandIcon(
-                            Icons.collections_outlined,
-                            size: 18,
-                          ),
-                          label: Text(AppLocalizations.of(context).chooseMedia),
-                        ),
-                      ],
-                    ),
+        child: media.isEmpty
+            ? ColoredBox(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 20,
                   ),
-                )
-              : MediaCarousel(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      BrandIcon(
+                        Icons.add_photo_alternate_outlined,
+                        size: 45,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        AppLocalizations.of(context).ui94,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        AppLocalizations.of(context).sixMedia,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 18),
+                      OutlinedButton.icon(
+                        key: mediaButtonKey,
+                        onPressed: busy ? null : pick,
+                        icon: const BrandIcon(
+                          Icons.collections_outlined,
+                          size: 18,
+                        ),
+                        label: Text(AppLocalizations.of(context).chooseMedia),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : AspectRatio(
+                aspectRatio: media.first.frameRatio,
+                child: MediaCarousel(
                   items: List.of(media),
                   active: widget.active && !previewing && !busy,
                   onRemove: busy
@@ -860,7 +891,7 @@ class _CreateScreenState extends State<CreateScreen>
                           saveDraft();
                         },
                 ),
-        ),
+              ),
       ),
       if (media.isNotEmpty)
         Padding(

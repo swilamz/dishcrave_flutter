@@ -1,3 +1,4 @@
+import 'package:dishcrave_flutter/composer.dart';
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/media_carousel.dart';
 import 'package:dishcrave_flutter/post_widgets.dart';
@@ -47,6 +48,15 @@ Future<SocialStore> mount(
 }
 
 void main() {
+  testWidgets('composer reads display bounds from EXIF phone images', (
+    tester,
+  ) async {
+    final result = await tester.runAsync(
+      () => photoDisplaySize('test/fixtures/portrait_exif.jpg'),
+    );
+    expect(result, const Size(54, 96));
+  });
+
   for (final (w, h, ratio) in [
     (9, 16, .8),
     (3, 4, .8),
@@ -154,4 +164,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(media, findsOneWidget);
   });
+
+  testWidgets(
+    'composer and confirmation use the same portrait crop as a post',
+    (tester) async {
+      await mount(
+        tester,
+        CreateScreen(
+          mediaPicker: (_) async => [portrait, landscape],
+          onPublished: () {},
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose media'));
+      await tester.pumpAndSettle();
+      final media = find.byType(MediaCarousel);
+      expect(tester.getSize(media).aspectRatio, closeTo(.8, .001));
+      final field = find.widgetWithText(TextField, 'Your story');
+      await tester.ensureVisible(field);
+      await tester.enterText(field, 'Dinner');
+      await tester.ensureVisible(find.text('Preview post'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preview post'));
+      await tester.pumpAndSettle();
+      expect(find.text('One last look'), findsOneWidget);
+      expect(tester.getSize(media.last).aspectRatio, closeTo(.8, .001));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }

@@ -272,8 +272,8 @@ class _EditPostScreenState extends State<EditPostScreen> {
             StoryRestaurantIdentity(restaurant),
             const SizedBox(height: 16),
           ],
-          SizedBox(
-            height: 260,
+          AspectRatio(
+            aspectRatio: widget.post.attachments.first.frameRatio,
             child: MediaCarousel(
               items: widget.post.attachments,
               playVideos: false,

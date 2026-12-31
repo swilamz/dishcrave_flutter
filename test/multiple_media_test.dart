@@ -262,8 +262,11 @@ void main() {
     );
     await tester.tap(find.text('Choose media'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add more'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add more'));
     await tester.pumpAndSettle();
+    expect(calls, 2);
     expect(find.text('1/6 · Media selected'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     store.dispose();
