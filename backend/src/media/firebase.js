@@ -1,3 +1,4 @@
+import { passportService } from './passport.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import { communitySearch } from './community_search.js';
 import { communityReads } from './community_reads.js';
@@ -123,6 +124,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
     profileHandles: profileHandles(firestore),
     accountClosureWorkerContext: { db: firestore, auth },
     taste,
+    passport: passportService(firestore),
     dishPick: dishPickService(firestore, taste),
     itemReview: itemReviewService(firestore),
     reviewSummary: (restaurantId, itemId) => customerReviewSummary(firestore, restaurantId, itemId),

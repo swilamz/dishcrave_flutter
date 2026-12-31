@@ -167,6 +167,16 @@ export function createMediaApp({ config, storage, services, processor = processM
   app.put('/v1/profile', route(async (req, res) => {
     res.json(await services.profileHandles.save(req.user.uid, req.body));
   }));
+  app.post('/v1/passport/history', route(async (req, res) => {
+    res.json(await services.passport.history(req.user.uid, req.body));
+  }));
+  app.post('/v1/passport/venues', route(async (req, res) => {
+    res.json(await services.passport.venues(req.body));
+  }));
+  app.put('/v1/passport/visits', rateLimit({windowMs:60000, limit:20, keyGenerator:req=>req.user.uid}),
+    route(async (req, res) => {
+      res.json(await services.passport.stamp(req.user.uid, req.body));
+    }));
   const tasteLimit = () => rateLimit({ windowMs: 60000, limit: 12,
     keyGenerator: req => req.user.uid, standardHeaders: 'draft-8', legacyHeaders: false });
   app.get('/v1/dish-pick', tasteLimit(), route(async (req, res) => {
