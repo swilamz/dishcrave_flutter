@@ -4,10 +4,11 @@ import { pathToFileURL } from 'node:url';
 import { validHandle } from '../src/media/profile_handles.js';
 
 // No writes. Only read the fields required for reconciliation.
-export async function reportHandles(db) {
-  const groups = new Map(), invalid = [], unpublished = [], missingClaims = [], conflicts = [];
+export async function reportHandles(db, groups = new Map(), transaction) {
+  const rows = async query => transaction ? (await transaction.get(query)).docs : query.stream();
+  const invalid = [], unpublished = [], missingClaims = [], conflicts = [];
   let users = 0;
-  for await (const doc of db.collection('users').select('handle','accountKind','profileComplete').stream()) {
+  for await (const doc of await rows(db.collection('users').select('handle','accountKind','profileComplete'))) {
     users++;
     const handle = doc.get('handle');
     if (doc.get('accountKind') === 'business' || doc.get('profileComplete') !== true) {
@@ -22,7 +23,7 @@ export async function reportHandles(db) {
   }
   const duplicates = [];
   const claims = new Map();
-  for await (const doc of db.collection('handles').select('uid').stream()) {
+  for await (const doc of await rows(db.collection('handles').select('uid'))) {
     claims.set(doc.id, doc.get('uid'));
     if (!validHandle(doc.id) || !groups.get(doc.id)?.includes(doc.get('uid'))) conflicts.push(doc.id);
   }
