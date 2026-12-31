@@ -30,12 +30,15 @@ test('upload, authorization, idempotency, publication, range, restart and cleanu
  assert.equal((await upload(photo,6)).status,400);
  assert.equal((await upload(photo,0,'../outside')).status,400);
  const first=await upload();assert.equal(first.status,201);const item=await first.json();
- const duplicate=await upload();assert.equal(duplicate.status,200);assert.equal((await duplicate.json()).mediaId,item.mediaId);
+ assert.deepEqual([item.width,item.height],[10,10]);
+ const duplicate=await upload();assert.equal(duplicate.status,200);const retry=await duplicate.json();assert.equal(retry.mediaId,item.mediaId);assert.deepEqual([retry.width,retry.height],[10,10]);
  assert.equal((await req(`/v1/media/${item.mediaId}`,{},'bob')).status,404);
  assert.equal((await req(`/v1/media/${item.mediaId}`,{method:'DELETE'},'bob')).status,403);
  const body={caption:'Fresh pasta',category:'Pasta',mediaIds:[item.mediaId]};
  const publish=(data=body)=>req('/v1/posts/post-testing/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  assert.equal((await publish()).status,200);assert.equal((await publish({...body,authorRestaurantId:null})).status,200);assert.equal(posts.size,1);
+ const published=posts.get('post-testing').media[0];
+ assert.deepEqual([published.width,published.height],[10,10]);
  blocked=true;
  for(const suffix of ['', '/thumbnail']) {
    assert.equal((await req(`/v1/media/${item.mediaId}${suffix}`,{headers:{Range:'bytes=0-9'}},'bob')).status,404);

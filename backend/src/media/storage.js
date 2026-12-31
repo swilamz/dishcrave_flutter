@@ -5,6 +5,13 @@ import { mkdir, chmod, statfs, rm, readdir, stat, open, readFile } from 'node:fs
 import path from 'node:path';
 import { MediaError } from './config.js';
 
+export function ensureMediaDimensions(db) {
+  const columns = db.prepare('PRAGMA table_info(media)').all();
+  for (const key of ['width', 'height']) {
+    if (!columns.some(column => column.name === key)) db.exec(`ALTER TABLE media ADD COLUMN ${key} INTEGER`);
+  }
+}
+
 export async function openStorage(config) {
   await mkdir(config.root, { recursive: true, mode: 0o700 });
   await chmod(config.root, 0o700);
@@ -25,6 +32,7 @@ export async function openStorage(config) {
       state TEXT NOT NULL, type TEXT, mime TEXT, digest TEXT, bytes INTEGER,
       created INTEGER NOT NULL, UNIQUE(uid,post,slot));
     CREATE INDEX IF NOT EXISTS media_uid_id ON media(uid,id);`);
+  ensureMediaDimensions(db);
   const get = id => db.prepare('SELECT * FROM media WHERE id=?').get(id);
   const forPost = (uid, post) => db.prepare('SELECT * FROM media WHERE uid=? AND post=? ORDER BY slot').all(uid, post);
   const file = (id, thumb = false) => {
