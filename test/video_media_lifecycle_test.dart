@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dishcrave_flutter/video_controls.dart';
+
 import 'package:dishcrave_flutter/l10n/app_localizations.dart';
 import 'package:dishcrave_flutter/widgets.dart';
 import 'package:dishcrave_flutter/local_media_client.dart';
@@ -25,6 +27,141 @@ void main() {
   tearDown(() {
     VideoPlayerPlatform.instance = previous;
   });
+
+  test('video clock uses minutes or hours without wrapping', () {
+    expect(videoTime(Duration.zero), '0:00');
+    expect(videoTime(const Duration(seconds: 65)), '1:05');
+    expect(videoTime(const Duration(seconds: 3662)), '1:01:02');
+    expect(videoTime(const Duration(seconds: -1)), '0:00');
+  });
+
+  testWidgets(
+    'one native player seeks and returns from full screen, fades and replays',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      const item = PostMedia('local.mp4', video: true, durationMs: 10000);
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 340,
+            height: 195,
+            child: MediaCarousel(
+              inlineVideo: true,
+              items: const [item],
+              openViewer: (_, view) {
+                nav.currentState!.push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      body: ExpandedPostMedia(item, videoView: view),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          navigator: nav,
+        ),
+      );
+      expect(find.text('0:10'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      for (final label in ['Play video', 'Mute video', 'Open video']) {
+        final rect = tester.getSize(find.byTooltip(label));
+        expect(rect.shortestSide, greaterThanOrEqualTo(48));
+      }
+      await tester.tap(find.byTooltip('Play video'));
+      await tester.pump();
+      expect(find.text('−0:10'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byTooltip('Pause video').hitTestable(), findsNothing);
+      await tester.tap(find.byType(VideoControls));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Pause video').hitTestable(), findsOneWidget);
+      final slider = find.byType(Slider);
+      expect(tester.getSize(slider).height, greaterThanOrEqualTo(48));
+      final finger = await tester.startGesture(tester.getCenter(slider));
+      await tester.pump();
+      expect(find.text('0:05'), findsOneWidget);
+      await finger.up();
+      await tester.pump();
+      expect(platform.position.inMilliseconds, closeTo(5000, 10));
+      await tester.tap(find.byTooltip('Open video'));
+      await tester.pumpAndSettle();
+      expect(find.text('0:05 / 0:10'), findsOneWidget);
+      final pauses = platform.paused;
+      await tester.tap(find.byTooltip('Exit full screen'));
+      await tester.pumpAndSettle();
+      expect(platform.paused, pauses);
+      expect(find.byTooltip('Pause video'), findsOneWidget);
+      await tester.tap(find.byTooltip('Open video'));
+      await tester.pumpAndSettle();
+      expect(platform.created, 1);
+      expect(find.byTooltip('Pause video'), findsOneWidget);
+      await tester.tap(find.byTooltip('Pause video'));
+      await tester.pump();
+      await tester.tapAt(tester.getCenter(slider) + const Offset(100, 0));
+      await tester.pump();
+      final returned = platform.position;
+      expect(returned.inMilliseconds, greaterThan(5000));
+      await tester.tap(find.byTooltip('Exit full screen'));
+      await tester.pumpAndSettle();
+      expect(platform.created, 1);
+      expect(
+        find.text('−${videoTime(const Duration(seconds: 10) - returned)}'),
+        findsOneWidget,
+      );
+      platform._events[0]!.add(VideoEvent(eventType: VideoEventType.completed));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Replay video'));
+      await tester.pump();
+      expect(platform.position, Duration.zero);
+      expect(find.byTooltip('Pause video'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      expect(platform.disposed, 1);
+    },
+  );
+
+  testWidgets(
+    'Arabic controls keep left-to-right seeking and mute survives feed replacement',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      Future<void> show(String file) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('ar'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SizedBox(
+                width: 280,
+                height: 160,
+                child: VideoMedia(file, inline: true, onExpand: () {}),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+      }
+
+      await show('a.mp4');
+      expect(
+        Directionality.of(tester.element(find.byType(Slider))),
+        TextDirection.ltr,
+      );
+      await tester.tap(find.byTooltip('كتم صوت الفيديو'));
+      await tester.pump();
+      await show('b.mp4');
+      expect(platform.volume, 0);
+      await tester.tap(find.byTooltip('تشغيل صوت الفيديو'));
+      await tester.pump();
+      expect(platform.volume, 1);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets(
     'mixed carousel keeps the first crop and contains a rotated second video',
@@ -506,7 +643,16 @@ class _VideoPlatform extends VideoPlayerPlatform {
   Future<void> setMixWithOthers(bool mixWithOthers) async {}
 
   @override
-  Future<void> setVolume(int playerId, double volume) async {}
+  Future<void> setVolume(int playerId, double volume) async {
+    this.volume = volume;
+  }
+
+  double volume = 1;
+  Duration position = Duration.zero;
+  @override
+  Future<void> seekTo(int playerId, Duration position) async {
+    this.position = position;
+  }
 
   @override
   Future<void> play(int playerId) async {
@@ -525,7 +671,7 @@ class _VideoPlatform extends VideoPlayerPlatform {
   }
 
   @override
-  Future<Duration> getPosition(int playerId) async => Duration.zero;
+  Future<Duration> getPosition(int playerId) async => position;
 
   @override
   Future<void> setPlaybackSpeed(int playerId, double speed) async {}

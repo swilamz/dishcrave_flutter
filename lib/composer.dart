@@ -411,6 +411,7 @@ class _CreateScreenState extends State<CreateScreen>
     final remaining = maxPostMedia - media.length;
     final picked = files.take(remaining).toList();
     final sizes = <XFile, Size?>{};
+    final durations = <XFile, int>{};
     // Validate the entire batch before adding any of it to the draft.
     for (final file in picked) {
       if (await file.length() > (isVideo(file) ? 100 : 15) * 1024 * 1024) {
@@ -423,6 +424,7 @@ class _CreateScreenState extends State<CreateScreen>
         try {
           await validation.initialize();
           sizes[file] = validation.value.size;
+          durations[file] = validation.value.duration.inMilliseconds;
           if (validation.value.duration > const Duration(seconds: 60)) {
             throw StateError('Each video must be 60 seconds or less.');
           }
@@ -441,6 +443,7 @@ class _CreateScreenState extends State<CreateScreen>
           PostMedia(
             await keepMedia(file),
             video: isVideo(file),
+            durationMs: durations[file],
             width: size?.width.round(),
             height: size?.height.round(),
           ),
@@ -944,7 +947,11 @@ class _CreateScreenState extends State<CreateScreen>
               saveDraft();
             },
             itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
-              key: ValueKey(media[i].path),
+              // The same photo may occupy more than one carousel slot.
+              key: ValueKey((
+                media[i].path,
+                media.take(i).where((m) => m.path == media[i].path).length,
+              )),
               index: i,
               enabled: !busy,
               child: Container(

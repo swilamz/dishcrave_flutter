@@ -1,3 +1,4 @@
+import 'video_controls.dart';
 import 'business.dart';
 import 'menu_item_detail.dart';
 import 'restaurant_profile_repository.dart';
@@ -50,8 +51,10 @@ class _PostDetail extends StatefulWidget {
     this.onUpdated,
     this.onSavedChanged,
     this.expanded = false,
+    this.videoView,
   });
   final bool expanded;
+  final Widget? videoView;
   final FoodPost post;
   final int initialMedia;
   final ValueChanged<FoodPost?>? onUpdated;
@@ -107,7 +110,10 @@ class _PostDetailState extends State<_PostDetail> {
                 widget.post.attachments[index].path) {
           return unavailable();
         }
-        return ExpandedPostMedia(post.attachments[index]);
+        return ExpandedPostMedia(
+          post.attachments[index],
+          videoView: widget.videoView,
+        );
       }
       return SafeArea(
         top: false,
@@ -177,12 +183,16 @@ class PostCard extends StatefulWidget {
 }
 
 class _PostCardState extends State<PostCard> {
-  void _expand(FoodPost post, int index) {
+  void _expand(FoodPost post, int index, [Widget? videoView]) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) =>
-            _PostDetail(post: post, initialMedia: index, expanded: true),
+        builder: (_) => _PostDetail(
+          post: post,
+          initialMedia: index,
+          expanded: true,
+          videoView: videoView,
+        ),
       ),
     );
   }
@@ -436,6 +446,7 @@ class _PostCardState extends State<PostCard> {
                   inlineVideo: widget.inlineVideo,
                   initialPage: widget.initialMedia,
                   onOpenVideo: (index) => _expand(p, index),
+                  openViewer: (index, view) => _expand(p, index, view),
                   onOpenPhoto: (index) => _expand(p, index),
                 ),
                 if (!p.video && p.attachments.length == 1)
@@ -838,6 +849,15 @@ class PhotoGrid extends StatelessWidget {
                             color: Theme.of(context)
                                 .colorScheme
                                 .surfaceContainerHighest,
+                          ),
+                        if (post.video &&
+                            (post.attachments.first.durationMs ?? 0) > 0)
+                          PositionedDirectional(
+                            end: 8,
+                            bottom: 8,
+                            child: VideoDurationBadge(
+                              post.attachments.first.durationMs!,
+                            ),
                           ),
                         if (post.video)
                           const Center(

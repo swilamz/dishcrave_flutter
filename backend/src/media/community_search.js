@@ -28,7 +28,7 @@ function searchPost({id,data}) {
   if(!data.authorRestaurantId) fields.push('authorUid','authorName','authorHandle');
   const pick=(source,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(source,k)).map(k=>[k,source[k]]));
   return {id,data:{...pick(data,fields),media:data.media.map(item=>
-    pick(item,['mediaId','mediaType','width','height','displayOrder']))}};
+    pick(item,['mediaId','mediaType','width','height','durationMs','displayOrder']))}};
 }
 
 function entry(kind,id,d) {

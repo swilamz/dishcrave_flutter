@@ -7,7 +7,7 @@ import { MediaError } from './config.js';
 
 export function ensureMediaDimensions(db) {
   const columns = db.prepare('PRAGMA table_info(media)').all();
-  for (const key of ['width', 'height']) {
+  for (const key of ['width', 'height', 'durationMs']) {
     if (!columns.some(column => column.name === key)) db.exec(`ALTER TABLE media ADD COLUMN ${key} INTEGER`);
   }
 }

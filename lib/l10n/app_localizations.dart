@@ -1946,6 +1946,54 @@ abstract class AppLocalizations {
   /// **'Play video'**
   String get playFeedVideo;
 
+  /// No description provided for @videoReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay video'**
+  String get videoReplay;
+
+  /// No description provided for @videoMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute video'**
+  String get videoMute;
+
+  /// No description provided for @videoUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute video'**
+  String get videoUnmute;
+
+  /// No description provided for @videoExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get videoExit;
+
+  /// No description provided for @videoSeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Seek video'**
+  String get videoSeek;
+
+  /// No description provided for @videoBuffering.
+  ///
+  /// In en, this message translates to:
+  /// **'Buffering video'**
+  String get videoBuffering;
+
+  /// No description provided for @videoRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Time remaining'**
+  String get videoRemaining;
+
+  /// No description provided for @videoDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Video duration'**
+  String get videoDuration;
+
   /// No description provided for @pauseFeedVideo.
   ///
   /// In en, this message translates to:

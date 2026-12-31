@@ -6,6 +6,7 @@ import 'package:dishcrave_flutter/social_models.dart';
 import 'package:dishcrave_flutter/social_store.dart';
 import 'package:dishcrave_flutter/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -165,13 +166,57 @@ void main() {
     expect(media, findsOneWidget);
   });
 
-  testWidgets(
-    'composer and confirmation use the same portrait crop as a post',
-    (tester) async {
+  for (final (name, first, ratio) in [
+    ('portrait', portrait, .8),
+    ('wide', landscape, 16 / 9),
+    (
+      'panorama',
+      const PostMedia('assets/food/pasta.jpg', width: 3, height: 1),
+      1.91,
+    ),
+    (
+      'square',
+      const PostMedia('assets/food/pasta.jpg', width: 1, height: 1),
+      1.0,
+    ),
+    ('legacy', const PostMedia('assets/food/pasta.jpg'), 1.03),
+  ]) {
+    testWidgets('mixed $name media keeps the same bounds in feed and detail', (
+      tester,
+    ) async {
+      final items = [first, portrait, landscape];
+      await mount(
+        tester,
+        ListView(
+          scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
+          children: [
+            PostCard(post(items)),
+            PostCard(post(items), detail: true),
+          ],
+        ),
+      );
+      final media = find.byType(MediaCarousel);
+      expect(media, findsNWidgets(2));
+      final bounds = [
+        for (final element in media.evaluate())
+          tester.getRect(find.byWidget(element.widget)),
+      ];
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 2; i++) {
+        expect(bounds[i].size.aspectRatio, closeTo(ratio, .001));
+        expect(tester.getRect(media.at(i)), bounds[i]);
+      }
+      await tester.drag(media.first, const Offset(-340, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(media.first), bounds.first);
+    });
+    testWidgets('composer and confirmation use the same $name crop as a post', (
+      tester,
+    ) async {
       await mount(
         tester,
         CreateScreen(
-          mediaPicker: (_) async => [portrait, landscape],
+          mediaPicker: (_) async => [first, portrait, landscape],
           onPublished: () {},
         ),
       );
@@ -179,7 +224,7 @@ void main() {
       await tester.tap(find.text('Choose media'));
       await tester.pumpAndSettle();
       final media = find.byType(MediaCarousel);
-      expect(tester.getSize(media).aspectRatio, closeTo(.8, .001));
+      expect(tester.getSize(media).aspectRatio, closeTo(ratio, .001));
       final field = find.widgetWithText(TextField, 'Your story');
       await tester.ensureVisible(field);
       await tester.enterText(field, 'Dinner');
@@ -188,8 +233,8 @@ void main() {
       await tester.tap(find.text('Preview post'));
       await tester.pumpAndSettle();
       expect(find.text('One last look'), findsOneWidget);
-      expect(tester.getSize(media.last).aspectRatio, closeTo(.8, .001));
+      expect(tester.getSize(media.last).aspectRatio, closeTo(ratio, .001));
       await tester.pumpWidget(const SizedBox());
-    },
-  );
+    });
+  }
 }

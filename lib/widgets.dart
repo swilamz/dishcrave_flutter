@@ -1,3 +1,4 @@
+import 'video_controls.dart';
 import 'dish_plate_icon.dart';
 import 'l10n/app_localizations.dart';
 import 'brand_icons.dart';
@@ -352,6 +353,9 @@ class VideoMedia extends StatefulWidget {
     this.active = true,
     this.inline = false,
     this.onExpand,
+    this.durationMs,
+    this.openViewer,
+    this.fullscreen = false,
     this.fit = BoxFit.contain,
     this.displayRatio,
     this.mediaClient,
@@ -359,6 +363,9 @@ class VideoMedia extends StatefulWidget {
   final LocalMediaClient? mediaClient;
   final bool inline;
   final VoidCallback? onExpand;
+  final int? durationMs;
+  final bool fullscreen;
+  final ValueChanged<Widget>? openViewer;
   final BoxFit fit;
   final double? displayRatio;
   final bool active;
@@ -373,6 +380,30 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   bool _loading = false;
   bool _visible = false;
   bool _playing = false;
+  bool _completed = false;
+  static bool _feedMuted = false;
+  _ExpandedVideoState? _viewer;
+  bool _openingViewer = false;
+
+  void _update(VoidCallback fn) {
+    setState(fn);
+    _viewer?.refresh();
+  }
+
+  void _expand() {
+    if (widget.openViewer == null) {
+      widget.onExpand?.call();
+      return;
+    }
+    if (_openingViewer || _viewer != null) return;
+    _openingViewer = true;
+    widget.openViewer!(_ExpandedVideo(this, widget.path));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openingViewer = false;
+      if (mounted) _scheduleVisibilityCheck();
+    });
+  }
+
   // Give audio focus to the last feed video explicitly played.
   static _VideoMediaState? _playingInline;
   Timer? _warmup;
@@ -427,8 +458,16 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   void didUpdateWidget(covariant VideoMedia oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.path != widget.path ||
+        oldWidget.mediaClient != widget.mediaClient) {
+      _viewer?.invalidate();
+      _viewer = null;
+    }
+    if (oldWidget.path != widget.path ||
         oldWidget.mediaClient != widget.mediaClient ||
-        (oldWidget.active && !widget.active)) {
+        (oldWidget.active &&
+            !widget.active &&
+            !_openingViewer &&
+            _viewer == null)) {
       _visible = false;
       _releasePlayer();
     }
@@ -448,7 +487,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   @override
   void didHaveMemoryPressure() {
     if (!_visible && (player != null || _loading)) {
-      setState(_releasePlayer);
+      _update(_releasePlayer);
     }
   }
 
@@ -459,10 +498,11 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
       _visibilityCheckScheduled = false;
       if (!mounted) return;
       _visible =
-          widget.active &&
-          _routeCurrent &&
           (_lifecycle == null || _lifecycle == AppLifecycleState.resumed) &&
-          _intersectsViewports();
+          (_viewer?.current == true ||
+              (_routeCurrent &&
+                  (widget.active || _viewer != null) &&
+                  _intersectsViewports()));
       if (!_visible) {
         _pauseWhenHidden();
       } else if (player == null && !_loading && !failed) {
@@ -521,7 +561,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     _recovery?.cancel();
     _recovery = null;
     final generation = ++_generation;
-    setState(() {
+    _update(() {
       failed = false;
       _loading = true;
     });
@@ -560,6 +600,8 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
         if (mounted && generation == _generation) _showPlaybackFailure();
         return;
       }
+      if (!mounted || generation != _generation) return;
+      if (widget.inline && _feedMuted) await p.setVolume(0);
       initialized = true;
       if (mounted && generation == _generation && _visible && _playRequested) {
         _playRequested = false;
@@ -570,7 +612,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     } finally {
       measurement.finish(arguments: {'initialized': initialized});
       if (mounted && generation == _generation) {
-        setState(() => _loading = false);
+        _update(() => _loading = false);
       }
     }
   }
@@ -580,9 +622,11 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     if (p.value.hasError && !_loading) {
       _showPlaybackFailure();
     } else if (p.value.isPlaying != _playing ||
+        p.value.isCompleted != _completed ||
         p.value.isBuffering != _buffering) {
-      setState(() {
+      _update(() {
         _playing = p.value.isPlaying;
+        _completed = p.value.isCompleted;
         _buffering = p.value.isBuffering;
         if (_playing) _started = true;
       });
@@ -594,7 +638,13 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     if (p != player || (playing && !_visible)) return;
     try {
       if (playing) {
-        if (widget.inline) _claimPlayback();
+        _claimPlayback();
+        if (widget.inline && (p.value.volume == 0) != _feedMuted) {
+          await p.setVolume(_feedMuted ? 0 : 1);
+        }
+        if (!mounted || p != player || !_visible || _playingInline != this) {
+          return;
+        }
         await p.play();
       } else {
         await p.pause();
@@ -614,7 +664,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
 
   void _pauseWhenHidden() {
     if (_recovery != null) {
-      setState(_releasePlayer);
+      _update(_releasePlayer);
       return;
     }
     _warmup?.cancel();
@@ -623,7 +673,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   }
 
   void _pausePlayback() {
-    if (_playRequested) setState(() => _playRequested = false);
+    if (_playRequested) _update(() => _playRequested = false);
     final p = player;
     if (p != null && p.value.isPlaying) unawaited(_setPlaying(p, false));
   }
@@ -637,7 +687,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
         !_retried &&
         _sameSession;
     final resume = _playRequested || _playing;
-    setState(() {
+    _update(() {
       _releasePlayer();
       failed = !recover;
       if (!recover) return;
@@ -649,7 +699,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
         _recovery = null;
         if (!mounted) return;
         if (!_visible || !_sameSession) {
-          setState(() {
+          _update(() {
             _releasePlayer();
             failed = true;
           });
@@ -668,7 +718,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
     if (_playingInline == this) _playingInline = null;
     _warmup?.cancel();
     _warmup = null;
-    _playRequested = _started = _buffering = false;
+    _completed = _playRequested = _started = _buffering = false;
     _generation++;
     final old = player;
     player = null;
@@ -681,6 +731,7 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _viewer?.invalidate();
     for (final position in _positions) {
       position.removeListener(_scheduleVisibilityCheck);
       position.isScrollingNotifier.removeListener(_scheduleVisibilityCheck);
@@ -692,15 +743,32 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     _scheduleVisibilityCheck();
+    if (_viewer != null && !_routeCurrent) {
+      return const ColoredBox(color: Colors.black);
+    }
+    return _surface(context, widget.fullscreen);
+  }
+
+  Future<void> _command(VideoPlayerController p, Future<void> action) async {
+    try {
+      await action;
+      if (mounted && player == p) _update(() {});
+    } catch (_) {
+      if (mounted && player == p) _showPlaybackFailure();
+    }
+  }
+
+  Widget _surface(BuildContext context, bool fullscreen) {
     final p = player;
     final l = AppLocalizations.of(context);
+    final fit = fullscreen ? BoxFit.contain : widget.fit;
     final ready = p != null && p.value.isInitialized && !_loading;
     return ColoredBox(
       color: Colors.black,
       child: failed
           ? Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -732,89 +800,162 @@ class _VideoMediaState extends State<VideoMedia> with WidgetsBindingObserver {
                   Positioned.fill(
                     child: VideoFrame(
                       ratio: widget.displayRatio ?? p.value.aspectRatio,
-                      fit: widget.fit,
+                      fit: fit,
                       child: VideoPlayer(p),
                     ),
                   ),
-                if (widget.inline &&
+                if (!fullscreen &&
+                    widget.inline &&
                     !_started &&
                     widget.path.startsWith('local-media:'))
                   Positioned.fill(
                     child: VideoPoster(
                       widget.path,
                       ratio: widget.displayRatio,
-                      fit: widget.fit,
-                    ),
-                  ),
-                if (widget.active && widget.onExpand != null)
-                  PositionedDirectional(
-                    end: 8,
-                    bottom: 44,
-                    child: IconButton.filled(
-                      tooltip: l.ui53,
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.black54,
-                      ),
-                      onPressed: widget.onExpand,
-                      icon: const Icon(
-                        Icons.open_in_full_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
+                      fit: fit,
                     ),
                   ),
                 if (_playRequested ||
                     (!ready && !widget.inline) ||
                     (_buffering && _playing))
-                  const SizedBox.square(
-                    dimension: 56,
+                  IgnorePointer(
                     child: CircularProgressIndicator(
+                      semanticsLabel: l.videoBuffering,
                       color: Colors.white,
                       strokeWidth: 2,
                     ),
                   ),
-                if (widget.active && (ready || widget.inline))
-                  IconButton.filled(
-                    tooltip: _playing || _playRequested
-                        ? l.pauseFeedVideo
-                        : l.playFeedVideo,
-                    style: IconButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary
-                          .withValues(alpha: .9),
-                    ),
-                    onPressed: () {
-                      if (!_visible) return;
-                      if (ready) {
-                        unawaited(_setPlaying(p, !p.value.isPlaying));
-                      } else {
-                        setState(() => _playRequested = !_playRequested);
-                        if (_playRequested) {
+                if (fullscreen || widget.active) ...[
+                  if (ready)
+                    Positioned.fill(
+                      child: VideoControls(
+                        key: ObjectKey(p),
+                        controller: p,
+                        fullscreen: fullscreen,
+                        started: _started,
+                        toggle: () => unawaited(
+                          _setPlaying(
+                            p,
+                            p.value.isCompleted || !p.value.isPlaying,
+                          ),
+                        ),
+                        seek: (position) {
+                          if (!_started) _update(() => _started = true);
+                          unawaited(_command(p, p.seekTo(position)));
+                        },
+                        mute: () {
+                          final mute = p.value.volume != 0;
+                          if (widget.inline) _feedMuted = mute;
+                          unawaited(_command(p, p.setVolume(mute ? 0 : 1)));
+                        },
+                        expand: fullscreen
+                            ? () => Navigator.of(context).maybePop()
+                            : (widget.openViewer != null ||
+                                  widget.onExpand != null)
+                            ? _expand
+                            : null,
+                      ),
+                    )
+                  else ...[
+                    if ((widget.durationMs ?? 0) > 0 && !fullscreen)
+                      PositionedDirectional(
+                        end: 12,
+                        top: 52,
+                        child: VideoDurationBadge(widget.durationMs!),
+                      ),
+                    if (widget.inline && !_playRequested)
+                      IconButton.filled(
+                        tooltip: l.playFeedVideo,
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size.square(48),
+                          backgroundColor: Colors.black54,
+                        ),
+                        icon: const Icon(Icons.play_arrow, color: Colors.white),
+                        onPressed: () {
+                          if (!_visible) return;
+                          _update(() => _playRequested = true);
                           _claimPlayback();
                           unawaited(load());
-                        }
-                      }
-                    },
-                    icon: BrandIcon(
-                      _playing || _playRequested
-                          ? Icons.pause
-                          : Icons.play_arrow,
-                      color: Colors.white,
-                    ),
-                  ),
-                if (ready)
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: widget.inline ? 16 : 12,
-                    child: VideoProgressIndicator(
-                      p,
-                      allowScrubbing: true,
-                      colors: VideoProgressColors(playedColor: Colors.white),
-                    ),
-                  ),
+                        },
+                      ),
+                  ],
+                ],
               ],
             ),
     );
+  }
+}
+
+// The existing post route retains its account and moderation checks. Only
+// presentation moves between routes. The feed owns the single native player.
+class _ExpandedVideo extends StatefulWidget {
+  const _ExpandedVideo(this.owner, this.path);
+  final _VideoMediaState owner;
+  final String path;
+  @override
+  State<_ExpandedVideo> createState() => _ExpandedVideoState();
+}
+
+class _ExpandedVideoState extends State<_ExpandedVideo> {
+  bool current = false;
+  bool invalid = false;
+  _VideoMediaState get owner => widget.owner;
+  @override
+  void initState() {
+    super.initState();
+    if (!owner.mounted || owner.widget.path != widget.path) {
+      invalid = true;
+      return;
+    }
+    owner._viewer = this;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && owner.mounted) owner._update(() {});
+    });
+  }
+
+  void refresh() {
+    if (mounted) setState(() {});
+  }
+
+  void invalidate() {
+    invalid = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) refresh();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    current = ModalRoute.isCurrentOf(context) ?? true;
+    if (!invalid) owner._scheduleVisibilityCheck();
+  }
+
+  @override
+  void dispose() {
+    if (owner._viewer == this) {
+      owner._viewer = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (owner.mounted) {
+          owner._update(() {});
+          owner._scheduleVisibilityCheck();
+        }
+      });
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (invalid || !owner.mounted || owner.widget.path != widget.path) {
+      return Center(
+        child: Text(
+          AppLocalizations.of(context).mediaVideoUnavailable,
+          style: const TextStyle(color: Colors.white),
+        ),
+      );
+    }
+    return owner._surface(context, true);
   }
 }
 

@@ -1045,6 +1045,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playFeedVideo => 'Play video';
 
   @override
+  String get videoReplay => 'Replay video';
+
+  @override
+  String get videoMute => 'Mute video';
+
+  @override
+  String get videoUnmute => 'Unmute video';
+
+  @override
+  String get videoExit => 'Exit full screen';
+
+  @override
+  String get videoSeek => 'Seek video';
+
+  @override
+  String get videoBuffering => 'Buffering video';
+
+  @override
+  String get videoRemaining => 'Time remaining';
+
+  @override
+  String get videoDuration => 'Video duration';
+
+  @override
   String get pauseFeedVideo => 'Pause video';
 
   @override

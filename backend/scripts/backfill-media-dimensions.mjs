@@ -10,6 +10,16 @@ import { storedDimensions } from '../src/media/processing.js';
 import { assertContentWritable } from '../src/media/moderation_state.js';
 import { assertAccountActive } from '../src/media/account_closure.js';
 
+function missingMetadata(record, measured) {
+  const patch = {};
+  if (!(record.width > 0 && record.height > 0)) {
+    patch.width = measured.width;
+    patch.height = measured.height;
+  }
+  if (measured.durationMs && !(record.durationMs > 0)) patch.durationMs = measured.durationMs;
+  return patch;
+}
+
 export async function backfill(root, db, apply = false) {
   const index = join(root, 'index.sqlite');
   if (!isAbsolute(root) || !existsSync(index) || existsSync(join(root, '.server.lock'))) {
@@ -45,9 +55,10 @@ export async function backfill(root, db, apply = false) {
             if (!row || !size || (item.storageProvider && item.storageProvider !== 'local') ||
                 (item.mediaKey && item.mediaKey !== row.id)) return item;
             matched.push(row);
-            if (item.width > 0 && item.height > 0) return item;
+            const patch = missingMetadata(item, size);
+            if (!Object.keys(patch).length) return item;
             changed++;
-            return {...item, ...size};
+            return {...item, ...patch};
           });
           if (apply && changed) tx.update(ref, {media});
           return {matched, changed};
@@ -56,10 +67,10 @@ export async function backfill(root, db, apply = false) {
         if (result.changed) report.posts++;
         report.attachments += result.changed;
         for (const row of result.matched) {
-          if (row.width > 0 && row.height > 0) continue;
-          const size = sizes.get(row.id);
-          if (apply) disk.prepare("UPDATE media SET width=?, height=? WHERE id=? AND state='published'")
-            .run(size.width,size.height,row.id);
+          const patch = missingMetadata(row, sizes.get(row.id));
+          if (!Object.keys(patch).length) continue;
+          if (apply) disk.prepare("UPDATE media SET width=?, height=?, durationMs=? WHERE id=? AND state='published'")
+            .run(patch.width ?? row.width, patch.height ?? row.height, patch.durationMs ?? row.durationMs ?? null, row.id);
           report.sqlite++;
         }
       } catch (error) {

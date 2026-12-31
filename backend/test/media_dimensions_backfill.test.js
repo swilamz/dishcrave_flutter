@@ -41,3 +41,31 @@ test('offline backfill previews without schema writes, respects moderation and o
   for (const suffix of ['held','foreign']) assert.equal((await read(suffix)).media[0].width,undefined);
   assert.deepEqual(await backfill(root,db,true),{...preview,apply:true,posts:0,attachments:0,sqlite:0});
 });
+
+test('video with dimensions receives only its missing duration on disk and in posts', async t => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? '', /^(127\.0\.0\.1|localhost):\d+$/);
+  const {execFileSync} = await import('node:child_process');
+  const app = initializeApp({projectId:'demo-dishcrave-dimensions'});
+  const db = getFirestore(app);
+  const root = await mkdtemp(join(tmpdir(),'duration-'));
+  t.after(async () => {await deleteApp(app); await rm(root,{recursive:true,force:true});});
+  await mkdir(join(root,'posts'));
+  const file = join(root,'index.sqlite');
+  const disk = new DatabaseSync(file);
+  disk.exec(`CREATE TABLE media(id TEXT PRIMARY KEY, post TEXT, uid TEXT, type TEXT, state TEXT, width INTEGER, height INTEGER);
+    INSERT INTO media VALUES('video-test','post-video','alice','video','published',160,90)`);
+  disk.close();
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc2=size=160x90:duration=1','-c:v','libx264','-f','mp4',join(root,'posts','video-test.media')]);
+  const ref = db.doc('posts/post-video');
+  const item = {mediaId:'video-test',mediaType:'video',width:160,height:90,displayOrder:0};
+  await ref.set({authorUid:'alice',media:[item]});
+  const preview = await backfill(root,db);
+  assert.equal(preview.attachments,1);
+  assert.deepEqual((await ref.get()).data().media,[item]);
+  assert.deepEqual(await backfill(root,db,true),{...preview,apply:true});
+  assert.deepEqual((await ref.get()).data().media,[{...item,durationMs:1000}]);
+  const check = new DatabaseSync(file,{readOnly:true});
+  assert.equal(check.prepare('SELECT durationMs FROM media').get().durationMs,1000);
+  check.close();
+  assert.deepEqual(await backfill(root,db),{...preview,posts:0,attachments:0,sqlite:0});
+});

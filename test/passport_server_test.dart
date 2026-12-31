@@ -30,8 +30,9 @@ void main() {
               return ok({'docs': []});
             case '/v1/passport/history':
               count++;
-              if (body['group'] == 'reviews' && body['after'] == null)
+              if (body['group'] == 'reviews' && body['after'] == null) {
                 return ok({'rows': [], 'after': 'next'});
+              }
               return ok({
                 'rows': [
                   if (body['group'] == 'reviews')

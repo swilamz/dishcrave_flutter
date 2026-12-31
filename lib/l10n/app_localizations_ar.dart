@@ -1067,6 +1067,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playFeedVideo => 'تشغيل الفيديو';
 
   @override
+  String get videoReplay => 'إعادة تشغيل الفيديو';
+
+  @override
+  String get videoMute => 'كتم صوت الفيديو';
+
+  @override
+  String get videoUnmute => 'تشغيل صوت الفيديو';
+
+  @override
+  String get videoExit => 'الخروج من ملء الشاشة';
+
+  @override
+  String get videoSeek => 'تغيير موضع الفيديو';
+
+  @override
+  String get videoBuffering => 'جارٍ تحميل الفيديو';
+
+  @override
+  String get videoRemaining => 'الوقت المتبقي';
+
+  @override
+  String get videoDuration => 'مدة الفيديو';
+
+  @override
   String get pauseFeedVideo => 'إيقاف الفيديو مؤقتًا';
 
   @override

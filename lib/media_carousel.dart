@@ -1,3 +1,4 @@
+import 'video_controls.dart';
 import 'brand_icons.dart';
 import 'l10n/app_localizations.dart';
 
@@ -16,6 +17,7 @@ class MediaCarousel extends StatefulWidget {
     this.playVideos = true,
     this.inlineVideo = false,
     this.onOpenVideo,
+    this.openViewer,
     this.onOpenPhoto,
     this.onRemove,
     this.initialPage = 0,
@@ -23,6 +25,7 @@ class MediaCarousel extends StatefulWidget {
   final List<PostMedia> items;
   final bool active, playVideos, inlineVideo;
   final int initialPage;
+  final void Function(int, Widget)? openViewer;
   final ValueChanged<int>? onOpenVideo, onOpenPhoto;
   final ValueChanged<int>? onRemove;
   @override
@@ -92,6 +95,10 @@ class _MediaCarouselState extends State<MediaCarousel> {
                         item.path,
                         key: ValueKey(item.path),
                         inline: widget.inlineVideo,
+                        durationMs: item.durationMs,
+                        openViewer: widget.openViewer == null
+                            ? null
+                            : (view) => widget.openViewer!(i, view),
                         fit: fit,
                         displayRatio: item.displayRatio,
                         active: widget.active,
@@ -109,6 +116,12 @@ class _MediaCarouselState extends State<MediaCarousel> {
                                 item.path,
                                 ratio: item.displayRatio,
                                 fit: fit,
+                              ),
+                            if ((item.durationMs ?? 0) > 0)
+                              PositionedDirectional(
+                                end: 12,
+                                bottom: 12,
+                                child: VideoDurationBadge(item.durationMs!),
                               ),
                             Center(
                               child: IconButton(
@@ -181,9 +194,9 @@ class _MediaCarouselState extends State<MediaCarousel> {
               ],
             ),
           ),
-        if (widget.items.length > 1)
+        if (widget.items.length > 1 && !widget.items[page].video)
           Positioned(
-            bottom: widget.items[page].video && widget.playVideos ? 36 : 12,
+            bottom: 12,
             left: 0,
             right: 0,
             child: IgnorePointer(
@@ -216,17 +229,21 @@ class _MediaCarouselState extends State<MediaCarousel> {
 }
 
 class ExpandedPostMedia extends StatelessWidget {
-  const ExpandedPostMedia(this.item, {super.key});
+  const ExpandedPostMedia(this.item, {super.key, this.videoView});
+  final Widget? videoView;
   final PostMedia item;
 
   @override
   Widget build(BuildContext context) => SafeArea(
     child: item.video
-        ? VideoMedia(
-            item.path,
-            displayRatio: item.displayRatio,
-            fit: BoxFit.contain,
-          )
+        ? videoView ??
+              VideoMedia(
+                item.path,
+                fullscreen: true,
+                durationMs: item.durationMs,
+                displayRatio: item.displayRatio,
+                fit: BoxFit.contain,
+              )
         : InteractiveViewer(
             maxScale: 5,
             child: FoodImage(item.path, fit: BoxFit.contain, decodeSize: 2400),

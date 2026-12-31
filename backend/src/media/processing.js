@@ -23,8 +23,14 @@ export function displaySize(video) {
   return Math.abs(angle) % 180 === 90 ? { width: height, height: width } : { width, height };
 }
 
+function videoMetadata({info, video}) {
+  const durationMs = Math.round(Number(info.format?.duration) * 1000);
+  if (!Number.isSafeInteger(durationMs) || durationMs <= 0) throw new RangeError('duration');
+  return {...displaySize(video), durationMs};
+}
+
 export async function storedDimensions(input, type) {
-  if (type === 'video') return displaySize((await probeVideo(input)).video);
+  if (type === 'video') return videoMetadata(await probeVideo(input));
   const metadata = await sharp(input, { limitInputPixels: 40000000 }).metadata();
   return displaySize(metadata.autoOrient ?? metadata);
 }
@@ -49,6 +55,6 @@ export async function processMedia(input, output, thumbnail, config) {
     if (!video || !['h264','hevc'].includes(video.codec_name) || !Number.isFinite(Number(info.format.duration)) || Number(info.format.duration) <= 0 || Number(info.format.duration) > 60 || video.width * video.height > 9000000) throw new Error('Unsupported video');
     await exec('ffmpeg', ['-nostdin', '-v', 'error', '-protocol_whitelist', 'file', '-i', input, '-frames:v', '1', '-vf', 'scale=480:480:force_original_aspect_ratio=decrease,setsar=1', '-y', thumbnail], { timeout: 30000, maxBuffer: 65536 });
     await rename(input, output);
-    return { type: 'video', ...displaySize(video), mime: kind.mime === 'video/quicktime' ? kind.mime : 'video/mp4', bytes: size + (await stat(thumbnail)).size };
+    return { type: 'video', ...videoMetadata({info, video}), mime: kind.mime === 'video/quicktime' ? kind.mime : 'video/mp4', bytes: size + (await stat(thumbnail)).size };
   } catch { throw new MediaError(415, 'Use a playable H.264/HEVC MP4 or MOV, up to 60 seconds and 4K.'); }
 }

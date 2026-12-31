@@ -31,9 +31,48 @@ test('rotated phone video, autorotated poster and stored file share display orie
   else ffmpeg('-i',source,'-c','copy','-metadata:s:v:0','rotate=90','-f','mp4',input);
   const result = await processMedia(input,output,thumb,{});
   assert.deepEqual([result.width,result.height],[360,640]);
-  assert.deepEqual(await storedDimensions(output,'video'),{width:360,height:640});
+  assert.equal(result.durationMs,200);
+  assert.deepEqual(await storedDimensions(output,'video'),{width:360,height:640,durationMs:200});
   const poster = await sharp(thumb).metadata();
   assert.deepEqual([poster.width,poster.height],[270,480]);
   assert.deepEqual(displaySize({width:640,height:360,tags:{rotate:'-90'}}),{width:360,height:640});
   assert.deepEqual(displaySize({width:640,height:360,tags:{rotate:'180'}}),{width:640,height:360});
+});
+
+test('upload, idempotent retry and publication retain measured video length', async t => {
+  const { createMediaApp } = await import('../src/media/app.js');
+  const { openStorage } = await import('../src/media/storage.js');
+  const { config } = await import('../src/media/config.js');
+  const root = await mkdtemp(join(tmpdir(),'post-video-'));
+  t.after(() => rm(root,{recursive:true,force:true}));
+  const settings = config({MEDIA_STORAGE_ROOT:root, MIN_FREE_MB:'1'});
+  const storage = await openStorage(settings);
+  let published;
+  const services = {
+    verify: async () => ({uid:'alice'}),
+    publish: async (_,post) => { published=post; },
+    getPost: async () => published,
+  };
+  const server = createMediaApp({config:settings,storage,services}).listen(0,'127.0.0.1');
+  t.after(async () => { await new Promise(resolve => server.close(resolve)); await storage.close(); });
+  await new Promise(resolve => server.once('listening',resolve));
+  const post = (path, body, type='application/octet-stream') =>
+    fetch('http://127.0.0.1:'+server.address().port+path, {
+      method:'POST', headers:{Authorization:'Bearer fixture','Content-Type':type},body,
+    });
+  const video = execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=s=160x90:d=1','-c:v','libx264','-movflags','frag_keyframe+empty_moov','-f','mp4','pipe:1']);
+  const url = '/v1/media/upload?postId=post-video&slot=0';
+  const upload = await post(url,video);
+  assert.equal(upload.status,201);
+  const item = await upload.json();
+  assert.equal(item.durationMs,1000);
+  assert.equal(storage.get(item.mediaId).durationMs,1000);
+  const retry = await post(url,video);
+  assert.equal(retry.status,200);
+  assert.deepEqual(await retry.json(),item);
+  const result = await post('/v1/posts/post-video/publish', JSON.stringify({
+    caption:'Video',category:'Pasta',mediaIds:[item.mediaId],
+  }),'application/json');
+  assert.equal(result.status,200);
+  assert.equal(published.media[0].durationMs,1000);
 });

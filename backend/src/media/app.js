@@ -29,7 +29,10 @@ const route = (fn, { allowClosing = false } = {}) => (req, res, next) => {
     await fn(req, res);
   }).catch(next).finally(() => finish?.());
 };
-const dimensions = ({ width, height }) => width > 0 && height > 0 ? { width, height } : {};
+const mediaMetadata = ({ width, height, durationMs }) => ({
+  ...(width > 0 && height > 0 ? { width, height } : {}),
+  ...(durationMs > 0 ? { durationMs } : {}),
+});
 const publishSchema = z.object({
   caption: z.string().trim().min(1).max(2201), category: z.string().min(1).max(50),
   location: z.string().max(100).default(''), restaurantId: z.number().int().min(0).max(1000000).nullable().default(null),
@@ -130,7 +133,7 @@ export function createMediaApp({ config, storage, services, processor = processM
           if (current) {
             if (!['ready','publishing','published',...(post.startsWith('menuscan-')?['menu-source']:[])].includes(current.state)) throw new MediaError(409, 'This attachment is being removed. Retry uploading shortly.');
             if (current.digest !== digest) throw new MediaError(409, 'Attachment changed. Start a new draft or remove the previous upload.');
-            reply = { mediaId: current.id, mediaType: current.type, ...dimensions(current), storageProvider: 'local', displayOrder: slot }; status = 200; return;
+            reply = { mediaId: current.id, mediaType: current.type, ...mediaMetadata(current), storageProvider: 'local', displayOrder: slot }; status = 200; return;
           }
         }
         if (await services.getPost(post)) throw new MediaError(409, 'This post is already published.');
@@ -141,8 +144,8 @@ export function createMediaApp({ config, storage, services, processor = processM
           const handle = await open(target, 'r');
           try { await handle.sync(); } finally { await handle.close(); }
         }
-        storage.db.prepare("UPDATE media SET state='ready', type=?, mime=?, bytes=?, digest=?, width=?, height=? WHERE id=?").run(result.type, result.mime, result.bytes, digest, result.width ?? null, result.height ?? null, id);
-        reply = { mediaId: id, mediaType: result.type, ...dimensions(result), storageProvider: 'local', displayOrder: slot };
+        storage.db.prepare("UPDATE media SET state='ready', type=?, mime=?, bytes=?, digest=?, width=?, height=?, durationMs=? WHERE id=?").run(result.type, result.mime, result.bytes, digest, result.width ?? null, result.height ?? null, result.durationMs ?? null, id);
+        reply = { mediaId: id, mediaType: result.type, ...mediaMetadata(result), storageProvider: 'local', displayOrder: slot };
       } catch (e) { if (inserted) await storage.remove({ id }); throw e; }
       finally { clearTimeout(timer); await rm(tmp, { force: true }); }
     }); res.status(status).json(reply); } finally { uploading--; }
@@ -359,7 +362,7 @@ export function createMediaApp({ config, storage, services, processor = processM
       if (new Set(mediaIds).size !== mediaIds.length) throw new MediaError(400, 'Duplicate media references.');
       const rows = mediaIds.map(id => storage.get(id));
       if (rows.some(m => !m || m.uid !== req.user.uid || m.post !== req.params.postId || !['ready','publishing','published'].includes(m.state))) throw new MediaError(403, 'All attachments must be completed uploads owned by this author.', 'story_media_unavailable');
-      const media = rows.map((m, i) => ({ mediaId: m.id, mediaType: m.type, ...dimensions(m), storageProvider: 'local', mediaKey: m.id, displayOrder: i }));
+      const media = rows.map((m, i) => ({ mediaId: m.id, mediaType: m.type, ...mediaMetadata(m), storageProvider: 'local', mediaKey: m.id, displayOrder: i }));
       // Null explicitly pins personal authorship, but older clients omitted it
       // for the same personal post. Keep their existing retry key compatible.
       const { authorRestaurantId, ...personalMetadata } = metadata;

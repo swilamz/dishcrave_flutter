@@ -39,10 +39,16 @@ const creators = [
 const maxPostMedia = 6;
 
 class PostMedia {
-  const PostMedia(this.path, {this.video = false, this.width, this.height});
+  const PostMedia(
+    this.path, {
+    this.video = false,
+    this.width,
+    this.height,
+    this.durationMs,
+  });
   final String path;
   final bool video;
-  final int? width, height;
+  final int? width, height, durationMs;
 
   double? get displayRatio {
     final w = width, h = height;
@@ -55,11 +61,13 @@ class PostMedia {
   Map<String, dynamic> toJson() => {
     'path': path,
     'video': video,
+    if (video && (durationMs ?? 0) > 0) 'durationMs': durationMs,
     if (displayRatio != null) ...{'width': width, 'height': height},
   };
   factory PostMedia.fromJson(Map<String, dynamic> json) => PostMedia(
     json['path'] as String,
     video: json['video'] == true,
+    durationMs: json['durationMs'] is int ? json['durationMs'] : null,
     width: json['width'] is int ? json['width'] : null,
     height: json['height'] is int ? json['height'] : null,
   );
