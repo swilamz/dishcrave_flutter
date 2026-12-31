@@ -59,20 +59,20 @@ export async function firebaseServices(env = process.env) {
   });
 }
 
-// Only retry failed verification transport. Never reuse a previous decision,
+// Only retry read-only Auth transport failures. Never reuse a previous decision,
 // skip revocation checks, or replay an authenticated action.
 const transientAuthErrors = new Set([
   'app/unable-to-parse-response', 'app/network-error', 'app/network-timeout',
   'auth/network-request-failed',
 ]);
 
-async function verifyWithRetry(auth, token) {
+export async function authReadWithRetry(read) {
   try {
-    return await auth.verifyIdToken(token, true);
+    return await read();
   } catch (error) {
     if (!transientAuthErrors.has(error?.code)) throw error;
     await delay(200 + Math.floor(Math.random() * 200));
-    return auth.verifyIdToken(token, true);
+    return read();
   }
 }
 
@@ -113,7 +113,9 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
       tagged: null,
     };
   }
-  const taste = tasteService(firestore, auth);
+  const taste = tasteService(firestore, {
+    getUsers: ids => authReadWithRetry(() => auth.getUsers(ids)),
+  });
   return {
     resolveUser,
     community: communityReads(firestore),
@@ -149,7 +151,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
       return getAvatar(uid);
     },
     async verify(token) {
-      try { return await verifyWithRetry(auth, token); }
+      try { return await authReadWithRetry(() => auth.verifyIdToken(token, true)); }
       catch (err) {
         const raw = typeof err?.code === 'string' || typeof err?.code === 'number' ? String(err.code) : 'verify_failed';
         const code = /^[a-z0-9_/-]{1,48}$/i.test(raw) ? raw : 'verify_failed';

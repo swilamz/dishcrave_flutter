@@ -32,3 +32,14 @@ for (const [errors,status] of [
     assert.equal(calls,status===200?2:errors.length);
   });
 }
+
+test('Taste Match retries a failed account lookup once and preserves disabled accounts', async () => {
+  const {authReadWithRetry} = await import('../src/media/firebase.js');
+  let calls = 0;
+  const accounts = await authReadWithRetry(async () => {
+    if (++calls === 1) throw Object.assign(new Error(), {code:'app/network-error'});
+    return {users:[{uid:'peer', disabled:true}]};
+  });
+  assert.equal(calls, 2);
+  assert.equal(accounts.users[0].disabled, true);
+});
