@@ -47,6 +47,53 @@ void main() {
       expect((await client('b').image('1')).first, 2);
     },
   );
+  test(
+    'scrolling through new images scans once and evicts oldest after restart',
+    () async {
+      for (var i = 0; i < 25; i++) {
+        await disk.put(
+          'a',
+          'id-$i',
+          false,
+          Uint8List(3),
+          DateTime.now().subtract(Duration(seconds: 30 - i)),
+        );
+      }
+      expect(disk.scans, 1);
+      final restarted = MediaDiskCache(directory: () async => dir, limit: 6);
+      await restarted.put('a', 'new', false, Uint8List(3), DateTime.now());
+      const ttl = Duration(minutes: 1);
+      expect(await restarted.read('a', 'id-23', false, ttl), isNull);
+      expect(await restarted.read('a', 'id-24', false, ttl), isNotNull);
+      expect(await restarted.read('a', 'new', false, ttl), isNotNull);
+      expect(restarted.scans, 1);
+    },
+  );
+
+  test(
+    'case-insensitive volumes isolate accounts and remove the old cache',
+    () async {
+      final legacy = await Directory('${dir.path}/dishcrave-images-v1')
+          .create();
+      await File('${legacy.path}/old').writeAsString('stale');
+      for (final uid in ['aaa', 'aaG']) {
+        await disk.put(uid, 'photo', false, Uint8List(3), DateTime.now());
+      }
+      expect(await legacy.exists(), isFalse);
+      final folders = dir
+          .listSync(recursive: true)
+          .whereType<File>()
+          .map((f) => f.parent.path.toLowerCase())
+          .toSet();
+      expect(folders, hasLength(2));
+      await disk.clear('aaa');
+      expect(
+        await disk.read('aaG', 'photo', false, const Duration(minutes: 1)),
+        isNotNull,
+      );
+    },
+  );
+
   for (final code in [403, 404]) {
     test('stale media is rechecked and $code removes both variants', () async {
       final a = client('a');
