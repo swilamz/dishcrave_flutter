@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { communitySearch } from './community_search.js';
 import { communityReads } from './community_reads.js';
 import { profileHandles } from './profile_handles.js';
@@ -56,6 +57,23 @@ export async function firebaseServices(env = process.env) {
   return firestoreServices(getFirestore(app), getAuth(app), {
     adminUids: (env.BUSINESS_ADMIN_UIDS||'').split(',').map(v=>v.trim()).filter(Boolean),
   });
+}
+
+// Only retry failed verification transport. Never reuse a previous decision,
+// skip revocation checks, or replay an authenticated action.
+const transientAuthErrors = new Set([
+  'app/unable-to-parse-response', 'app/network-error', 'app/network-timeout',
+  'auth/network-request-failed',
+]);
+
+async function verifyWithRetry(auth, token) {
+  try {
+    return await auth.verifyIdToken(token, true);
+  } catch (error) {
+    if (!transientAuthErrors.has(error?.code)) throw error;
+    await delay(200 + Math.floor(Math.random() * 200));
+    return auth.verifyIdToken(token, true);
+  }
 }
 
 export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
@@ -131,7 +149,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
       return getAvatar(uid);
     },
     async verify(token) {
-      try { return await auth.verifyIdToken(token, true); }
+      try { return await verifyWithRetry(auth, token); }
       catch (err) {
         const raw = typeof err?.code === 'string' || typeof err?.code === 'number' ? String(err.code) : 'verify_failed';
         const code = /^[a-z0-9_/-]{1,48}$/i.test(raw) ? raw : 'verify_failed';
