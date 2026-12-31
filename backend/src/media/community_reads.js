@@ -121,7 +121,7 @@ export function communityReads(db) {
       unsubscribe=query.limit(width).onSnapshot(changed,close);
     }
     const stop=[];
-    let closed=false, busy=false, version=0;
+    let closed=false, busy=false, version=0, visibility;
     function close(){
       if(closed) return;
       closed=true;
@@ -138,7 +138,7 @@ export function communityReads(db) {
           const ticket=version;
           const result=await read(uid,p,watchThrough);
           if(ticket!==version) continue;
-          if(!closed) res.write(JSON.stringify(result)+'\n');
+          if(!closed) res.write(JSON.stringify({...result,visibility})+'\n');
           break;
         }
       }catch{ close(); }
@@ -153,7 +153,10 @@ export function communityReads(db) {
       watchThrough(p.limit);
       for(const ref of [db.doc('users/'+uid+'/safetyState/visibility'),
         ...(p.kind==='comments'?[db.doc('posts/'+p.parent)]:[])]){
-        stop.push(ref.onSnapshot(changed,close));
+        stop.push(ref.onSnapshot(snapshot=>{
+          if(ref.id==='visibility' && ref.parent.id==='safetyState') visibility=snapshot.updateTime?.toMillis();
+          changed();
+        },close));
       }
     } catch(error){close();throw error;}
   }

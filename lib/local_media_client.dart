@@ -1,3 +1,4 @@
+import 'media_disk_cache.dart';
 import 'customer_rating.dart';
 
 import 'dart:async';
@@ -7,7 +8,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show VoidCallback, kReleaseMode;
+import 'package:flutter/foundation.dart'
+    show VoidCallback, ValueNotifier, kReleaseMode;
 import 'package:http/http.dart' as http;
 
 class MediaFailure implements Exception {
@@ -42,6 +44,7 @@ class _ImageDownload {
 /// Stable IDs are persisted; the development LAN address is never saved in posts.
 class LocalMediaClient {
   LocalMediaClient({
+    this.diskCache,
     String? baseUrl,
     Future<String?> Function()? token,
     Future<String?> Function()? refreshToken,
@@ -62,7 +65,8 @@ class LocalMediaClient {
        _client = client ?? http.Client(),
        streamClient = streamClient ?? http.Client.new,
        _uploadClient = uploadClient ?? http.Client.new;
-  static final shared = LocalMediaClient();
+  static final shared = LocalMediaClient(diskCache: MediaDiskCache());
+  final MediaDiskCache? diskCache;
   final String baseUrl;
   final Future<String?> Function() _token;
   final Future<String?> Function() _refreshToken;
@@ -316,7 +320,7 @@ class LocalMediaClient {
         .timeout(const Duration(seconds: 30));
     _checkUser(owner);
     if (response.statusCode != 204) _decode(response);
-    clearCache();
+    purgeImages(owner);
   }
 
   Future<String> uploadAvatar(String path) async {
@@ -344,7 +348,7 @@ class LocalMediaClient {
         .timeout(const Duration(seconds: 30));
     _checkUser(owner);
     _decode(response);
-    clearCache();
+    purgeImages(owner);
     return 'local-media:${item['mediaId']}';
   }
 
@@ -419,7 +423,11 @@ class LocalMediaClient {
 
   /// Invalidates pending downloads and cached bytes even if the same UID
   /// immediately signs back in.
-  void clearSession() {
+  void clearSession({String? uid}) {
+    final previous = _mediaOwner;
+    if (previous != null) unawaited(diskCache?.clear(previous));
+    if (uid != null && uid != previous) unawaited(diskCache?.clear(uid));
+    _visibility = null;
     _mediaSession++;
     _mediaOwner = null;
     _recentFeedMedia.clear();
@@ -430,7 +438,29 @@ class LocalMediaClient {
     clearCache();
   }
 
+  final imageRevision = ValueNotifier<int>(0);
+  int? _visibility;
+  void visibilityChanged(String uid, int version) {
+    if (version <= (_visibility ?? 0) || uid != userId) return;
+    _visibility = version;
+    purgeImages(uid);
+  }
+
+  void purgeImages(String? uid) {
+    if (uid != null) unawaited(diskCache?.clear(uid));
+    if (_mediaOwner != uid) return;
+    for (final d in _downloads.values) {
+      d.cancel();
+    }
+    _downloads.clear();
+    clearCache();
+    imageRevision.value++;
+  }
+
   void evictImage(String id, {bool thumbnail = false}) {
+    final uid = _mediaOwner;
+    if (uid != null) unawaited(diskCache?.remove(uid, id, thumbnail));
+    _downloads.remove((id, thumbnail))?.cancel();
     final removed = _imageCache.remove((id, thumbnail));
     if (removed != null) _cachedBytes -= removed.$2.length;
   }
@@ -524,6 +554,25 @@ class LocalMediaClient {
         ..start('media.image.download', arguments: {'thumbnail': thumbnail});
       int? bytesReceived;
       try {
+        final disk = diskCache;
+        if (disk != null) {
+          final hit = await disk.read(
+            owner,
+            id,
+            thumbnail,
+            _recentFeedMedia.contains(id)
+                ? const Duration(minutes: 10)
+                : _imageExpiry,
+          );
+          _checkUser(owner);
+          if (download.cancelled) throw _mediaCancelled;
+          if (hit != null &&
+              version == _cacheVersion &&
+              hit.$2.length <= _imageBudget) {
+            _cacheImage(key, hit.$2, hit.$1);
+            return hit.$2;
+          }
+        }
         final bytes = await _loadImage(
           id,
           owner,
@@ -532,7 +581,11 @@ class LocalMediaClient {
         );
         _checkUser(owner);
         if (download.cancelled) throw _mediaCancelled;
-        if (_cacheVersion == version) _cacheImage(key, bytes);
+        if (_cacheVersion == version) {
+          final checked = DateTime.now();
+          _cacheImage(key, bytes, checked);
+          unawaited(disk?.put(owner, id, thumbnail, bytes, checked));
+        }
         bytesReceived = bytes.length;
         return bytes;
       } finally {
@@ -544,14 +597,14 @@ class LocalMediaClient {
     return download;
   }
 
-  void _cacheImage((String, bool) key, Uint8List bytes) {
+  void _cacheImage((String, bool) key, Uint8List bytes, DateTime checked) {
     while (_imageCache.isNotEmpty &&
         (_imageCache.length >= _imageEntryLimit ||
             _cachedBytes + bytes.length > _imageBudget)) {
       final removed = _imageCache.remove(_imageCache.keys.first)!;
       _cachedBytes -= removed.$2.length;
     }
-    _imageCache[key] = (DateTime.now(), bytes);
+    _imageCache[key] = (checked, bytes);
     _cachedBytes += bytes.length;
   }
 
@@ -584,6 +637,13 @@ class LocalMediaClient {
         response = await read(true);
       }
       _checkUser(owner);
+      if (path == null &&
+          !download.cancelled &&
+          (response.statusCode == 403 || response.statusCode == 404)) {
+        for (final variant in [false, true]) {
+          evictImage(id, thumbnail: variant);
+        }
+      }
       if (response.statusCode != 200 ||
           (response.contentLength ?? 0) > _imageBudget) {
         await response.stream.listen(null).cancel();

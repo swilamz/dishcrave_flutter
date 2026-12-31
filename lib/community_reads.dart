@@ -85,7 +85,11 @@ extension CommunityReads on LocalMediaClient {
                   .transform(const LineSplitter())) {
             if (!active()) break;
             if (line.isEmpty) continue;
-            output.add(CommunityPage(jsonDecode(line)));
+            final body = jsonDecode(line) as Map<String, dynamic>;
+            if (body['visibility'] case final num version) {
+              visibilityChanged(owner!, version.toInt());
+            }
+            output.add(CommunityPage(body));
             received = true;
           }
           if (!received && active()) {

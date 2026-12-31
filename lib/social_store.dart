@@ -200,6 +200,11 @@ class SocialStore extends ChangeNotifier {
       !isBlocked(row['actorUid'] as String?);
 
   void _applyBlocks(Map<String, BlockedAccount> accounts) {
+    if (accounts.keys.any((id) => !_blocks.containsKey(id))) {
+      LocalMediaClient.shared.purgeImages(profileUserId);
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    }
     _blocks = Map.unmodifiable(accounts);
     final ids = accounts.keys.toSet();
     homeTimeline?.setBlockedAuthors(ids);
@@ -747,7 +752,7 @@ class SocialStore extends ChangeNotifier {
     _discoveryRequest = null;
     _discoveryRetryAfter = null;
     remotePosts?.clear();
-    LocalMediaClient.shared.clearSession();
+    LocalMediaClient.shared.clearSession(uid: owner);
     imageCache.clear();
     imageCache.clearLiveImages();
     profileUserId = null;
@@ -972,6 +977,7 @@ class SocialStore extends ChangeNotifier {
   Future<void> signOut() async {
     previewSession = false;
     clearAccount();
+    await LocalMediaClient.shared.diskCache?.idle;
     await persist();
     notifyListeners();
   }

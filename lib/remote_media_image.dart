@@ -120,10 +120,17 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _client.imageRevision.addListener(_refresh);
     reload();
   }
 
+  Timer? _expiry;
+  void _refresh() {
+    if (mounted) setState(() => reload());
+  }
+
   void reload({bool bypassCache = false}) {
+    _expiry?.cancel();
     final generation = ++_generation;
     _download?.cancel();
     _download = null;
@@ -137,7 +144,11 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
         );
         _requestSession = _client.mediaSessionVersion;
         _download = download;
-        return await download.bytes;
+        final data = await download.bytes;
+        if (generation == _generation && _client.diskCache != null) {
+          _expiry = Timer(const Duration(minutes: 10), _refresh);
+        }
+        return data;
       } catch (_) {
         if (generation == _generation) failed = true;
         rethrow;
@@ -165,6 +176,8 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
   void dispose() {
     _generation++;
     _download?.cancel();
+    _expiry?.cancel();
+    _client.imageRevision.removeListener(_refresh);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -172,6 +185,11 @@ class _RemoteMediaImageState extends State<RemoteMediaImage>
   @override
   void didUpdateWidget(RemoteMediaImage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.client != widget.client) {
+      (oldWidget.client ?? LocalMediaClient.shared).imageRevision
+          .removeListener(_refresh);
+      _client.imageRevision.addListener(_refresh);
+    }
     if (oldWidget.id != widget.id ||
         oldWidget.thumbnail != widget.thumbnail ||
         oldWidget.client != widget.client ||

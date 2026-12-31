@@ -1,3 +1,5 @@
+import 'local_media_client.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,6 +16,8 @@ String storyDraftPrefix(String uid) =>
 
 Future<void> clearClosureDrafts(String uid, {String? avatarPath}) async {
   await stopAccountWrites(uid);
+  LocalMediaClient.shared.clearSession(uid: uid);
+  await LocalMediaClient.shared.diskCache?.idle;
   final preferences = await SharedPreferences.getInstance();
   final keys = {
     HomeFeedCache.key(uid),
