@@ -150,6 +150,12 @@ export function createMediaApp({ config, storage, services, processor = processM
   }));
   app.use('/v1/business/restaurants/:id/menu',express.json({limit:'768kb'}));
   app.use(express.json({ limit: '32kb' }));
+  app.post('/v1/community/search', rateLimit({
+    windowMs:60000, limit:60, keyGenerator:req=>req.user.uid,
+    standardHeaders:'draft-8', legacyHeaders:false,
+  }), route(async(req,res)=>{
+    res.set('Cache-Control','private, no-store').json(await services.search.read(req.user.uid,req.body));
+  }));
   app.post('/v1/community/read', route(async(req,res)=>{
     res.set('Cache-Control','private, no-store').json(await services.community.read(req.user.uid,req.body));
   }));

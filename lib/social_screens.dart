@@ -1,4 +1,5 @@
 import 'dish_pick.dart';
+import 'community_search.dart';
 import 'taste_match.dart';
 import 'business_profile_switcher.dart';
 
@@ -1428,6 +1429,32 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final s = SocialScope.of(context);
     final q = query.trim().toLowerCase();
+    final remote = s.remotePosts;
+    final viewer = s.profileUserId;
+    final normalized = normalizeRestaurantSearch(q);
+    final onlineSearch =
+        normalized.isNotEmpty && remote != null && viewer != null;
+    final searchKey = (
+      viewer,
+      s.accountSessionVersion,
+      normalized,
+      category,
+      section,
+      _searchVersion,
+    );
+    Widget peopleResults() => CommunityResults<Creator>(
+      key: ValueKey(('people', searchKey)),
+      load: (after) => remote!.searchCommunity(
+        viewer: viewer!,
+        query: q,
+        kind: 'people',
+        after: after,
+        decodeRow: searchCreator,
+      ),
+      id: (c) => c.id,
+      builder: (rows) =>
+          creatorList(s, rows.where((c) => !s.isBlocked(c.id)).toList()),
+    );
     final posts = s.discoveryPosts
         .where(
           (p) =>
@@ -1455,6 +1482,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       key: const PageStorageKey('explore'),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       onRefresh: () {
+        if (onlineSearch) setState(() => _searchVersion++);
         if (section == 'Creators') setState(() => _tasteRefresh++);
         return _catalog?.pullToRefresh() ?? s.refreshFeed();
       },
@@ -1631,17 +1659,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   : AppLocalizations.of(context).closerLook,
             ),
           ],
-          PhotoGrid(
-            section == 'Trending'
-                ? (posts
-                      .where((post) => post.authorRestaurantId == null)
-                      .toList()
-                    ..sort((a, b) => b.likes.compareTo(a.likes)))
-                : posts,
-          ),
-          if (q.isNotEmpty && people.isNotEmpty) ...[
-            SectionHeading(AppLocalizations.of(context).connectionPeople),
-            ...people.map((c) => creatorTile(s, c)),
+          if (onlineSearch) ...[
+            CommunityResults<FoodPost>(
+              key: ValueKey(('posts', searchKey)),
+              load: (after) => remote.searchCommunity(
+                viewer: viewer,
+                query: q,
+                kind: 'posts',
+                category: category == 'All' ? null : category,
+                personal: section == 'Trending',
+                after: after,
+                decodeRow: (row) => remote.decode(row.id, row.data()),
+              ),
+              id: (p) => p.id,
+              builder: (rows) => PhotoGrid(rows.where(s.showsPost).toList()),
+            ),
+            peopleResults(),
+          ] else ...[
+            PhotoGrid(
+              section == 'Trending'
+                  ? (posts
+                        .where((post) => post.authorRestaurantId == null)
+                        .toList()
+                      ..sort((a, b) => b.likes.compareTo(a.likes)))
+                  : posts,
+            ),
+            if (q.isNotEmpty && people.isNotEmpty) ...[
+              SectionHeading(AppLocalizations.of(context).connectionPeople),
+              ...people.map((c) => creatorTile(s, c)),
+            ],
           ],
         ],
         if (mapOpened)
@@ -1676,7 +1722,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
         ],
         if (section == 'Creators')
-          if (q.isEmpty &&
+          if (onlineSearch)
+            peopleResults()
+          else if (q.isEmpty &&
               s.remotePosts != null &&
               !s.isBusinessContext &&
               s.tasteEnabled != false)
@@ -1703,7 +1751,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  int _tasteRefresh = 0;
+  int _tasteRefresh = 0, _searchVersion = 0;
   Widget creatorList(
     SocialStore s,
     List<Creator> people, {

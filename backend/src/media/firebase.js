@@ -1,3 +1,4 @@
+import { communitySearch } from './community_search.js';
 import { communityReads } from './community_reads.js';
 import { profileHandles } from './profile_handles.js';
 import { dishPickService } from './dish_pick.js';
@@ -98,6 +99,7 @@ export function firestoreServices(firestore, auth, {adminUids=[]} = {}) {
   return {
     resolveUser,
     community: communityReads(firestore),
+    search: communitySearch(firestore, auth),
     profileHandles: profileHandles(firestore),
     accountClosureWorkerContext: { db: firestore, auth },
     taste,
