@@ -23,7 +23,16 @@ test('full community pages, including non-posters, respect both block directions
   batch.set(db.doc('users/viewer/blockedUsers/hidden'),{});
   batch.set(db.doc('users/blocked/blockedUsers/viewer'),{});
   batch.set(moderationArchive(db,db.doc('posts/example-54')),{held:true});
+  batch.set(db.doc('posts/restaurant-post'),{caption:'espresso',authorRestaurantId:'coffeehouse',
+    authorUid:'private-manager',authorHandle:'private-handle',publishKey:'private-key',
+    media:[{mediaId:'public-pic',width:720,height:900,internal:'private-note'}],createdAt:new Date()});
   await batch.commit();
+  const result=await search.read('viewer',{kind:'posts',query:'espresso'});
+  assert.equal(result.docs.length,1);
+  assert.equal(result.docs[0].data.authorRestaurantId,'coffeehouse');
+  assert.equal(result.docs[0].data.media[0].width,720);
+  assert.ok(!JSON.stringify(result).includes('private'));
+  assert.equal((await search.read('viewer',{kind:'posts',query:'private'})).docs.length,0);
   for(const kind of ['people','posts']){
     let after;
     const ids=[];

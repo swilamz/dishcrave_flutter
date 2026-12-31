@@ -20,13 +20,26 @@ const schema=z.strictObject({
   after:z.string().regex(/^[a-f0-9]{64}$/).optional(), limit:z.number().int().min(1).max(24).default(12),
 });
 
+// Search needs only the feed projection. Keep publication keys, manager
+// identities and arbitrary future Firestore fields out of the response.
+function searchPost({id,data}) {
+  const fields=['revision','createdAt','caption','category','location','restaurantId',
+    'authorRestaurantId','businessRestaurantId','businessMenuItemId','businessRestaurantName'];
+  if(!data.authorRestaurantId) fields.push('authorUid','authorName','authorHandle');
+  const pick=(source,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(source,k)).map(k=>[k,source[k]]));
+  return {id,data:{...pick(data,fields),media:data.media.map(item=>
+    pick(item,['mediaId','mediaType','width','height','displayOrder']))}};
+}
+
 function entry(kind,id,d) {
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) return;
   const people=kind==='people';
   if (people && (!d.profileComplete || d.accountKind==='business')) return;
-  if (!people && !d.media?.length) return;
+  if (!people && (!Array.isArray(d.media) || !d.media.length ||
+      !d.media.every(item=>typeof item?.mediaId==='string'))) return;
   const fields=people ? [d.displayName,d.handle] :
-    [d.caption,d.category,d.location,d.authorName,d.authorHandle,d.businessRestaurantName];
+    [d.caption,d.category,d.location,d.businessRestaurantName,
+      ...(!d.authorRestaurantId?[d.authorName,d.authorHandle]:[])];
   return {id,text:normalizeSearch(fields.filter(x=>typeof x==='string').join(' ')),
     category:d.category, business:!!d.authorRestaurantId};
 }
@@ -92,14 +105,14 @@ export function communitySearch(db,auth) {
       let n=0;
       // Bound even an all-hidden page. Its cursor still advances.
       while(n<keys.length && docs.length<p.limit && n<72){
-        const batch=keys.slice(n,n+p.limit-docs.length);
+        const batch=keys.slice(n,Math.min(72,n+p.limit-docs.length));
         n+=batch.length;
         const ids=batch.map(key=>rows.get(key)?.id).filter(Boolean);
         if(!ids.length)continue;
         const results=await visible(p.kind,ids,uid);
         for(const id of ids){
           const hit=results.find(d=>d.id===id);
-          if(hit && matches(entry(p.kind,id,hit.data)))docs.push(hit);
+          if(hit && matches(entry(p.kind,id,hit.data)))docs.push(p.kind==='posts'?searchPost(hit):hit);
         }
       }
       return {docs,after:n<keys.length?keys[n-1]:null};
