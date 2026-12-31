@@ -301,3 +301,28 @@ test('malformed JSON gets a safe 400 while oversized and backend failures keep t
  assert.equal(internal.status,503);
  assert.doesNotMatch(await internal.text(),/private server error/);
 });
+
+test('pre-route authorization diagnostics distinguish range reads without identifying the viewer or media', async t=>{
+  const root=await mkdtemp(path.join(os.tmpdir(),'media-diagnostics-'));
+  const config=loadConfig({MEDIA_STORAGE_ROOT:root});
+  const storage=await openStorage(config);
+  const services={verify:async()=>{throw new MediaError(401,'Invalid','auth/id-token-expired');}};
+  const server=createMediaApp({config,storage,services}).listen(0,'127.0.0.1');
+  t.after(async()=>{
+    await new Promise(resolve=>server.close(resolve));
+    await storage.close();
+    await rm(root,{recursive:true,force:true});
+  });
+  await new Promise(resolve=>server.once('listening',resolve));
+  const logs=[];
+  t.mock.method(console,'warn',(_message,fields)=>logs.push(fields));
+  for(const suffix of ['', '/thumbnail']){
+    const result=await fetch('http://127.0.0.1:'+server.address().port+'/v1/media/private-item'+suffix+'?private-query=1',
+      {headers:{Authorization:'Bearer private-token',Range:'bytes=200-300'}});
+    assert.equal(result.status,401);
+    await result.text();
+  }
+  assert.deepEqual(logs.map(row=>row.transfer),['range','thumbnail']);
+  assert.ok(logs.every(row=>row.route==='/v1/media/:mediaId'&&row.code==='auth/id-token-expired'));
+  assert.doesNotMatch(JSON.stringify(logs),/private-|200-300/);
+});

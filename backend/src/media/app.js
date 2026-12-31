@@ -58,8 +58,7 @@ export function createMediaApp({ config, storage, services, processor = processM
     };
   }
   app.disable('x-powered-by');
-  // Only the on-Mac Serve proxy may supply forwarded client IPs. Direct LAN
-  // requests cannot spoof them; Firebase UID verification remains mandatory.
+  // Trust only the loopback origin proxy. Firebase UID verification remains mandatory.
   if (config.trustLoopbackProxy) app.set('trust proxy', 'loopback');
   app.use((req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' }); next();
@@ -489,7 +488,14 @@ export function createMediaApp({ config, storage, services, processor = processM
     const status = err instanceof MediaError ? err.status : err instanceof z.ZodError ? 400 : err.type === 'entity.too.large' ? 413 : 503;
     const rawCode = err instanceof MediaError && err.errorCode ? err.errorCode : (typeof err?.code === 'string' || typeof err?.code === 'number' ? String(err.code) : '');
     const code = /^[a-z0-9_/-]{1,48}$/i.test(rawCode) ? rawCode : undefined;
-    console.warn('Request rejected', {route:_req.route?.path||'unknown',status,kind:err instanceof z.ZodError?'validation:'+err.issues.map(issue=>issue.path.join('.')).join(','):err.constructor.name,...(code?{code}:{})});
+    // Authentication runs before Express selects a route. Classify media
+    // failures without logging a URL, token, byte offsets or account ID.
+    const mediaRead = ['GET','HEAD'].includes(_req.method) &&
+      /^\/v1\/media\/[^/]+(?:\/thumbnail)?$/.test(_req.path);
+    const route = _req.route?.path || (mediaRead ? '/v1/media/:mediaId' : 'unknown');
+    const transfer = mediaRead ? {transfer: _req.path.endsWith('/thumbnail') ? 'thumbnail' :
+      _req.get('range') ? 'range' : 'full'} : {};
+    console.warn('Request rejected', {route,...transfer,status,kind:err instanceof z.ZodError?'validation:'+err.issues.map(issue=>issue.path.join('.')).join(','):err.constructor.name,...(code?{code}:{})});
     res.status(status).json({ error: err instanceof MediaError ? err.message : 'Media service is unavailable. Your draft is safe; please retry.',...(err instanceof MediaError&&err.errorCode?{errorCode:err.errorCode}:{}) });
   });
   return app;
