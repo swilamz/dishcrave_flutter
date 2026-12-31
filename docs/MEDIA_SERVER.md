@@ -39,3 +39,17 @@ The composer keeps an account-scoped local draft with a stable post ID. Each upl
 Before writing Firestore, the server pins selected files as `publishing`. It then creates `posts/{postId}` transactionally and marks files `published`. If the remote response is lost, retrying confirms the same post. Media reads verify the Firestore attachment, not just an in-memory flag. Uncertain `publishing` entries are retained conservatively; they are not automatically removed, since the remote commit could have succeeded.
 
 Only never-published `ready` drafts and temporary uploads expire after seven days. Incomplete `uploading` entries are recovered after a crash. Ordinary posts never expire. The cleanup timer never deletes published/publishing media. Restart does not wipe user files.
+
+## Check upload buffering after an origin configuration change
+
+A successful health check does not exercise file uploads. The origin buffers request bodies before forwarding them to Node. An unwritable temporary directory can break both stories and avatar changes without any matching upload in the Node logs.
+
+From the checkout, run the following with the existing SSH connection settings. This sends the read-only check to the service account without installing files.
+
+```bash
+key="$HOME/.ssh/dishcrave-vps-168250"
+ssh -p 9152 -i "$key/id_ed25519" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$key/known_hosts" root@vps-168250.ssh.vps1euro.fr \
+  'runuser -u www-data -- sh -s' < scripts/check-upload-buffer.sh
+```
+
+If the check fails, verify the service identity with `systemctl show dishcrave-cf-origin -p User` and the configured directory with `namei -l /run/dishcrave-cf-live/body`. Review origin logs for permission errors on POST /v1/media/upload. Keep the directory private (0700). After approval, correct only the affected directory's ownership. Never change the media library recursively. Run configuration tests as the same service user, since a root-run Nginx configuration test can change runtime directory ownership. Recheck after restarts because systemd recreates the runtime directory.
