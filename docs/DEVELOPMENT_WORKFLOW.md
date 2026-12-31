@@ -23,5 +23,5 @@ Before integrating work:
   settings or generated graph caches.
 
 Branch changes do not automatically deploy Firebase services or rebuild an
-installed iPhone application. Use the existing local media service and Flutter
+installed iPhone application. Use the existing configured media service and Flutter
 configuration for runtime testing. Private configuration stays local.

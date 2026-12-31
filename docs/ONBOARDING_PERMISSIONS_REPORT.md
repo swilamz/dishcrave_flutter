@@ -63,7 +63,7 @@ English/Arabic ARB resources cover device access, completion, signup labels and 
 - `test/media_recovery_test.dart` (existing fixture read repair required to let the full test suite finish).
 - This report.
 
-Existing iOS camera/photo usage strings and Android manifest declarations were sufficient. No native permission, Firebase project key, signing secret, server credential, storage policy, or Tailscale configuration was added.
+Existing iOS camera/photo usage strings and Android manifest declarations were sufficient. No native permission, Firebase project key, signing secret, server credential, storage policy, or network configuration was added.
 
 ## Validation
 

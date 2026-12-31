@@ -144,23 +144,9 @@ budget controls before enabling production use.
    Never place it in Flutter, Dart defines, readable Firestore documents or Git.
    Use a paid API project when its data terms are needed for private business
    content; `store:false` alone does not replace reviewing provider terms.
-3. Restart the existing service, without starting a second instance:
-
-   ```sh
-   node scripts/team-server.mjs stop
-   node scripts/team-server.mjs start
-   node scripts/team-server.mjs status
-   ```
-
-   A cold Firebase credential initialization can exceed the startup script's
-   initial health wait; inspect the existing launch-agent logs and recheck status
-   before starting anything else. Normal backend command remains
-   `npm --prefix backend run media:start` when not using the launch agent.
-4. Connect Bodda to Tailscale and launch using the existing configuration:
-
-   ```sh
-   flutter run --profile --dart-define-from-file=.team/media-url.json
-   ```
+3. After approval, restart the VPS service with `systemctl restart dishcrave-media`.
+   Check `journalctl -u dishcrave-media` and `https://media.dishcrave.online/health`.
+4. Launch with `flutter run --profile --dart-define=MEDIA_SERVER_BASE_URL=https://media.dishcrave.online`.
 
 5. Run a separate live evaluation with authorized test menus and a disposable
    business. Verify API model access and schema acceptance, extracted rows,
@@ -192,7 +178,7 @@ not claimed as physically verified. Widget tests cover keyboard insets/Arabic.
 
 The app was then terminated, relaunched from its home-screen icon, and the same
 source page was restored with the recovery notice. The existing media service
-and private HTTPS health checks succeeded after restart. No production restaurant
+and HTTPS health checks succeeded after restart. No production restaurant
 menu was saved or overwritten. No paid vision request was possible, so there is
 no live extraction, accuracy, real-menu price, or scan-to-published-menu claim.
 

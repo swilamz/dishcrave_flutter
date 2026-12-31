@@ -59,7 +59,7 @@ export async function openStorage(config) {
   }
   async function capacity() {
     if ((await stats()).freeBytes < config.minFree + config.videoBytes * config.concurrency * 2) {
-      throw new MediaError(507, 'MacBook storage is low. Free space or back up media before uploading.');
+      throw new MediaError(507, 'Server storage is low. Try again later. / مساحة التخزين على الخادم منخفضة. حاول لاحقًا.');
     }
   }
   // Claim each expired row immediately before removing files. Publication

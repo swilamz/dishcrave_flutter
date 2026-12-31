@@ -124,7 +124,7 @@ New app-owned labels, errors and branch-scope notices use generated English/Arab
 | Live import | 10 created; 11 total restaurant documents; 44 sourced partial entries |
 | Existing owner data preservation | Restaurant document exactly matches its private pre-import backup |
 | Idempotency read check | Repeat plan creates zero records |
-| Private HTTPS health | Healthy, existing Tailscale Serve endpoint |
+| HTTPS health | Healthy, configured endpoint |
 | Live unauthenticated review request | HTTP 401; no review written |
 | Physical Bodda test | Not performed: device unavailable; user selected simulator testing instead |
 
@@ -136,17 +136,7 @@ Simulator observations on iPhone 18 Pro / iOS 27.2: the updated form shows one r
 
 Visual interaction testing used English/light mode. Arabic/dark combinations and smaller viewports were covered by widget tests, not a physical-device claim. The first simulator launch was slow and briefly blank; the subsequent debug launch connected and rendered successfully.
 
-## Existing server startup
-
-From the workspace root:
-
-```sh
-node scripts/team-server.mjs start
-node scripts/team-server.mjs status
-node scripts/team-server.mjs stop
-```
-
-The same media service and private Tailscale Serve setup are reused. Firebase authentication remains mandatory. No Funnel, public hosting, router change, new database, new media server or teammate invitation was introduced. The running Flutter configuration remains `--dart-define-from-file=.team/media-url.json`; this private file and server credentials remain outside Git.
+See the [media service guide](MEDIA_SERVER.md) for the authenticated HTTPS endpoint.
 
 ## Remaining limits / release checks
 
@@ -155,7 +145,7 @@ The same media service and private Tailscale Serve setup are reused. Firebase au
 - Structured reviews have no separate media attachment workflow or purchase-verification system. Associated posts retain media support.
 - Item-review history currently exposes the newest 100 reviews progressively. Broader historical pagination/moderation tooling can be added without changing the collection model.
 - A real customer should submit a genuine review during acceptance testing. Automated writes were confined to the emulator; live checks were read-only except the authorized listing import and rule/index deployment.
-- Physical iPhone keyboard behavior and a second remote client were not tested for this change. The MacBook media service remains a development dependency; existing retry/draft recovery is preserved and tested.
+- Physical iPhone keyboard behavior and a second remote client were not tested for this change. Existing retry/draft recovery is preserved and tested.
 
 ## Git delivery
 

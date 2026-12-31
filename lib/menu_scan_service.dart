@@ -41,7 +41,7 @@ abstract class MenuScanService {
 }
 
 /// Uploads through the existing authenticated media service; only stable IDs
-/// cross the extraction API. Provider credentials stay on the MacBook backend.
+/// cross the extraction API. Provider credentials stay on the server.
 class CloudMenuScanService implements MenuScanService {
   CloudMenuScanService({LocalMediaClient? client})
     : client = client ?? LocalMediaClient.shared;

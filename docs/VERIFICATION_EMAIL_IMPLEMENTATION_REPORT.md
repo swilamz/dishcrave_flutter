@@ -4,7 +4,7 @@ Date: 14 November 2026. Source of truth: the existing local VS Code workspace at
 
 ## Delivered and still blocked
 
-The existing verification state machine now atomically creates durable, independently retryable administrator and owner email jobs. Approval, rejection and changes-requested events create the matching owner decision email. The existing MacBook service runs the worker; a deployable Cloud Functions adapter uses the exact same source.
+The existing verification state machine now atomically creates durable, independently retryable administrator and owner email jobs. Approval, rejection and changes-requested events create the matching owner decision email. The existing Node service runs the worker; a deployable Cloud Functions adapter uses the exact same source.
 
 **Actual transactional email transmission is not configured or verified.** The user confirmed there is no sending domain. There is no Resend API key or verified sender in the server configuration. Firebase reports billing is disabled, so the Cloud Functions adapter has not been deployed. No inbox-delivery claim is made.
 
@@ -48,7 +48,7 @@ Public HTTPS assets and routes:
 - `https://dishcrave-app.web.app/admin.html?application=APPLICATION_ID`
 - `https://dishcrave-app.web.app/business.html?application=APPLICATION_ID`
 
-The administrator link opens a sign-in-protected review interface, never an approval URL. Owner status reads are scoped to the signed-in owner's UID, irrespective of URL parameters. Firebase rules independently enforce access. No Firebase tokens, API keys, private evidence attachments or MacBook LAN URLs are placed in email links or assets.
+The administrator link opens a sign-in-protected review interface, never an approval URL. Owner status reads are scoped to the signed-in owner's UID, irrespective of URL parameters. Firebase rules independently enforce access. No Firebase tokens, API keys, private evidence attachments or private origin URLs are placed in email links or assets.
 
 ## Durable delivery records and recovery
 
@@ -66,7 +66,7 @@ Each typed job has application ID, owner UID, application revision, deterministi
 - Each administrator and owner message is independent. Failure of one never suppresses the other or changes the business decision.
 - A successful provider response with a message ID records `accepted`, not `delivered`.
 - Authenticated Resend status retrieval records actual provider events. `delivered`, `opened`, `clicked`, `bounced` and failure states stay distinct. Provider lookup stops after permanent lookup errors, 48 attempts or a 72-hour window; an unknown outcome never becomes false delivery success.
-- The existing hourly cleanup/launch-agent process remains in place. Jobs survive Node/MacBook restarts in Firestore. The Mac must be awake and network-connected for the local worker to run.
+- Verification jobs persist in Firestore across service restarts.
 
 Unattempted legacy pending jobs can migrate once to the two-message lifecycle. Attempted legacy admin jobs with uncertain acceptance require reconciliation. Legacy requests already decided are marked superseded rather than replayed as new pending requests. Historical approval/rejection emails are not bulk-sent.
 
@@ -93,19 +93,7 @@ I've set up prototype Security Rules to keep the data in Firestore safe. They ar
 
 ## Startup and precise configuration still required
 
-The MacBook server is managed by the existing launch agent, `com.dishcrave.media`.
-
-```sh
-launchctl kickstart -k gui/501/com.dishcrave.media
-curl http://boddas-mac.local:8080/health
-```
-
-Logs remain outside Git:
-
-- `/Users/swilam/DishcraveMedia/logs/server.log`
-- `/Users/swilam/DishcraveMedia/logs/server-error.log`
-
-Configure private `/Users/swilam/Documents/Codex/dishcrave_flutter/backend/.env` using VS Code; do not paste API keys into chat:
+Use `systemctl status dishcrave-media` and `journalctl -u dishcrave-media` on the VPS. Keep provider secrets in the protected service environment.
 
 ```dotenv
 RESEND_API_KEY=YOUR_PRIVATE_PROVIDER_KEY
@@ -129,7 +117,7 @@ firebase functions:secrets:set RESEND_API_KEY --project dishcrave-app
 firebase deploy --only functions:verification --project dishcrave-app
 ```
 
-The CLI prompts privately for the secret and non-secret sender parameters. The Functions source is isolated from the MacBook backend `.env` so that local service-account paths or other private local settings cannot be imported into cloud deployment configuration. The predeploy build bundles the shared state machine/worker from `backend/src`; it does not maintain a divergent implementation. The prepared cloud runtime is Node 22. The Functions adapter is not deployed or live-tested while billing/sender configuration is missing.
+The CLI prompts privately for the secret and non-secret sender parameters. The Functions source is isolated from the Node backend `.env` so that local service-account paths or other private local settings cannot be imported into cloud deployment configuration. The predeploy build bundles the shared state machine/worker from `backend/src`; it does not maintain a divergent implementation. The prepared cloud runtime is Node 22. The Functions adapter is not deployed or live-tested while billing/sender configuration is missing.
 
 ## Automated validation
 
@@ -152,7 +140,7 @@ npm run media:test
 
 After the final copy changes, the two focused Flutter email-label tests also passed.
 
-The checked-in emulator configuration uses port 8189, separate from the live MacBook service on port 8080. Tests explicitly load the real security rules, use demo projects and mocked provider responses, and send no real emails.
+The checked-in emulator configuration uses port 8189, separate from the live Node service on port 8080. Tests explicitly load the real security rules, use demo projects and mocked provider responses, and send no real emails.
 
 ## Local files modified or created for this email task
 
@@ -185,9 +173,8 @@ Unrelated existing local changes were retained.
 
 - Public HTTPS review page and logo returned HTTP 200.
 - Browser: English/Arabic sign-in layouts inspected; administrator sign-in and claim-protected access to the actual existing application and its delivery record verified. No application decision was changed.
-- MacBook service health checked after restart, including local hostname access. No router/firewall changes or public exposure of the media service were made.
 - Transactional email provider: no Resend sending or recipient delivery verification was performed; credentials and a verified sending domain are missing. The separate Firebase Auth verification email was requested successfully and the owner completed the link themselves.
-- Physical iPhone: Bodda was detected over Wi-Fi. A profile build was installed and launched with `MEDIA_SERVER_BASE_URL=http://boddas-mac.local:8080`. The administrator's retained session, Home/Profile navigation, server-hosted avatar, Settings → Business verification → Email delivery navigation, and the actual stored restaurant delivery record were inspected. The user then switched to the business-owner account. Its persisted restaurant logo, approved status, 86% profile completion and real analytics loaded. The verification notice correctly detected the unverified registered Auth email. Firebase accepted the verification-link request, the user personally opened that link and confirmed verification, and tapping 'I verified my email' cleared the notice without changing restaurant approval. The app was left on the business Dashboard. No new production application or decision was created for testing. This verifies Firebase Auth email recovery, not Resend business-lifecycle email delivery; that still needs provider/sender configuration.
+- Physical iPhone: A profile build was installed and launched on Bodda. The administrator's retained session, Home/Profile navigation, server-hosted avatar, Settings → Business verification → Email delivery navigation, and the actual stored restaurant delivery record were inspected. The user then switched to the business-owner account. Its persisted restaurant logo, approved status, 86% profile completion and real analytics loaded. The verification notice correctly detected the unverified registered Auth email. Firebase accepted the verification-link request, the user personally opened that link and confirmed verification, and tapping 'I verified my email' cleared the notice without changing restaurant approval. The app was left on the business Dashboard. No new production application or decision was created for testing. This verifies Firebase Auth email recovery, not Resend business-lifecycle email delivery; that still needs provider/sender configuration.
 
 ## Primary provider documentation
 

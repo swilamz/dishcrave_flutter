@@ -185,7 +185,7 @@ directory.
 
 Backup creation and verification stream each file with one file in flight, so
 memory use is bounded per file. Both operations scan the selected media bytes.
-One MacBook run against 32 synthetic records (65 MiB plus the index) took
+One benchmark run against 32 synthetic records (65 MiB plus the index) took
 1.43 seconds to create and verify the package and 0.12 seconds to verify it
 separately. These are local fixture measurements. Staging and production
 latency, throughput and costs remain unmeasured.

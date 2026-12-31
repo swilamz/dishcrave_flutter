@@ -41,7 +41,7 @@ class _ImageDownload {
   }
 }
 
-/// Stable IDs are persisted; the development LAN address is never saved in posts.
+/// Posts store stable media IDs. The build supplies the service URL.
 class LocalMediaClient {
   LocalMediaClient({
     this.diskCache,
@@ -88,7 +88,7 @@ class LocalMediaClient {
         !['http', 'https'].contains(base.scheme) ||
         (kReleaseMode && base.scheme != 'https')) {
       throw const MediaFailure(
-        'Set the MacBook media server address for this build.',
+        'Cannot reach the media service. Check your internet connection and try again.',
       );
     }
     return base.resolve(path);
@@ -204,7 +204,9 @@ class LocalMediaClient {
           .get(uri('/health'))
           .timeout(const Duration(seconds: 5));
       if (response.statusCode != 200) {
-        throw const MediaFailure('Start the media server on your MacBook.');
+        throw const MediaFailure(
+          'Cannot reach the media service. Check your internet connection and try again.',
+        );
       }
     } on MediaFailure {
       rethrow;
@@ -292,7 +294,7 @@ class LocalMediaClient {
       } catch (_) {
         if (attempt == 1) {
           throw const MediaFailure(
-            'Upload interrupted. Your draft is preserved. Reconnect to the MacBook and retry.',
+            'Upload interrupted. Your draft is saved. Check your connection and retry.',
           );
         }
       } finally {

@@ -19,7 +19,7 @@ try {
   const server = app.listen(config.port, config.host);
   server.requestTimeout = config.timeout; server.headersTimeout = 15000; server.keepAliveTimeout = 5000;
   server.on('error', async error => {
-    console.error(error.code === 'EADDRINUSE' ? 'Port is already in use. Stop the other server or change PORT.' : 'Cannot start local media server.');
+    console.error(error.code === 'EADDRINUSE' ? 'Port is already in use. Stop the other server or change PORT.' : 'Cannot start media service. / تعذر تشغيل خدمة الوسائط.');
     await storage.close(); process.exitCode = 1;
   });
   server.on('listening', async () => {

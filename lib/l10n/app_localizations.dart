@@ -2546,10 +2546,16 @@ abstract class AppLocalizations {
   /// **'This post changed on another device. Copy your changes, then reopen the latest version.'**
   String get editConflict;
 
+  /// No description provided for @uploadInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload interrupted. Your draft is saved. Check your connection and retry.'**
+  String get uploadInterrupted;
+
   /// No description provided for @mediaNetwork.
   ///
   /// In en, this message translates to:
-  /// **'Cannot reach your MacBook. Start the media server and connect both devices to the same Wi-Fi.'**
+  /// **'Cannot reach the media service. Check your internet connection and try again.'**
   String get mediaNetwork;
 
   /// No description provided for @sendFailure.
@@ -2879,7 +2885,7 @@ abstract class AppLocalizations {
   /// No description provided for @completion49.
   ///
   /// In en, this message translates to:
-  /// **'Your media is stored on your MacBook. Keep both devices on the same Wi-Fi while publishing.'**
+  /// **'Stay connected to the internet until your post is published.'**
   String get completion49;
 
   /// No description provided for @completion50.

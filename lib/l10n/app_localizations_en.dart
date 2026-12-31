@@ -1368,8 +1368,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'This post changed on another device. Copy your changes, then reopen the latest version.';
 
   @override
+  String get uploadInterrupted =>
+      'Upload interrupted. Your draft is saved. Check your connection and retry.';
+
+  @override
   String get mediaNetwork =>
-      'Cannot reach your MacBook. Start the media server and connect both devices to the same Wi-Fi.';
+      'Cannot reach the media service. Check your internet connection and try again.';
 
   @override
   String get sendFailure =>
@@ -1560,7 +1564,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completion49 =>
-      'Your media is stored on your MacBook. Keep both devices on the same Wi-Fi while publishing.';
+      'Stay connected to the internet until your post is published.';
 
   @override
   String get completion50 => 'Hey there, foodie! 👋';

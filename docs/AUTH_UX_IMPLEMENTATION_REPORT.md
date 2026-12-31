@@ -1,6 +1,6 @@
 # Authentication and dark-mode interaction fixes
 
-Implemented in `/Users/swilam/Documents/Codex/dishcrave_flutter` on November 14, 2026. Firebase authentication, Firestore, Node media storage, and the Tailscale URL configuration remain in place. No project source was fetched from GitHub and no GitHub changes were pushed.
+Implemented in `/Users/swilam/Documents/Codex/dishcrave_flutter` on November 14, 2026. Firebase authentication, Firestore, Node media storage, and the media URL configuration remain in place. No project source was fetched from GitHub and no GitHub changes were pushed.
 
 ## Causes found and corrections
 

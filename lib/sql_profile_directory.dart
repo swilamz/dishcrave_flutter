@@ -7,8 +7,7 @@ import 'package:http/http.dart' as http;
 import 'profile_draft.dart';
 import 'profile_remote.dart';
 
-/// Debug builds can reach a machine on the local network with
-/// `--dart-define=API_BASE_URL=http://YOUR_MAC_IP:8080`.
+/// Configure the profile API with API_BASE_URL.
 /// Release builds require https.
 String dishcraveApiBase() {
   const defined = String.fromEnvironment('API_BASE_URL');

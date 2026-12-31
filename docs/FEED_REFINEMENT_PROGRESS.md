@@ -36,4 +36,4 @@ Still outstanding:
 - Comprehensive new UI tests for menu timing/edit/delete and physical-device checks.
 - Remaining live cross-device mutation and deletion failure/retry testing.
 
-The media server starts with `npm run media:start` from `backend/`. It remains a private development LAN service, not publicly hosted. Existing keyboard fixes and Firebase auth paths were preserved.
+The app uses the authenticated [media service](MEDIA_SERVER.md). Existing keyboard fixes and Firebase authentication paths were preserved.

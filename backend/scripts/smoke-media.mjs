@@ -31,7 +31,7 @@ try {
  if(post?.authorUid!==uid || post.media[0].mediaId!==media.mediaId)throw new Error('Firestore reference mismatch');
  const download=await fetch(`${base}/v1/media/${media.mediaId}`,{headers});
  if(!download.ok || (await download.arrayBuffer()).byteLength===0)throw new Error('Retrieval failed');
- console.log('PASS: real Firebase token → MacBook upload → Firestore publication → authenticated media retrieval.');
+ console.log('PASS: real Firebase token → authenticated upload → Firestore publication → authenticated media retrieval.');
 } finally {
  if(token) {
   const response=await fetch(`${base}/v1/posts/${postId}`,{method:'DELETE',headers:{Authorization:`Bearer ${token}`}});

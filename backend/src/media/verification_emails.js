@@ -183,7 +183,7 @@ export async function deliverBusinessEmails(db, env=process.env, request=fetch, 
   return {configured:configuration.ready,accepted};
 }
 
-// Polling authenticated provider delivery state avoids exposing the MacBook or
+// Polling authenticated provider delivery state avoids exposing the origin or
 // adding an unauthenticated webhook. Accepted/sent never means inbox delivery.
 export async function reconcileEmailDelivery(db, env=process.env, request=fetch, now=Date.now()) {
   if(!env.RESEND_API_KEY)return;

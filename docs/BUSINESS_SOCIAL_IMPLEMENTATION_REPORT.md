@@ -2,7 +2,7 @@
 
 Local project: `/Users/swilam/Documents/Codex/dishcrave_flutter`.
 
-This implementation uses the current local Flutter app, Firebase Authentication, Cloud Firestore and the existing MacBook Node media server. No repository fetch, branch switch, reset or push was performed. Existing unrelated local changes were preserved.
+This implementation uses the current local Flutter app, Firebase Authentication, Cloud Firestore and the existing Node media server. No repository fetch, branch switch, reset or push was performed. Existing unrelated local changes were preserved.
 
 ## Implemented experience
 
@@ -105,18 +105,7 @@ Three added tests cover credential sign-in, anonymous identity retention and can
 ## Server and build instructions
 
 The existing media server is also the trusted social/business API; no second server was introduced.
-
-```sh
-cd /Users/swilam/Documents/Codex/dishcrave_flutter/backend
-npm run media:start
-```
-
-It uses the existing private `.env` and Firebase Admin credentials. Persistent media remains under `/Users/swilam/DishcraveMedia`, outside the project. Health: `http://127.0.0.1:8080/health`. The iPhone build uses the current LAN address `http://192.168.100.39:8080`. The current server session writes status to `/Users/swilam/DishcraveMedia/logs/server.log` and errors to `/Users/swilam/DishcraveMedia/logs/server-error.log`. The MacBook must remain reachable on the same network. This is development hosting; it is not a publicly available cloud service.
-
-```sh
-cd /Users/swilam/Documents/Codex/dishcrave_flutter
-/Users/swilam/Documents/flutter/bin/flutter run --profile -d 00008120-0011754421F0201E --dart-define=MEDIA_SERVER_BASE_URL=http://192.168.100.39:8080
-```
+See the [media service guide](MEDIA_SERVER.md) for connection and build settings.
 
 For rule tests, Java 21 and the Firebase emulator tooling were installed locally. From `backend`, run the social suite under a Firestore emulator using the demo project `demo-dishcrave`. `npm run social:test` alone expects `FIRESTORE_EMULATOR_HOST` to already be set.
 

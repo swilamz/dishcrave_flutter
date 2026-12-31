@@ -165,7 +165,7 @@ String optionLabel(BuildContext context, String value) {
     "Before we start discovering delicious things together, let's get to know you." =>
       l.completion51,
     "Hey there, foodie! 👋" => l.completion50,
-    "Your media is stored on your MacBook. Keep both devices on the same Wi-Fi while publishing." =>
+    "Stay connected to the internet until your post is published." =>
       l.completion49,
     "Your choices shape the For you feed." => l.completion48,
     "Your business details save with your Dishcrave profile. The page stays unverified until Dishcrave confirms it." =>
@@ -232,8 +232,10 @@ String optionLabel(BuildContext context, String value) {
       l.completion0,
     "Could not save this like. Try again." => l.likeFailure,
     "Could not send. Your text is still here; try again." => l.sendFailure,
-    "Cannot reach your MacBook. Start the media server and connect both devices to the same Wi-Fi." =>
+    "Cannot reach the media service. Check your internet connection and try again." =>
       l.mediaNetwork,
+    "Upload interrupted. Your draft is saved. Check your connection and retry." =>
+      l.uploadInterrupted,
     "This post changed on another device. Copy your changes, then reopen the latest version." =>
       l.editConflict,
     "The ten-minute editing period has ended. Your text has been preserved." =>
@@ -318,7 +320,8 @@ String optionLabel(BuildContext context, String value) {
     "No creators found" => l.ui46,
     "Neighborhood or city" => l.ui45,
     "Menu updated!" => l.ui44,
-    "Media unavailable. Connect to the MacBook’s Wi-Fi." => l.ui43,
+    "Media unavailable. Check your internet connection and try again." =>
+      l.ui43,
     "Maybe Later" => l.ui42,
     "Mark all read" => l.ui41,
     "Make this feed your own" => l.ui40,

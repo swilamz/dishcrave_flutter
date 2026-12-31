@@ -9,7 +9,7 @@
 | `https://dishcrave-app.web.app` | Existing verification & closure portal | Active | Preserved independently in `verification_portal/` |
 | `verify.dishcrave.online` | Future dedicated verification portal | Optional future | Only provision when migrating `verification_portal/` |
 | `business.dishcrave.online` | Future restaurant management portal | Optional future | Only provision when web business dashboard launches |
-| `api.dishcrave.online` | Future public mobile API | Optional future | Point to Cloud Run once local media server is migrated |
+| `media.dishcrave.online` | Authenticated mobile API | Configured | Cloudflare Tunnel to the VPS |
 
 ## 2. DNS & Email Authentication Checklist
 

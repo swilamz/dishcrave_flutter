@@ -39,13 +39,6 @@
 			</array>
 		</dict>
 	</array>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Connect to a local development media server over Wi-Fi to upload and view Dishcrave photos and videos during development.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Dishcrave uses the camera when you choose to photograph a dish or scan a menu.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

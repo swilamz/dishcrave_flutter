@@ -1385,8 +1385,12 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم تعديل المنشور على جهاز آخر. انسخ تعديلاتك ثم افتح أحدث نسخة.';
 
   @override
+  String get uploadInterrupted =>
+      'توقف الرفع. حُفظت مسودتك. تحقق من اتصالك وحاول مجددًا.';
+
+  @override
   String get mediaNetwork =>
-      'تعذّر الاتصال بجهاز MacBook. شغّل خادم الوسائط ووصل الجهازين بشبكة واي فاي واحدة.';
+      'تعذّر الاتصال بخدمة الوسائط. تحقق من اتصالك بالإنترنت وحاول مجددًا.';
 
   @override
   String get sendFailure => 'تعذّر الإرسال. نصك ما زال موجودًا؛ حاول مجددًا.';
@@ -1576,8 +1580,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completion48 => 'تساعد اختياراتك في تخصيص المنشورات المقترحة لك.';
 
   @override
-  String get completion49 =>
-      'تُحفظ الوسائط على جهاز MacBook. أبقِ الجهازين على شبكة واي فاي واحدة أثناء النشر.';
+  String get completion49 => 'ابقَ متصلًا بالإنترنت حتى يكتمل نشر منشورك.';
 
   @override
   String get completion50 => 'أهلًا بمحب الطعام! 👋';

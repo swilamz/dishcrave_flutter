@@ -48,4 +48,4 @@ The explicit profile build was installed with Apple's device tool to avoid the s
 
 The device review identified missed English labels and dark video-overlay contrast. These were corrected in source, analysis remained clean, and all 52 tests passed again. A final profile build is being installed for those last corrections. Comprehensive Arabic business-onboarding copy and validation messages remain outstanding; this report does not describe localization as exhaustive.
 
-Final installation completed successfully. The newest profile build was launched on Bodda and its feed was visibly confirmed, including the corrected white video control and singular “1 like” label. English and System appearance persisted across this reinstall/launch without signing the user out. The local media service remains running.
+Final installation completed successfully. The newest profile build was launched on Bodda and its feed was visibly confirmed, including the corrected white video control and singular “1 like” label. English and System appearance persisted across this reinstall/launch without signing the user out. The configured media service remains running.

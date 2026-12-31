@@ -1,7 +1,7 @@
 # Menu scanning, food glyph and real Places cards
 
 Implemented and verified locally on 16 November 2026. The existing Flutter,
-Firebase and MacBook media-server architecture is retained.
+Firebase and Node media-server architecture is retained.
 
 ## Changes
 
@@ -63,10 +63,7 @@ coordinates. It passed on Bodda in 0.521 seconds and removed its fixture.
 
 The normal app was then relaunched in **debug mode** on physical Bodda. Explore
 > Places displayed the real Starbucks cover, logo, verified badge and address
-above Pasta Lab. The existing private Tailscale media endpoint loaded the images.
-The existing MacBook service was restarted, with local and private HTTPS health
-checks succeeding. No network policy, public exposure or credential change was
-made.
+above Pasta Lab. The authenticated media endpoint loaded the images.
 
 ## Limits and remaining checks
 
@@ -83,10 +80,7 @@ made.
   for manual review. Owners must verify extracted dishes and prices.
 - Simulator OCR testing was interrupted when the simulator stopped responding;
   the successful native result above came from physical Bodda instead.
-- The MacBook backend must remain running and reachable for menu writes and
-  private media. Existing startup remains `npm --prefix backend run media:start`
-  or the established team-server script. Cloud Firestore remains authoritative
-  for menu records and the social feed.
+- Menu writes and private media require the authenticated API. Firestore stores menu records and the social feed.
 
 ## Files in this update
 

@@ -107,7 +107,7 @@ After reviewing and authorizing the live repair, run the command with `--apply`.
 - Named collections are private. Public sharing and collaboration would require user-controlled visibility and invitations.
 - Recommendation relevance requires cohort validation. The shelf ranks candidates from loaded directory pages and uses the same category and verified discovery filters.
 - FCM/APNs delivery, device-token registration, consent and suppression across clients need staging setup. New promotional or saved-menu alerts have not been enabled.
-- The customer-rating endpoints and their three composite indexes are prepared locally. The MacBook media API needs the updated routes and the indexes must finish building in production before it can serve large summaries. The existing catalog projection fields still carry the older combined item counters for backward compatibility.
+- The customer-rating endpoints and their three composite indexes are prepared locally. The Node media API needs the updated routes and the indexes must finish building in production before it can serve large summaries. The existing catalog projection fields still carry the older combined item counters for backward compatibility.
 
 ### Release infrastructure
 

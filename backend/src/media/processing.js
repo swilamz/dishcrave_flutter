@@ -43,7 +43,7 @@ export async function processMedia(input, output, thumbnail, config) {
     return { type: 'image', width: dimensions.width, height: dimensions.height, mime: 'image/jpeg', bytes: (await stat(output)).size + (await stat(thumbnail)).size };
   }
   if (!['video/mp4', 'video/quicktime', 'video/x-m4v'].includes(kind?.mime)) throw new MediaError(415, 'Choose a JPEG, PNG, WebP, supported HEIC, MP4 or MOV file.');
-  if (!await videoAvailable()) throw new MediaError(503, 'Video processing is unavailable. Install FFmpeg on the MacBook, then retry.');
+  if (!await videoAvailable()) throw new MediaError(503, 'Video processing is unavailable. Try again later. / معالجة الفيديو غير متاحة. حاول لاحقًا.');
   try {
     const { info, video } = await probeVideo(input);
     if (!video || !['h264','hevc'].includes(video.codec_name) || !Number.isFinite(Number(info.format.duration)) || Number(info.format.duration) <= 0 || Number(info.format.duration) > 60 || video.width * video.height > 9000000) throw new Error('Unsupported video');

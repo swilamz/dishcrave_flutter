@@ -5,7 +5,7 @@ HTTP 200. No credential value was printed, added to Flutter or committed.
 
 ## Confirmed integration fixes
 
-1. Gemini 3.8 Flash returned HTTP 503 high demand. The MacBook's ignored local
+1. Gemini 3.8 Flash returned HTTP 503 high demand. The private test
    configuration now selects the supported `gemini-3.6-flash` model for this test.
    The repository's configurable default remains 3.8; no automatic paid fallback
    loop was introduced.
@@ -19,7 +19,7 @@ HTTP 200. No credential value was printed, added to Flutter or committed.
    Existing SDK/flat output compatibility is retained. The captured real response
    was replayed offline through the corrected adapter before the phone retest.
 
-The existing authenticated backend was restarted and private HTTPS health passed.
+The existing authenticated backend was restarted and HTTPS health passed.
 The owner then initiated a new scan on Bodda and the actual application workflow
 completed with `provider=gemini`, `model=gemini-3.6-flash`. Device Hub's click API
 was unavailable, so the owner tapped Scan and the confirmation; the resulting

@@ -46,4 +46,4 @@ Earlier authentication, phone-input, icon and theme modifications remain in the 
 - No physical-device, new cross-account, or remote-network test was performed for this redesign.
 - No production follow/save/review/application data was deliberately mutated for QA. Follow/save failure and success paths, owner routing and multi-page/zoom behavior were exercised with test doubles; existing protected backend tests were run. Live review submission and platform Maps handoff were not performed in the simulator.
 - The live restaurant had one menu image and no dedicated photo-gallery records. Multi-photo and multi-menu sequences were verified by widget tests. Physical pinch-gesture feel still needs device review; zoom state/controller behavior is tested.
-- No backend deployment is required by these source changes. Existing Firebase authentication, required Firestore indexes, the configured media server and Tailscale access must remain available. This work does not make MacBook media publicly hosted.
+- Existing Firebase authentication, required Firestore indexes and the configured media service must remain available.

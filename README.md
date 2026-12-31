@@ -5,7 +5,7 @@ Dishcrave is a Flutter food community. People share stories, follow creators and
 ## Architecture
 
 - Firebase Authentication identifies the signed-in account. Firestore stores profiles, follows, posts, feedback and notifications. Local preferences and drafts are device-specific.
-- The Node media service stores uploads and verifies Firebase tokens. It serves shared lists through `POST /v1/community/read` and live NDJSON through `POST /v1/community/watch`. Personal blocks work in both directions. A restaurant keeps its public identity when its manager is blocked.
+- The [Node media service](docs/MEDIA_SERVER.md) runs on the VPS behind Cloudflare Tunnel. It stores uploads and verifies Firebase tokens. It serves shared lists through `POST /v1/community/read` and live NDJSON through `POST /v1/community/watch`. Personal blocks work in both directions. A restaurant keeps its public identity when its manager is blocked.
 - Verified restaurant managers can update details immediately. A proposed name stays private until an independent administrator approves it in Business verification → Name changes.
 - Authors can edit posts and comments for ten minutes. They can delete them later. The server enforces the deadline.
 

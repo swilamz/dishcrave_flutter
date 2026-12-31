@@ -1,5 +1,5 @@
 // Optional cloud runtime for the SAME state machine and outbox used by the
-// existing MacBook service. No second application or verification collection.
+// existing media service. No second application or verification collection.
 import {initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore} from 'firebase-admin/firestore';
